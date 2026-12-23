@@ -1,0 +1,29 @@
+/** The address of the document. */
+export const DOCUMENT = '/';
+
+/** Node and the network's own program add these, and none of them can change a page. Any other header counts. */
+export const PASSED_OVER: ReadonlySet<string> = new Set(['date', 'content-length', 'connection', 'keep-alive', 'transfer-encoding']);
+
+const KINDS: Readonly<Record<string, string>> = {
+  html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json',
+  webmanifest: 'application/manifest+json', txt: 'text/plain; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2',
+};
+const kindOf = (address: string) => KINDS[address === DOCUMENT ? 'html' : address.split('.').at(-1) ?? ''] ?? 'application/octet-stream';
+
+/** It allows the network as a whole and names no area in it, because everybody can read it. */
+const policyIn = (network: string) => [
+  "frame-ancestors 'none'", "default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self' blob:", "manifest-src 'self'", "worker-src 'self'", "frame-src 'self'",
+  `connect-src 'self' https://*.${network}:*`, "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'",
+].join('; ');
+
+export type Header = readonly [name: string, value: string];
+
+/** All that the desk says beside the bytes of a file. */
+export const headersOf = (address: string, network: string): readonly Header[] => [
+  ['content-type', kindOf(address)],
+  ['x-content-type-options', 'nosniff'],
+  ['referrer-policy', 'no-referrer'],
+  ['cross-origin-opener-policy', 'same-origin'],
+  ['cache-control', 'no-cache'],
+  ...(address === DOCUMENT ? [['content-security-policy', policyIn(network)], ['permissions-policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()']] as const : []),
+];

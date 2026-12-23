@@ -1,0 +1,12 @@
+{"form":1,"kind":"first-start","at":"2031-03-10T09:00:00.000Z","high":"2031-03-10T09:05:03.577Z"}
+{"form":1,"kind":"page","at":"2031-03-10T09:05:03.577Z","page":"https://attic.hanna.example:8443","low":"2031-03-10T09:05:03.577Z","high":"2031-03-10T09:05:03.577Z","checked":"2031-03-10T09:05:03.577Z","shown":["1:068e6c72fd60937d2a628d616809bf1986f3a8046abfb70203da97c0a4fa7f7e"],"day":"2031-03-10","unsure":null,"differed":[{"print":"1:71177c27450375606340731f4fe8516e9248aa833adae34e7bd2a9bf12e50807","since":"2031-03-10T09:00:51.539Z","until":"2031-03-10T09:02:54.570Z","days":0,"joined":false,"silent":false}]}
+{"form":1,"kind":"version","at":"2031-03-10T09:00:00.000Z","version":"1.0.0","network":"hanna.example","print":"1:068e6c72fd60937d2a628d616809bf1986f3a8046abfb70203da97c0a4fa7f7e"}
+{"form":1,"kind":"clock","at":"2031-03-10T09:05:03.577Z","passed":303577}
+{"form":1,"at":"2031-03-10T14:05:52.787Z","passed":352787,"page":"https://attic.hanna.example:8443","kind":"right","print":"1:068e6c72fd60937d2a628d616809bf1986f3a8046abfb70203da97c0a4fa7f7e"}
+{"form":1,"at":"2031-03-10T14:07:06.319Z","passed":426319,"page":"https://attic.hanna.example:8443","kind":"unsure","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","whole":true}
+{"form":1,"at":"2031-03-10T14:07:08.319Z","passed":428319,"page":"https://attic.hanna.example:8443","kind":"differs","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","silent":false}
+{"form":1,"at":"2031-03-10T14:07:59.350Z","passed":479350,"page":"https://attic.hanna.example:8443","kind":"unsure","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","whole":true}
+{"form":1,"at":"2031-03-10T09:09:01.350Z","passed":481350,"page":"https://attic.hanna.example:8443","kind":"differs","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","silent":false}
+{"form":1,"at":"2031-03-10T09:10:12.095Z","passed":552095,"page":"https://attic.hanna.example:8443","kind":"unsure","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","whole":true}
+{"form":1,"at":"2031-03-10T09:10:14.095Z","passed":554095,"page":"https://attic.hanna.example:8443","kind":"differs","print":"1:91926f06a21b897c68fc27ef190af763f33a9e7b161f98568d05ba29d2961e66","silent":false}
+{"form":1,"at":"2031-03-10T09:11:12.249Z","passed":612249,"page":"https://attic.hanna.example:8443","kind":"right","print":"1:068e6c72fd60937d2a628d616809bf1986f3a8046abfb70203da97c0a4fa7f7e"}

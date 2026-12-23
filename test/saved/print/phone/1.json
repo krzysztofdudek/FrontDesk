@@ -1,0 +1,101 @@
+{
+  "from": "WebKit 27.2 of Playwright 1.66.1 on Linux in the guise of its iPhone 15, with the user agent of Safari 26.1 set by hand, over HTTP/2, 2026-12-23. The host is left out.",
+  "origin": "https://localhost:8443",
+  "requests": {
+    "/": {
+      "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "document",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-site": "none"
+    },
+    "/look/page.css": {
+      "accept": "text/css,*/*;q=0.1",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "style",
+      "sec-fetch-mode": "no-cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/first.js": {
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "script",
+      "sec-fetch-mode": "no-cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/start.js": {
+      "origin": "https://localhost:8443",
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "script",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/state/screen.js": {
+      "origin": "https://localhost:8443",
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "script",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/app.webmanifest": {
+      "origin": "https://localhost:8443",
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "manifest",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/look/icon.png": {
+      "accept": "image/webp,image/avif,image/jxl,video/*;q=0.8,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "image",
+      "sec-fetch-mode": "no-cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/look/inter.woff2": {
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "font",
+      "sec-fetch-mode": "no-cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/list.json": {
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-site": "same-origin"
+    },
+    "/worker.js": {
+      "service-worker": "script",
+      "accept": "*/*",
+      "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      "cache-control": "max-age=0",
+      "accept-language": "en-GB",
+      "accept-encoding": "gzip, deflate, br",
+      "sec-fetch-dest": "serviceworker",
+      "sec-fetch-mode": "same-origin",
+      "sec-fetch-site": "same-origin"
+    }
+  }
+}
