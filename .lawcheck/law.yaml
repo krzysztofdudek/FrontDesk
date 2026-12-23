@@ -1,0 +1,275 @@
+lawcheck: 0.1.0
+
+# A file with no type stands in no known place, so it is an error (untyped-file).
+required: ["**", "!.lawcheck/**", "!LICENSE", "!.gitignore", "!.gitattributes"]
+
+rules:
+  # The promises that must not depend on anybody's care.
+  person-signs-on-the-device:
+    why: Agents have all rights where the page is served; a private key there would let any of them answer in a person's name (design 5, 6).
+  decided-in-one-place:
+    why: What is signed, what became of an answer, which letter was written and whether a page can be believed are each said by one file, or two parts disagree (design 4, 5, 11).
+  view-is-for-somebody:
+    why: What a person may not see never leaves the server. The desk gives out only what a view made, and a view asks for whom (design 7).
+  doors-in-one-list:
+    why: A door that nobody listed is open to whoever finds it, and "forbidden" tells a stranger that something is there (design 6, 7).
+  missing-means-closed:
+    why: What is missing, unknown or misspelt is most often a mistake, and a mistake must not open anything (architecture 5).
+  only-text-is-drawn:
+    why: An agent writes the questions; a text that became an element could press a button for the person (design 1).
+  page-asks-only-here:
+    why: What the page loads from elsewhere no computer compares, and what it keeps by accident outlives the wall (design 11, 13).
+  sentences-in-one-place:
+    why: A sentence in its one place is counted and can one day be said in another language; one in the code is neither (architecture 4).
+
+  # The shape.
+  areas-apart:
+    why: An area that reaches into another can only be changed together with it, and the carrier must not hold what only the page needs (architecture 3).
+  nothing-from-outside:
+    why: Code that reaches a file, a program or the network by itself cannot be played in an invented world (architecture 12).
+  time-and-chance-through-ports:
+    why: A hidden clock, timer or random number makes a test wait, or pass once and fail the next time (architecture 12).
+  faults-reach-the-door:
+    why: A failure that somebody swallows looks like an answer; "nobody knows" must never read as "not sent" (design 11).
+  port-has-two-sides:
+    why: One suite run on both sides is the only proof that an invented board or phone behaves like a real one (architecture 12).
+  one-way-out:
+    why: A shell, a file written in place and an answer without a largest size each have one file that does it right (architecture 3).
+  form-has-an-example:
+    why: What another version or another program wrote has to open; an example it really wrote is the only proof (architecture 9).
+
+  # The tests.
+  app-does-not-know-the-simulator:
+    why: Code that asks whether it is simulated runs one way in tests and another way for people (architecture 12).
+  tests-never-wait:
+    why: A wait is too long on a fast computer and too short on a busy one; move the clock or hold the operation (architecture 12).
+  tests-start-nothing:
+    why: A test that starts programs or browsers hangs on the speed of the computer; behaviour is played in one process (architecture 12).
+
+  # What everybody reads.
+  english-only:
+    why: Everybody reads this repository, so everything in it is in English (architecture 13).
+  nobody-real:
+    why: Everybody reads this repository and a push is seen at once; a real address, key, person or path cannot be taken back (architecture 13).
+
+types:
+  # What the server, the carrier and the browser all run. Plain JavaScript, served as it stands.
+  both:
+    about: What the server, a carrier and the browser have to work out alike - what is signed, the print of a question, a moment, which address may be opened (architecture 2).
+    paths: ["src/shared/both/*.js"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, person-signs-on-the-device, decided-in-one-place, missing-means-closed, sentences-in-one-place, page-asks-only-here, english-only, nobody-real]
+    may_use: [both]
+  sentence:
+    about: Every sentence that Front Desk says, in English, by its name and the values it takes (architecture 4).
+    paths: ["src/words/sentences/*.js"]
+    rules: [nothing-from-outside, time-and-chance-through-ports, only-text-is-drawn, english-only, nobody-real]
+    may_use: [sentence]
+
+  # An area, src/<area>/. The areas and who may use whom stand in rules/lib/project.mjs.
+  domain:
+    about: What this area knows and decides. Pure (architecture 3).
+    paths: ["src/*/domain/**"]
+    rules: &inner [areas-apart, nothing-from-outside, time-and-chance-through-ports, faults-reach-the-door, person-signs-on-the-device, decided-in-one-place, view-is-for-somebody, missing-means-closed, sentences-in-one-place, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [domain, both, form, offers]
+  form:
+    about: Something as it is stored or passed to another program, with its number and the reading of the number before (architecture 3).
+    paths: ["src/*/forms/*.ts"]
+    rules: [form-has-an-example, areas-apart, nothing-from-outside, time-and-chance-through-ports, person-signs-on-the-device, decided-in-one-place, missing-means-closed, english-only, nobody-real]
+    may_use: [domain, both, form]
+  port:
+    about: One thing this area needs from outside, as a type (architecture 3).
+    paths: ["src/*/ports/*.ts"]
+    rules: [port-has-two-sides, areas-apart, nothing-from-outside, time-and-chance-through-ports, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [domain, both, form, port, offers]
+  act:
+    about: Changes one thing, and returns what came of it or a named refusal (architecture 3).
+    paths: ["src/*/acts/**"]
+    rules: *inner
+    may_use: [domain, both, form, port, act, offers]
+  view:
+    about: What leaves the server, made for one person out of what that person may see (design 7).
+    paths: ["src/*/views/*.ts"]
+    rules: *inner
+    may_use: [domain, both, form, port, view, offers]
+  offers:
+    about: What other areas may have of this one (architecture 3).
+    paths: ["src/*/offers.ts"]
+    rules: *inner
+    may_use: [domain, form, port, act]
+  adapter:
+    about: The real side of the port its folder is named after (architecture 12).
+    paths: ["src/*/adapters/**", "!src/*/adapters/{clock,chance,computer-key}/**"]
+    rules: &outer [port-has-two-sides, areas-apart, one-way-out, time-and-chance-through-ports, faults-reach-the-door, person-signs-on-the-device, decided-in-one-place, view-is-for-somebody, missing-means-closed, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [domain, both, form, port, adapter, careful, offers]
+  adapter-of-time-and-chance:
+    about: The only code that asks the computer for the time, a random number, or its own key (architecture 12).
+    paths: ["src/*/adapters/{clock,chance,computer-key}/**"]
+    rules: [port-has-two-sides, areas-apart, one-way-out, faults-reach-the-door, person-signs-on-the-device, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [both, port, careful]
+
+  # Around the areas.
+  careful:
+    about: The one way to start a program, to change a file and to ask another computer (architecture 3).
+    paths: ["src/careful/*.ts", "!src/careful/hears.ts"]
+    rules: [one-way-out, person-signs-on-the-device, missing-means-closed, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [careful]
+  hearing:
+    about: The one way to listen, on this computer only. A door may use it and nothing else that reaches out (architecture 5).
+    paths: ["src/careful/hears.ts"]
+    rules: [one-way-out, person-signs-on-the-device, missing-means-closed, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [careful]
+  app:
+    about: Puts one program together from its ports - the desk, the carrier, and the files of the page. The programs and the simulator share it (architecture 1).
+    paths: ["src/apps/*.ts"]
+    rules: *inner
+    may_use: [domain, both, form, port, act, view, offers, app]
+  door:
+    about: How a request or a typed line comes in, who is asking, and what goes back (architecture 5).
+    paths: ["src/doors/**"]
+    rules: [doors-in-one-list, nothing-from-outside, one-way-out, time-and-chance-through-ports, person-signs-on-the-device, decided-in-one-place, view-is-for-somebody, missing-means-closed, sentences-in-one-place, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [app, both, hearing, door, sentence]
+  program:
+    about: What ships - the service and the command front-desk. The only place that hands in real adapters (architecture 1).
+    paths: ["src/programs/*.ts"]
+    rules: [one-way-out, time-and-chance-through-ports, person-signs-on-the-device, view-is-for-somebody, missing-means-closed, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [app, door, adapter, adapter-of-time-and-chance, careful, hearing, form, sentence]
+
+  # The page in the browser. Plain JavaScript and styles, served byte for byte as they stand here.
+  page-state:
+    about: What the page shows and allows, as data, and what happens next. Pure (design 1, 5).
+    paths: ["src/page/state/**", "!src/page/state/{final,ordinary}/**", "!src/page/state/question.js"]
+    rules: &page [only-text-is-drawn, page-asks-only-here, person-signs-on-the-device, decided-in-one-place, missing-means-closed, sentences-in-one-place, time-and-chance-through-ports, nothing-from-outside, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [page-state, page-state-question, both]
+  page-state-question:
+    about: The one file that sends an answer to the ordinary way or to the final one, by what the question says of itself (design 1, 5).
+    paths: ["src/page/state/question.js"]
+    rules: *page
+    may_use: [page-state, page-state-ordinary, page-state-final, both]
+  page-state-reading:
+    about: The one file that reads a letter or a choice out of written words. Only an ordinary answer may use it (design 1, 5).
+    paths: ["src/page/state/ordinary/read-words.js"]
+    rules: *page
+    may_use: []
+  page-state-ordinary:
+    about: Answering what can be taken back (design 1, 5).
+    paths: ["src/page/state/ordinary/**", "!src/page/state/ordinary/read-words.js"]
+    rules: *page
+    may_use: [page-state-ordinary, page-state-reading, both]
+  page-state-final:
+    about: Answering what cannot be taken back and agreeing to a text. It cannot reach what reads a choice out of words (design 1, 5).
+    paths: ["src/page/state/final/**"]
+    rules: *page
+    may_use: [page-state-final, both]
+  page-drawing:
+    about: Describes the screen out of the state, as plain objects. Decides nothing (architecture 4).
+    paths: ["src/page/draw/**"]
+    rules: *page
+    may_use: [page-drawing, sentence, both]
+  page-device:
+    about: One thing that a browser offers - the screen, the network, the memory, the key, the clock, the notifications (architecture 4).
+    paths: ["src/page/device/**"]
+    rules: [only-text-is-drawn, page-asks-only-here, person-signs-on-the-device, decided-in-one-place, missing-means-closed, sentences-in-one-place, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [page-device, both]
+  page-start:
+    about: Joins state, drawing and device; and the two files that run alone, the first one and the worker (architecture 4).
+    paths: ["src/page/{start,first,worker}.js"]
+    rules: [only-text-is-drawn, page-asks-only-here, person-signs-on-the-device, decided-in-one-place, missing-means-closed, sentences-in-one-place, app-does-not-know-the-simulator, english-only, nobody-real]
+    may_use: [page-start, page-state, page-state-question, page-drawing, page-device, sentence, both]
+  page-look:
+    about: The document, the manifest, the styles and the licences of the fonts. All of it is in the print (architecture 4).
+    paths: ["src/page/**/*.{html,css,webmanifest,txt,svg}"]
+    rules: [only-text-is-drawn, page-asks-only-here, english-only, nobody-real]
+
+  # The simulator. Nothing above may use it.
+  simulated-side:
+    about: The simulated side of a port, at sim/ports/<area>/<port>.ts (architecture 12).
+    paths: ["sim/ports/**"]
+    rules: &invented [nothing-from-outside, time-and-chance-through-ports, english-only, nobody-real]
+    may_use: [domain, both, form, port, offers, simulated-side, invented-thing, pace]
+  invented-thing:
+    about: What several simulated sides share - a board, a phone with its keys, a computer, another program that answers or is silent (architecture 12).
+    paths: ["sim/things/**"]
+    rules: *invented
+    may_use: [domain, both, form, offers, invented-thing, pace]
+  world:
+    about: A world's description, invented from end to end (architecture 12).
+    paths: ["sim/worlds/**"]
+    rules: *invented
+    may_use: [simulator, invented-thing, world]
+  pace:
+    about: How long something takes, and the holding of it halfway. The only file of the simulator with a timer (architecture 12).
+    paths: ["sim/pace.ts"]
+    rules: [nothing-from-outside, english-only, nobody-real]
+    may_use: []
+  simulator-program:
+    about: Opens a world in a browser, for a person or an exploring agent (architecture 12).
+    paths: ["sim/main.ts"]
+    rules: [english-only, nobody-real]
+    may_use: [door, simulator, world]
+  sitting:
+    about: An invented world with a real key, real notifications and the real clock, for one person with a real phone. It never ships (architecture 12).
+    paths: ["sim/sitting.ts"]
+    rules: [one-way-out, person-signs-on-the-device, english-only, nobody-real]
+    may_use: [app, door, adapter, adapter-of-time-and-chance, careful, hearing, form, sentence, simulated-side, invented-thing, simulator, world]
+  simulator:
+    about: Opens a world, moves it, writes its journal and checks after every move what must always hold (architecture 12).
+    paths: ["sim/*.ts", "!sim/{pace,main,sitting}.ts"]
+    rules: *invented
+    may_use: [app, domain, both, form, port, view, offers, door, page-state, page-state-question, page-drawing, page-start, sentence, simulated-side, invented-thing, pace, simulator]
+
+  # The tests.
+  behaviour-test:
+    about: The server, the page and the carriers in an invented world, in this process, with nothing real (architecture 12).
+    paths: ["test/behaviour/**/*.test.ts"]
+    rules: [tests-never-wait, tests-start-nothing, english-only, nobody-real]
+    may_use: [domain, both, form, offers, page-state, page-state-question, page-state-ordinary, page-state-reading, page-state-final, page-drawing, page-start, sentence, simulator, invented-thing, world, saved]
+  contract:
+    about: What a port promises, as one suite that runs on its simulated side and on its real side (architecture 12).
+    paths: ["test/contracts/*/*.test.ts"]
+    rules: [port-has-two-sides, tests-never-wait, english-only, nobody-real]
+    may_use: [domain, both, form, port, offers, simulated-side, invented-thing, pace, adapter, adapter-of-time-and-chance, driver, saved]
+  outside-test:
+    about: What ships, started once and tried from outside - every door by every kind of asker, and the command (architecture 12).
+    paths: ["test/outside/*.test.ts"]
+    rules: [tests-never-wait, english-only, nobody-real]
+    may_use: [driver, saved]
+  browser-test:
+    about: What only a real browser can show - the key window, the drawer, the keyboard, a notification, the locked frame (architecture 12).
+    paths: ["test/browser/*.test.ts"]
+    rules: [tests-never-wait, english-only, nobody-real]
+    may_use: [driver, world, simulator]
+  driver:
+    about: Drives a real program or browser from outside. The one place of the tests that may look again and again for what nobody announces (architecture 12).
+    paths: ["test/driver/**"]
+    rules: [english-only, nobody-real]
+    may_use: [driver]
+  saved:
+    about: A form as a released version or another program wrote it. Never edited afterwards (architecture 9).
+    paths: ["test/saved/**"]
+    rules: [english-only, nobody-real]
+  test-tool:
+    about: Runs the tests, and plants the faults of the program that prove them (architecture 12).
+    paths: ["test/*.mjs"]
+    rules: [english-only, nobody-real]
+
+  # The documents.
+  root-file:
+    about: What readers, agents and tools look for at the root (architecture 13).
+    paths: ["{README,CLAUDE,CHANGELOG}.md", "{tsconfig,brick}.json"]
+    rules: [english-only, nobody-real]
+  package:
+    about: What the program is called, which Node it needs, and the packages that only development uses. It ships none (architecture 1).
+    paths: ["package.json"]
+    rules: [one-way-out, english-only, nobody-real]
+  package-lock:
+    about: The exact version and sum of each development package. Written by npm, never by hand (architecture 1).
+    paths: ["package-lock.json"]
+    rules: [one-way-out]
+  container:
+    about: The container in which this repository is built and tested, with nothing of the computer it stands on (architecture 12).
+    paths: [".devcontainer/devcontainer.json"]
+    rules: [english-only, nobody-real]
+  document:
+    about: What a person sees, how it is built, and what the author of another program relies on (architecture 13).
+    paths: ["docs/**"]
+    rules: [english-only, nobody-real]

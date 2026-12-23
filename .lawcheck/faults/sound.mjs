@@ -1,0 +1,382 @@
+// One small correct file for each type of the law. They are no part of the program: plant.mjs writes them into an empty
+// folder beside the law, checks that the law leaves them alone, and plants each fault among them.
+
+export const contractOf = (area, port, type, file, real) => `import assert from 'node:assert/strict';
+import test from 'node:test';
+import { invented } from '../../../sim/ports/${area}/${port}.ts';
+import { ${real} } from '../../../src/${area}/adapters/${port}/${file}.ts';
+import type { ${type} } from '../../../src/${area}/ports/${port}.ts';
+function contract(side: string, make: () => ${type}) { test(\`\${side} ${port}: is there\`, () => { assert.ok(make()); }); }
+contract('simulated', () => invented());
+contract('real', () => ${real}());`;
+
+/** A port with its real side, its invented side and its contract. */
+export const portOf = (area, port, type, body, made) => ({
+  [`src/${area}/ports/${port}.ts`]: `export type ${type} = ${body};`,
+  [`src/${area}/adapters/${port}/real.ts`]: `import type { ${type} } from '../../ports/${port}.ts';\nexport const real = (): ${type} => (${made});`,
+  [`sim/ports/${area}/${port}.ts`]: `import type { ${type} } from '../../../src/${area}/ports/${port}.ts';\nexport const invented = (): ${type} => (${made});`,
+  [`test/contracts/${area}/${port}.test.ts`]: contractOf(area, port, type, 'real', 'real'),
+});
+
+export const SOUND = {
+  'src/shared/both/signed.js': `
+/** The text that a person's key signs for one answer. Every field stands there, null where there is nothing. */
+export const answerText = (answer) => ({ form: 'minions says 1', board: answer.board, item: answer.item, kind: answer.kind, print: answer.print, pick: answer.pick, words: answer.words, files: answer.files, person: answer.person, key: answer.key, at: answer.at });
+export const sessionText = (session) => ({ form: 'minions opens 1', ...session });`,
+  'src/shared/both/same.js': `
+export const sameText = (one, other) => one === other;`,
+  'src/shared/both/address.js': `
+/** Only https, only out of the page. Anything else is shown and leads nowhere. */
+export const outside = (address) => { const at = URL.canParse(address) ? new URL(address) : null; return at?.protocol === 'https:' ? at.href : null; };
+export const fileOf = (sum) => (/^[0-9a-f]{64}$/.test(sum) ? \`/files/\${sum}\` : null);`,
+  'src/shared/domain/fault.ts': `
+/** What only a defect can cause. Nobody catches it but the door. */
+export const fault = (what: string) => Object.assign(new Error(what), { name: 'Fault' });`,
+  'src/shared/domain/result.ts': `
+export type Refusal = { ok: false; refused: string };
+export type Result<T> = { ok: true; value: T } | Refusal;
+export const refuse = (refused: string): Refusal => ({ ok: false, refused });
+export const done = <T>(value: T): Result<T> => ({ ok: true, value });`,
+  'src/shared/ports/clock.ts': `
+export type Clock = { now(): string; ring(at: string, what: () => void): void };`,
+  'src/shared/adapters/clock/system.ts': `
+import type { Clock } from '../../ports/clock.ts';
+export const systemClock = (): Clock => ({ now: () => new Date().toISOString(), ring: (at, what) => { setTimeout(what, Date.parse(at) - Date.now()); } });`,
+  'sim/ports/shared/clock.ts': `
+import type { Clock } from '../../../src/shared/ports/clock.ts';
+export const invented = (start = '2031-03-10T09:00:00.000Z'): Clock & { to(moment: string): void } => {
+  let now = start;
+  const waiting: { at: string; what: () => void }[] = [];
+  return { now: () => now, ring: (at, what) => { waiting.push({ at, what }); }, to: (moment) => { now = moment; for (const one of waiting.splice(0)) one.at <= now ? one.what() : waiting.push(one); } };
+};`,
+  'test/contracts/shared/clock.test.ts': contractOf('shared', 'clock', 'Clock', 'system', 'systemClock'),
+  'src/shared/ports/computer-key.ts': `
+export type ComputerKey = { sign(text: string): string };`,
+  'src/shared/adapters/computer-key/file.ts': `
+import { generateKeyPairSync, sign } from 'node:crypto';
+import type { ComputerKey } from '../../ports/computer-key.ts';
+export function fileKey(): ComputerKey {
+  const { privateKey } = generateKeyPairSync('ed25519');
+  return { sign: (text) => sign(null, Buffer.from(text), privateKey).toString('base64url') };
+}`,
+  'sim/ports/shared/computer-key.ts': `
+import type { ComputerKey } from '../../../src/shared/ports/computer-key.ts';
+export const invented = (name = 'Attic'): ComputerKey => ({ sign: (text) => \`\${name}:\${text.length}\` });`,
+  'test/contracts/shared/computer-key.test.ts': contractOf('shared', 'computer-key', 'ComputerKey', 'file', 'fileKey'),
+  'src/shared/ports/journal.ts': `
+export type Journal = { add(line: string): Promise<'written' | 'no room' | 'could not ask'>; lines(): Promise<readonly string[]> };`,
+  'src/shared/adapters/journal/file.ts': `
+import { addLine, linesOf } from '../../../careful/files.ts';
+import type { Journal } from '../../ports/journal.ts';
+export const fileJournal = (path = 'talk.jsonl'): Journal => ({ add: async (line) => { try { return await addLine(path, line); } catch { return 'could not ask'; } }, lines: () => linesOf(path) });`,
+  'sim/ports/shared/journal.ts': `
+import type { Journal } from '../../../src/shared/ports/journal.ts';
+export const invented = (): Journal => { const all: string[] = []; return { add: async (line) => { all.push(line); return 'written'; }, lines: async () => all }; };`,
+  'test/contracts/shared/journal.test.ts': contractOf('shared', 'journal', 'Journal', 'file', 'fileJournal'),
+  'src/shared/offers.ts': `
+export type { Journal } from './ports/journal.ts';`,
+
+  'src/words/sentences/answers.js': `
+export const ANSWERS = {
+  'answer.arrived': 'Returned to the project. Nobody has picked it up yet.',
+  'answer.unknown': 'Cannot tell whether it arrived. Nothing can happen twice.',
+  'waits.many': { one: '1 question waits', other: '{n} questions wait' },
+};`,
+  'src/words/domain/filled.ts': `
+export const filled = (sentence: string, values: Readonly<Record<string, string>>) => sentence.replace(/\\{(\\w+)\\}/g, (whole, name) => values[name] ?? whole);`,
+  'src/talk/forms/line.ts': `
+import { done, refuse, type Result } from '../../shared/domain/result.ts';
+export const FORM = 1;
+export type Line = { form: number; at: string; words: string };
+export const readLine = (stored: unknown): Result<Line> => (typeof (stored as Line)?.words === 'string' ? done(stored as Line) : refuse('no-words'));`,
+  'src/talk/domain/order.ts': `
+export const inOrder = (one: { at: string }, other: { at: string }) => one.at.localeCompare(other.at);`,
+  'test/saved/talk/line/1.json': '{ "form": 1, "at": "2031-03-10T09:00:00.000Z", "words": "Show the last day too" }',
+
+  'src/people/domain/may.ts': `
+export type Person = { name: string; runsThePage: boolean; projects: readonly string[] };
+declare const asked: unique symbol;
+/** The proof that somebody asked what this person may see. Only this file makes one, and the mark keeps the type to itself. */
+export type Seer = { readonly person: string; readonly projects: ReadonlySet<string>; readonly all: boolean; readonly [asked]: true };
+export const seerOf = (person: Person): Seer => ({ person: person.name, projects: new Set(person.projects), all: person.runsThePage === true }) as Seer;
+export const sees = (seer: Seer, project: string) => seer.all || seer.projects.has(project);`,
+  'src/people/offers.ts': `
+export { seerOf, sees, type Person, type Seer } from './domain/may.ts';`,
+
+  'src/print/domain/doubt.ts': `
+export type Doubt = 'cannot-check' | 'page-differs';
+export const doubtOf = (known: ReadonlySet<string>, served: string | null): Doubt | null => (served === null ? 'cannot-check' : known.has(served) ? null : 'page-differs');`,
+  'src/print/offers.ts': `
+export { doubtOf, type Doubt } from './domain/doubt.ts';`,
+
+  'src/boards/domain/codes.ts': `
+export const CODES = ['said', 'answered', 'changed', 'gone', 'used', 'bad-signature', 'unknown-form', 'no-network', 'unsure', 'stopped', 'bad-call'] as const;
+export type Code = (typeof CODES)[number];
+/** What this program does not know yet may have been written down. */
+export const codeOf = (text: string): Code => CODES.find((code) => code === text) ?? 'unsure';`,
+  'src/boards/domain/waiting.ts': `
+export type Waiting = { project: string; item: string; print: string; permanent: boolean };`,
+  ...portOf('boards', 'board', 'Board', "{ say(item: string, signed: string | null): Promise<string | 'could not ask'> }", "{ say: async () => 'could not ask' }"),
+  'src/boards/adapters/board/real.ts': `
+import { start } from '../../../careful/programs.ts';
+import type { Board } from '../../ports/board.ts';
+export const real = (command = 'minions'): Board => ({ say: async (item, signed) => { try { return await start(command, signed === null ? ['say', item, '--json'] : ['say', item, '--signed', '-', '--json'], signed ?? ''); } catch { return 'could not ask'; } } });`,
+  'src/boards/views/list.ts': `
+import { sees, type Seer } from '../../people/offers.ts';
+import type { Waiting } from '../domain/waiting.ts';
+export const listFor = (seer: Seer, all: readonly Waiting[]) => all.filter(({ project }) => sees(seer, project));`,
+  'src/boards/offers.ts': `
+export { codeOf, type Code } from './domain/codes.ts';
+export type { Waiting } from './domain/waiting.ts';
+export type { Board } from './ports/board.ts';`,
+
+  'src/answers/domain/state.ts': `
+import type { Code } from '../../boards/offers.ts';
+export type State = 'kept' | 'begun' | 'arrived' | 'unknown' | 'stopped' | 'refused';
+/** What was known before this word came: whether an earlier call was cut, and whether the answer that stands is this very one. */
+export type Before = { cut: boolean; same: boolean };
+/** A word about this call says nothing about one that was cut before it, so that one stays unknown. */
+export function after(code: Code, { cut, same }: Before): State {
+  switch (code) {
+    case 'said': return 'arrived';
+    case 'answered': return same ? 'arrived' : 'refused';
+    case 'no-network': return cut ? 'unknown' : 'kept';
+    case 'unsure': return 'unknown';
+    case 'stopped': return cut ? 'unknown' : 'stopped';
+    case 'unknown-form': return 'begun';
+    default: return 'refused';
+  }
+}`,
+  'src/answers/acts/hand-over.ts': `
+import { codeOf, type Board } from '../../boards/offers.ts';
+import type { Journal } from '../../shared/offers.ts';
+import { done, refuse, type Result } from '../../shared/domain/result.ts';
+import { after, type Before, type State } from '../domain/state.ts';
+/** Written down before the board hears it, so a cut run says the same once more. A board older than the signature gets the same answer without it. */
+export async function handOver(ports: { board: Board; journal: Journal }, item: string, signed: string | null, before: Before): Promise<Result<State>> {
+  if (await ports.journal.add(JSON.stringify({ item, signed, state: 'begun' })) !== 'written') return refuse('no-room');
+  const state = after(codeOf(await ports.board.say(item, signed)), before);
+  return state === 'begun' && signed !== null ? handOver(ports, item, null, before) : done(state);
+}`,
+  'src/answers/views/outcome.ts': `
+import type { Seer } from '../../people/offers.ts';
+import type { Result } from '../../shared/domain/result.ts';
+import type { State } from '../domain/state.ts';
+export const outcomeFor = (seer: Seer, came: Result<State>) => ({ person: seer.person, state: came.ok ? came.value : came.refused });`,
+  'src/answers/offers.ts': `
+export { handOver } from './acts/hand-over.ts';`,
+
+  'src/careful/files.ts': `
+import { appendFile, readFile, rename, writeFile } from 'node:fs/promises';
+export async function addLine(path: string, line: string): Promise<'written' | 'no room'> { await appendFile(path, \`\${line}\\n\`, { flush: true }); return 'written'; }
+export const linesOf = async (path: string) => (await readFile(path, 'utf8')).split('\\n').filter(Boolean);
+export async function replaceFile(path: string, text: string) { await writeFile(\`\${path}.new\`, text, { flush: true }); await rename(\`\${path}.new\`, path); }`,
+  'src/careful/programs.ts': `
+import { execFile } from 'node:child_process';
+export const start = (program: string, args: readonly string[], input: string) => new Promise<string>((resolve, reject) => {
+  const child = execFile(program, args, { timeout: 60_000, shell: false }, (error, prints) => { if (error) reject(error); else resolve(prints); });
+  child.stdin?.end(input);
+});`,
+  'src/careful/asks.ts': `
+import { request } from 'node:https';
+type Came = Parameters<NonNullable<Parameters<typeof request>[2]>>[0];
+export async function ask(address: string, headers: Readonly<Record<string, string>> = {}, { limitMs = 5_000, largest = 1_000_000 } = {}) {
+  const came = await new Promise<Came>((resolve, reject) => { request(address, { headers, signal: AbortSignal.timeout(limitMs) }, resolve).once('error', reject).end(); });
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of came) {
+    parts.push(part);
+    size += part.length;
+    if (size > largest) break;
+  }
+  return Buffer.concat(parts).toString();
+}`,
+  'src/careful/hears.ts': `
+import { createServer } from 'node:http';
+export const hear = (answer: (address: string) => Promise<string>, port = 0) => createServer(async (request, response) => { response.end(await answer(request.url ?? '')); }).listen(port, '127.0.0.1');`,
+
+  'src/apps/desk.ts': `
+import { handOver } from '../answers/offers.ts';
+import { outcomeFor } from '../answers/views/outcome.ts';
+import type { Board, Waiting } from '../boards/offers.ts';
+import { listFor } from '../boards/views/list.ts';
+import { seerOf, type Person } from '../people/offers.ts';
+import type { Journal } from '../shared/offers.ts';
+export const desk = (ports: { board: Board; journal: Journal }) => ({
+  answer: async (person: Person, item: string, signed: string) => outcomeFor(seerOf(person), await handOver(ports, item, signed, { cut: false, same: false })),
+  list: (person: Person, all: readonly Waiting[]) => listFor(seerOf(person), all),
+});`,
+  'src/apps/carrier.ts': `
+import { doubtOf } from '../print/offers.ts';
+export const carrier = (known: ReadonlySet<string>) => ({ compare: (served: string | null) => doubtOf(known, served) });`,
+  'src/apps/page.ts': `
+import { filled } from '../words/offers.ts';
+/** The files of the page, and what puts values into its sentences. */
+export const page = (files: ReadonlyMap<string, string>) => ({ fileAt: (address: string) => files.get(address) ?? null, say: filled });`,
+  'src/words/offers.ts': `
+export { filled } from './domain/filled.ts';`,
+  'src/doors/list.ts': `
+export const DOORS = [
+  { name: 'page', path: '/', who: 'anybody' },
+  { name: 'questions', path: '/questions', who: 'person' },
+  { name: 'waiting', path: '/waiting', who: 'maya' },
+] as const;
+export const doorOf = (address: string) => DOORS.find(({ path }) => path === address) ?? null;`,
+  'src/doors/http.ts': `
+import { hear } from '../careful/hears.ts';
+import { doorOf } from './list.ts';
+export const open = (port: number) => hear(async (address) => doorOf(address)?.name ?? 'nothing-here', port);`,
+  'src/programs/service.ts': `
+import { desk } from '../apps/desk.ts';
+import { real } from '../boards/adapters/board/real.ts';
+import { open } from '../doors/http.ts';
+import { fileJournal } from '../shared/adapters/journal/file.ts';
+desk({ board: real(), journal: fileJournal(process.argv[2]) });
+open(Number(process.argv[3]));`,
+
+  'src/page/state/screen.js': `
+import { answerTo } from './question.js';
+export const next = (state, event) => (event.kind === 'answered' ? { ...state, answer: answerTo(state.question, event) } : state);`,
+  'src/page/state/question.js': `
+import { answerOrdinary } from './ordinary/answer.js';
+import { answerFinal } from './final/answer.js';
+/** Whatever does not say that it can be taken back is final. */
+export const answerTo = (question, event) => (question.permanent === false ? answerOrdinary(event) : answerFinal(question, event));`,
+  'src/page/state/ordinary/answer.js': `
+import { pickFromWords } from './read-words.js';
+export const answerOrdinary = ({ touched, words }) => ({ pick: touched ?? pickFromWords(words), words });`,
+  'src/page/state/ordinary/read-words.js': `
+export const pickFromWords = (words) => { const letter = /^([A-D])(?=$|[,.])/.exec(words ?? '')?.[1]; return letter ? 'ABCD'.indexOf(letter) : null; };`,
+  'src/page/state/final/answer.js': `
+import { answerText } from '../../../shared/both/signed.js';
+/** Only a touch picks here. Words beside it hold it up. */
+export const answerFinal = (question, { touched = null, words = null }) => answerText({ ...question, pick: touched, words });`,
+  'src/page/draw/question.js': `
+import { outside } from '../../shared/both/address.js';
+export const question = (state, say) => ({ tag: 'section', children: [
+  { tag: 'h1', children: [state.question.text] },
+  ...state.question.links.map((link) => ({ tag: 'a', href: outside(link), children: [link] })),
+  { tag: 'button', act: 'answer', children: [say('answer.take-back')] },
+] });`,
+  'src/page/device/screen.js': `
+/** Makes elements out of descriptions. A child that is a text becomes a text and nothing else. */
+export const show = (described) => {
+  if (typeof described === 'string') return document.createTextNode(described);
+  const made = document.createElement(described.tag);
+  made.append(...(described.children ?? []).map(show));
+  return made;
+};`,
+  'src/page/device/network.js': `
+export const ask = (address, options) => fetch(address, { ...options, redirect: 'error' });`,
+  'src/page/device/storage.js': `
+export const keepDraft = (item, words) => localStorage.setItem(\`draft \${item}\`, words);`,
+  'src/page/device/passkey.js': `
+export const signWithFinger = (challenge) => navigator.credentials.get({ publicKey: { challenge, userVerification: 'required' } });`,
+  'src/page/device/session.js': `
+export const openSession = () => crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);`,
+  'src/page/start.js': `
+import { question } from './draw/question.js';
+import { show } from './device/screen.js';
+import { next } from './state/screen.js';
+export const start = (state, say, put) => ({ hear: (event) => put(show(question(next(state, event), say))) });`,
+  'src/page/first.js': `
+addEventListener('error', () => { document.body.dataset.broken = 'yes'; }, true);`,
+  'src/page/index.html': `
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Front Desk</title><link rel="stylesheet" href="/look/page.css"><script src="/first.js"></script><script type="module" src="/start.js"></script></html>`,
+  'src/page/look/page.css': `
+@font-face { font-family: Inter; src: url("/look/inter.woff2"); }
+button { min-height: 44px; }`,
+
+  'sim/pace.ts': `
+export const makePace = (factor: number) => ({ take: (ms: number) => (factor === 0 ? Promise.resolve() : new Promise<void>((resolve) => { setTimeout(resolve, ms * factor); })) });`,
+  'sim/things/phone.ts': `
+export const phoneOf = (person: string) => ({ person, signs: (text: string) => \`\${person} signed \${text.length}\` });`,
+  'sim/world.ts': `
+import { desk } from '../src/apps/desk.ts';
+import { invented as board } from './ports/boards/board.ts';
+import { invented as clock } from './ports/shared/clock.ts';
+import { invented as journal } from './ports/shared/journal.ts';
+export type Description = { name: string; people: readonly { name: string; projects: readonly string[] }[] };
+export const openWorld = (description: Description) => ({ description, clock: clock(), app: desk({ board: board(), journal: journal() }) });`,
+  'sim/worlds/hanna.ts': `
+import type { Description } from '../world.ts';
+export const hanna: Description = { name: 'Hanna and Omar', people: [{ name: 'Hanna Wilk', projects: ['Returns portal', 'Carrier rates', 'Depots'] }, { name: 'Omar Lind', projects: ['Returns portal'] }] };`,
+  'sim/sitting.ts': `
+import { systemClock } from '../src/shared/adapters/clock/system.ts';
+import { openWorld } from './world.ts';
+import { hanna } from './worlds/hanna.ts';
+export const sitting = { ...openWorld(hanna), clock: systemClock() };`,
+  'sim/main.ts': `
+import { openWorld } from './world.ts';
+import { hanna } from './worlds/hanna.ts';
+console.log(openWorld(hanna).description.name);`,
+
+  'test/behaviour/wall.test.ts': `
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { openWorld } from '../../sim/world.ts';
+import { hanna } from '../../sim/worlds/hanna.ts';
+test('Omar sees one project', () => { assert.equal(openWorld(hanna).description.people[1]?.projects.length, 1); });`,
+  'test/driver/service.ts': `
+import { spawn } from 'node:child_process';
+export const startService = (folder: string) => spawn(process.execPath, ['src/programs/service.ts', folder, '0']);`,
+  'test/outside/doors.test.ts': `
+import test from 'node:test';
+import { startService } from '../driver/service.ts';
+test('a stranger learns nothing', (t) => { const service = startService('here'); t.after(() => service.kill()); });`,
+  'test/browser/key-window.test.ts': `
+import test from 'node:test';
+import { startService } from '../driver/service.ts';
+test('the key window opens', (t) => { const service = startService('here'); t.after(() => service.kill()); });`,
+  'test/run.mjs': `
+import { run } from 'node:test';
+run({ files: process.argv.slice(2) });`,
+
+  'package.json': `
+{
+  "name": "front-desk",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node test/run.mjs" },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}`,
+  'package-lock.json': `
+{
+  "name": "front-desk",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "front-desk",
+      "devDependencies": { "typescript": "7.1.2" }
+    },
+    "node_modules/typescript": {
+      "version": "7.1.2",
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz",
+      "integrity": "sha512-EXAMPLE",
+      "dev": true
+    }
+  }
+}`,
+  '.devcontainer/devcontainer.json': `
+{
+  "name": "Front Desk",
+  "image": "node:24-bookworm",
+  "remoteUser": "node",
+  "postCreateCommand": "npm ci && npm install --global --prefix ~/.local lawcheck@0.2.0",
+  "remoteEnv": { "PATH": "/home/node/.local/bin:\${containerEnv:PATH}" }
+}`,
+
+  'README.md': `
+# Front Desk
+
+The page on which agents ask and people answer.`,
+  'docs/design.md': `
+# Front Desk
+
+Hanna Wilk runs the page at ask.hannawilk.example. "Depots • Lead" asked.`,
+};
