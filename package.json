@@ -1,0 +1,19 @@
+{
+  "name": "front-desk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node test/run.mjs",
+    "test:all": "node test/run.mjs --all",
+    "planted": "node test/planted.mjs",
+    "types": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}

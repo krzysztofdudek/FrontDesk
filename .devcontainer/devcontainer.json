@@ -1,0 +1,7 @@
+{
+  "name": "Front Desk",
+  "image": "node:24-bookworm",
+  "remoteUser": "node",
+  "postCreateCommand": "npm ci && npm install --global --prefix ~/.local lawcheck@0.2.0",
+  "remoteEnv": { "PATH": "/home/node/.local/bin:${containerEnv:PATH}" }
+}
