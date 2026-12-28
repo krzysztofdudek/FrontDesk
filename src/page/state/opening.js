@@ -39,8 +39,15 @@ function endOf(state, { item }) {
   if (end?.why === 'settled') return { why: 'settled', quotes: end.quotes, at: end.at };
   if (end?.why === 'answered-before') return { why: 'answered-before', quotes: end.quotes ?? null, at: end.answered ?? null };
   if (end?.why === 'went-back') return { why: 'went-back' };
-  if (end?.why !== 'answered') return { why: 'withdrawn', reason: end?.says ?? null };
+  if (end?.why !== 'answered') return { why: 'withdrawn', reason: end?.says ?? null, at: end?.at ?? null };
   return { why: end.device === null ? 'by-other' : 'elsewhere', person: end.person, device: end.device, answer: { kind: item.kind, options: answersOf(item), option: answersOf(item)[end.pick - 1] ?? null }, at: end.at };
+}
+
+/** Opens a question that had ended before anybody opened it, as the desk gave it for its name. Null while the desk has not. */
+export function openOver(state, name) {
+  const { over, ended } = state.given;
+  if (over?.item !== name || !(ended ?? []).some(({ item }) => item === name)) return null;
+  return openRow({ ...state, place: 'home', viewer: null }, { id: name, item: over }, { end: endOf(state, { item: over }), late: true });
 }
 
 /** Lays what the desk says now beside what stands open. */

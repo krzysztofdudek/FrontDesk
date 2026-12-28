@@ -1,4 +1,4 @@
-// The program of version 0.1.11, as test/program.mjs put it together. Nobody edits it.
+// The program of version 0.1.13, as test/program.mjs put it together. Nobody edits it.
 const partsOfThisVersion = {};
 partsOfThisVersion['src/shared/domain/spelled.ts'] = await (async () => {
 /** The computer itself, for every program on it. A browser trusts a page there without a certificate, and nothing that is sent there leaves the computer. */
@@ -481,8 +481,9 @@ const { later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/m
  * How far something has come that has to stand in a thread once. `begun` is written down before anybody writes into the thread,
  * so whoever finds it later looks there first. `by` is the program on that computer that has it, and nobody else may write it. `lost` says since when nobody finds a thread for it, `read` when its agent began on it,
  * and `doubt` why the computer that carries it does not call it signed.
+ * `taken-back`: its person took it back before anybody began. `moved`: its thread is on another computer now, which `on` and `thread` name, so it waits like one without a thread.
  */
-const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released']         ;
+const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released', 'taken-back', 'moved']         ;
 /** No thread is open for it. */
 const NOWHERE = 'no-thread'                                  ;
 const posted = (at        )       => ({ state: 'waits', at, on: null, by: null, thread: null, lost: null, read: null, doubt: null });
@@ -506,8 +507,10 @@ function moved(post      , { became, at, on, by, thread, doubt }        )       
     case 'begun': return state === 'waits' ? { ...post, state: 'begun', at, on, by, thread, lost: null, doubt } : post;
     case 'ended': return state === 'begun' ? { ...post, state: 'ended', at, on, by, thread: thread ?? post.thread } : post;
     case 'read': return state === 'ended' && post.read === null ? { ...post, read: at } : post;
-    case 'no-thread': return state !== 'ended' && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
+    case 'no-thread': return (state === 'waits' || state === 'begun') && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
     case 'released': return state === 'begun' ? { ...post, state: 'waits', at, on: null, by: null, thread: null } : post;
+    case 'taken-back': return state === 'waits' ? { ...post, state: 'taken-back', at } : post;
+    case 'moved': return state === 'waits' || state === 'begun' ? { ...post, state: 'waits', at, on, by: null, thread, lost: at } : post;
   }
 }
 return { BECAME, NOWHERE, posted, letGo, holderOf, isUnheard, wayOf, unwritten, moved };
@@ -1424,11 +1427,11 @@ const HEARD              = (one, at) => typeof one === 'object' && one !== null 
 const program = spelled(/^[\w-]{1,64}$/);
 /** Where a letter stands. `begun`: `by` writes it into this thread now, or was cut while it did. Whoever finds its own there looks for the mark in the thread first, and leaves that of another alone. */
 const WAY = closed({ state: only('waits', 'begun'), at: moment, on: orNull(name), by: orNull(program), thread: orNull(THREAD) });
+const wordsMark = spelled(/^W\d{1,9}$/);
 const LETTER_FOR = { mark, at: moment, way: WAY };
 /** The thread that asked. The one of the coordinator is known by its title alone, for nobody asked from it. */
 const FOR_THREAD = { ...LETTER_FOR, to: THREAD };
 const FOR_COORDINATOR = { ...LETTER_FOR, to: COORDINATED };
-const wordsMark = spelled(/^W\d{1,9}$/);
 /**
  * What was said in the thread of the coordinator, by the name that T3 gives it there: what the person typed, or the last message of a turn in which they wrote. Keys and passwords were blacked out where it was read.
  * `text` is null for files without a word, and of those only the names go.
@@ -1450,6 +1453,16 @@ const LETTER = either('kind', {
   /** A question was asked, for the coordinator to know. */
   news: closed({ kind: only('news'), ...FOR_COORDINATOR, item: number, project: name, title: line }),
 });
+/** A row of the list of the threads of one computer. `working`: since when it works. `talked`: when the person last talked there. */
+const ROW = closed({
+  id: text(200), title: text(200), group: orNull(closed({ id: text(200), name: text(200) })), project: orNull(text(200)),
+  lead: yesOrNo, child: yesOrNo, closed: yesOrNo, working: orNull(moment), asks: yesOrNo, talked: orNull(moment),
+});
+/** What the person said in a turn. Of words from the page only the mark goes, for the desk has them. */
+const SAID_IN_TURN = also(closed({ id: text(500), at: moment, by: only('page', 'typed', 'maya'), mark: orNull(wordsMark), text: orNull(text(THERE_MOST.text)) }), (one) => (one.by === 'page') !== (one.mark !== null) ? 'mark' : (one.by === 'page') !== (one.text === null) ? 'text' : null);
+const WRITTEN = closed({ id: text(500), at: moment, text: text(20_000) });
+/** A turn in which the person said something. `last` comes when it has ended, and `before` where others wrote into it after the person. */
+const TURN = closed({ id: text(500), state: only('waits', 'held', 'cancelled', 'works', 'asks', 'ended', 'stopped'), since: moment, said: list(SAID_IN_TURN, THERE_MOST.said), last: orNull(WRITTEN), before: orNull(WRITTEN) });
 const WRITES = { form: only(FORM), id };
 const READS = { form: only(FORM) };
 /** What versions up to 0.1.5 could say here when a desk moved. A computer and a desk of theirs refuse a call without the field, so it goes along and says nothing. */
@@ -1509,8 +1522,12 @@ const CALL = either('do', {
   copy: closed({ do: only('copy'), ...READS }),
   /** What came of a try to copy it: whether that copy was read back and found whole, when the last one that was had begun, and the folder on that computer. */
   copied: closed({ do: only('copied'), ...READS, held: yesOrNo, copied: orNull(moment), where: spelled(FOLDER) }),
-  /** The round of a carrier: what it says of itself, and what it gets. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
-  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }),
+  /** The list of the threads of this computer, for a desk that asked for it in its reply to `round`: the open ones, or all of them for a search. */
+  threads: closed({ do: only('threads'), ...READS, list: only('open', 'all'), rows: list(ROW, 5000) }),
+  /** The turns of one thread that the desk asked for, the oldest first. `earlier`: whether there are more before them. */
+  turns: closed({ do: only('turns'), ...READS, thread: text(200), turns: list(TURN, 100), earlier: yesOrNo }),
+  /** The round of a carrier: what it says of itself, and what it gets. `talks` comes only from a computer whose settings let the page talk with its threads: the id that T3 gave it, and the sum of the list that it sent last. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
+  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }, { talks: closed({ environment: text(200), list: orNull(sum) }) }),
   /** What became of a letter. `begun` is said before it is written into the thread, `ended` after, `read` when the thread began to work on it, and `no-thread` when none is open.
    * Once `by` has begun it, everybody else is refused with `begun` and hears who has it.
    * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null. */
@@ -1524,7 +1541,7 @@ const LINE = { item: number, project: name, kind: only(...KINDS), short: text(45
 /** An entry of a person's list of keys, in the form of docs/signed-answer.md, part 5. Only the computer's own checker says whether it counts. */
 const KEY = closed({ person: name, entry: anything });
 const REPLIES = {
-  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET,
+  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET, threads: QUIET, turns: QUIET,
   /** What comes of it: it calls now, at 7:00, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. */
   alarm: closed({ ...SAID, calls: only('now', 'at-7', 'nobody', 'stood') }),
   /**
@@ -1553,8 +1570,9 @@ const REPLIES = {
   /** `open` is false while the desk takes no new question. */
   status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }, { /** Only for the computer of the desk: why the page opens for nobody, and the computers of other areas that the list of the desk does not name. */ page: only('no-list', 'no-address'), opens_on: list(closed({ computer: name, area: name, from: line }), 200) }),
   words: closed({ ...SAID, mark: wordsMark, person: name, at: moment, proof: PROOF }),
-  /** `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
-  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, GONE_BACK),
+  /** `talks` goes only to a computer that sent it: which list it is to send, which threads it is to read, and in how many ms it is to come again.
+   * `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
+  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, { ...GONE_BACK, talks: closed({ list: only('no', 'open', 'all'), read: list(closed({ thread: text(200), turns: whole(1, 100), after: orNull(text(500)) }), 100), next_ms: whole(100, 60_000) }) }),
   /** `at`: the hour of the desk when it began to read, by which the copy is known from then on. `lines` is null for the settings alone. */
   copy: closed({ ...SAID, at: moment, ...WHOLE_COPY }),
 }                                                     ;
@@ -4254,7 +4272,7 @@ const COMMANDS                  = [
   ['show <number>', 'a question with the answers to it, held against what was asked; --proof prints the text of the answer alone'],
   ['use <number> --for "..."', 'just before the one act that it orders. A text: --text <file | ->, and --file <path> for each file that goes with it. A choice: --pick <letter>. A consent of another area: --place and --to as well, exactly as it was asked. --words-read once it has printed what stands beside the answer'],
   ['done <number>', 'the act was done, said on the computer that heard YES; --unknown when nobody can tell'],
-  ['reply <number> "..."', 'answers them beside their answer; it calls nobody'],
+  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night'],
   ['find <words>', 'older questions with their answers; --before <number> goes on'],
   ['files <number> <folder>', 'brings the files of a question and of its answers'],
   ['say <file | ->', 'puts a text into the conversation; for the coordinator alone'],
@@ -5041,6 +5059,7 @@ const { fromThem: fromThem, indented: indented, letterOf: letterOf, lines: lines
 const { lostIn: lostIn } = partsOfThisVersion['src/words/typed/went-back.ts'];
 /** What the agent does next, which stands first in every letter. */
 const NEXT = { act: 'Act on it.', this: 'Act on this one.', words: 'Act on the words.', look: 'Look first.', anew: 'Ask anew.', wait: 'Wait.', answer: 'Answer.' }         ;
+const theyWait = (item        ) => `They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply ${item} "..."`;
 const check = (item        ) => `To check it: front-desk show ${item}`;
 const chosen = ({ means, choice, pick }      ) => means === 'picks' ? `Chosen: ${letterOf(pick)}, ${choice}` : means === 'agrees' ? 'They agreed to the text.' : means === 'declines' ? 'They refused the text. Nothing goes out.' : means === 'done' ? 'The steps are done.' : '';
 const beside = (item        , { words, files }      ) => lines(words !== null && `Words:\n${indented(words)}`, fromThem(item, files));
@@ -5092,7 +5111,7 @@ function letter(file       , one        )         {
     chosen(answer), beside(item, answer),
     replaces !== null && `It replaces the answer of ${when(replaces)}. If you have begun, say what is done: front-desk reply ${item} "..."`,
     orders && `Just before ${answer.means === 'agrees' ? 'it goes out' : 'it is done'}: front-desk use ${item}`,
-    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} If the words ask you something: front-desk reply ${item} "..." If the question needs other words: front-desk change ${item} <file>`),
+    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. ${theyWait(item)} Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} ${theyWait(item)} If the question needs other words: front-desk change ${item} <file>`),
     check(item),
   );
 }
@@ -5913,13 +5932,16 @@ function entryOf(who      , one        , askedOn         , isGone        , count
   };
 }
 /** The part of the talk that is about answers, and what must not be missed of it. */
-function answersFor(who      , book      , askedOn         , read                           , isFileGone        , counts        , now        ) {
+function answersFor(who      , book      , askedOn         , read                           , isFileGone        , counts        , now        , withdrawn                                                               = () => null) {
   const own = book.answers.filter((one) => isOwn(who, one.person) && !isGone(one.way) && !hasLeft(one));
   const shown = own.map((one) => entryOf(who, one, askedOn, isFileGone, counts, now));
   const later = book.later.filter(({ person, until }) => isOwn(who, person) && (until > now || until === 'computer'));
   const isUnfetched = ({ way: { state, post }, at }        ) => state === 'sent' && post?.state === 'waits' && after(at, UNFETCHED_MS) <= now;
   const back = wentBack(book);
+  /** An answer in words, or one that was answered, is not settled, so its person hears why the question went. */
+  const unsettled = [...new Map(own.map((one) => [one.text.item, one])).values()].filter(({ text, way }) => text.pick === null || way.replies.length > 0);
   const news = [
+    ...unsettled.flatMap(({ id, text, question }) => { const end = withdrawn(text.item); return end ? [{ id: `withdrawn ${text.item} ${end.at}`, code: 'withdrawn', title: question.shown.text, entry: id, at: end.at, reason: end.says }] : []; }),
     ...back === null ? [] : [{ id: `went-back ${back.at}`, code: 'went-back', title: '', at: back.copy }],
     ...shown.filter(({ state, code, key }) => state === 'refused' && code !== null && key === null).map((one) => ({ id: `lost ${one.id}`, code: 'does-not-count', title: one.question.shown.text, entry: one.id, at: one.at, weak: one.code !== 'answered' })),
     ...own.filter(isUnfetched).map(({ id, question, at }) => ({ id: `unread ${id}`, code: 'not-read', title: question.shown.text, entry: id, at })),
@@ -6134,18 +6156,29 @@ const { mayAnswer: mayAnswer, maySee: maySee } = partsOfThisVersion['src/people/
 const { waitsFor: waitsFor } = partsOfThisVersion['src/shared/both/answers.js'];
 const { wallOf: wallOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { filled: filled } = partsOfThisVersion['src/calls/domain/call.ts'];
+const { HOUR: HOUR, later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 /** What the other areas made for this person, each by a view of its own. */
+/** Replies that follow each other within so long are one call. */
+const ONE_CALL_MS = 10 * MINUTE;
+/** So long a reply can still call, which covers a night. */
+const REPLY_CALLS_MS = 24 * HOUR;
+const burstOf = (replies                           ) => replies.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '');
 /** Everything for which this person can be called now, with the number that stands on the icon. */
-function reasonsFor(who      , { waits, log, alarms }       , says           , zone        )                                                {
+function reasonsFor(who      , { waits, log, alarms }       , says           , zone        , at        )                                                {
   const now = waits.filter((one) => one.now.later === null && maySee(who, one));
   const mine = now.filter((one) => mayAnswer(who, one));
   const hour = (moment        ) => { const at = wallOf(moment, zone); return `${at.hour}:${String(at.minute).padStart(2, '0')}`; };
   /** Of another area only its name is said, for a notification lies open on a table. */
-  const saysOf = ({ area, project, shown }      ) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
-  const questions = mine.map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
+  const saysOf = ({ area, project, shown }                                          ) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
+  /** Only what was said to their latest answer to a question. */
+  const latest = new Map(log.flatMap((one) => one.question ? [[one.question.item, { question: one.question, replies: one.replies ?? [] }]         ] : []));
+  /** What was said to another wording is not about the question as it waits now, and that one has to call. */
+  const isReworded = ({ item, print }                                 ) => waits.some((one) => one.item === item && one.print !== print);
+  const replied = [...latest.values()].filter(({ question, replies }) => maySee(who, question) && !isReworded(question) && (replies.at(-1)?.at ?? '') > later(at, -REPLY_CALLS_MS)).map(({ question, replies }) => ({ row: question.item, mark: `${question.print} ${burstOf(replies)}`, ...saysOf(question), urgent: false, alone: !mine.some((one) => one.item === question.item) }));
+  const questions = mine.filter((one) => !replied.some(({ row }) => row === one.item)).map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
   /** The first line is what they read on the device. */
   const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, night, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: night, alone: false, alarm: true          }));
-  return { reasons: [...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
+  return { reasons: [...replied, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
 }
 return { reasonsFor };
 })();
@@ -6400,10 +6433,10 @@ const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
 /** What an open page of 0.1.8 waits for, to be dropped with the next version. Without it that page stands still, or says that it opens with a key. */
 const FOR_A_PAGE_OF_BEFORE = { keys: [], removed: [], unknownKey: null, doubt: null }         ;
 /** All that the page of this person shows, in one piece. */
-function lookOf                                              (who      , { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk }                                       ) {
+function lookOf                                                    (who      , { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, over }                                             ) {
   return {
     at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: log.length === 0,
-    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE,
+    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE, ...over && { over },
   };
 }
 /** The talk goes in parts, for nearly all of it is what it was a minute ago. Its entries say by their names where a part ends, so whatever comes or goes changes the part where it stands and no other. */
@@ -6509,20 +6542,29 @@ const { isInCopy: isInCopy } = partsOfThisVersion['src/shared/domain/went-back.t
 const { isEndedByReturn: isEndedByReturn, openFor: openFor } = partsOfThisVersion['src/questions/domain/book.ts'];
 const { inOrder: inOrder, isWhole: isWhole } = partsOfThisVersion['src/questions/domain/question.ts'];
 /** What the answers of this person say of a question: that it is out of sight, or until when it was put off. */
-/** How long the page is told how a question ended that no longer waits. */
+/** How long the page is told of every question that ended. Of an older one it hears when it asks by name. */
 const ENDED_MS = 24 * HOUR;
+const endedAs = (asked       , end     , gave             ) => ({ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null });
+/** A question that waits for somebody by another name waits for the one person of the page. The print does not cover whom it waits for. */
+const shownAs = (who      , item       ) => ({ ...item, ...who.whole && item.for != null ? { for: who.name } : {} });
+/** The question that the page asks about by its name, when it no longer waits: as it read, and how it ended, however long ago. `ended` is null where an answer ended it. */
+function overFor(who      , book      , { hides, gave }     , name         ) {
+  const one = typeof name === 'string' ? book.questions.get(name) : undefined;
+  if (!one || !maySee(who, one.asked) || !isWhole(one.asked) || (one.ended === null && !hides(one.asked))) return null;
+  return { item: { ...shownAs(who, one.asked), now: { later: null } }, ended: one.ended && endedAs(one.asked, one.ended, gave) };
+}
 /** The questions that this person may see and that nobody has answered. */
 function waitingFor(who      , book      , { hides, later: until, gave }     , now        ) {
   const mine = openFor(who, book).map(({ asked }) => asked);
   const { whole = [], odd = [] } = Object.groupBy(mine, (one) => isWhole(one) ? 'whole' : 'odd');
-  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [{ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null }] : []);
+  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [endedAs(asked, end, gave)] : []);
   return {
-    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); /** A question that waits for somebody by another name waits for the one person of the page. The print does not cover whom it waits for. */
-      return { ...item, ...who.whole && item.for != null ? { for: who.name } : {}, now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
+    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item);
+      return { ...shownAs(who, item), now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
     odd: odd.map(({ project, since }) => ({ why: 'print', project, at: since })), ended,
   };
 }
-return { waitingFor };
+return { overFor, waitingFor };
 })();
 partsOfThisVersion['src/shared/domain/fault.ts'] = await (async () => {
 /** What only a defect can cause. Nobody catches it but the door. */
@@ -6594,13 +6636,18 @@ partsOfThisVersion['src/talk/domain/book.ts'] = await (async () => {
 const { moved: moved, posted: posted } = partsOfThisVersion['src/shared/domain/letter.ts'];
 const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 const { afterAlarm: afterAlarm } = partsOfThisVersion['src/talk/domain/alarm.ts'];
-/** What a person wrote to the coordinator, with the signature under it, and how far the letter with it has come. */
+/** The thread that words name, and the computer where it works. */
+/** What a person wrote, with the signature under it, and how far the letter with it has come. `to` is null for words to the coordinator. */
+/** That the turn which got words has ended. What the agent wrote stays in T3. */
+/** What an agent wrote to words after their turn. */
 /** What came from the thread of the coordinator. `typed`: the person typed it there, and no key signed it. `answered`: the last message of a turn in which they wrote. `told`: the coordinator put it into the talk by itself. */
-const EMPTY       = { words: [], told: [], alarms: [] };
+const EMPTY       = { words: [], told: [], heard: [], replied: [], alarms: [] };
 const change = (book      , { person, id }                                , how                                )       => ({ ...book, words: book.words.map((one) => one.person === person && one.id === id ? { ...one, ...how(one) } : one) });
 function after(book      , line      )       {
   switch (line.kind) {
-    case 'said': return { ...book, words: [...book.words, { person: line.person, id: line.id, text: line.text, signed: line.signed, at: line.at, post: posted(line.at) }] };
+    case 'said': case 'wrote': return { ...book, words: [...book.words, { person: line.person, id: line.id, text: line.text, signed: line.signed, at: line.at, to: line.kind === 'wrote' ? line.to : null, post: posted(line.at) }] };
+    case 'heard': { const { kind: _, ...heard } = line; return { ...book, heard: [...book.heard, heard] }; }
+    case 'replied': { const { kind: _, ...replied } = line; return { ...book, replied: [...book.replied, replied] }; }
     case 'got': return change(book, line, ({ post }) => ({ post: { ...post, state: 'ended', at: line.at } }));
     case 'letter': return change(book, line, ({ post }) => ({ post: moved(post, line) }));
     case 'again': return book;
@@ -6610,18 +6657,20 @@ function after(book      , line      )       {
   }
 }
 const wordsIn = (book      , person        , id        ) => book.words.find((one) => one.person === person && one.id === id) ?? null;
-/** The name of a letter with words counts them from the first. */
+/** The name of a letter with words counts them from the first, those to every thread in one row. */
 const markOf = (n        ) => `W${n + 1}`;
 const byMark = (book      , mark        )               => book.words.find((_, n) => markOf(n) === mark) ?? null;
+/** Whether the coordinator still has to get them. What names a thread of its own never goes to the coordinator. */
+const isForCoordinator = ({ to, post }       ) => to === null && post.state !== 'taken-back';
 /** When it stood in the thread, or null. */
 const arrivedAt = ({ post }       ) => post.state === 'ended' ? post.at : null;
 /** Whether they lie here for so long that the page says what they wait for. Whoever comes for them later still brings them. */
 const waitsLong = (one       , now        ) => arrivedAt(one) === null && between(one.at, now) >= MINUTE;
 /** The files of this person that the coordinator does not have yet. */
-const filesUnheard = (book      , isTheirs                             ) => book.words.filter((one) => isTheirs(one.person) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
+const filesUnheard = (book      , isTheirs                             ) => book.words.filter((one) => isTheirs(one.person) && isForCoordinator(one) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
 /** Until when the thread of the coordinator has been read, or null when nothing came from there yet. */
 const readUntil = (book      )                => book.told.reduce               ((last, { by, at }) => by !== 'told' && (last === null || at > last) ? at : last, null);
-return { EMPTY, after, wordsIn, markOf, byMark, arrivedAt, waitsLong, filesUnheard, readUntil };
+return { EMPTY, after, wordsIn, markOf, byMark, isForCoordinator, arrivedAt, waitsLong, filesUnheard, readUntil };
 })();
 partsOfThisVersion['src/talk/acts/letters.ts'] = await (async () => {
 const { holderOf: holderOf, moved: moved } = partsOfThisVersion['src/shared/domain/letter.ts'];
@@ -6634,7 +6683,7 @@ async function carried(talk      , mark        , became        )                
     const one = byMark(book, mark);
     if (!one) return refuse('gone');
     const { post } = one;
-    if (became.became === 'begun' && post.state === 'ended' && (post.on !== became.on || post.by !== became.by)) return refuse('ended');
+    if (became.became === 'begun' && (post.state === 'taken-back' || (post.state === 'ended' && (post.on !== became.on || post.by !== became.by)))) return refuse('ended');
     holder = became.became === 'released' ? null : holderOf(post, became);
     if (holder) return refuse('begun');
     return done(moved(post, became) === post ? [] : [{ kind: 'letter', person: one.person, id: one.id, ...became }]);
@@ -6698,14 +6747,18 @@ async function say(talk      , who      , came         , { isLed, now, hasFiles,
 return { unreadable, say };
 })();
 partsOfThisVersion['src/talk/forms/talk.ts'] = await (async () => {
-const { anObject: anObject, isOf: isOf, isText: isText, isYesOrNo: isYesOrNo, listOf: listOf, oneOf: oneOf, orNull: orNull } = partsOfThisVersion['src/shared/domain/fits.ts'];
+const { anObject: anObject, isOf: isOf, isText: isText, isWhole: isWhole, isYesOrNo: isYesOrNo, listOf: listOf, oneOf: oneOf, orNull: orNull } = partsOfThisVersion['src/shared/domain/fits.ts'];
 const { BECAME: BECAME } = partsOfThisVersion['src/shared/domain/letter.ts'];
 const { linesOf: linesOf } = partsOfThisVersion['src/shared/domain/lines.ts'];
 const FORM = 1;
 const NAMED = { person: isText, id: isText };
+const SAID = { ...NAMED, text: isOf({ words: orNull(isText), files: listOf(anObject), key: isText, at: isText }), signed: anObject };
 const FROM_THERE = { id: isText, text: isText, files: listOf(isText) };
 const { write: writeLine, read: readLine } = linesOf      (FORM, {
-  said: { ...NAMED, text: isOf({ words: orNull(isText), files: listOf(anObject), key: isText, at: isText }), signed: anObject },
+  said: SAID,
+  wrote: { ...SAID, to: isOf({ id: isText, title: isText, on: isText }) },
+  heard: { mark: isText, message: orNull(isText), end: oneOf('ended', 'stopped', 'cancelled', 'answered'), thread: isText, on: isText },
+  replied: { id: isText, mark: isText, text: isText, files: listOf(isOf({ sha256: isText, bytes: isWhole, name: isText })) },
   got: NAMED, again: NAMED,
   letter: { ...NAMED, became: oneOf(...BECAME), on: orNull(isText), by: orNull(isText), thread: orNull(isOf({ id: isText, title: isText })), doubt: orNull(isText) },
   told: { id: isText, text: isText },
@@ -6735,27 +6788,27 @@ return { alarmsFor };
 partsOfThisVersion['src/talk/views/heard.ts'] = await (async () => {
 const { hasRight: hasRight, isOfArea: isOfArea } = partsOfThisVersion['src/people/offers.ts'];
 const { wayOf: wayOf } = partsOfThisVersion['src/shared/domain/letter.ts'];
-const { arrivedAt: arrivedAt, byMark: byMark, markOf: markOf } = partsOfThisVersion['src/talk/domain/book.ts'];
+const { arrivedAt: arrivedAt, byMark: byMark, isForCoordinator: isForCoordinator, markOf: markOf } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** The area to which the talk belongs, and the thread that coordinates it: its title, and the computer where it works. */
 /** Whether this is the computer where the coordinator works. What it hears no other one does. */
 const isWhereTheyTalk = (who      , { area, on }      ) => isOfArea(who, area) && who.computer === on;
 /** What people wrote to the coordinator, for a program on a computer of the area to which the talk belongs. */
 const wordsOf = (who      , book      , to      ) => !hasRight(who, 'answers') || !isOfArea(who, to.area) ? [] :
-  book.words.map(({ person, at, text, signed }, n) => ({ moment: at, heard: { mark: markOf(n), person, at, question: null, to: { id: null, title: to.title }, proof: { text, signed }, ended: null, use: null, replies: [] } }));
+  book.words.flatMap((one, n) => !isForCoordinator(one) ? [] : [{ moment: one.at, heard: { mark: markOf(n), person: one.person, at: one.at, question: null, to: { id: null, title: to.title }, proof: { text: one.text, signed: one.signed }, ended: null, use: null, replies: [] } }]);
 /** The letters with words that have not arrived. `counts`: whether the key that signed them still does; what a key signed that has ended since stays here. */
 const wordLettersFor = (who      , book      , to      , counts                           ) => !isWhereTheyTalk(who, to) ? [] :
-  book.words.flatMap((one, n) => arrivedAt(one) !== null || !counts(one) ? [] : [{ kind: 'words'         , mark: markOf(n), at: one.at, way: wayOf(one.post), to: { id: null, title: to.title }, person: one.person, proof: { text: one.text, signed: one.signed } }]);
+  book.words.flatMap((one, n) => !isForCoordinator(one) || arrivedAt(one) !== null || !counts(one) ? [] : [{ kind: 'words'         , mark: markOf(n), at: one.at, way: wayOf(one.post), to: { id: null, title: to.title }, person: one.person, proof: { text: one.text, signed: one.signed } }]);
 /** These words, for whoever wants to read them once more where the coordinator works. */
 function oneOf(who      , book      , to      , mark        ) {
   const one = isWhereTheyTalk(who, to) ? byMark(book, mark) : null;
-  return one && { mark, person: one.person, at: one.at, proof: { text: one.text, signed: one.signed } };
+  return one && isForCoordinator(one) ? { mark, person: one.person, at: one.at, proof: { text: one.text, signed: one.signed } } : null;
 }
 return { isWhereTheyTalk, wordsOf, wordLettersFor, oneOf };
 })();
 partsOfThisVersion['src/talk/views/talk.ts'] = await (async () => {
 const { isOwn: isOwn } = partsOfThisVersion['src/people/offers.ts'];
 const { isUnheard: isUnheard, unwritten: unwritten } = partsOfThisVersion['src/shared/domain/letter.ts'];
-const { arrivedAt: arrivedAt, waitsLong: waitsLong } = partsOfThisVersion['src/talk/domain/book.ts'];
+const { arrivedAt: arrivedAt, isForCoordinator: isForCoordinator, waitsLong: waitsLong } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** So much of the talk goes to the page, the newest. */
 const SHOWN_MOST = 200;
 /** The computer where the coordinator works, and since when it says nothing, or null while it speaks. */
@@ -6769,7 +6822,7 @@ const wayOf = (one       , place       , now        ) => {
 function talkFor(who      , { words, told }      , { place, works, now }                                                            ) {
   if (!who.runsThePage || place === null) return [];
   const all = [
-    ...words.filter(({ person }) => isOwn(who, person)).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) }         )),
+    ...words.filter((one) => isOwn(who, one.person) && isForCoordinator(one)).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) }         )),
     ...told.map(({ by, id, at, text, files }) => by === 'typed' ? { kind: 'typed', id, at, text, files: files.map((name) => ({ name })) }          : { kind: 'coordinator', id, at, text }         ),
   ];
   return [...all.toSorted((one, other) => one.at.localeCompare(other.at)).slice(-SHOWN_MOST), ...works === null ? [] : [{ kind: 'working', id: 'working', at: works }         ]];
@@ -6792,7 +6845,7 @@ const { consistsOf: consistsOf, copyStands: copyStands, pieceNow: pieceNow } = p
 const { copyFor: copyFor, pieceOfAll: pieceOfAll } = partsOfThisVersion['src/copies/views/given.ts'];
 const { ask: ask, BRING: BRING, CALL: CALL, CALL_MOST: CALL_MOST, carriedEnd: carriedEnd, change: change, close: close, closedBy: closedBy, consentFor: consentFor, COPY_PIECE: COPY_PIECE, itemOf: itemOf, nextFor: nextFor, openFor: openFor, openQuestions: openQuestions, PIECE_OF: PIECE_OF, questionFor: questionFor, withdraw: withdraw } = partsOfThisVersion['src/questions/offers.ts'];
 const { closingsFor: closingsFor, countFor: countFor, foundFor: foundFor, listFor: listFor, toldTo: toldTo, wholeFor: wholeFor } = partsOfThisVersion['src/questions/views/told.ts'];
-const { waitingFor: waitingFor } = partsOfThisVersion['src/questions/views/waiting.ts'];
+const { overFor: overFor, waitingFor: waitingFor } = partsOfThisVersion['src/questions/views/waiting.ts'];
 const { isFinal: isFinal } = partsOfThisVersion['src/shared/both/answers.js'];
 const { agreesTo: agreesTo } = partsOfThisVersion['src/shared/both/text.js'];
 const { wallOf: wallOf } = partsOfThisVersion['src/shared/both/hours.js'];
@@ -6965,14 +7018,16 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     const { people, questions, answers } = opened();
     const at = now();
     const askedOn = (item        ) => { const on = questionFor(who, questions.book, item)?.on; return { on: on ?? '', silent: on === undefined ? null : silentSince(heard, on, at) }; };
-    return { waiting: waitingFor(who, questions.book, ownFor(who, answers.book, at), at), mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at) };
+    const waiting = waitingFor(who, questions.book, ownFor(who, answers.book, at), at);
+    const withdrawn = (item        ) => waiting.ended.find((one) => one.item === item && one.why === 'withdrawn') ?? null;
+    return { waiting, mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at, withdrawn) };
   }
   /** Why the device at this place is called. */
   function reasonsOf(_id        , zone        ) {
     const who = person();
     if (who.name === null || behind.calls === null) return null;
     const { waiting, mine } = ownParts(who);
-    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone);
+    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who      ) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
   /** What comes of an alarm on the devices of whoever runs the page, each by its own hour. */
@@ -6984,16 +7039,18 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   /** The files of this person that wait here, for an agent or for the coordinator. */
   const filesFrom = (who      ) => { const isTheirs = (person        ) => isOwn(who, person); return [...filesWaitingFor(opened().answers.book, isTheirs), ...filesUnheard(opened().talk.book, isTheirs)]; };
   const takesFiles = (who      ) => (more                                              ) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
-  const partsFor = (who      , place         ) => ({ ...shownTo(who, place), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
+  const partsFor = (who      , place         , about         ) => ({ ...shownTo(who, place, about), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
   /** The sum by which the page knows the place where this desk calls it: what it says of that switch in `calls.has`. */
   const placeOf = (place         ) => isText(place) ? opened().calls?.book.find(({ to, zone }) => sumOf(`${to.endpoint}\n${zone}`) === place)?.id : undefined;
-  function shownTo(who      , place          = null) {
+  function shownTo(who      , place          = null, about          = null) {
     const { talk, calls } = opened();
     const at = now();
     const { waiting, mine } = ownParts(who);
+    const over = overFor(who, opened().questions.book, ownFor(who, opened().answers.book, at), about);
+    const older = over?.ended && !waiting.ended.some(({ item }) => item === over.ended?.item) ? [over.ended] : [];
     return {
-      ...waiting, at, address: new URL(pages[0]).host, runs: runner(),
-      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
+      ...waiting, over: over?.item ?? null, at, address: new URL(pages[0]).host, runs: runner(),
+      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...older, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
     };
   }
   const newsFor = (who      ) => ownParts(who).mine.news.map(({ id }) => id);
@@ -7070,7 +7127,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     return partOf(files, sha256, Number(from), Number(bytes));
   }
   /** The files that nobody needs any more now. */
-  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, talk.book.words.map(({ at, text }) => ({ at, files: text.files })), later(now(), -KEPT_MS)); };
+  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, [...talk.book.words.map(({ at, text }) => ({ at, files: text.files })), ...talk.book.replied], later(now(), -KEPT_MS)); };
   /** What nothing names goes too: it came for an answer that was never given. While nobody can read the talk, nobody knows which files it names. */
   async function clearsFiles()                {
     if (isTalkLost) return;
@@ -7082,7 +7139,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   /** Whether something that was taken in names this file. */
   function isKept(sha256        )          {
     const { answers, questions, talk } = opened();
-    const own = [...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files);
+    const own = [...[...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files), ...talk.book.replied.map(({ files }) => files)];
     const asked = [...everyAnswer(answers.book).map(({ question }) => question), ...[...questions.book.questions.values()].map((one) => one.asked)].map(({ shown }) => shown.files);
     return [...own, ...asked].some((files) => files.some((file) => file.sha256 === sha256));
   }
@@ -7098,7 +7155,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     named() {
       const { answers, questions, talk } = opened();
       const all = everyAnswer(answers.book);
-      return [...talk.book.words.map(({ text }) => text), ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
+      return [...talk.book.words.map(({ text }) => text), ...talk.book.replied, ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
     },
   };
   /** The last good copy, by what the other computer said, and since when this desk waits for one. */
@@ -7188,6 +7245,9 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     async find(who, call) { return done(foundFor(who, opened().questions.book.questions.values(), call, (item) => shortFor(who, opened().answers.book, item))); },
     async say(who, call, { on, id }) { return who.area === lead?.area && isCoordinator(who, call.thread.title) ? quiet(await tell(opened().talk, { id: `${on} ${id}`, text: call.text }, { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
     async talk(who, { said }) { return isTheirPlace(who) ? quiet(await hear(opened().talk, said.map(({ text, ...one }) => ({ ...one, text: text ?? '' })), { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
+    /** This desk keeps no list of threads, so no thread stood in one. */
+    async threads() { return refuse('gone'); },
+    async turns() { return refuse('gone'); },
     async words(who, { mark }) { const one = lead && oneOf(who, opened().talk.book, lead, mark); return one ? done(one) : refuse('gone'); },
     async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '', call.night) }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
@@ -7322,12 +7382,12 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
       if (who.name === null) return nothingFor(who);
       const alone = clock.passed() - looked >= MINUTE;
       looked = clock.passed();
-      const { place, ...has } = handedIn(asked) ?? {};
+      const { place, about, ...has } = handedIn(asked) ?? {};
       const calledHere = placeOf(place);
       if (calledHere !== undefined) lookedAt.set(calledHere, looked);
       if (alone) goRound(0);
       await isFull();
-      return answeredTo(who, lookOf(who, partsFor(who, place)), has);
+      return answeredTo(who, lookOf(who, partsFor(who, place, about)), has);
     },
     async handIn(asked       ) {
       const who = whoIs(asked);

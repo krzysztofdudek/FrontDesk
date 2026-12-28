@@ -5,9 +5,10 @@ import type { Thread } from './thread.ts';
  * How far something has come that has to stand in a thread once. `begun` is written down before anybody writes into the thread,
  * so whoever finds it later looks there first. `by` is the program on that computer that has it, and nobody else may write it. `lost` says since when nobody finds a thread for it, `read` when its agent began on it,
  * and `doubt` why the computer that carries it does not call it signed.
+ * `taken-back`: its person took it back before anybody began. `moved`: its thread is on another computer now, which `on` and `thread` name, so it waits like one without a thread.
  */
-export type Post = { state: 'waits' | 'begun' | 'ended'; at: string; on: string | null; by: string | null; thread: Thread | null; lost: string | null; read: string | null; doubt: string | null };
-export const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released'] as const;
+export type Post = { state: 'waits' | 'begun' | 'ended' | 'taken-back'; at: string; on: string | null; by: string | null; thread: Thread | null; lost: string | null; read: string | null; doubt: string | null };
+export const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released', 'taken-back', 'moved'] as const;
 /** No thread is open for it. */
 export const NOWHERE = 'no-thread' satisfies (typeof BECAME)[number];
 export type Became = { became: (typeof BECAME)[number]; at: string; on: string | null; by: string | null; thread: Thread | null; doubt: string | null };
@@ -33,7 +34,9 @@ export function moved(post: Post, { became, at, on, by, thread, doubt }: Became)
     case 'begun': return state === 'waits' ? { ...post, state: 'begun', at, on, by, thread, lost: null, doubt } : post;
     case 'ended': return state === 'begun' ? { ...post, state: 'ended', at, on, by, thread: thread ?? post.thread } : post;
     case 'read': return state === 'ended' && post.read === null ? { ...post, read: at } : post;
-    case 'no-thread': return state !== 'ended' && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
+    case 'no-thread': return (state === 'waits' || state === 'begun') && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
     case 'released': return state === 'begun' ? { ...post, state: 'waits', at, on: null, by: null, thread: null } : post;
+    case 'taken-back': return state === 'waits' ? { ...post, state: 'taken-back', at } : post;
+    case 'moved': return state === 'waits' || state === 'begun' ? { ...post, state: 'waits', at, on, by: null, thread, lost: at } : post;
   }
 }

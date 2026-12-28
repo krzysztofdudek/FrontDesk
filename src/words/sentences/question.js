@@ -23,7 +23,7 @@ export const question = {
 
 /** What stands in place of the buttons once a question was closed while somebody read it. */
 export const closed = {
-  withdrawn: 'The project no longer asks this.', withdrawnWhy: 'The project no longer asks this: {reason}', wordsStay: 'Your words were not sent. They stay until you close the question.',
+  withdrawn: 'The project no longer asks this.', withdrawnWhy: 'The project no longer asks this: {reason}', withdrawnAt: 'The project withdrew this question ({time}).', withdrawnAtWhy: 'The project withdrew this question ({time}): {reason}', settledAt: 'You settled this in a chat ({time}): “{quotes}”', wordsStay: 'Your words were not sent. They stay until you close the question.',
   before: 'You answered this on {day}: {answer}. The coordinator closed it with that answer.', beforeToday: 'You answered this today: {answer}. The coordinator closed it with that answer.', quoted: '“{words}”', anyway: 'Answer anyway',
   changed: 'The project has changed this question. What you see is the old one, so it cannot be answered.', showNew: 'Show the new one', inWords: 'in words',
   settled: 'You settled this in a chat: “{quotes}”', byOther: '{person} answered at {time}: {answer}.',

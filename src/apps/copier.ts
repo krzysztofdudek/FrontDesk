@@ -54,7 +54,7 @@ function aboutFile({ questions, answers, talk }: Books, sha256: string): About {
   const all = [
     ...[...questions.questions.values()].flatMap(({ asked }) => asked.shown.files.map((file) => ({ file, item: Number(asked.item) }))),
     ...everyAnswer(answers).flatMap(({ question, text }) => [...question.shown.files, ...text.files].map((file) => ({ file, item: Number(question.item) }))),
-    ...talk.words.flatMap(({ text }) => text.files.map((file) => ({ file, item: null }))),
+    ...[...talk.words.map(({ text }) => text), ...talk.replied].flatMap(({ files }) => files.map((file) => ({ file, item: null }))),
   ];
   const one = all.find(({ file }) => file.sha256 === sha256);
   return { of: 'file', line: null, sha256, name: one ? shownName(one.file.name) : null, item: one?.item ?? null };

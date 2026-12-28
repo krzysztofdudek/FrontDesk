@@ -93,7 +93,7 @@ These travel as letters: an answer (`141/2` is the second to question 141); the 
 
 | The agent types | What this computer does |
 |---|---|
-| `show 141` | fetches the answer, holds it against what was asked (below), and says yes or no with the reason. Words of the talk are never a consent. The technical details stand under the question, and like its text only when it reads as it was asked |
+| `show 141` | fetches the answer, holds it against what was asked (below), and says yes or no with the reason. Words of the talk are never a consent; part 14 says what they count for (not built yet). The technical details stand under the question, and like its text only when it reads as it was asked |
 | `find <words>` | hands on what the desk finds in this area: questions, each with the answer that holds, its mark before it. It judges nothing |
 | `use 141 --pick A`, or for a consent `--text` and a `--file` for each file | the same, and has the desk use the answer up. No, when another choice was picked, when anything else is about to go out, or when words or files stand beside the pick: it prints them, and only then `--words-read` counts, for this very answer |
 | `done 141`, or `--unknown` | says that the act is done, or that nobody can tell. Refused before anybody has begun. Only the computer that took the answer can say "done"; the asker can say `--unknown` for it |
@@ -188,6 +188,8 @@ The page's own policy says the same to the browser, and that no other page may s
 
 **What was pressed is kept before it is sent.** The page writes the answer with its name into the memory of the device, sends it, and takes it out when the desk has replied. Without a network it waits there and goes out with the next opening. The entry has the shape that the page of 0.1.8 reads, but for the proof, so that one can go on with it after a way back.
 
+**A question that is over is asked for by its name.** The page's ordinary look carries `about`, the name of the question that was touched or stands open. When that one no longer waits and the person may see it, the desk answers with `over`, the question as it read, and puts its end among `ended`, however long ago it was.
+
 **The page knows no person and no key.** It names the device only by the place where it is called. What 0.1.8 kept there of a device and a key stays where it is, and nobody reads it.
 
 **A phone keeps what it was installed with:** the addresses of the manifest, the icons and the worker, and the manifest's `id` (`installed-for-good`).
@@ -247,6 +249,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | the area of a computer in the desk's settings | its calls are refused |
 | `copies` in `desk.json` or in `computer.json` | no computer gets a copy, or this one fetches none |
 | `coordinator` in `computer.json` | this computer takes no words and brings no talk |
+| `"talks": true` in `computer.json` (not built yet) | this computer names no thread, reads none for the page, and takes words for its coordinator alone (part 14) |
 | the words about Whycheck in `AGENTS.md` of a repository | its questions stay in the chat. The agent keeps to this, and no code does |
 | a part of the desk's settings, or it cannot be read | the service does not start, and says which line |
 | which place of this computer's files counts, for both hold settings or nobody can look (part 9) | nothing is asked, brought or used here, and the service does not start |
@@ -318,7 +321,7 @@ The desk keeps the last address of each computer in its memory alone. It writes 
 
 **What this does not stop:**
 
-- Whoever is in the network and not in the list can answer: a program too, and an agent on such a computer.
+- Whoever is in the network and not in the list can answer: a program too, and an agent on such a computer. With part 14 they can also order every agent whose computer has `"talks": true`, and read what it says (not built yet).
 - A container without an address of its own comes under that of its computer, and a program on the desk's own computer can write any address.
 - A script that ran as part of this page could press every button. Before it stand `only-text-is-drawn`, the policy of the page and the frame of a page to click, and nothing behind them. So no door may ever answer with a text of an agent that a browser takes for a page of the desk: such a thing goes out under `/clicked/`, with its `sandbox`, or as plain bytes.
 
@@ -757,7 +760,7 @@ With a server the address is one name. Another one is a new page for every devic
 
 **From outside,** in `test/outside/`: the shipped service is started once, on a computer whose files lie at the old place, and every kind of asker tries every door: the page, a refused address, another origin, a computer, nobody in particular. Then the command as it is typed, and the script of the plugin.
 
-**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.11 goes on, on the desk and on a computer, with what this version wrote.
+**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.12 goes on, on the desk and on a computer, with what this version wrote.
 
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the `Origin` that each sends, for the page itself, for another page and for a name turned to the desk; the locked frame, the worker, the policy, no network and back.
 
@@ -772,3 +775,267 @@ With a server the address is one name. Another one is a new page for every devic
 **What each rule stops and why, and what each type may use,** stands in `.lawcheck/law.yaml` alone; `lawcheck explain <path>` says it for one file.
 
 **The law cannot see** a real name that is an ordinary word, or what a picture shows.
+
+## 14. Talk with every thread
+
+**(not built yet), this part and the next.** The design has it in its part 15. T3 on each computer holds the conversations. The desk holds what the person wrote on the page, and shows the rest.
+
+```
+ the page --look--> the desk <--round, threads, turns-- the carrier of each computer --reads--> its own T3
+                       |  letter W12                          |
+                       '------------------------------------> '--writes, once--> the thread
+```
+
+**A computer reads its own T3 and no other,** though T3 may be linked with more. **Its `computer.json` lets it:** `"talks": true`. The carrier asks for that word at each round, before it reads or writes anything of this part, so a desk that was tampered with cannot open it.
+
+### The list
+
+| | |
+|---|---|
+| **Who asks** | the desk, in its reply to `round`, as long as a page was looked at within the last minute |
+| **How often** | the carrier reads the list every ten seconds then, and sends it only when its sum has changed. When nobody looks, nobody reads |
+| **What goes** | at most 300 rows: id, title, group (id and name), project, lead or not, child or not, closed or not, since when it works, whether it asks in its own window, when the person last talked there |
+| **Where it lies** | in the memory of the desk, with its hour, never on its disk. After a new start of the desk the agents of a sleeping computer are missing until it wakes |
+
+**The rule for this list stands here once,** and whoever shows the same agents follows it:
+
+- **In it is a thread that nobody else started,** here or on another computer: T3 names no parent, no workflow and no `delegatedFrom`, and it is no side talk. It is not settled, put off, archived, deleted or moved away.
+- **A lead** is one whose title ends as `lasting` in `computer.json` says.
+- **Groups** are those of T3, by the id of the group. In a group the leads come first, then the latest talked with, then by name. The groups stand by the latest talk of any member, and "In no group" is last.
+- **A talk** is a message that the person typed there, wrote on the page or spoke. What agents and schedules write counts for nothing, nor does the `/compact` that T3 writes by itself (`idleCompaction`).
+- **Closed threads, and those that another agent started,** are found by name alone. The second can only be read, for T3 lists them nowhere and no letter reaches them.
+
+**The search** needs more titles. When somebody first types into the field, each computer sends all of them, at most the 5,000 newest, and the desk looks through them itself. The words that somebody looks for go to no computer.
+
+### On the wire
+
+`round` gets one field that a computer without `talks` does not send, and its reply one that such a computer does not get. So a computer goes on in the old form until somebody writes the word there.
+
+```json
+{ "do": "round", …, "talks": { "environment": "<id that T3 gave this computer>", "list": "<sum of the last list, or null>" } }
+
+{ …, "talks": { "list": "open", "read": [ { "thread": "…", "turns": 20, "after": "<id of the last known message, or null>" } ], "next_ms": 1000 } }
+```
+
+`list` is `no`, `open` or `all`. Two calls bring what was asked for, and twice is as good as once:
+
+| Call | What it holds |
+|---|---|
+| `threads` | the rows of the list |
+| `turns` | one thread, and of each turn in which the person said something: its id, whether it `waits`, is `held` in the queue or was `cancelled` there, `works`, `asks`, has `ended` or was `stopped`, since when, what the person said there, and when it has ended the last message, with one `before` it where the turn was shared (below); and whether there are earlier ones |
+
+What the person said has the id of the message, its hour, whether it came from the `page`, was `typed` or was spoken to `maya`, and the text. Of words from the page only the mark goes, for the desk has them. The last message is cut at 20,000 characters, and known shapes of keys and passwords are blacked out before it leaves (`src/asking/domain/secrets.ts`).
+
+**`read` names two kinds of threads:** those that are open on a page, and those with words whose turn is not known to have ended. The second go on when nobody looks, or no answer could call the person. `cancelled` ends that too: a turn that was called off in the queue and whose message still belongs to it. When T3 moved the message into another turn, that turn counts. After seven days the desk stops asking for one, until somebody opens it.
+
+**While `read` is not empty the carrier comes back after one second,** else after five as today. So an answer is on the page within about two seconds of the end of its turn.
+
+**The desk takes a thread only from the computer in whose own list it stood, or that brought a letter `W` into it.** The second it reads from the `ended` lines on its disk, so an answer also arrives after a new start and when nobody looks. For any other thread it answers `gone`.
+
+### Words into a thread, once
+
+**The letter of part 2 carries them, unchanged:** `begun`, the note on this computer, the message, `ended`, and whoever finds one begun looks for its mark first. New is only where it goes:
+
+- **`to` names the thread,** by its id and title, and no longer the coordinator alone.
+- **Which thread takes them,** in this order: the one named, when it is open; the one that took its place, by `placeOf`; the one named, when it is closed, and T3 opens it again (not in the first piece). Never one that was deleted, and never one that moved to another computer (`handoff.state` is `departed`), for T3 refuses a message there. Then the letter is `lost`, and for a moved one the desk hears computer and thread, for the link.
+- **The person can take words back** until they are `begun`, and `use` never takes them, whatever they say.
+- **The marks `W` are counted for each area by itself,** or a gap would tell one area that another was written to. So every look-up of a mark takes the area too. This comes with the step of the other areas; before it one area alone has marks.
+- **A letter to a thread that asks in its own window** waits, and is looked at every five seconds in the database. The command `t3` is started only when that says that the thread takes letters.
+
+**A letter must not become the answer to such a question.** `t3 thread send` gives a message to a thread that asks as its answer, and the thread may begin to ask in the moment between the look and the sending. So:
+
+1. The carrier looks at `asks` in the database once more, right before it starts the command with `--json`.
+2. It reads `delivery`. `queued` and a started turn come with the id of the turn, which it keeps beside the mark, in `talks.jsonl` on this computer. A line of a new kind in `asked.jsonl` or `brought.jsonl` would stop the version before from believing any answer.
+3. `answered` is written down as such, with the turn that had asked: that turn gives the answer to `W12`. The page says it, and the carrier's next letter there is: "Your question in your own window was not answered. What came were words from the page. Ask it again if you still need it."
+
+**T3 has a way in that only queues, and the carrier does not take it.** It is the tool `t3_thread_send` with `queue`, at the door of T3 for programs from outside. That door wants an approval that the person gives in T3, on each computer, with full access to all threads, and it ends after 30 days: words from the phone would stop then, and a key to the whole of T3 would lie on each disk. When `t3 thread send` can be told only to queue, the carrier uses that, and the third step goes. (Read in the program of T3 0.1.18, not tried.)
+
+### The answer, and its way back
+
+**The turn that holds `[front-desk W12]` gives the answer,** and nothing has to be remembered while it works. A turn that was cut counts together with the one that goes on from it. The link that T3 keeps says which one that is (`cameFrom` in `t3.ts`), and never the time between them.
+
+**A turn can be shared.** T3 puts results of helpers and messages of other threads into a turn that runs, and its last message may be about those. So when a message that is not the person's came in after their words, `turns` also brings the last message that the agent wrote before the first of these, as `before`. The page shows both.
+
+1. The carrier says in `turns` that the turn has ended, with what it wrote.
+2. The desk writes one line `heard`: the mark, the id of the message, the hour and how the turn ended, and no text. Then it calls the device. After a new start it finds the line, so nobody is called twice.
+3. The page shows the message under its id. The same id shows once, however often it comes.
+
+**When the result comes after the turn,** the agent types `front-desk reply W12 "…"`. It is the call `reply` of today, now also for a mark `W`, only from the thread that got the words or the one that took its place. It has an `id`, so it arrives once. The desk keeps its text and its files, for no turn of T3 answers for it, and calls the device.
+
+**The agent may forget the mark,** so the plugin of part 3 helps it, twice:
+
+| Moment | What the agent hears |
+|---|---|
+| a turn ends that got results of work which W12's turn gave away (`delegatedCompletion.parentRunId`, which `turn()` reads already), without a `reply W12` | "Hanna Wilk still waits for the result of W12. If you have it: front-desk reply W12 …" Once for each mark, which stands in `talks.jsonl` too |
+| a session goes on after its memory was cut short | the marks of this thread that had such work and got no `reply`, at most five, of the last seven days |
+
+### What is kept, and where
+
+| | On the desk's disk | Only in T3 |
+|---|---|---|
+| words from the page, with files | yes, as today in `talk.jsonl` | the letter that brought them |
+| a later `reply` | yes | |
+| the agent's answers | only that and when one came | yes. In the memory of the desk while it runs, at most 20 MB, the oldest go first |
+| words typed or spoken | no | yes |
+| names of threads and groups | only of the threads to which words went | yes |
+
+So a copy of the desk (part 9) holds no conversation. After a new start of the desk an answer comes back as soon as its computer calls; while that one sleeps, the page says so.
+
+**The coordinator** on a computer with `talks` is a thread like any other, and its carrier sends no `talk` any more. What `talk.jsonl` has from before shows once, by the id of the message. On a computer without the word all stays as it is, and the page has one row for that coordinator.
+
+**Sent needs nothing new.** `answers.jsonl` has every consent with its text, what used it up and what came of it. One view over it, `src/answers/views/sent.ts`, takes a `Seer` like all others.
+
+### The load
+
+Measured on a computer with 7,770 threads, a database of T3 of 12 GB, and a load of 14:
+
+| What | How long |
+|---|---|
+| the list with its groups | 44 ms |
+| which of them work | 80 ms |
+| when the person last talked in each | 140 ms |
+| all turns that ended since a moment, over all threads | 1.7 s. So nobody asks that: turns are asked for by thread, where T3 has an index |
+
+So one look at the list costs about 0.3 s, every ten seconds, while somebody looks at the page. It starts no program. A list that takes more than a second is next read after a minute.
+
+### Where it stands in the program
+
+Each file fits a type that is there, so the law stays as it is.
+
+| File | What it does |
+|---|---|
+| `src/asking/adapters/threads/t3.ts`, `src/asking/ports/threads.ts` | two questions more: the list, and the turns of one thread |
+| `src/asking/domain/listed.ts` | the rule for the list |
+| `src/asking/acts/tell.ts`, `bring.ts` | answers what `round` asked for; the order of the threads, and `delivery` |
+| `src/asking/domain/turn.ts`, `src/words/typed/agents.ts` | a turn with `[maya]` in it is a talk with the person, so what a lead asks there stays there; the two reminders |
+| `src/questions/forms/wire.ts` | the forms above |
+| `src/talk/domain/`, `acts/`, `views/` | the lists in memory, words to a thread, `heard`; the agents and one talk, for a `Seer` |
+| `src/page/state/agents.js`, `src/page/draw/agents.js` | the screens |
+| `src/answers/views/sent.ts` | Sent |
+| `src/questions/views/bubble.ts`, `src/doors/list.ts` | part 15 |
+
+### What holds it
+
+| Promise | A test |
+|---|---|
+| words come into the thread once, and their answer onto the page once | the run is cut after every write and call, on both sides, and begun again: one letter in the thread, one answer on the page, one call of the device. So too when the turn ended while the computer had no network, or the desk was off, or was started anew with no page open |
+| an answer is never another's | a helper's result and a message of another thread come into the turn, before and after the first words of the agent: `before` stands on the page |
+| words answer no question of a thread | the thread begins to ask between the look and the sending: the page says it, and the agent hears it. Words cancelled or held in the queue are told as such |
+| no area hears of another | every thread, title and group carries a word of its own; all bytes to Mill are searched, also after a search, and after a call for a thread of Attic. Marks have no gaps |
+| without the word nothing leaves | the word is missing, `false`, misspelt, and taken out between two rounds, while the desk asks for everything: no title goes, and no words come in |
+| words never pass as the answer to a question | `use` with each mark `W` says no, whatever the words are, and says why |
+| nobody looks, nobody reads | the clock goes on for a day without a page: T3 is not asked once |
+
+**Which version comes first:** the new lines of `talk.jsonl` are read one version before they are written, so the first version of this step shows nothing new. Words to a thread are a line of a new kind, `wrote`, and no new field in `said`: a version that does not know the field would pass over it and bring the words to the coordinator. Without that first version a new kind counts as a damaged line, and the talk and the alarms are gone from the page. After it, each computer is updated in any order. `"talks": true` is written on a computer when both that one and the desk have the version that knows it.
+
+**What this does not stop:** what part 6 says of the page. And a program on the computer itself can write into T3 without Front Desk, and can begin a message with `[front-desk W12]`; `front-desk show W12` says then that no such words were given. A computer of another area can tell from `list` that somebody looks at the page now, and nothing more.
+
+## 15. The page beside Maya
+
+**(not built yet).** This part stands alone, for whoever builds Maya. Maya is a program on the person's Mac with a bubble that is always there. She can listen and speak. Front Desk is a page on the network of the person: questions of agents wait there, and the person talks there with the threads of T3.
+
+**Each works without the other.** Maya writes to T3 and reads from it herself. Neither passes on a message of the other, and neither keeps a copy of a conversation: T3 is the only place. Which agents both show, and in what order, says "The list" in part 14.
+
+### Who may ask
+
+**Any program on a computer for which the page opens, and Maya is one of them.** The page has no login. So there is no difference between her and another program there, and none is claimed: `Origin` keeps out other web pages, and a program writes there what it likes. A key for Maya would shut nobody out, for whoever has none could use the page itself. So she gets none, and what follows is this:
+
+- Her calls are doors of the page. She sends `Origin` with the address of the desk, letter for letter as in its settings.
+- She can do by them what a hand on the page can, and less: no consent, and nothing that cannot be undone.
+- A computer named in `no_page_for` finds nothing there, 404 with the bytes of any wrong address. So the person's Mac must not be in that list, and every computer where only agents work should be.
+- **What an answer is worth** does not change: Front Desk counts it as the person's, wherever it was given.
+
+### How many wait, and which
+
+`POST <address>/waiting`, with `Content-Type: application/json`, every five seconds. `known` is the `state` of the last reply, or `null`:
+
+```json
+{ "form": 1, "known": "5f2c…" }
+
+{ "form": 1, "same": true }
+
+{ "form": 1, "state": "81ab…", "count": 2, "waits": [
+  { "item": 141, "print": "1:…", "area": null, "from": "Returns portal", "kind": "decision",
+    "title": "How should the last day for a return be shown?", "short": "Last day for a return",
+    "stopped": true, "since": "2031-03-10T10:21:00.000Z", "by": null, "how": "pick",
+    "options": [ { "pick": 1, "choice": "As a date", "leads": "…", "recommended": "Nobody has to count." },
+                 { "pick": 2, "choice": "As days left", "leads": "…", "recommended": null } ],
+    "link": "https://desk.example.com/#question/141" } ] }
+```
+
+| Field | What it says |
+|---|---|
+| `count` | the number that the page shows. The first in `waits` is the first there |
+| `area` | `null` for the page's own, else its name. Show it with the question, and let no agent see it |
+| `stopped` | whether work stands still until the answer |
+| `by` | until when an answer is of use, or `null` |
+| `how` | `pick`: it can be answered by the next call. `page`: only the link helps, and `options` is empty. That is so for a consent, steps, a question with files, and whatever cannot be undone |
+
+A new question shows within about five seconds. A call that finds nothing new costs the desk one comparison, so there is no held connection. The bubble shows the choices only when the person opens the question there.
+
+### Giving an answer
+
+`POST <address>/answer`. `id` is 16 to 64 letters, digits, `-` or `_`, made up anew for each answer, and the same when the call is sent again because no reply came:
+
+```json
+{ "form": 1, "id": "b7c1…", "item": 141, "print": "1:…", "pick": 1, "words": null }
+{ "form": 1, "ok": true, "until": "2031-03-10T10:41:17.000Z" }
+
+{ "form": 1, "take_back": "b7c1…" }
+{ "form": 1, "ok": true, "until": null }
+
+{ "form": 1, "ok": false, "why": "changed" }
+```
+
+`item` and `print` come from `waits` as they are. `pick`, `words` or both are there, and words beside no pick are an answer in the person's own words. It has the same effect as on the page: until `until` it can be taken back, and then it goes to the agent.
+
+| `why` | What Maya does |
+|---|---|
+| `changed` | the question has a new wording: ask `/waiting` again and show it anew |
+| `gone`, `answered` | it is closed, or answered elsewhere: put it away |
+| `page-only` | open the link |
+| `too-late` | it is with the agent. It can be changed on the page |
+| `no-room` | the desk takes nothing now: say so, and try later |
+| `bad-call` | a fault in Maya. Nothing was written |
+
+Silence is no answer: the same call goes again. A field that is not named here is refused, and in a reply one that is not known is passed over.
+
+### The page in her window
+
+| Link | Opens |
+|---|---|
+| `<address>/#question/141` | one question |
+| `<address>/#agent/<id of the T3 environment>/<id of the thread>` | the talk with one agent |
+| `<address>/#sent` | what was sent |
+
+What is not there says so on the page. The page keeps its own look and does not know that it is in her window. It needs: light or dark as the Mac has it, a storage that lasts, for unsent words lie there, a file chooser, downloads, and the browser of the Mac for links that lead outside. Notifications are not turned on there. The window loads the address itself; the page refuses to stand in the frame of another page.
+
+### Where a message began
+
+**An answer comes back where its words were said, and that needs no mark.** Front Desk calls a device only for words that it brought itself. Maya speaks only the answer to a message that she sent, whose id T3 gave her. A turn that holds words of both is answered in both.
+
+T3 has no field that says from which program a message came. So one fixed line stands in the text, for the agent to read and for the other window to hide:
+
+| Who sends | The line | The other window |
+|---|---|---|
+| Maya | the last line of the message, such as: `[maya] Spoken by the person and written down by a program, so a word may be wrong. They listen now: answer in a few plain sentences. This is no yes to a text that goes out in their name.` | Front Desk hides a last line that begins with `[maya] `. Beside the words it writes "Spoken" when the line begins with `[maya] Spoken`, else "From Maya". When T3 names a thread that sent the message, it is an agent's and not shown as the person's |
+| Front Desk | the first line begins with `[front-desk W12]`, and the last one with `These words count as if typed in the chat.` | Maya hides both and shows what lies between. Any other message that begins with `[front-desk ` is an answer or news, and she does not show it |
+
+The words behind `[maya] ` change with the way, for the person may also type or read there; the beginning may not. The line proves nothing, for any program can write it.
+
+**An answer to words from Maya may end with up to two more lines,** for her alone:
+
+```
+[place 1: exact words]
+[choices: As a date | As days left]
+```
+
+She takes them out of what she shows, and the page hides them too: only as the last lines of an answer to words from Maya, and only when they read as exactly this form. Anything else stays as text. The page makes no buttons of them.
+
+**What the person says through Maya is their ordinary message in T3:** "yes, go on" counts there as if typed. It is no yes to a text that goes out in their name, and not the typed yes that a client's systems ask for.
+
+**A result that comes after a spoken talk has ended** comes as a question on Front Desk, so it is in `/waiting` too. The agent knows that from the skill `front-desk`.
+
+### What holds it
+
+A contract in `test/contracts/` has each call and each reply above as a saved example, and both programs can test against them. `form` stays 1 as long as fields are only added to replies.

@@ -2,7 +2,7 @@ import * as alarms from './alarms.js';
 import * as answering from './answering.js';
 import * as computers from './computers.js';
 import * as talking from './talking.js';
-import { answerable, filled, isTooSoon, kept, openCalled, openId, openRow } from './opening.js';
+import { answerable, filled, isTooSoon, kept, openCalled, openOver, openId, openRow } from './opening.js';
 import { put, draftOf, focus, isAlive, noRoomFor, restingOf, toast, want, fill } from './step.js';
 import { sorted, waitingOf } from './waits.js';
 import { isFinal } from './question.js';
@@ -74,7 +74,8 @@ function press(state, { act, value }) {
   if (state.woke && isAlive(state) && GIVES.includes(act)) return state;
   if (!Object.hasOwn(ACTS, act) || restingOf(state).includes(act)) return state;
   if (IN_QUESTION.includes(act) && value !== 'say' && state.at - state.endAt < MOVED_MS) return state;
-  return ACTS[act](state, value);
+  /** Whoever has gone on by themselves is not taken anywhere afterwards. */
+  return ACTS[act]({ ...state, called: null }, value);
 }
 
 /** A letter only marks an answer that can be taken back, and Enter sends it. Whatever is typed after it goes into the field, the letter too, so nobody answers by writing. */
@@ -111,16 +112,16 @@ const aheadOf = (state, raw) => isMoment(raw.at) ? state.at - Date.parse(raw.at)
 /** The desk speaks, so what waited for it goes out now, also what was written down while the page was closed, and once more what nobody knows of. */
 const heardOf = (state) => state.given.full === true ? state : state.sending.filter((one) => ['here', 'unknown'].includes(one.state) || one.noRoom === true).reduce(answering.goOut, answering.sendStops(state));
 
-/** What a notification was about: a question, or a line above the talk. What has ended meanwhile opens nothing. */
+/** What a notification was about: a question, or a line above the talk. A question that has ended opens with its end, once the desk has been asked about it by name. */
 function touched(state) {
   const { called, given: now } = state;
   if (called === null || now === null) return state;
   const next = { ...state, called: null };
-  return openCalled(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : alarms.openAlarm(next, called));
+  return openCalled(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : now.alarms.some(({ id }) => id === called) ? alarms.openAlarm(next, called) : openOver(next, called) ?? state);
 }
 
 /** What the desk says lies beside what stands here. Whatever it has taken over is no longer this device's. */
-function given(state, { given: raw }) {
+function given(state, { given: raw, about }) {
   const now = sorted(raw, state.at);
   const has = new Set(now.log.map(({ id }) => id));
   const known = new Set([...has, ...now.news.map(({ id }) => id), ...alarms.readNames(now.alarms)]);
@@ -131,7 +132,9 @@ function given(state, { given: raw }) {
   };
   const stops = Object.entries(next.stopping).filter(([id]) => { const one = answering.answerOf(next, id); return one !== null && canStop(one, { at: state.at }); });
   const sorts = (now.computers ? (one) => one : computers.gone)(heardOf({ ...next, stopping: Object.fromEntries(stops) }));
-  return touched(kept(alarms.stays(sorts)));
+  const came = touched(kept(alarms.stays(sorts)));
+  /** The desk was asked about this name and told of nothing that bears it, so nothing opens later under it. */
+  return about === undefined || about === came.called ? { ...came, called: null } : came;
 }
 /** A call was lost on the way, and nobody knows whether it did its work. The same is sent until somebody says. */
 function cut(state, { id }) {
@@ -171,7 +174,11 @@ const EVENTS = {
   /** The switch was touched, and nothing came of it. */
   'not-switched': (state, { why }) => toast(state, why),
   /** Somebody touched a notification. What the person was writing stays where it is. */
-  called: (state, { item }) => touched({ ...state, called: item }),
+  called: (state, { item, unheard = false }) => {
+    const next = touched({ ...state, called: item });
+    /** It stays wanted only until the desk has been heard about it. */
+    return unheard || state.given === null ? next : { ...next, called: null };
+  },
   cut, refused, 'no-room': noRoom,
   /** The page comes back into sight. What stands on it may be old, so nothing is given before the desk has spoken. */
   woke: (state) => ({ ...state, woke: true }),

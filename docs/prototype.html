@@ -168,6 +168,11 @@ button.row:hover{background:var(--gold-wash)}.rows>:first-child{border-radius:va
 .gate.plain{font-family:-apple-system,system-ui,sans-serif;display:grid;align-content:center}.gate.plain h1{font-size:20px;letter-spacing:0;line-height:1.35;font-weight:600}
 /* On wide screens the lines above the talk are as wide as the field under it, and two answers side by side begin at the same height. */
 #app[data-l=computer] .alarm{margin-inline:20px;width:calc(100% - 40px)}#app[data-l=tablet] .alarm{margin-inline:auto;width:calc(100% - 56px);max-width:720px}#app[data-l=computer]:not([data-n]) .alarm{max-width:760px;margin-inline:auto}#app[data-l=tablet] .opts.two .opt{align-content:start}
+/* The agents, a talk with one of them, and what was sent */
+.tabs{display:flex;gap:2px;margin-left:-10px}.tabs button{min-height:44px;padding:0 10px;font-size:var(--t-l);font-weight:600;color:var(--gray)}.tabs [aria-current]{color:var(--bone);box-shadow:inset 0 -2px 0 var(--gold)}
+.agents{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px 12px 28px;display:grid;gap:16px;align-content:start}.agents .label{padding:0 4px 7px}.agents .row{min-height:52px;padding-block:8px}.agents .row b{font-weight:550}.agents .row.lead b{font-weight:650}.agents .new b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--gold)}
+.agents .row[aria-current=true]{background:var(--gold-fill)}.agents .row[aria-current=true] b{color:var(--gold)}.shot{display:inline-block;width:52px;height:34px;flex:none;border-radius:var(--r-xs);overflow:hidden;border:1px solid var(--lit);background:var(--panel)}.shot>*{display:block;width:100%;height:100%;object-fit:cover}.shot.l{width:100%;max-width:260px;height:auto;aspect-ratio:16/10;margin-top:8px;border-radius:var(--r-s)}.added .shot{margin:5px 0 5px -4px}.did{display:grid;gap:4px;padding:0 4px}.did .st{margin:0;align-self:auto;justify-self:start;max-width:none;justify-content:flex-start}.head.two{min-height:56px}.head.two>div{flex:1}.head.two h2{line-height:1.3}.head.two small{display:block;color:var(--gray);font-size:var(--t-sm);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.talk .foot>.note{margin-bottom:8px}.by{display:block;color:var(--gray);font-size:var(--t-sm);line-height:1.4}
+#app[data-l=computer] .col>.talk{flex:1;border:1px solid var(--border);border-radius:var(--r-l);background:var(--panel);overflow:hidden}#app[data-l=computer] .col>.talk .log{padding-inline:12px}#app[data-l=computer] :is(.agents,.did){padding-inline:20px}#app[data-l=tablet] .agents{padding-inline:max(28px,50cqw - 360px)}
 </style></head><body><div id="proto"><div id="bar"></div><div id="stage"><div class="dev"><div class="sb"><span>10:42</span><i></i><span></span></div><div class="chrome"><i></i><i></i><i></i><b></b><span>ask.hannawilk.example</span></div><div id="app"></div></div></div></div>
 <script>(() => { "use strict";
 // ───────── Tools of the prototype ─────────
@@ -306,9 +311,12 @@ const ALL = ['returns', 'texts', 'mail', 'recipes', 'label', 'halden'];
 // ───────── What stands on the page ─────────
 // A coordinator is an agent who looks after all the projects. A page without one has the answers in its place.
 const led = () => !S.solo;
+const homeW = () => S.t3 ? S.agent && phone() ? _('Talk') : _('Agents') : led() ? _('Talk') : _('Answers');
 const phone = () => layout() === 'phone', desk = () => layout() === 'computer';
+// A picture shows itself, for its name says nothing.
+const shot = (n, l = '') => /\.(jpe?g|png)$/i.test(n) ? `<span class="shot ${l}">${drawing[/label/i.test(n) ? 'label' : 'letter']}</span>` : '';
 const field = (id, ph, files = true, arrow = true) => { const v = S.draft[id] || '', f = S.added[id] || [];
-  return `${f.length ? `<div class="added">${f.map((n, i) => `<span>${esc(n)}<button type="button" ${at('unadd', id + '|' + i)} aria-label="${_('Remove')} ${esc(n)}">${ic('x', 's')}</button></span>`).join('')}</div>` : ''}<div class="field" data-k="field-${id}">${files ? `<button type="button" class="ib" ${at('add', id)} aria-label="${_('Add a file')}">${ic('plus')}</button>` : ''}<textarea rows="1" data-k="t-${id}" data-f="${id}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">${esc(v)}</textarea>${arrow && (v.trim() || f.length) ? `<button type="button" class="ib go" ${at('send', id)} aria-label="${_('Send')}"><i>${ic('send')}</i></button>` : ''}</div>`; };
+  return `${f.length ? `<div class="added">${f.map((n, i) => `<span>${shot(n)}${esc(n)}<button type="button" ${at('unadd', id + '|' + i)} aria-label="${_('Remove')} ${esc(n)}">${ic('x', 's')}</button></span>`).join('')}</div>` : ''}<div class="field" data-k="field-${id}">${files ? `<button type="button" class="ib" ${at('add', id)} aria-label="${_('Add a file')}">${ic('plus')}</button>` : ''}<textarea rows="1" data-k="t-${id}" data-f="${id}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">${esc(v)}</textarea>${arrow && (v.trim() || f.length) ? `<button type="button" class="ib go" ${at('send', id)} aria-label="${_('Send')}"><i>${ic('send')}</i></button>` : ''}</div>`; };
 const when = v => `\u00a0· ${x(v)}`.replace('· ', '·\u00a0');
 const ASKS = { decision: 'asks', consent: 'asks for your consent', steps: 'needs something only you can do' };
 const asks = q => _(ASKS[q.kind]);
@@ -331,7 +339,7 @@ function alarm() {
 const strip = (k, cls, sign, b, small, act) => `<button type="button" class="alarm ${cls}" data-k="${k}" ${act}>${sg(sign)}<span class="gr"><b>${b}</b><small>${small}</small></span>${ic('chevR', 's')}</button>`;
 const news = () => S.news.map((n, i) => strip('n-' + (n.q || i), n.cls || 'am', n.sign || 'wait', n.b || titled(Q[n.q]), n.s, at('news', i))).join('');
 function pin() {
-  const w = askIds(); if (!phone() || !w.length) return '';
+  const w = askIds(); if (!(phone() || S.t3 && S.agent) || !w.length) return '';
   const q = Q[w[0]], n = w.length, old = S.stale ? ' · ' + _('as of {time}', { time: S.stale }) : '', d = due(q); q.id = w[0];
   return `<button type="button" class="pin ${n > 1 ? 'many' : ''}" data-k="pin" ${at('open', w[0])}><span class="t">${sg(q.bars ? 'bars' : 'wait')}<span>${waitWords(n)}${old}</span>${ic('chevR', 's')}</span><strong>${q.h}</strong><span class="rowb">${project(q.p)}${when(q.since)}${d ? ` · ${dueWords(d)}` : ''}</span></button>`;
 }
@@ -349,6 +357,7 @@ function newest() {
 }
 function talk() {
   if (S.place !== 'home') return room();
+  if (S.t3) return S.agent && !desk() ? agentTalk() : agents();
   const w = askIds(), any = S.log.length, none = any && !w.length && !S.loading ? `<p class="lt" style="align-self:flex-start;text-align:left" data-k="none">${_('Nothing waits for you.')}</p>` : '';
   return `<section class="talk" data-k="talk"><header class="head"><h2>${led() ? _('Coordinator') : _('Your answers')}</h2><button type="button" class="tap" ${at('go', 'more')}>${_('More')}</button></header>${band()}${alarm()}${news()}${pin()}${quiet()}<div class="log ${led() ? '' : 'list'}" data-s="log"><div class="in">${S.loading ? `<div class="sk" style="height:18px;width:70%"></div><div class="sk" style="height:18px;width:88%"></div><div class="sk" style="height:18px;width:44%"></div>` : ''}${!any && !S.loading && !w.length ? wholeEmpty() : ''}${led() ? S.log.map(entry).join('') + none : none + newest()}</div></div>${led() ? S.unread ? `<div class="foot">${note('am', 'dunno', _('The talk with the coordinator cannot be read, and no alarm either. Somebody has to look on {computer}. Questions and your answers work as always.', { computer: 'Attic' }), btn('copyodd', null, ic('copy', 's') + _('Copy for an agent'), 'sm'))}</div>` : `<div class="foot">${names() ? `<div class="whom" data-k="whom"><p class="hint">${_('The coordinator does not work for {area}. What you want to say to {area} belongs under one of its questions.', { area: names() })}</p><div class="acts">${btn('sayit', null, _('Send to the coordinator'))}</div></div>` : ''}${field('say', _('Write anything'), true, !names())}</div>` : ''}</section>`;
 }
@@ -433,7 +442,7 @@ function fileRow(id) {
 const later = q => S.later.find(l => l.id === q.id);
 function askHead(q, many) {
   const w = askIds(), i = w.indexOf(q.id), all = w.length;
-  return `<header class="head">${phone() ? `<button type="button" class="back" ${at('close')}>${ic('chevL')}${led() ? _('Talk') : _('Answers')}</button>` : '<span></span>'}${i >= 0 && all > 1 ? `<span class="pages"><button type="button" class="tap" ${at('step', -1)} aria-label="${_('Previous question')}">${ic('chevL')}</button><button type="button" class="n" ${at('list')}>${_('{n} of {of}', { n: i + 1, of: all })}</button><button type="button" class="tap" ${at('step', 1)} aria-label="${_('Next question')}">${ic('chevR')}</button></span>` : ''}</header>`;
+  return `<header class="head">${phone() ? `<button type="button" class="back" ${at('close')}>${ic('chevL')}${homeW()}</button>` : '<span></span>'}${i >= 0 && all > 1 ? `<span class="pages"><button type="button" class="tap" ${at('step', -1)} aria-label="${_('Previous question')}">${ic('chevL')}</button><button type="button" class="n" ${at('list')}>${_('{n} of {of}', { n: i + 1, of: all })}</button><button type="button" class="tap" ${at('step', 1)} aria-label="${_('Next question')}">${ic('chevR')}</button></span>` : ''}</header>`;
 }
 const fold = (k, title, html) => `<div class="fold ${S.open[k] ? 'open' : ''}" data-k="fold-${k}"><button type="button" ${at('fold', k)} aria-expanded="${!!S.open[k]}">${title}${ic('chevD', 's')}</button><div><div>${html}</div></div></div>`;
 function ask() {
@@ -483,8 +492,8 @@ function lists(skip) {
   const w = askIds().filter(i => i !== skip), off = S.later.map(l => l.id);
   return `<div class="list">${w.length ? `<div>${skip && !S.list ? `<p class="label">${_('Next')}</p>` : ''}<div class="panel rows">${w.map(lrow).join('')}</div></div>` : ''}${off.length ? `<div><p class="label">${_('Put off')}</p><div class="panel rows">${off.map(lrow).join('')}</div></div>` : ''}</div>`;
 }
-function listScreen() { const n = askIds().length; return `<section class="ask" data-k="ask"><header class="head"><button type="button" class="back" ${at('unlist')}>${ic('chevL')}${S.q ? _('Question') : led() ? _('Talk') : _('Answers')}</button></header><div class="scr" data-s="list" data-k="all"><h1 style="margin-top:0">${n ? waitWords(n) : _('Nothing waits for you')}</h1>${lists()}</div></section>`; }
-const col = () => `<div class="col" data-k="col">${ask()}${desk() && !S.list ? `<div class="next" data-s="next">${lists(S.q)}</div>` : ''}</div>`;
+function listScreen() { const n = askIds().length; return `<section class="ask" data-k="ask"><header class="head"><button type="button" class="back" ${at('unlist')}>${ic('chevL')}${S.q ? _('Question') : homeW()}</button></header><div class="scr" data-s="list" data-k="all"><h1 style="margin-top:0">${n ? waitWords(n) : _('Nothing waits for you')}</h1>${lists()}</div></section>`; }
+const col = () => S.t3 && S.place === 'letter' && layout() === 'tablet' ? '' : S.t3 && S.agent && !S.q && !S.list ? desk() ? `<div class="col" data-k="col">${agentTalk()}</div>` : '' : `<div class="col" data-k="col">${ask()}${desk() && !S.list ? `<div class="next" data-s="next">${lists(S.q)}</div>` : ''}</div>`;
 // ───────── Rooms: everything one step away from the conversation ─────────
 const row = (a, v, icon, t, d, end = ic('chevR', 's')) => `<${a ? 'button type="button"' : 'div'} class="row" ${a ? at(a, v) : ''} data-k="r-${a || ''}${v || t.length}">${icon ? ic(icon) : ''}<div class="gr"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div>${a && end ? end : a ? '' : end === ic('chevR', 's') ? '' : end}</${a ? 'button' : 'div'}>`;
 const block = (label, html) => `<div>${label ? `<p class="label">${label}</p>` : ''}<div class="panel rows">${html}</div></div>`;
@@ -501,7 +510,7 @@ const nearly = () => S.log.filter(e => e.t === 'ans' && !['back', 'net', 'cBack'
 const given = () => [...nearly(), ...(S.none ? [] : OLD)];
 function more() {
   const [on, says, off] = NOTICE[S.notice](), l = S.faults, fresh = l.filter(m => !m.opened).length, a = given();
-  return roomBox(moreW(), led() ? _('Talk') : _('Answers'),
+  return roomBox(moreW(), homeW(),
     block('', row('go', 'answers', 'doc', _('Your answers'), a.length ? a[0][2] : _('None yet')) + row('go', 'faults', 'warn', _('Messages'), fresh ? `<span style="color:var(--fail)">${_('{n} not opened', { n: fresh })}</span>` : l.length ? _('All opened') : _('Nothing is broken')) + (S.eng ? row('go', 'computers', 'chip', _('Computers'), S.eng.brief()) : ''))
     + block('', `<div class="row">${ic('bell')}<div class="gr"><b>${_('Notifications on this device')}</b><small>${says}</small></div>${sw('notice', on, _('Notifications on this device'), off || '')}</div>`), 'home');
 }
@@ -562,7 +571,7 @@ function computers() {
     + (!blind && r ? block(_('Rented computers'), `<div class="row" data-k="rent" style="align-items:flex-start"><div class="gr"><b>${r.on ? _('Rents when nothing here is free') : _('Rents nothing')}</b><small>${r.on ? (r.works ? _('{n} work now.', { n: r.works }, '{n} works now.') : _('None works now.')) : r.works ? _('{n} are finishing their work, then they go back.', { n: r.works }, '{n} is finishing its work, then it goes back.') : _('Nothing is being spent.')}</small><small>${r.day ? _('Today {today} of {day}, this month {month} of {limit}.', { today: usd(r.today), day: usd(r.day), month: usd(r.month), limit: usd(r.limit) }) : _('Today {today}, this month {month} of {limit}.', { today: usd(r.today), month: usd(r.month), limit: usd(r.limit) })}</small>${r.on && r.no ? `<small>${NOMORE[r.no]()}</small>` : ''}${r.on && r.ends ? `<small>${_('At this rate the money lasts until {time}.', { time: r.ends })}</small>` : ''}</div>${sw('rent', r.on, _('Rent computers'), e.old ? 'disabled' : '')}</div>${r.runs?.length ? `<div class="cg" style="padding-block:4px"><ul style="margin:0;border:0">${r.runs.map(j => jobRow(j)).join('')}</ul></div>` : ''}`) : '')
     + (blind || e.old ? '' : `<p class="small">${_('Work from Engine Room at {time}.', { time: NOW })}</p>`));
 }
-const room = () => ({ more, computers, answers, faults, fault }[S.place])();
+const room = () => ({ more, computers, answers, faults, fault, sent, letter }[S.place])();
 
 // ───────── Whole pages: before a person is in, and after ─────────
 const gate = html => `<div class="gate" data-s="gate" data-k="gate-${S.gate}"><div class="top"><span class="mark">${ic('desk')}Front Desk</span></div><div class="box">${html}</div></div>`;
@@ -570,7 +579,86 @@ const GATE = {
   notloaded: () => `<div class="gate plain" data-s="gate" data-k="gate-notloaded"><div class="box"><h1>${_('The page did not load, because a part of it did not arrive.')}</h1><button type="button" class="btn go wide" ${at('reload')}>${_('Try again')}</button></div></div>`,
   // An iPhone calls only from a page on the Home Screen, so the way there comes first.
   place: () => gate(`<h1>${_('Put this page on your Home Screen first')}</h1><p>${_('Only from there it can call you when something waits.')}</p>${block('', `<div class="row">${ic('share')}<div class="gr"><b>${_('Tap Share, then “Add to Home Screen”')}</b></div></div><div class="row">${ic('desk')}<div class="gr"><b>${_('Open Front Desk from there')}</b></div></div>`)}<div class="acts">${btn('gate', null, _('Go on in the browser'), 'quiet')}</div>`),
-};// ───────── What a touch does ─────────
+};// ───────── The agents, a talk with one of them, and what was sent (not built yet) ─────────
+const TALKS = {
+  returns: () => [{ t: 'day', x: _('Today'), k: 'd' }, { t: 'say', x: 'Can the label say until which day it can be sent?', k: 'a1', st: 'in', at: '10:21' }, { t: 'lead', x: 'Yes. It will stand under the address, as “Send it by 12 January”. I put it in now, and you see it on the next label.', k: 'a2' }],
+};
+// The names are those of the threads in T3. `at` is when the person last talked there.
+const AG = {
+  returns: { n: 'Returns portal • Lead', g: 'Shop', lead: 1, on: 'Attic', at: '10:21', talk: TALKS.returns },
+  rates: { n: 'Carrier rates • Lead', g: 'Shop', lead: 1, on: 'Studio', at: '9:05', works: '10:31' },
+  label: { n: 'Returns portal: the label for parcel machines', g: 'Shop', on: 'Studio', at: () => _('yesterday') },
+  garden: { n: 'Orchard • Lead', g: 'At home', lead: 1, on: 'Attic', at: () => weekday(1) },
+  recipes: { n: 'Rezepte: die Einkaufsliste', g: 'At home', on: 'Attic', at: () => day(12, 14) },
+  halden: { n: 'Depots • Lead', g: '', lead: 1, on: 'Mill', a: 'halden', at: () => _('yesterday') },
+  till: { n: 'Which till report do we need?', g: '', on: 'Attic', at: () => day(12, 4) },
+  old: { n: 'Returns portal: the label, first try', on: 'Attic', shut: 1, at: () => day(11, 20) },
+  rates2: { n: 'Carrier rates • Lead', g: 'Shop', lead: 1, on: 'Attic', moved: 1, at: () => weekday(1) },
+  child: { n: 'Print the label on three printers', on: 'Studio', of: 'Returns portal • Lead' },
+};
+const isAsleep = a => S.silent && a.on === S.silent;
+const areaOf = a => a.a ? `<span class="whose">${AREA[a.a]}</span> ` : '';
+// Two agents of one name are told apart by their computers.
+const twins = id => S.only && S.only.some(o => o !== id && AG[o].n === AG[id].n);
+const agentRow = id => { const a = AG[id], says = isAsleep(a) ? _('{computer} has been silent since {time}', { computer: a.on, time: '9:15' }) : S.unseen[id] ? _('Answered at {time}', { time: S.unseen[id] }) : a.works ? _('Working since {time}', { time: a.works }) : a.shut ? _('Closed') : a.of ? _('Started by {agent}', { agent: a.of }) : a.at ? _('You talked {time}', { time: a.at }) : '';
+  return `<button type="button" class="row ${a.lead ? 'lead' : ''} ${S.unseen[id] ? 'new' : ''}" ${at('agent', id)} ${desk() && S.agent === id && !S.q ? 'aria-current="true"' : ''} data-k="ag-${id}"><div class="gr"><b>${areaOf(a)}${esc(a.n)}</b><small>${says}${twins(id) ? ` · ${_('on {computer}', { computer: a.on })}` : ''}</small></div>${ic('chevR', 's')}</button>`; };
+const tabs = now => `<nav class="tabs">${[['home', _('Agents')], ['sent', _('Sent')]].map(([k, t]) => `<button type="button" ${at('go', k)} ${k === now ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`;
+const topBar = now => `<header class="head">${tabs(now)}<button type="button" class="tap" ${at('go', 'more')}>${_('More')}</button></header>`;
+function agents() {
+  const ids = Object.keys(AG).filter(id => S.only ? S.only.includes(id) : !AG[id].shut && !AG[id].of && id !== 'rates2'), words = (S.draft.seek || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = Object.keys(AG).filter(id => id !== 'rates2' && words.every(w => AG[id].n.toLowerCase().includes(w)));
+  const list = words.length ? hit.length ? block('', hit.map(agentRow).join('')) : `<p class="fine">${_('No agent of that name.')}</p>`
+    : ['Shop', 'At home', ''].map(g => { const l = ids.filter(id => (AG[id].g || '') === g); return l.length ? block(g || (S.only ? '' : _('In no group')), l.map(agentRow).join('')) : ''; }).join('');
+  const did = S.log.filter(e => e.t === 'ans' || e.t === 'later').slice(-1).map(entry).join('');
+  return `<section class="talk" data-k="talk">${topBar('home')}${band()}${alarm()}${news()}${pin()}${quiet()}<div class="agents" data-s="agents">${did ? `<div class="did" data-k="did">${did}</div>` : ''}${finderOf('seek', _('Find an agent by name'))}${S.loading ? `<div class="sk" style="height:52px"></div><div class="sk" style="height:52px"></div>` : list}${S.words ? `<p class="fine">${S.words()}</p>` : ''}</div></section>`;
+}
+const finderOf = (k, ph) => `<div class="field"><input data-k="t-${k}" data-f="${k}" value="${esc(S.draft[k] || '')}" aria-label="${ph}" placeholder="${ph}"></div>`;
+// Where the words of the person are. What stands in the thread is there for good.
+// Until the carrier begins to write it into the thread it can be taken back.
+const untold = ([sign, words, , ...rest]) => [sign, words, lnk('untell', null, _('Take back')), ...rest];
+const TOLD = {
+  way: () => ['way', _('On its way')], in: e => ['ok', _('In the thread since {time}', { time: e.at })],
+  next: e => ['way', _('In the thread since {time}. The agent is still at other work, and reads yours next.', { time: e.at })],
+  asleep: () => untold(unfetched(_('{computer} has been silent since {time}. It goes in once {computer} is awake.', { computer: 'Studio', time: '9:15' }))),
+  window: () => untold(unfetched(_('The thread waits for an answer in its own window, on {computer}. Yours goes in after that.', { computer: 'Attic' }))),
+  held: e => ['wait', _('In the thread since {time}, but T3 holds back what waits there. Let it go on in T3, on {computer}.', { time: e.at, computer: 'Attic' }), '', 0, 'am'],
+  dropped: () => ['wait', _('Taken out of the queue in T3. Nobody has read it.'), lnk('again', null, _('Send again')), 0, 'am'],
+  choice: e => ['wait', _('At {time} T3 gave this to the agent as the answer to a question in its own window. The agent hears that it was none.', { time: e.at }), '', 0, 'am'],
+  moved: () => ['wait', _('This thread has moved to {computer}. Nobody has read it.', { computer: 'Studio' }), lnk('agent', 'rates', _('Open it there')), 0, 'am'],
+  gone: e => ['wait', _('This thread is not there any more, so nobody has read it.'), lnk('copy', null, _('Copy these words')), 0, 'am'],
+};
+function toldEntry(e, i) {
+  const k = `data-k="g-${e.k || i}"`;
+  if (e.t === 'does') return `<p class="work" ${k}>${_('Working since {time}', { time: e.at })}</p>`;
+  if (e.t === 'line') return `<p class="lt" style="align-self:flex-start;justify-content:flex-start;text-align:left" ${k}>${e.x}${e.go ? lnk(...e.go) : ''}</p>`;
+  if (e.t === 'asks') return `<div ${k}><div class="panel rows">${lrow(e.q)}</div></div>`;
+  if (e.t === 'file') return `<div class="files" ${k}><div class="panel rows">${fileRow(e.f)}</div></div>`;
+  if (e.t === 'say') return `<div class="me" ${k}>${e.by ? `<span class="by">${e.by}</span>` : ''}${esc(e.x)}${(e.f || []).map(n => shot(n, 'l') || `<span class="f">${ic('doc', 's')}${esc(n)}</span>`).join('')}</div>${e.st ? status(e.k, TOLD[e.st](e)) : ''}`;
+  return entry(e, i);
+}
+function agentTalk() {
+  const a = AG[S.agent], l = S.talks[S.agent] || [];
+  return `<section class="talk" data-k="agent"><header class="head two"><button type="button" class="back" ${at('unagent')} aria-label="${_('Agents')}">${ic(desk() ? 'x' : 'chevL')}</button><div><h2>${areaOf(a)}${esc(a.n)}</h2><small>${[_('on {computer}', { computer: a.on }), a.shut ? _('closed') : ''].filter(Boolean).join(' · ')}</small></div></header>${band()}${desk() || !askIds().length ? '' : strip('waits', 'am', Q[askIds()[0]].bars ? 'bars' : 'wait', waitWords(askIds().length), titled(Q[askIds()[0]]), at('open', askIds()[0]))}<div class="log" data-s="log"><div class="in">${l.length ? lnk2(l) + l.map(toldEntry).join('') : `<div class="empty"><h1>${_('No talk yet')}</h1><p>${_('What you write goes into the thread of this agent, and its answer comes back here.')}</p></div>`}</div></div><div class="foot">${S.hold ? S.hold() : ''}${a.of || a.moved ? '' : field('to', _('Write to this agent'))}</div></section>`;
+}
+const lnk2 = l => l.some(e => e.t === 'day') ? `<p class="lt" style="align-self:center">${lnk('earlier', null, _('Show earlier'))}</p>` : '';
+// What went out on a yes that was given here. `st`: what the agent said of it.
+const SENT = [
+  { h: 'Can this mail go to three carriers?', p: 'rates', to: 'Alder Parcel, Brook Express, Tern Post', place: () => _('By mail, from your address'), at: '10:36', yes: '10:21', no: 144, q: 'mail' },
+  { h: 'Can this page about returns go live?', p: 'returns', to: 'everybody who visits the shop', place: 'On the website, under “Returns”', begun: '9:58', yes: '9:55', no: 139, q: 'terms' },
+  { h: 'Can this go to the 14 people who wait?', p: 'returns', to: '14 customers', place: () => _('By mail, from your address'), lost: 1, at: () => _('yesterday, {time}', { time: '16:12' }), yes: () => _('yesterday, {time}', { time: '16:05' }), no: 131, q: 'pay' },
+  { h: 'May this list of depots go to the driver?', p: 'halden', to: 'the driver of the north round', place: () => _('By mail, from your address'), at: () => day(12, 19), yes: () => day(12, 19), no: 100007, q: 'pay' },
+];
+const wentOut = m => m.lost ? ['dunno', _('Nobody knows whether it went out')] : m.begun ? ['way', _('Begun at {time}. No word since.', { time: m.begun })] : ['ok', _('Went out {time}', { time: m.at })];
+const cannotKnow = () => `<p class="fine">${_('Here stands what an agent sent on a consent that you gave on this page. What went out in another way, or on a yes in a talk, this page cannot know.')}</p>`;
+function sent() {
+  const words = (S.draft.sent || '').toLowerCase().split(/\s+/).filter(Boolean), hit = S.none ? [] : SENT.filter(m => words.every(w => [m.h, m.to, PROJECT[m.p], x(m.place)].join(' ').toLowerCase().includes(w)));
+  return `<section class="talk" data-k="talk">${topBar('sent')}${band()}<div class="agents" data-s="sent">${cannotKnow()}${S.none ? `<p class="fine">${_('Nothing yet.')}</p>` : finderOf('sent', _('Find by any word'))}${hit.length ? `<div class="panel rows">${hit.map(m => { const [k, t] = wentOut(m); return `<button type="button" class="row" ${at('letter', SENT.indexOf(m))} data-k="se-${m.no}">${sg(k)}<div class="gr"><b>${whose(m.p)}${esc(m.to)}</b><small>${m.h}</small><small ${m.lost ? 'class="am"' : ''}>${t}</small></div>${ic('chevR', 's')}</button>`; }).join('')}</div>` : ''}</div></section>`;
+}
+function letter() {
+  const m = SENT[S.of] || SENT[0], q = Q[m.q], [k, t] = wentOut(m), files = (q.files || []).filter(f => F[f].out);
+  return roomBox(m.h, _('Sent'), `${note(m.lost ? 'am' : '', k, t + (m.lost ? '' : '.'))}<p class="fine">${_('To')}: <b style="color:var(--bone)">${m.to}</b><br>${x(m.place)}<br>${_('From {project}', { project: project(m.p) })}<br>${_('You agreed at {time}, to question {number}.', { time: m.yes, number: m.no })}</p><div class="raw">${q.agree.md ? `<div class="md">${md(q.agree.text.join('\n\n'))}</div>` : q.agree.text.map(p => `<p style="white-space:pre-line">${seen(p)}</p>`).join('')}</div>${files.length ? block(_('Went with the text'), files.map(fileRow).join('')) : ''}<p class="small">${_('That it went out, and when, is what the agent said.')}</p>`, 'sent');
+}
+// ───────── What a touch does ─────────
 let clocks = [];
 const after = (ms, f) => { if (!L.bare || L.live) clocks.push(setTimeout(() => { f(); draw(); }, ms)); };
 const toast = t => { S.toast = t; after(2600, () => { S.toast = null; }); };
@@ -599,7 +687,8 @@ function answer(id, pick, words) {
 }
 const back = id => { if (!S.waits.includes(id)) S.waits.unshift(id); S.q = id; S.list = false; S.sheet = false; };
 const A = {
-  open: id => { S.mark = null; S.q = id; S.list = false; S.sheet = false; S.when = null; S.changing = null; S.place = phone() || S.place === 'home' ? 'home' : S.place; },
+  agent: id => { S.agent = id; S.place = 'home'; S.q = null; S.list = false; S.draft.seek = ''; delete S.unseen[id]; if (!S.talks[id]) S.talks[id] = AG[id].talk ? AG[id].talk() : []; }, unagent: () => { S.agent = null; }, untell: () => { const l = S.talks[S.agent], e = l.pop(); S.draft.to = e.x; S.added.to = e.f; }, again: () => { const e = S.talks[S.agent].pop(); tellAgent(e.x, e.f); }, letter: i => { S.of = +i; S.place = 'letter'; },
+  open: id => { S.mark = null; if (!phone()) S.agent = null; S.q = id; S.list = false; S.sheet = false; S.when = null; S.changing = null; S.place = phone() || S.place === 'home' ? 'home' : S.place; },
   close: () => { S.q = null; S.list = false; }, list: () => { S.list = true; }, unlist: () => { S.list = false; if (!S.waits.includes(S.q)) S.q = phone() ? null : S.waits[0]; },
   step: n => { S.mark = null; const w = askIds(), i = (w.indexOf(S.q) + +n + w.length) % w.length; A.open(w[i]); },
   go: p => { S.draft.find = S.draft.dig = ''; S.place = p; S.sure = null; if (phone()) S.q = null; },
@@ -607,6 +696,7 @@ const A = {
   pick: v => { const id = S.q, q = Q[id]; const m = q.o && !firm(q) && lettered(S.draft[id]), words = (m ? m[2] || '' : S.draft[id] || '').trim(); answer(id, v, words); },
   sign: id => answer(id, 'sign', ''),
   send: id => { const t = (S.draft[id] || '').trim(), f = S.added[id];
+    if (id === 'to') return tellAgent(t, f);
     if (id === 'say') return names() ? null : tellLead(t, f);
     const m = lettered(t), q = Q[id]; if (m && !firm(q) && q.o && q.o['ABCD'.indexOf(m[1].toUpperCase())]) return A.pick(m[1].toUpperCase()); answer(id, null, t); },
   sayit: () => tellLead((S.draft.say || '').trim(), S.added.say),
@@ -630,6 +720,7 @@ const A = {
   get: f => { S.get[f] = 0; const go = () => after(900, () => { if (typeof S.get[f] !== 'number') return; if (++S.get[f] > 3) S.get[f] = 'here'; else go(); }); go(); }, unget: f => { delete S.get[f]; },
   asword: () => { const id = S.q, t = S.draft[id]; if (copies(id)) return toast(_('Copied')); S.draft.say = _('About “{title}”:', { title: Q[id].h }) + ' ' + t; A.shutdone(); S.q = phone() ? null : S.q; S.focus = 'say'; },
   shutdone: () => { const id = S.q; S.waits = S.waits.filter(w => w !== id); delete S.shut[id]; nextQ(); }, showNew: id => { delete S.shut[id]; S.newer = id; }, anyway: id => { delete S.shut[id]; },
+  earlier: () => { S.talks[S.agent].unshift({ t: 'day', x: day(12, 19), k: 'd0' }, { t: 'say', by: _('Typed in T3'), x: 'Start with the form, the label can wait.', k: 'z1' }, { t: 'lead', x: 'The form comes first, then.', k: 'z2' }); },
   // rooms
   notice: () => { S.notice = S.notice === 'on' ? 'off' : 'on'; },
   pause: id => steer(id, 'person'), resume: id => steer(id, null), rent: () => { S.eng.rent.on = !S.eng.rent.on; }, ackeng: () => { S.eng = null; S.place = 'more'; },
@@ -654,13 +745,15 @@ function tellLead(t, f) {
 function steer(id, held) { // pause and resume: one more touch takes them back
   const g = S.eng.groups.find(g => g.id === id); if (S.eng.mute) { S.act[id] = 'way'; after(1600, () => { S.act[id] = 'unsure'; after(5000, () => { if (S.act[id] === 'unsure') S.act[id] = 'late'; }); }); return; }
   S.act[id] = 'way'; const done = () => { delete S.act[id]; g.held = held; if (held && g.state === 'free') g.state = 'works', g.load = g.load || 6; }; if (L.bare && !L.live) done(); else after(700, done);
-}// ───────── Every state, with its address ─────────
+}function tellAgent(t, f) { const e = { t: 'say', x: t, f, st: 'way', k: 't' + S.talks[S.agent].length }, l = S.talks[S.agent]; delete S.draft.to; delete S.added.to; l.push(e);
+  after(900, () => { e.st = 'in'; e.at = NOW; l.push({ t: 'does', k: 'does', at: NOW }); after(2400, () => { l.splice(l.findIndex(o => o.t === 'does'), 1); l.push({ t: 'lead', x: 'Done. The label has the line now.', k: 'r' + l.length, fresh: 1 }); }); }); }
+// ───────── Every state, with its address ─────────
 const engine = () => ({ brief: () => inLine(S.eng.groups.flatMap(namesOf)), old: null, odd: [], groups: [
   { id: 'studio', names: ['Studio', 'Attic'], state: 'works', load: 72, limit: 'memory', hidden: 1, runs: [{ p: 'Returns portal', t: 'all tests', on: 'Attic', min: 12, usual: 14 }, { p: 'Garden planner', t: 'pictures for the page', on: 'Studio', min: 31, usual: 9, slow: 1 }] },
   { id: 'cellar', names: ['Cellar'], state: 'free', runs: [] }, { id: 'porch', names: ['Porch'], state: 'silent', since: '9:50', runs: [] }],
   waits: [{ p: 'Carrier rates', t: 'full build', why: 'mac', since: '9:41', ahead: 0, not: 'mac', start: '10:50' }, { p: 'Till reports', t: 'all tests', why: 'room', since: '9:58', ahead: 1, not: 'project' }, { p: 'Returns portal', t: 'pictures for the form', why: 'only', on: 'Studio', since: '10:08', ahead: 2 }], unseen: 1, rent: { on: true, works: 2, today: '3.10', day: '8', month: '41.20', limit: '60', ends: '16:30', runs: [{ p: 'Carrier rates', t: 'price tables', min: 6, usual: 11 }, { p: 'Garden planner', t: 'all tests', min: 2, usual: 7 }] } });
 const WHYNOT = [{ on: 'Attic', why: 'system', system: 'macos' }, { on: 'Cellar', why: 'system', system: 'macos' }, { on: 'Loft', why: 'lacks', program: 'swift' }, { on: 'Shed', why: 'not-named-here' }, { on: 'Barn', why: 'chip' }, { on: 'Porch', why: 'silent' }, { on: 'Garage', why: 'out' }];
-const base = () => ({ place: 'home', gate: null, q: null, list: false, sheet: false, waits: [...ALL], later: [], log: [], band: null, askband: null, toast: null, sys: null, view: null, draft: {}, added: {}, open: {}, ticks: [], get: {}, shut: {}, long: {}, near: {}, ended: {}, about: {}, newp: {}, fate: {}, spoke: {}, offline: false, noact: false, to: null, fit: {}, stale: null, mean: null, first: 0, fresh: 0, none: 0, loading: false, when: null, changing: null, of: null, due: {}, news: [], copied: null, diff: null, mark: null, solo: 0, top: 0, full: null, before: null, since: null, notice: 'on', faults: [], act: {}, eng: engine() });
+const base = () => ({ place: 'home', gate: null, q: null, list: false, sheet: false, waits: [...ALL], later: [], log: [], band: null, askband: null, toast: null, sys: null, view: null, draft: {}, added: {}, open: {}, ticks: [], get: {}, shut: {}, long: {}, near: {}, ended: {}, about: {}, newp: {}, fate: {}, spoke: {}, offline: false, noact: false, to: null, fit: {}, stale: null, mean: null, talks: {}, first: 0, fresh: 0, none: 0, loading: false, when: null, changing: null, of: null, due: {}, news: [], copied: null, diff: null, mark: null, solo: 0, t3: 0, agent: null, unseen: {}, silent: null, hold: null, words: null, top: 0, full: null, before: null, since: null, notice: 'on', faults: [], act: {}, eng: engine() });
 const TALK = () => [{ t: 'day', x: _('Today'), k: 'd' }, { t: 'say', x: 'How far is the returns portal?', k: 'm1' }, { t: 'lead', x: 'The form is finished. Two things wait for you: how long a customer can send things back, and the text messages at the provider.', k: 'm2' }];
 const ans = (q, st, m = {}) => ({ t: 'ans', q, st, pick: Q[q].o ? 'A' : null, at: '10:42', k: 'a' + q, ...m });
 const done = (...e) => { for (const a of e) { S.log.push(a); if (a.q) S.waits = S.waits.filter(w => w !== a.q); } if (!phone()) S.q = askIds()[0]; };
@@ -684,6 +777,10 @@ const alone = more => () => { S.solo = 1; S.waits = ['returns', 'texts', 'halden
   if (more) more(); if (!phone()) S.q = askIds()[0] || null; };
 const H = ['hanna'];
 const MARKS = '## Where it stands\n\nThe form is **finished**, as in [the plan](https://plan.example/returns).\nTwo things wait for you:\n\n- how long a customer can send things back\n- the text messages at the provider\n\n| Carrier | Price per parcel |\n|---|---|\n| North | 4.20 |\n| South | 3.90 |\n\n```\nnpm test\n```';
+// The page where at least one computer lets it talk with its agents. The other states are the page without T3.
+const t3 = more => () => { S.t3 = 1; S.log = []; if (more) more(); if (!phone() && !S.agent) S.q = askIds()[0] || null; };
+const withA = (id, more) => t3(() => { const l = S.talks[id] = (AG[id].talk || TALKS.returns)().slice(0, AG[id].talk ? 3 : 1); S.agent = id; if (more) more(l); });
+const mine = (st, time, words = 'Please put the day in bold.') => ({ t: 'say', x: words, k: 'm9', st, at: time });
 const STATES = [
   // [address, group, name, who, builder, device]
   ['home', 'The page', 'Questions wait', H, () => {}],
@@ -706,6 +803,43 @@ const STATES = [
   ['answers', 'The page', 'Your answers', H, at0('answers')],
   ['answers-none', 'The page', 'Your answers: no such words', H, at0('answers', () => { S.draft.find = 'christmas'; })],
 
+  ['agents', 'Agents', 'The first screen', H, t3()],
+  ['agents-many', 'Agents', 'An answer came, and a computer sleeps', H, t3(() => { S.unseen.returns = '10:38'; S.silent = 'Studio'; })],
+  ['agents-answered', 'Agents', 'Just answered a question', H, t3(() => { done(ans('returns', 'back', { left: 7 })); run(S.log.at(-1)); })],
+  ['agents-empty', 'Agents', 'Nothing waits', H, t3(() => { S.waits = []; })],
+  ['agents-one-computer', 'Agents', 'One computer alone, no groups', H, t3(() => { S.waits = ['returns']; S.only = ['till']; S.eng = null; })],
+  ['agents-twins', 'Agents', 'Two agents of one name', H, t3(() => { S.only = ['returns', 'rates', 'rates2']; })],
+  ['agents-find', 'Agents', 'Found by name, also closed ones and those that another agent started', H, t3(() => { S.draft.seek = 'label'; })],
+  ['agents-find-none', 'Agents', 'No agent of that name', H, t3(() => { S.draft.seek = 'invoices'; })],
+  ['agents-loading', 'Agents', 'The computers have not said yet who works there', H, t3(() => { S.loading = 1; })],
+  ['agent-talk', 'A talk with an agent', 'Opened', H, withA('returns')],
+  ['agent-first', 'A talk with an agent', 'Nothing said yet', H, withA('garden', l => { l.length = 0; })],
+  ['agent-working', 'A talk with an agent', 'It works on your words', H, withA('returns', l => { l.push(mine('in', '10:41'), { t: 'does', at: '10:41' }); })],
+  ['agent-next', 'A talk with an agent', 'It is still at other work', H, withA('returns', l => { l.push(mine('next', '10:41')); })],
+  ['agent-asks', 'A talk with an agent', 'It answered, and asks something', H, withA('returns', l => { S.waits.push('money'); l.push(mine('in', '10:36', 'Can the money go back by itself?'), { t: 'lead', x: 'It can, once I know what to do with the price of the delivery.', k: 'b1' }, { t: 'asks', q: 'money' }); })],
+  ['agent-files', 'A talk with an agent', 'Files both ways', H, withA('returns', l => { l.push({ ...mine('in', '10:30', 'It should look like this one.'), f: ['Old label.jpg'] }, { t: 'lead', x: 'Here is the new one.', k: 'b2' }, { t: 'file', f: 'label', k: 'b3' }); })],
+  ['agent-marks', 'A talk with an agent', 'Typed in T3 and spoken to Maya', H, withA('returns', l => { l.push({ t: 'say', by: _('Typed in T3'), x: 'Use the larger letters.', k: 'c1' }, { t: 'lead', x: 'They are 14 points now.', k: 'c2' }, { t: 'say', by: _('Spoken'), x: 'And is the line still where it was?', k: 'c3' }, { t: 'lead', x: 'Yes, it has not moved.', k: 'c4' }, { t: 'say', by: _('From Maya'), x: 'Then leave it there.', k: 'c5' }, { t: 'lead', x: 'It stays.', k: 'c6' }); })],
+  ['agent-shared', 'A talk with an agent', 'Somebody else wrote into the same turn', H, withA('returns', l => { l.push(mine('in', '10:30', 'Which day should the label show?'), { t: 'lead', x: 'The last day on which it can be sent. The other one, the day of arrival, nobody can promise.', k: 'u1' }, { t: 'line', x: _('Written at {time}, after messages of others came in:', { time: '10:36' }), k: 'u2' }, { t: 'lead', x: 'The pictures are done, and there is room on the disk again.', k: 'u3' }); })],
+  ['agent-late', 'A talk with an agent', 'The result came after its turn', H, withA('returns', l => { l.push(mine('in', '10:22', 'Print it on all three printers and tell me which is best.'), { t: 'lead', x: 'It runs now and takes about ten minutes. I tell you here.', k: 'e1' }, { t: 'line', x: _('Later, at {time}, to “{words}”', { time: '10:39', words: 'Print it on all three printers and…' }), k: 'e2' }, { t: 'lead', x: 'The second printer is best. On the first one the line is too pale to find.', k: 'e3' }); })],
+  ['agent-called', 'A talk with an agent', 'The device calls', H, t3(() => { S.unseen.returns = '10:41'; S.sys = { b: 'Returns portal • Lead', h: _('Answered you.') }; })],
+  ['agent-wrote-nothing', 'A talk with an agent', 'It ended and wrote nothing', H, withA('returns', l => { l.push(mine('in', '10:30'), { t: 'line', x: _('It finished at {time} and wrote nothing.', { time: '10:37' }) }); })],
+  ['agent-stopped', 'A talk with an agent', 'It stopped before it answered', H, withA('returns', l => { l.push(mine('in', '10:30')); S.hold = () => note('am', 'wait', _('It stopped at {time}, before it answered. It has your words. Write to it, and it goes on.', { time: '10:33' })); })],
+  ['agent-computer-silent', 'A talk with an agent', 'Its computer sleeps', H, withA('rates', l => { l.push(mine('asleep', null, 'Which carrier is the cheapest so far?')); S.silent = 'Studio'; S.hold = () => note('', 'way', _('You see the talk as it was at {time}.', { time: '9:15' })); })],
+  ['agent-own-window', 'A talk with an agent', 'It asks something in its own window', H, withA('returns', l => { l.push(mine('window')); })],
+  ['agent-held', 'A talk with an agent', 'T3 holds back what waits there', H, withA('returns', l => { l.push(mine('held', '10:41')); })],
+  ['agent-dropped', 'A talk with an agent', 'Somebody took the words out of the queue', H, withA('returns', l => { l.push(mine('dropped')); })],
+  ['agent-choice', 'A talk with an agent', 'The words became the answer to a question', H, withA('returns', l => { l.push(mine('choice', '10:41')); })],
+  ['agent-moved', 'A talk with an agent', 'Its thread moved to another computer', H, withA('rates2', l => { l.push(mine('moved', null, 'Which carrier is the cheapest so far?')); })],
+  ['agent-child', 'A talk with an agent', 'Another agent started it, so it is only read', H, withA('child', l => { l.length = 0; l.push({ t: 'say', x: 'Take the thick paper.', by: _('Typed in T3'), k: 'z1' }, { t: 'lead', x: 'It is in the second printer now.', k: 'z2' }); S.hold = () => note('', 'way', _('{agent} started this agent. Write to that one.', { agent: AG.child.of })); })],
+  ['agent-closed', 'A talk with an agent', 'Its thread is closed', H, withA('old', l => { l.push({ t: 'say', x: 'Leave it, we begin anew.', k: 'o1' }, { t: 'lead', x: 'It stays as it is.', k: 'o2' }); S.hold = () => note('', 'way', _('This thread is closed. When you write, it opens again.')); })],
+  ['agent-replaced', 'A talk with an agent', 'A new thread of the same name took its place', H, withA('returns', l => { l.length = 0; l.push({ t: 'line', x: _('This thread took the place of an older one of the same name on {day}.', { day: day(12, 27) }) + ' ', go: ['agent', 'old', _('Open the older talk')] }); })],
+  ['agent-gone', 'A talk with an agent', 'The thread was deleted', H, withA('till', l => { l.push(mine('gone', null, 'Take the short one.')); })],
+  ['agent-area', 'A talk with an agent', 'An agent of Halden', H, withA('halden', l => { l.push(mine('in', '10:02', 'Is the list from May complete?'), { t: 'lead', x: 'All but two addresses.', k: 'h1' }); })],
+  ['agent-too-long', 'A talk with an agent', 'An answer too long for the page', H, withA('returns', l => { l.push(mine('in', '10:30', 'Show me the whole text for the shop.'), { t: 'lead', md: MARKS, k: 'l1' }, { t: 'line', x: _('The rest stands only in T3.') }); })],
+  ['sent', 'Sent', 'What went out on your yes', H, t3(() => { S.place = 'sent'; })],
+  ['sent-text', 'Sent', 'One of them, with the exact text', H, t3(() => { S.place = 'letter'; S.of = 0; })],
+  ['sent-none', 'Sent', 'Nothing yet', H, t3(() => { S.place = 'sent'; S.none = 1; })],
+
   ['calls-notice', 'The page', 'A notice on the device', H, () => { S.sys = 'returns'; }],
   ['calls-off', 'The page', 'Calls: switched off', H, at0('more', () => { S.notice = 'off'; })],
   ['calls-blocked', 'The page', 'Calls: blocked by the device', H, at0('more', () => { S.notice = 'blocked'; })],
@@ -725,7 +859,7 @@ const STATES = [
   ['question-went-back', 'A question', 'It was in the copy, and may have been answered since', H, () => { show('returns'); S.copied = 'returns'; }],
   ['question-other-language', 'A question', 'Written in another language', H, () => show('recipes')],
   ['question-answered-back', 'A question', 'The agent answered your words', H, () => { answered('It takes things back for 60 days. Longer returns would cost it nothing.'); S.q = 'returns'; }],
-  ['question-withdrawn', 'A question', 'Withdrawn while you read', H, () => { show('returns'); S.draft.returns = '30 days, but'; S.shut.returns = closed('way', '', () => `${_('The project no longer asks this: {reason}', { reason: 'you settled it in the talk, 30 days.' })} ${_('Your words were not sent. They stay until you close the question.')}`, wordsBtn); }],
+  ['question-withdrawn', 'A question', 'Withdrawn while you read', H, () => { show('returns'); S.draft.returns = '30 days, but'; S.shut.returns = closed('way', '', () => `${_('The project withdrew this question ({time}): {reason}', { time: '10:42', reason: 'you settled it in the talk, 30 days.' })} ${_('Your words were not sent. They stay until you close the question.')}`, wordsBtn); }],
   ['question-changed', 'A question', 'Changed while you read', H, () => { show('returns'); S.shut.returns = closed('wait', 'am', () => _('The project has changed this question. What you see is the old one, so it cannot be answered.'), () => btn('showNew', 'returns', _('Show the new one'), 'go wide')); }],
   ['question-closed', 'A question', 'Closed: you had answered it before', H, () => { show('returns'); S.shut.returns = closed('ok', 'ok', () => _('You answered this on {day}: {answer}. The coordinator closed it with that answer.', { day: day(12, 12), answer: '“30 days, also for sale items”' }), () => btn('anyway', 'returns', _('Answer anyway'), 'wide') + btn('shutdone', null, _('Close'), 'quiet wide')); }],
   ['answered-elsewhere', 'A question', 'Answered on your other device', H, () => { show('returns'); S.shut.returns = closed('ok', 'ok', () => phone() ? _('Answered on your laptop at {time}: {answer}.', { answer: '30 days', time: '10:41' }) : _('Answered on your phone at {time}: {answer}.', { answer: '30 days', time: '10:41' }), shutBtn); }],
@@ -876,8 +1010,8 @@ let app, shownQ = null, shownAt = 0, pickedAt = 0, endedAt = 0;
 // A touch that was meant for what stood here a moment ago must not answer what stands here now.
 const tooSoon = a => ['pick', 'sign'].includes(a) && (!L.bare || L.live) && (performance.now() - shownAt < 500 || performance.now() - pickedAt < 700);
 function draw() {
-  const l = layout(), wantQ = !S.gate && (S.q || S.list), n = !S.gate && (askIds().length || S.q || S.list);
-  if (l !== 'phone' && !S.gate && !S.q && askIds().length) S.q = askIds()[0];
+  const l = layout(), wantQ = !S.gate && (S.q || S.list), n = !S.gate && (askIds().length || S.q || S.list || S.agent);
+  if (l !== 'phone' && !S.gate && !S.q && !S.agent && askIds().length) S.q = askIds()[0];
   if (S.q && !S.list && l !== 'phone' && !S.waits.includes(S.q) && S.changing !== S.q) S.q = askIds()[0] || null;
   const next = app.cloneNode(false); next.innerHTML = html(); next.dataset.l = l; next.toggleAttribute('data-q', !!(l === 'phone' ? wantQ : S.q)); next.toggleAttribute('data-n', !!n);
   // The talk opens at its newest line, which stands lowest, and whoever is at the end stays there.

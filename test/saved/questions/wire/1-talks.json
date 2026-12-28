@@ -1,0 +1,32 @@
+{
+ "round": {
+  "do": "round",
+  "form": 1,
+  "counts": [],
+  "doubt": null,
+  "working": null,
+  "talks": {
+   "environment": "EXAMPLE-environment",
+   "list": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da"
+  }
+ },
+ "reply": {
+  "form": 1,
+  "ok": true,
+  "at": "2031-03-10T11:00:00.000Z",
+  "letters": [],
+  "keys": [],
+  "talk": null,
+  "talks": {
+   "list": "open",
+   "read": [
+    {
+     "thread": "thread-returns",
+     "turns": 20,
+     "after": null
+    }
+   ],
+   "next_ms": 1000
+  }
+ }
+}

@@ -46,5 +46,8 @@ export function openedBy() {
   history.replaceState(history.state, '', '/');
   try { return decodeURIComponent(hash.slice(AT.length)); } catch { return null; }
 }
-/** Somebody touched a notification while the page was open. */
-export function onTouched(tell) { navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (typeof data?.item === 'string') tell(data.item); }); }
+/** Somebody touched a notification, or followed a link to a question, while the page was open. */
+export function onTouched(tell) {
+  navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (typeof data?.item === 'string') tell(data.item); });
+  globalThis.addEventListener?.('hashchange', () => { const item = openedBy(); if (item !== null) tell(item); });
+}

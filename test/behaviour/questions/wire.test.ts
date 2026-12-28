@@ -3,8 +3,13 @@ import test from 'node:test';
 import { BRING, CALL, CALL_MOST, COPY_PIECE, PIECE, REFUSED, REPLIES, type Call } from '../../../src/questions/forms/wire.ts';
 import type { Form, Wrong } from '../../../src/shared/domain/closed.ts';
 import copied from '../../saved/questions/wire/1-copy.json' with { type: 'json' };
+import talks from '../../saved/questions/wire/1-talks.json' with { type: 'json' };
 import older from '../../saved/questions/wire/1.json' with { type: 'json' };
-import saved from '../../saved/questions/wire/1-stays.json' with { type: 'json' };
+import stays from '../../saved/questions/wire/1-stays.json' with { type: 'json' };
+import threads from '../../saved/questions/wire/1-threads.json' with { type: 'json' };
+
+/** What came with the talk with every thread stands in a file of its own, for a saved example is never changed. */
+const saved = { ...stays, calls: [...stays.calls, ...threads.calls as unknown as typeof stays.calls], replies: [...stays.replies, ...threads.replies as unknown as typeof stays.replies] };
 
 type Tree = Record<string, unknown>;
 const isTree = (one: unknown): one is Tree | unknown[] => typeof one === 'object' && one !== null;
@@ -54,6 +59,18 @@ test('what a computer or a desk of an earlier version says still fits, and only 
   assert.deepEqual(refused, [['ask', 'put_off'], ['withdraw', 'crossing'], ['left', 'do']]);
   for (const { of, reply } of older.replies) if (of !== 'left') assert.equal(REPLIES[of as Call['do']](reply), null, of);
   for (const field of ['put_off', 'crossing']) for (const one of saved.calls.filter((call) => field in call)) assert.deepEqual(CALL(changed(one, [], (call) => { delete call[field]; })), { at: field, why: 'missing' });
+});
+
+test('a round and its reply may say what the page does with the threads of a computer, and lack it as well', () => {
+  const { talks: asked, ...quiet } = talks.round;
+  const { talks: told, ...silent } = talks.reply;
+  assert.deepEqual([CALL(talks.round), CALL(quiet), REPLIES.round(talks.reply), REPLIES.round(silent)], [null, null, null, null]);
+  assert.deepEqual(CALL({ ...quiet, talks: { ...asked, extra: 1 } }), { at: 'talks.extra', why: 'unknown' });
+  assert.deepEqual(CALL({ ...quiet, talks: { list: asked.list } }), { at: 'talks.environment', why: 'missing' });
+  assert.deepEqual(REPLIES.round({ ...silent, talks: { ...told, list: 'some' } }), { at: 'talks.list', why: 'kind' });
+  const turns = saved.calls.find((one) => one.do === 'turns')!;
+  assert.deepEqual(CALL(changed(turns, ['turns', 0, 'said', 1], (said) => { said['text'] = 'Words from the page.'; })), { at: 'turns[0].said[1].text', why: 'kind' });
+  assert.deepEqual(CALL(changed(turns, ['turns', 0, 'said', 0], (said) => { said['mark'] = 'W3'; })), { at: 'turns[0].said[0].mark', why: 'kind' });
 });
 
 const question = (kind: string) => saved.calls.find((one) => one.do === 'ask' && one.question?.kind === kind)!;

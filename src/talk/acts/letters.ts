@@ -10,7 +10,7 @@ export async function carried(talk: Talk, mark: string, became: Became): Promise
     const one = byMark(book, mark);
     if (!one) return refuse('gone');
     const { post } = one;
-    if (became.became === 'begun' && post.state === 'ended' && (post.on !== became.on || post.by !== became.by)) return refuse('ended');
+    if (became.became === 'begun' && (post.state === 'taken-back' || (post.state === 'ended' && (post.on !== became.on || post.by !== became.by)))) return refuse('ended');
     holder = became.became === 'released' ? null : holderOf(post, became);
     if (holder) return refuse('begun');
     return done(moved(post, became) === post ? [] : [{ kind: 'letter', person: one.person, id: one.id, ...became }]);

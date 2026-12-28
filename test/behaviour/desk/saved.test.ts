@@ -32,15 +32,18 @@ import talkThen from '../../saved/talk/talk/1-of-0.1.0.json' with { type: 'json'
 import talk from '../../saved/talk/talk/1.json' with { type: 'json' };
 import coordinated from '../../saved/talk/talk/1-coordinator.json' with { type: 'json' };
 import alarms from '../../saved/talk/talk/1-alarms.json' with { type: 'json' };
+import threaded from '../../saved/talk/talk/1-talks.json' with { type: 'json' };
 
 const MINUTE = 60_000;
 const FORMS = { people: { saved: [...people, ...away, ...compared, ...firstKey], read: readPeople, write: writePeople }, answers: { saved: [...answers, ...told, ...usedThere, ...answersBack], read: readAnswers, write: writeAnswers }, questions: { saved: [...questions, ...closing, ...questionsBack], read: readQuestions, write: writeQuestions }, talk: { saved: [...talk, ...coordinated, ...alarms], read: readTalk, write: writeTalk } };
+/** Lines that no older desk wrote. They go through the forms, and into no folder of an older one. */
+const NEWER: Partial<Record<keyof typeof FORMS, readonly { kind: string }[]>> = { talk: threaded };
 /** `1-each-line.json` holds lines that the desk before the areas wrote in its own tests: every kind it had, with each field once empty and once filled where it wrote both. Every kind of line that these forms have. One that came later has its example in a file of its own. */
 const KINDS = {
   people: ['away', 'compared', 'device', 'digits', 'end', 'expects', 'first-key', 'gone', 'key', 'let-in', 'mine', 'person', 'read', 'second-key', 'thrown', 'wrong', 'wrong-digits'],
   answers: ['back', 'clear', 'clear-letter', 'done', 'given', 'late', 'later', 'later-letter', 'later-told', 'letter', 'note', 'now', 'opened', 'refused', 'replied', 'sent', 'unsaid', 'used', 'used-there', 'went-back'],
   questions: ['asked', 'changed', 'closing', 'news', 'same', 'went-back', 'withdrawn'],
-  talk: ['again', 'alarm', 'answered', 'got', 'letter', 'over', 'said', 'told', 'typed'],
+  talk: ['again', 'alarm', 'answered', 'got', 'heard', 'letter', 'over', 'replied', 'said', 'told', 'typed', 'wrote'],
 };
 /** What came later to a kind that was there. A line from before is read without it. */
 const LATER: Readonly<Record<string, readonly string[]>> = { withdrawn: ['cites', 'tells', 'crossing'], wrong: ['device'] };
@@ -51,7 +54,7 @@ const linesOf = (name: keyof typeof FORMS) => FORMS[name].saved.map((line) => JS
 test('what an older desk wrote is read to the last letter, each kind of line of each journal', () => {
   for (const name of ['people', 'answers', 'questions', 'talk'] as const) {
     const { saved, read, write } = FORMS[name];
-    const all = [...saved, ...eachLine[name], ...THEN[name]];
+    const all = [...saved, ...NEWER[name] ?? [], ...eachLine[name], ...THEN[name]];
     assert.deepEqual([...new Set(all.map(({ kind }) => kind))].sort(), KINDS[name], name);
     for (const line of all.map((one) => JSON.stringify(one))) { const came = read(line); assert.ok(came.ok, line); assert.equal(write(came.value as never), line); }
   }
@@ -60,7 +63,7 @@ test('what an older desk wrote is read to the last letter, each kind of line of 
 test('a line that lacks something, or has another number, is not read', () => {
   for (const name of ['people', 'answers', 'questions', 'talk'] as const) {
     const { saved, read } = FORMS[name];
-    for (const line of [...saved, ...eachLine[name], ...THEN[name]]) {
+    for (const line of [...saved, ...NEWER[name] ?? [], ...eachLine[name], ...THEN[name]]) {
       const whole = line as Record<string, unknown>;
       assert.equal(read(JSON.stringify({ ...whole, form: 2 })).ok, false);
       for (const field of Object.keys(whole).filter((one) => !LATER[line.kind]?.includes(one))) assert.equal(read(JSON.stringify({ ...whole, [field]: undefined })).ok, false, `${name}: ${line.kind} without ${field}`);

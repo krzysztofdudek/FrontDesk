@@ -16,6 +16,7 @@ const DEVICES = ['phone', 'tablet', 'computer'];
 const LATER = [
   ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice fault-call area-notice'],
   ['a page whose program did not load', 'not-loaded'],
+  ['part 15 of the design, which is not built yet', 'agents agents-many agents-answered agents-empty agents-one-computer agents-twins agents-find agents-find-none agents-loading agent-talk agent-first agent-working agent-next agent-asks agent-files agent-marks agent-shared agent-late agent-called agent-wrote-nothing agent-stopped agent-computer-silent agent-own-window agent-held agent-dropped agent-choice agent-moved agent-child agent-closed agent-replaced agent-gone agent-area agent-too-long sent sent-text sent-none'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 /** What this page does and the prototype does not show, because it shows one person alone and each rule once. */

@@ -6,8 +6,9 @@ import type { Seer } from '../domain/may.ts';
 type Entry = { kind: string; id: string; at: string; key?: string | null };
 type Ended = { item: string; why: string; person?: string; pick?: number | null; quotes?: string | null; at: string };
 /** What the other areas made for this person, each by a view of its own. */
-export type Parts<Waits, Log extends Entry, News, Alarm, Calls> = {
-  at: string; address: string; runs: string; waits: Waits; odd: readonly { why: string; project: string | null; at: string }[];
+export type Parts<Waits, Log extends Entry, News, Alarm, Calls, Over> = {
+  /** The question that the page asked about by its name and that no longer waits, or null. */
+  over: Over | null; at: string; address: string; runs: string; waits: Waits; odd: readonly { why: string; project: string | null; at: string }[];
   ended: readonly (Ended & { key?: string })[]; log: readonly Log[]; news: readonly News[]; alarms: readonly Alarm[]; calls: Calls;
   /** The disk of the desk takes nothing new, so whatever is sent now comes back. */
   full: boolean;
@@ -25,10 +26,10 @@ export type Parts<Waits, Log extends Entry, News, Alarm, Calls> = {
 const FOR_A_PAGE_OF_BEFORE = { keys: [], removed: [], unknownKey: null, doubt: null } as const;
 
 /** All that the page of this person shows, in one piece. */
-export function lookOf<Waits, Log extends Entry, News, Alarm, Calls>(who: Seer, { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk }: Parts<Waits, Log, News, Alarm, Calls>) {
+export function lookOf<Waits, Log extends Entry, News, Alarm, Calls, Over>(who: Seer, { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, over }: Parts<Waits, Log, News, Alarm, Calls, Over>) {
   return {
     at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: log.length === 0,
-    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE,
+    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE, ...over && { over },
   };
 }
 /** The talk goes in parts, for nearly all of it is what it was a minute ago. Its entries say by their names where a part ends, so whatever comes or goes changes the part where it stands and no other. */

@@ -127,13 +127,16 @@ const beforeOf = ({ quotes, at }, now) => {
   const answer = say(closed.quoted, { words: quotes === null ? '' : quotes.replaceAll('\n', ', ') });
   return at !== null && !isToday(at, now) ? say(closed.before, { day: dateOf(at, now), answer }) : say(closed.beforeToday, { answer });
 };
-function endOf(end, now) {
-  const { why, words, toLead, canShowNew, person, device, answer, quotes, reason, at } = end;
-  if (why === 'changed' && canShowNew) return div('foot', [note('am', 'wait', [closed.changed]), button('show-new', null, [closed.showNew], 'go wide')]);
+function endOf(end, now, part) {
+  const { why, words, toLead, canShowNew, person, device, answer, quotes, reason, at, late } = end;
+  if (why === 'changed' && canShowNew) return part === 'above' ? null : div('foot', [note('am', 'wait', [closed.changed]), button('show-new', null, [closed.showNew], 'go wide')]);
   const values = { person, answer: answer ? answer.option ? choiceOf(answer, answer.option) : closed.inWords : '', quotes, time: at ? atOf(at, now) : '' };
   const [look, sign, says] = why === 'by-other' ? ['ok', 'ok', say(closed.byOther, values)]
-    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'settled' ? ['ok', 'ok', say(closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : why === 'went-back' ? ['am', 'wait', [closed.wentBack]] : ['', 'way', reason ? say(closed.withdrawnWhy, { reason }) : [closed.withdrawn]];
-  return div('foot', [note(look, sign, [says, words ? [' ', closed.wordsStay] : null]), words ? [div('raw', [words]), button('words-on', null, [toLead ? closed.sendWords : closed.copyWords], 'wide')] : null, why === 'answered-before' ? button('anyway', null, [closed.anyway], 'wide') : null, button('close-ended', null, [common.close], why === 'answered-before' ? 'quiet wide' : 'wide')]);
+    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'settled' ? ['ok', 'ok', say(at ? closed.settledAt : closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : why === 'went-back' ? ['am', 'wait', [closed.wentBack]] : ['', 'way', say(reason ? at ? closed.withdrawnAtWhy : closed.withdrawnWhy : at ? closed.withdrawnAt : closed.withdrawn, { reason, time: values.time })];
+  const told = note(look, sign, [says, words ? [' ', closed.wordsStay] : null]);
+  /** Whoever opened it after its end reads that above the text. For whoever was reading it, nothing above the buttons moves. */
+  if (part === 'above') return late ? told : null;
+  return div('foot', [late ? null : told, words ? [div('raw', [words]), button('words-on', null, [toLead ? closed.sendWords : closed.copyWords], 'wide')] : null, why === 'answered-before' ? button('anyway', null, [closed.anyway], 'wide') : null, button('close-ended', null, [common.close], why === 'answered-before' ? 'quiet wide' : 'wide')]);
 }
 
 const HINTS = {
@@ -166,7 +169,7 @@ const moreAnswers = (below) => below?.answers ? press('read-on', 'answers', 'mor
 const moreText = ({ below, foot }) => foot && below?.screens && !(foot.agreeing && !foot.agreeing.read) ? press('read-on', 'text', 'moretext text', [moreScreens(below.screens), icon('chevD', 's')], { key: 'more text' }) : null;
 function footOf(seen, now) {
   const { end, waitsFor, nobody, mine, foot, long, options, device, sheet, item, below } = seen;
-  if (end) return endOf(end, now);
+  if (end) return endOf(end, now, 'foot');
   if (nobody) return div('foot', [note('am', 'wait', say(consent.forNobody, { project: seen.project }), [button('copy-for-agent', nobody.find, [icon('copy', 's'), common.copyForAgent], 'sm')])]);
   if (!mine) return div('foot', [note('', 'way', say(question.waitsFor, { person: waitsFor }))]);
   if (!foot) return null;
@@ -194,7 +197,7 @@ export function ask(seen, now, device) {
   const beside = long && (mine || seen.nobody !== null);
   const inFoot = long && mine && !end;
   const scroll = div('scr', [
-    above(seen, now), el('h1', '', [item.shown.text]), contextOf(item.shown.context ?? '', seen.opened),
+    end ? endOf(end, now, 'above') : null, above(seen, now), el('h1', '', [item.shown.text]), contextOf(item.shown.context ?? '', seen.opened),
     seen.text ? textOf(seen, now) : null, filesOf(seen.files, seen.text?.gone ?? []), linksOf(item), stepsOf(item, seen.ticks), spokeOf(seen.spoke, now), besidesOf(item.shown, seen.text?.does ?? null), copiedOf(seen.copied), laterOf(seen.later, now), detailsOf(item.shown, seen.opened),
     inFoot || end ? null : div('opts wrap', [optionsOf(seen)], { key: 'answers' }),
   ], { scrolls: 'question' });

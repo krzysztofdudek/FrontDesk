@@ -298,6 +298,21 @@ for (const kind of EACH) {
     assert.deepEqual(page.wrong, []);
   });
 
+  test(`${kind}: a link to a question that was withdrawn opens it, in an open page and in a new one, with the reason above its text`, async (t) => {
+    const page = await opened(t, kind, { device: 'phone' });
+    await page.house.projects['returns']!.ends(ROW.returns);
+    for (const [how, goes] of [['in the open page', () => page.page.evaluate((hash) => { location.hash = hash; }, `#question/${ROW.returns}`)], ['in a new one', async () => { await page.page.goto('about:blank'); await page.page.goto(`${PAGE}/#question/${ROW.returns}`); }]] as const) {
+      await goes();
+      await page.page.waitForSelector(`[data-question="${ROW.returns}"]`);
+      await page.settled();
+      const [told, title] = [await page.page.locator('.ask .scr .note').boundingBox(), await page.page.locator('.ask h1').boundingBox()];
+      assert.match(await page.page.locator('.ask .scr .note').innerText(), /withdrew this question \(.+\): Nobody needs it any more\./, how);
+      assert.ok(told!.y < title!.y, how);
+      await page.press('Close');
+    }
+    assert.deepEqual(page.wrong, []);
+  });
+
   test(`${kind}: a list of answers stays where somebody reads it when a new one comes on top, and goes back there with an answer of their own`, async (t) => {
     const page = await opened(t, kind, { device: 'phone', noLead: true, asks: ['returns', 'merge', 'label', 'photos', 'money'] });
     const other = await page.house.browser(HANNA);

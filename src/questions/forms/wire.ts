@@ -124,11 +124,11 @@ const HEARD: Form<Heard> = (one, at) => typeof one === 'object' && one !== null 
 const program = spelled(/^[\w-]{1,64}$/);
 /** Where a letter stands. `begun`: `by` writes it into this thread now, or was cut while it did. Whoever finds its own there looks for the mark in the thread first, and leaves that of another alone. */
 const WAY = closed({ state: only('waits', 'begun'), at: moment, on: orNull(name), by: orNull(program), thread: orNull(THREAD) });
+const wordsMark = spelled(/^W\d{1,9}$/);
 const LETTER_FOR = { mark, at: moment, way: WAY };
 /** The thread that asked. The one of the coordinator is known by its title alone, for nobody asked from it. */
 const FOR_THREAD = { ...LETTER_FOR, to: THREAD };
 const FOR_COORDINATOR = { ...LETTER_FOR, to: COORDINATED };
-const wordsMark = spelled(/^W\d{1,9}$/);
 /**
  * What was said in the thread of the coordinator, by the name that T3 gives it there: what the person typed, or the last message of a turn in which they wrote. Keys and passwords were blacked out where it was read.
  * `text` is null for files without a word, and of those only the names go.
@@ -152,6 +152,17 @@ const LETTER = either('kind', {
   news: closed({ kind: only('news'), ...FOR_COORDINATOR, item: number, project: name, title: line }),
 });
 export type Letter = Of<typeof LETTER>;
+
+/** A row of the list of the threads of one computer. `working`: since when it works. `talked`: when the person last talked there. */
+const ROW = closed({
+  id: text(200), title: text(200), group: orNull(closed({ id: text(200), name: text(200) })), project: orNull(text(200)),
+  lead: yesOrNo, child: yesOrNo, closed: yesOrNo, working: orNull(moment), asks: yesOrNo, talked: orNull(moment),
+});
+/** What the person said in a turn. Of words from the page only the mark goes, for the desk has them. */
+const SAID_IN_TURN = also(closed({ id: text(500), at: moment, by: only('page', 'typed', 'maya'), mark: orNull(wordsMark), text: orNull(text(THERE_MOST.text)) }), (one) => (one.by === 'page') !== (one.mark !== null) ? 'mark' : (one.by === 'page') !== (one.text === null) ? 'text' : null);
+const WRITTEN = closed({ id: text(500), at: moment, text: text(20_000) });
+/** A turn in which the person said something. `last` comes when it has ended, and `before` where others wrote into it after the person. */
+const TURN = closed({ id: text(500), state: only('waits', 'held', 'cancelled', 'works', 'asks', 'ended', 'stopped'), since: moment, said: list(SAID_IN_TURN, THERE_MOST.said), last: orNull(WRITTEN), before: orNull(WRITTEN) });
 
 const WRITES = { form: only(FORM), id };
 const READS = { form: only(FORM) };
@@ -214,8 +225,13 @@ export const CALL = either('do', {
   /** What came of a try to copy it: whether that copy was read back and found whole, when the last one that was had begun, and the folder on that computer. */
   copied: closed({ do: only('copied'), ...READS, held: yesOrNo, copied: orNull(moment), where: spelled(FOLDER) }),
 
-  /** The round of a carrier: what it says of itself, and what it gets. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
-  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }),
+  /** The list of the threads of this computer, for a desk that asked for it in its reply to `round`: the open ones, or all of them for a search. */
+  threads: closed({ do: only('threads'), ...READS, list: only('open', 'all'), rows: list(ROW, 5000) }),
+  /** The turns of one thread that the desk asked for, the oldest first. `earlier`: whether there are more before them. */
+  turns: closed({ do: only('turns'), ...READS, thread: text(200), turns: list(TURN, 100), earlier: yesOrNo }),
+
+  /** The round of a carrier: what it says of itself, and what it gets. `talks` comes only from a computer whose settings let the page talk with its threads: the id that T3 gave it, and the sum of the list that it sent last. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
+  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }, { talks: closed({ environment: text(200), list: orNull(sum) }) }),
   /** What became of a letter. `begun` is said before it is written into the thread, `ended` after, `read` when the thread began to work on it, and `no-thread` when none is open.
    * Once `by` has begun it, everybody else is refused with `begun` and hears who has it.
    * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null. */
@@ -232,7 +248,7 @@ const LINE = { item: number, project: name, kind: only(...KINDS), short: text(45
 /** An entry of a person's list of keys, in the form of docs/signed-answer.md, part 5. Only the computer's own checker says whether it counts. */
 const KEY = closed({ person: name, entry: anything });
 export const REPLIES = {
-  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET,
+  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET, threads: QUIET, turns: QUIET,
   /** What comes of it: it calls now, at 7:00, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. */
   alarm: closed({ ...SAID, calls: only('now', 'at-7', 'nobody', 'stood') }),
   /**
@@ -261,8 +277,9 @@ export const REPLIES = {
   /** `open` is false while the desk takes no new question. */
   status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }, { /** Only for the computer of the desk: why the page opens for nobody, and the computers of other areas that the list of the desk does not name. */ page: only('no-list', 'no-address'), opens_on: list(closed({ computer: name, area: name, from: line }), 200) }),
   words: closed({ ...SAID, mark: wordsMark, person: name, at: moment, proof: PROOF }),
-  /** `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
-  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, GONE_BACK),
+  /** `talks` goes only to a computer that sent it: which list it is to send, which threads it is to read, and in how many ms it is to come again.
+   * `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
+  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, { ...GONE_BACK, talks: closed({ list: only('no', 'open', 'all'), read: list(closed({ thread: text(200), turns: whole(1, 100), after: orNull(text(500)) }), 100), next_ms: whole(100, 60_000) }) }),
   /** `at`: the hour of the desk when it began to read, by which the copy is known from then on. `lines` is null for the settings alone. */
   copy: closed({ ...SAID, at: moment, ...WHOLE_COPY }),
 } as const satisfies Record<Call['do'], Form<unknown>>;

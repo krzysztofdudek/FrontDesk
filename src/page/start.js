@@ -151,23 +151,32 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     if (on && state.given?.calls?.has !== place.sum) tell({ what: 'not-switched', why: 'notSent' });
     return undefined;
   }
+  /** The name of the notification that was just touched, and the name about which the desk has answered. */
+  let [sought, answeredAbout] = [null, null];
   /** The page may have slept, so the desk is asked first. */
   async function touchedAt(item) {
-    await Promise.race([look(), new Promise((resolve) => { clock.after(CALLED_MS, async () => { resolve(); }); })]);
-    tell({ what: 'called', item });
+    [sought, answeredAbout] = [item, null];
+    /** A look that is under way does not name it, so another follows. */
+    await Promise.race([Promise.resolve(looking).then(look), new Promise((resolve) => { clock.after(CALLED_MS, async () => { resolve(); }); })]);
+    tell({ what: 'called', item, unheard: answeredAbout !== item });
+    sought = null;
   }
 
   /* What a desk says. */
   /** An answer is for exactly what was drawn, so a question whose print is another one is not shown. */
-  async function whole(look) {
+  async function whole(all) {
+    const isWhole = async (one) => { try { return printOf(await sumOf(printText(one))) === one.print; } catch { return false; } };
+    const look = all.over && !await isWhole(all.over) ? { ...all, over: null } : all;
     if (!Array.isArray(look.waits)) return look;
-    const good = await Promise.all(look.waits.map(async (one) => { try { return printOf(await sumOf(printText(one))) === one.print; } catch { return false; } }));
+    const good = await Promise.all(look.waits.map(isWhole));
     const odd = look.waits.filter((_one, n) => !good[n]).map((one) => ({ why: 'print', project: one?.project ?? null, at: one?.since ?? look.at }));
     return { ...look, waits: look.waits.filter((_one, n) => good[n]), odd: [...look.odd ?? [], ...odd] };
   }
   async function looks() {
     const asked = place.sum;
-    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked } });
+    /** A question that no longer waits is told by its name alone, so the page names the one that it is after or has open. */
+    const about = sought ?? state.called ?? state.open?.id ?? null;
+    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked }, ...about === null ? {} : { about } });
     if (came === null || came.nothing || came.door) return lost();
     if (state.network !== true) tell({ what: 'network', there: true });
     if (came.look) {
@@ -177,7 +186,8 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
       last = { sum: came.sum, look: await whole(all.look), parts: all.parts };
     }
     const given = { ...last.look, at: came.at };
-    tell({ what: 'given', given });
+    answeredAbout = about;
+    tell({ what: 'given', given, about });
     work(keepsPlace(asked));
     return undefined;
   }
@@ -253,8 +263,9 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   rounds(TICKS_MS, () => tell({ what: 'tick' }));
   rounds(LOOKS_MS, look);
   notices.onTouched((item) => { work(touchedAt(item)); });
-  const [first, item] = [look(), notices.openedBy()];
-  if (item !== null) first.then(() => tell({ what: 'called', item }));
+  const item = notices.openedBy();
+  if (item !== null) tell({ what: 'called', item });
+  look();
   return {
     tell,
     get state() { return state; },

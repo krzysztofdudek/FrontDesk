@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.13 (2026-12-28)
+
+### Changed
+- A question that was withdrawn or settled in a chat says when.
+
+### Fixed
+- Touching the notification of a question that was already over did nothing, or showed another question. The question now opens with its text, and above it how it ended and why.
+
 ## 0.1.12 (2026-12-28)
 
 ### Changed

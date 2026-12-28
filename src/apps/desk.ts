@@ -13,7 +13,7 @@ import { consistsOf, copyStands, pieceNow, type WholeDesk } from '../copies/offe
 import { copyFor, pieceOfAll } from '../copies/views/given.ts';
 import { ask, BRING, CALL, CALL_MOST, carriedEnd, change, close, closedBy, consentFor, COPY_PIECE, itemOf, nextFor, openFor, openQuestions, PIECE_OF, questionFor, withdraw, type Asked as Question, type Call, type CallOf, type Gives, type Heard, type Questions } from '../questions/offers.ts';
 import { closingsFor, countFor, foundFor, listFor, toldTo, wholeFor, type Why } from '../questions/views/told.ts';
-import { waitingFor } from '../questions/views/waiting.ts';
+import { overFor, waitingFor } from '../questions/views/waiting.ts';
 import { isFinal } from '../shared/both/answers.js';
 import { agreesTo } from '../shared/both/text.js';
 import { wallOf } from '../shared/both/hours.js';
@@ -250,16 +250,18 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** The files of this person that wait here, for an agent or for the coordinator. */
   const filesFrom = (who: Seer) => { const isTheirs = (person: string) => isOwn(who, person); return [...filesWaitingFor(opened().answers.book, isTheirs), ...filesUnheard(opened().talk.book, isTheirs)]; };
   const takesFiles = (who: Seer) => (more: readonly { sha256: string; bytes: number }[]) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
-  const partsFor = (who: Seer, place: unknown) => ({ ...shownTo(who, place), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
+  const partsFor = (who: Seer, place: unknown, about: unknown) => ({ ...shownTo(who, place, about), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
   /** The sum by which the page knows the place where this desk calls it: what it says of that switch in `calls.has`. */
   const placeOf = (place: unknown) => isText(place) ? opened().calls?.book.find(({ to, zone }) => sumOf(`${to.endpoint}\n${zone}`) === place)?.id : undefined;
-  function shownTo(who: Seer, place: unknown = null) {
+  function shownTo(who: Seer, place: unknown = null, about: unknown = null) {
     const { talk, calls } = opened();
     const at = now();
     const { waiting, mine } = ownParts(who);
+    const over = overFor(who, opened().questions.book, ownFor(who, opened().answers.book, at), about);
+    const older = over?.ended && !waiting.ended.some(({ item }) => item === over.ended?.item) ? [over.ended] : [];
     return {
-      ...waiting, at, address: new URL(pages[0]).host, runs: runner(),
-      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
+      ...waiting, over: over?.item ?? null, at, address: new URL(pages[0]).host, runs: runner(),
+      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...older, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
     };
   }
 
@@ -341,7 +343,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     return partOf(files, sha256, Number(from), Number(bytes));
   }
   /** The files that nobody needs any more now. */
-  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, talk.book.words.map(({ at, text }) => ({ at, files: text.files })), later(now(), -KEPT_MS)); };
+  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, [...talk.book.words.map(({ at, text }) => ({ at, files: text.files })), ...talk.book.replied], later(now(), -KEPT_MS)); };
   /** What nothing names goes too: it came for an answer that was never given. While nobody can read the talk, nobody knows which files it names. */
   async function clearsFiles(): Promise<void> {
     if (isTalkLost) return;
@@ -353,7 +355,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** Whether something that was taken in names this file. */
   function isKept(sha256: string): boolean {
     const { answers, questions, talk } = opened();
-    const own = [...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files);
+    const own = [...[...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files), ...talk.book.replied.map(({ files }) => files)];
     const asked = [...everyAnswer(answers.book).map(({ question }) => question), ...[...questions.book.questions.values()].map((one) => one.asked)].map(({ shown }) => shown.files);
     return [...own, ...asked].some((files) => files.some((file) => file.sha256 === sha256));
   }
@@ -369,7 +371,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     named() {
       const { answers, questions, talk } = opened();
       const all = everyAnswer(answers.book);
-      return [...talk.book.words.map(({ text }) => text), ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
+      return [...talk.book.words.map(({ text }) => text), ...talk.book.replied, ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
     },
   };
   /** The last good copy, by what the other computer said, and since when this desk waits for one. */
@@ -460,6 +462,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async find(who, call) { return done(foundFor(who, opened().questions.book.questions.values(), call, (item) => shortFor(who, opened().answers.book, item))); },
     async say(who, call, { on, id }) { return who.area === lead?.area && isCoordinator(who, call.thread.title) ? quiet(await tell(opened().talk, { id: `${on} ${id}`, text: call.text }, { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
     async talk(who, { said }) { return isTheirPlace(who) ? quiet(await hear(opened().talk, said.map(({ text, ...one }) => ({ ...one, text: text ?? '' })), { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
+    /** This desk keeps no list of threads, so no thread stood in one. */
+    async threads() { return refuse('gone'); },
+    async turns() { return refuse('gone'); },
     async words(who, { mark }) { const one = lead && oneOf(who, opened().talk.book, lead, mark); return one ? done(one) : refuse('gone'); },
     async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '', call.night) }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
@@ -596,12 +601,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       if (who.name === null) return nothingFor(who);
       const alone = clock.passed() - looked >= MINUTE;
       looked = clock.passed();
-      const { place, ...has } = handedIn(asked) ?? {};
+      const { place, about, ...has } = handedIn(asked) ?? {};
       const calledHere = placeOf(place);
       if (calledHere !== undefined) lookedAt.set(calledHere, looked);
       if (alone) goRound(0);
       await isFull();
-      return answeredTo(who, lookOf(who, partsFor(who, place)), has);
+      return answeredTo(who, lookOf(who, partsFor(who, place, about)), has);
     },
     async handIn(asked: Asked) {
       const who = whoIs(asked);

@@ -1,0 +1,81 @@
+{
+ "calls": [
+  {
+   "do": "threads",
+   "form": 1,
+   "list": "open",
+   "rows": [
+    {
+     "id": "thread-returns",
+     "title": "Returns portal • Lead",
+     "group": {
+      "id": "group-shop",
+      "name": "Shop"
+     },
+     "project": "Returns portal",
+     "lead": true,
+     "child": false,
+     "closed": false,
+     "working": "2031-03-10T10:31:00.000Z",
+     "asks": false,
+     "talked": "2031-03-10T10:30:00.000Z"
+    }
+   ]
+  },
+  {
+   "do": "turns",
+   "form": 1,
+   "thread": "thread-returns",
+   "earlier": true,
+   "turns": [
+    {
+     "id": "turn-1",
+     "state": "ended",
+     "since": "2031-03-10T10:31:00.000Z",
+     "said": [
+      {
+       "id": "message-1",
+       "at": "2031-03-10T10:31:00.000Z",
+       "by": "typed",
+       "mark": null,
+       "text": "Is the label ready?"
+      },
+      {
+       "id": "message-2",
+       "at": "2031-03-10T10:32:00.000Z",
+       "by": "page",
+       "mark": "W12",
+       "text": null
+      }
+     ],
+     "last": {
+      "id": "message-4",
+      "at": "2031-03-10T10:36:00.000Z",
+      "text": "It is."
+     },
+     "before": {
+      "id": "message-3",
+      "at": "2031-03-10T10:34:00.000Z",
+      "text": "Nearly."
+     }
+    }
+   ]
+  }
+ ],
+ "replies": [
+  {
+   "of": "threads",
+   "reply": {
+    "form": 1,
+    "ok": true
+   }
+  },
+  {
+   "of": "turns",
+   "reply": {
+    "form": 1,
+    "ok": true
+   }
+  }
+ ]
+}

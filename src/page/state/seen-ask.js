@@ -83,7 +83,7 @@ export function askSeen(state) {
     askedBy: given.you.runs === true ? shown.asks ?? item.asks ?? null : null, stands: end || redo ? null : shown.stands, due: end ? null : dueOf(state, item),
     final: item.kind !== 'consent' && !canBeTakenBack(item) ? { says: shown.permanent_says ?? null } : null,
     area: apartOf(state, item), project: item.project,
-    end: end && { ...end, ...endWords(state, end, text) },
+    end: end && { ...end, ...endWords(state, end, text), late: open.late === true },
     waitsFor: mine ? null : item.for, nobody: !mine && isForNobody(open) ? { find: ['front-desk', item.item, 'for-nobody'].join(' ') } : null, mine, print: item.print, later: later && end === null ? later : null, copied: item.now.copied === true && mine && end === null && redo === null,
     spoke: end || redo ? null : spokeOf(state, id),
     text: seenText && { ...seenText, about, canRemark: canAnswer, unseen: unseenIn([shown.agree.text, shown.agree.to, shown.agree.place, ...shown.files.filter(goesOut).map(({ name }) => name)].join('\n')) },
