@@ -198,7 +198,7 @@ test('an answer that no computer has fetched for an hour is said above the talk,
   assert.deepEqual([news(), entries(page)[0].state], [[], 'arrived']);
 });
 
-test('what an agent says beside an answer stands under it, once, and calls nobody', async () => {
+test('what an agent says beside an answer stands under it, once', async () => {
   const { at, page, computer } = await answered();
   await at.pass(TEN_SECONDS + SOON);
   const reply = (id: string) => computer.call('reply', { mark: '121/1', words: 'The mail says it too now.' }, id);
@@ -229,6 +229,24 @@ test('an agent that answers the words of a person brings its question back, and 
   await at.pass(TEN_SECONDS + SOON);
   assert.deepEqual([waits(), entries(page).map(({ pick }) => pick)], [[ROW.mail], [3]]);
   assert.deepEqual([project.answers.length, (await project.computer.call('show', { item: 121 }))!['answers'].map(({ mark, ended }: any) => [mark, ended?.why ?? null])], [2, [['121/1', 'replaced'], ['121/2', null]]]);
+});
+
+test('#question-withdrawn: the reason for withdrawing a question that was answered in words stands above the talk until it is touched', async () => {
+  const at = await house(['returns', 'mail']);
+  const page = await at.browser('Hanna Wilk');
+  const news = () => page.state.given.news.map(({ code }: { code: string }) => code);
+  await page.go(ROW.returns);
+  await page.answer('I do not remember it.');
+  await page.press('send');
+  await at.pass(TEN_SECONDS + SOON);
+  assert.deepEqual(news(), []);
+  await at.projects['returns']!.ends(ROW.returns);
+  await at.pass(SOON);
+  assert.deepEqual(news(), ['withdrawn']);
+  has(page, 'The project no longer asks this: Nobody needs it any more.');
+  await page.press('The project no longer asks this: Nobody needs it any more.');
+  await at.pass(SOON);
+  assert.deepEqual(news(), []);
 });
 
 test('an answer to a question that has changed or gone meanwhile does not count, and the person sees why', async () => {

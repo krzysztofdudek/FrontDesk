@@ -21,7 +21,7 @@ export function bandSeen(state) {
   return given.full === true ? [holdsUp(state)] : [];
 }
 
-const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'went-back': 'am' };
+const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'went-back': 'am', withdrawn: 'am' };
 /** What a desk of 0.1.8 still says of keys, which this page knows nothing about. */
 const OF_KEYS = ['new-key', 'second-key'];
 /** What must not be missed stands above the talk until somebody opens it. A kind without words here is told as one. */

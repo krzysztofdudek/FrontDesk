@@ -13,6 +13,7 @@ type Letter = { opening: string; item: string } & (
 
 /** What the agent does next, which stands first in every letter. */
 const NEXT = { act: 'Act on it.', this: 'Act on this one.', words: 'Act on the words.', look: 'Look first.', anew: 'Ask anew.', wait: 'Wait.', answer: 'Answer.' } as const;
+const theyWait = (item: string) => `They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply ${item} "..."`;
 const check = (item: string) => `To check it: front-desk show ${item}`;
 
 const chosen = ({ means, choice, pick }: Said) => means === 'picks' ? `Chosen: ${letterOf(pick)}, ${choice}` : means === 'agrees' ? 'They agreed to the text.' : means === 'declines' ? 'They refused the text. Nothing goes out.' : means === 'done' ? 'The steps are done.' : '';
@@ -69,7 +70,7 @@ export function letter(file: Files, one: Letter): string {
     chosen(answer), beside(item, answer),
     replaces !== null && `It replaces the answer of ${when(replaces)}. If you have begun, say what is done: front-desk reply ${item} "..."`,
     orders && `Just before ${answer.means === 'agrees' ? 'it goes out' : 'it is done'}: front-desk use ${item}`,
-    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} If the words ask you something: front-desk reply ${item} "..." If the question needs other words: front-desk change ${item} <file>`),
+    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. ${theyWait(item)} Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} ${theyWait(item)} If the question needs other words: front-desk change ${item} <file>`),
     check(item),
   );
 }

@@ -50,13 +50,16 @@ function entryOf(who: Seer, one: Answer, askedOn: AskedOn, isGone: IsGone, count
 }
 
 /** The part of the talk that is about answers, and what must not be missed of it. */
-export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news: string) => boolean, isFileGone: IsGone, counts: Counts, now: string) {
+export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news: string) => boolean, isFileGone: IsGone, counts: Counts, now: string, withdrawn: (item: string) => { at: string; says: string | null } | null = () => null) {
   const own = book.answers.filter((one) => isOwn(who, one.person) && !isGone(one.way) && !hasLeft(one));
   const shown = own.map((one) => entryOf(who, one, askedOn, isFileGone, counts, now));
   const later = book.later.filter(({ person, until }) => isOwn(who, person) && (until > now || until === 'computer'));
   const isUnfetched = ({ way: { state, post }, at }: Answer) => state === 'sent' && post?.state === 'waits' && after(at, UNFETCHED_MS) <= now;
   const back = wentBack(book);
+  /** An answer in words, or one that was answered, is not settled, so its person hears why the question went. */
+  const unsettled = [...new Map(own.map((one) => [one.text.item, one])).values()].filter(({ text, way }) => text.pick === null || way.replies.length > 0);
   const news = [
+    ...unsettled.flatMap(({ id, text, question }) => { const end = withdrawn(text.item); return end ? [{ id: `withdrawn ${text.item} ${end.at}`, code: 'withdrawn', title: question.shown.text, entry: id, at: end.at, reason: end.says }] : []; }),
     ...back === null ? [] : [{ id: `went-back ${back.at}`, code: 'went-back', title: '', at: back.copy }],
     ...shown.filter(({ state, code, key }) => state === 'refused' && code !== null && key === null).map((one) => ({ id: `lost ${one.id}`, code: 'does-not-count', title: one.question.shown.text, entry: one.id, at: one.at, weak: one.code !== 'answered' })),
     ...own.filter(isUnfetched).map(({ id, question, at }) => ({ id: `unread ${id}`, code: 'not-read', title: question.shown.text, entry: id, at })),

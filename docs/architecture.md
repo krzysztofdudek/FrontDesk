@@ -757,7 +757,7 @@ With a server the address is one name. Another one is a new page for every devic
 
 **From outside,** in `test/outside/`: the shipped service is started once, on a computer whose files lie at the old place, and every kind of asker tries every door: the page, a refused address, another origin, a computer, nobody in particular. Then the command as it is typed, and the script of the plugin.
 
-**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.10 goes on, on the desk and on a computer, with what this version wrote.
+**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.11 goes on, on the desk and on a computer, with what this version wrote.
 
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the `Origin` that each sends, for the page itself, for another page and for a name turned to the desk; the locked frame, the worker, the policy, no network and back.
 

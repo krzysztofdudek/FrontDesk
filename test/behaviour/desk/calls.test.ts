@@ -318,8 +318,55 @@ test('a question that waits again after its agent answered the words calls nobod
   const { computer } = at.projects['returns']!;
   assert.equal((await computer.call('reply', { mark: `${item}/1`, words: 'It takes things back for 60 days.' }))!.ok, true);
   open.close();
+  await at.pass(GATHERED);
+  assert.deepEqual([page.calls.length, page.calls.at(-1)!.item], [2, item]);
   await at.pass(HOUR);
-  assert.equal(page.calls.length, 1);
+  assert.equal(page.calls.length, 2);
+});
+
+test('#words-answered: two replies within ten minutes call once, a later one calls again, and none of them at night', async () => {
+  const at = await house([]);
+  const page = await away(at);
+  const item = await asks(at, 'returns');
+  const open = await at.browser('Hanna Wilk');
+  await open.go(item);
+  await open.answer('I do not know the password.');
+  await open.press('send');
+  await at.pass(MINUTE);
+  open.close();
+  const { computer } = at.projects['returns']!;
+  const reply = async (words: string) => { assert.equal((await computer.call('reply', { mark: `${item}/1`, words }))!.ok, true); await at.pass(GATHERED); };
+  const before = page.calls.length;
+  await reply('Nothing to do.');
+  await reply('You get a link.');
+  assert.equal(page.calls.length, before + 1);
+  await at.pass(10 * MINUTE);
+  await reply('Here it is.');
+  assert.equal(page.calls.length, before + 2);
+  await at.pass(Date.parse(clock('23:30')) - Date.parse(at.clock.now()));
+  await reply('It is mended.');
+  assert.equal(page.calls.length, before + 2);
+  await at.pass(8 * HOUR);
+  assert.equal(page.calls.length, before + 3);
+});
+
+test('a question that is worded anew after a reply calls again', async () => {
+  const at = await house([]);
+  const page = await away(at);
+  const item = await asks(at, 'returns');
+  const open = await at.browser('Hanna Wilk');
+  await open.go(item);
+  await open.answer('I do not know the password.');
+  await open.press('send');
+  await at.pass(MINUTE);
+  open.close();
+  const project = at.projects['returns']!;
+  assert.equal((await project.computer.call('reply', { mark: `${item}/1`, words: 'You need none.' }))!.ok, true);
+  await at.pass(GATHERED);
+  const before = page.calls.length;
+  await project.changes(item, (shown) => { shown.text = 'How many days?'; });
+  await at.pass(GATHERED);
+  assert.deepEqual([page.calls.length, page.calls.at(-1)!.item], [before + 1, item]);
 });
 
 test('the number on the icon follows the page: with each answer, taking back and putting off, and it is the one that a call would bring', async () => {

@@ -25,8 +25,9 @@ test('a letter begins with what comes next, and holds the question and the answe
     [[decision({ permanent: true, permanent_says: 'The form is printed today.' }), '30 days'], /\] Look first\..*\nChosen: A, 30 days\nJust before it is done: front-desk use 141\n/s],
     [[consent(), 'Do not send it'], /\] Act on it\..*\nThey refused the text\. Nothing goes out\./s],
     [[steps(), 'Done'], /\] Act on it\..*\nThe steps are done\./s],
-    [[decision(), 'Send', {}, 'Ask Omar.'], /\] Act on the words\..*\nWords:\n  Ask Omar\.\nNothing was chosen\. If the words ask you something: front-desk reply 141 .*front-desk change 141 <file>/s],
-    [[consent(), 'Send', {}, 'Leave out Tern Post.'], /\] Ask anew\..*\nWords:\n  Leave out Tern Post\.\nNothing was agreed to\. Mend the question by the words, then: front-desk change 141 <file>/s],
+    [[decision(), 'Send', {}, 'Ask Omar.'], /\] Act on the words\..*\nWords:\n  Ask Omar\.\nNothing was chosen\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." If the question needs other words: front-desk change 141 <file>/s],
+    [[steps(), 'Send', {}, 'I do not know it.'], /\] Act on the words\..*\nThey do not say that the steps are done\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." /s],
+    [[consent(), 'Send', {}, 'Leave out Tern Post.'], /\] Ask anew\..*\nWords:\n  Leave out Tern Post\.\nNothing was agreed to\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." Mend the question by the words, then: front-desk change 141 <file>/s],
   ];
   for (const [given, reads] of cases) {
     const { at, thread } = await answered(...given);

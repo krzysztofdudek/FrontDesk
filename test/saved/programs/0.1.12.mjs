@@ -1,4 +1,4 @@
-// The program of version 0.1.10, as test/program.mjs put it together. Nobody edits it.
+// The program of version 0.1.12, as test/program.mjs put it together. Nobody edits it.
 const partsOfThisVersion = {};
 partsOfThisVersion['src/shared/domain/spelled.ts'] = await (async () => {
 /** The computer itself, for every program on it. A browser trusts a page there without a certificate, and nothing that is sent there leaves the computer. */
@@ -389,16 +389,16 @@ const APART_MOST = 5;
 /** What a call came to that never got an answer of the desk. `unknown`: nobody knows whether it arrived. */
 /** `computer` and `passedOver` are as the file has them. */
 /** Whether a question can leave this computer now, and what is in its way. */
-async function look({ clock, settings, keyIn, deskAt }        )                {
+async function look({ clock, settings, keyIn, deskAt }        , isOnce         )                {
   const where = await whereTo(settings);
   if (where.is !== 'desk') return { where, key: null, desk: null };
   const { address, keyFile } = where.computer.server;
-  const [key, health] = await Promise.all([keyIn(keyFile).open(), deskAt(address).health()]);
+  const [key, health] = await Promise.all([keyIn(keyFile).open(), deskAt(address).health(isOnce)]);
   return { where, key, desk: typeof health === 'string' ? { answers: false, why: health } : { answers: true, apart: Math.floor(Math.abs(between(health.at, clock.now())) / MINUTE) } };
 }
 /** The way to the desk, or what is in its way. The desk is asked first whether it is up, so a call to a silent one never leaves. */
-async function reach(around        )                                           {
-  const { where, key, desk } = await look(around);
+async function reach(around        , { once: isOnce = false }                                                                                       = {})                                           {
+  const { where, key, desk } = await look(around, isOnce);
   if (where.is !== 'desk' || key === null || typeof key === 'string' || desk?.answers !== true || desk.apart > APART_MOST) return { not: { where, key, desk } };
   const line = around.deskAt(where.computer.server.address);
   async function once(door        , body            ) {
@@ -765,9 +765,10 @@ const rowsWith =                  (rows                , names                  
   names.reduce                        ((all, name) => all.some((one) => one.name === name) ? all : [...all, { name, first: Math.max(...all.map((one) => one.first)) + ROW_APART }], rows);
 const written = (settings         ) => `${JSON.stringify(settings, null, 2)}\n`;
 /** The settings of a desk that begins: the area of `own` first, one person who runs the page and `own`, the computer of the desk. */
-const writeDesk = ({ desk, address, port, area, own, others, person }                                                                                                                                                                                   ) => written({
+const writeDesk = ({ desk, address, port, area, own, others, person, shut }                                                                                                                                                                                                                   ) => written({
   form: FORM, desk, address, port, areas: rowsWith([{ name: area, first: 1 }], others.map((one) => one.area)), computers: [{ ...own, area }, ...others],
   people: [{ name: person, runs_the_page: true }],
+  ...shut === null ? {} : { no_page_for: shut },
 });
 /** What somebody types who sets up a desk that is there. `port`: null when the line says none. `own`: the name of the computer of the desk, which the line never has to name. */
 /** `held`: the field that points at a computer which the line does not name. */
@@ -777,7 +778,7 @@ function pointsAt({ areas, confirms = [], answers = [], alarms = [], first_keys:
   return Object.entries(lists).find(([, names]) => names.includes(name))?.[0] ?? null;
 }
 /** What the line makes of these settings. It compares fields and no text, and changes none that the line does not say. */
-function judgeDesk(text        , { person, port, exactly, own, others }           )         {
+function judgeDesk(text        , { person, port, exactly, own, others, shut }           )         {
   const read = readDesk(text);
   /** Somebody may have written a new area into the list of a person first, as they were told to. What comes out is read again before it counts. */
   if (!read.ok && read.why !== 'unknown-area') return { is: 'unreadable' };
@@ -790,13 +791,19 @@ function judgeDesk(text        , { person, port, exactly, own, others }         
   const keyed = others.filter((one) => { const there = known(one.name); return there !== undefined && there.area === one.area && there.key !== one.key; });
   const left = said.computers.filter((one) => one.name !== own && !others.some(({ name }) => name === one.name));
   const gone = left.filter((one) => pointsAt(said, one.name) === null);
+  const there = said.no_page_for;
+  const listed = (there ?? []).map((one) => addressOf(one) ?? one);
+  const lacks = (shut ?? []).filter((one) => !listed.includes(one));
+  const isOther = shut !== null && (there === undefined || lacks.length > 0 || listed.some((one) => !shut.includes(one)));
+  const isEmptied = shut?.length === 0 && listed.length > 0;
+  const next = shut === null ? null : exactly ? (isOther ? shut : null) : there === undefined || lacks.length > 0 ? [...there ?? [], ...lacks] : null;
   const fixed            = [
     ...runs.name === person ? [] : [{ is: 'person', there: runs.name, typed: person }         ],
     ...others.flatMap((one) => { const there = known(one.name); return there === undefined || there.area === one.area ? [] : [{ is: 'area', name: one.name, there: there.area, typed: one.area }         ]; }),
   ];
-  const soft            = [...port === null || port === said.port ? [] : [{ is: 'port', there: said.port, typed: port }         ], ...keyed.map(({ name }) => ({ is: 'key', name })         )];
+  const soft            = [...port === null || port === said.port ? [] : [{ is: 'port', there: said.port, typed: port }         ], ...keyed.map(({ name }) => ({ is: 'key', name })         ), ...!exactly && isEmptied ? [{ is: 'shut', there: listed }         ] : []];
   const held = exactly ? left.flatMap((one) => { const at = pointsAt(said, one.name); return at === null ? [] : [{ is: 'held', name: one.name, at }         ]; }) : [];
-  const exact           = [...port === null || port === said.port ? [] : [{ is: 'port', port }         ], ...keyed.map(({ name }) => ({ is: 'key', name })         ), ...gone.map(({ name }) => ({ is: 'gone', name })         )];
+  const exact           = [...port === null || port === said.port ? [] : [{ is: 'port', port }         ], ...keyed.map(({ name }) => ({ is: 'key', name })         ), ...gone.map(({ name }) => ({ is: 'gone', name })         ), ...isOther ? [{ is: 'shut', list: shut }         ] : []];
   const isHeld = left.length > gone.length;
   if (fixed.length > 0 || held.length > 0 || (!exactly && soft.length > 0)) return { is: 'differs', list: [...fixed, ...soft, ...held], would: exactly || fixed.length > 0 || isHeld ? null : exact };
   const rows = rowsWith(said.areas, added.map((one) => one.area));
@@ -805,12 +812,12 @@ function judgeDesk(text        , { person, port, exactly, own, others }         
   if (said.copies !== undefined && begun[0] !== undefined) return { is: 'needs-copies', keeper: said.copies, area: begun[0] };
   const unseen = added.find(({ area }) => runs.areas !== undefined && !runs.areas.includes(area) && !said.computers.some((one) => one.area === area));
   if (unseen) return { is: 'needs-person', person: runs.name, area: unseen.area };
-  const changes           = [...added.map(({ name, area }) => ({ is: 'added', name, area })         ), ...exactly ? exact : []];
+  const changes           = [...added.map(({ name, area }) => ({ is: 'added', name, area })         ), ...exactly ? exact : next === null ? [] : [{ is: 'shut', list: next }         ]];
   if (changes.length === 0) return read.ok ? { is: 'same' } : { is: 'odd', bad: read };
   const stays = said.computers.filter((one) => !exactly || !gone.includes(one)).map((one) => { const now = exactly ? keyed.find(({ name }) => name === one.name) : undefined; return now ? { ...one, key: now.key } : one; });
-  const next = written({ ...said, port: exactly && port !== null ? port : said.port, areas: rows, computers: [...stays, ...added] });
-  const opens = readDesk(next);
-  return opens.ok ? { is: 'changed', text: next, changes, areas: begun, all: rows.map(({ name }) => name), unlisted: said.no_page_for === undefined ? added.filter(({ area }) => begun.some(({ name }) => name === area)).map(({ name }) => name) : [] } : { is: 'odd', bad: opens };
+  const out = written({ ...said, port: exactly && port !== null ? port : said.port, areas: rows, computers: [...stays, ...added], ...next === null ? {} : { no_page_for: next } });
+  const opens = readDesk(out);
+  return opens.ok ? { is: 'changed', text: out, changes, areas: begun, all: rows.map(({ name }) => name), unlisted: there === undefined && shut === null ? added.filter(({ area }) => begun.some(({ name }) => name === area)).map(({ name }) => name) : [] } : { is: 'odd', bad: opens };
 }
 /** The settings of a copied desk that goes on at another computer: `key` is the new one of the computer of this name, and the numbers of every area begin so much higher, so each row keeps its length and its place. All else stays. */
 function writeMoved(text        , { name, key, step }                                             )         {
@@ -3173,11 +3180,11 @@ return { consistsOf: partsOfThisVersion['src/copies/acts/whole-desk.ts'].consist
 partsOfThisVersion['src/apps/command.ts'] = await (async () => {
 const { allWrong: allWrong, askedAs: askedAs, askedFirst: askedFirst, asksSomething: asksSomething, asSent: asSent, callDesk: callDesk, CARRIES: CARRIES, completed: completed, differs: differs, free: free, heard: heard, heardBack: heardBack, heardBy: heardBy, isAskerOf: isAskerOf, isChild: isChild, isForThePage: isForThePage, isAsAsked: isAsAsked, isYes: isYes, judged: judged, judgedFromAfar: judgedFromAfar, judgedWords: judgedWords, LETTERS: LETTERS, lostOutside: lostOutside, nameOf: nameOf, note: note, ownOf: ownOf, pickNamed: pickNamed, projectOf: projectOf, reach: reach, readLetters: readLetters, remembered: remembered, setUp: setUp, safeName: safeName, sumAgreed: sumAgreed, take: take, TALK: TALK, threadsIn: threadsIn, typeOf: typeOf, unfit: unfit, usedFor: usedFor, usedLast: usedLast, useUp: useUp, wasPrinted: wasPrinted, whereTo: whereTo, wordingOf: wordingOf } = partsOfThisVersion['src/asking/offers.ts'];
 const { copiesHere: copiesHere } = partsOfThisVersion['src/copies/offers.ts'];
-const { DESK: DESK, deskHere: deskHere, deskLies: deskLies, judgeDesk: judgeDesk, readDesk: readDesk, writeDesk: writeDesk } = partsOfThisVersion['src/people/offers.ts'];
+const { addressOf: addressOf, DESK: DESK, deskHere: deskHere, deskLies: deskLies, judgeDesk: judgeDesk, readDesk: readDesk, writeDesk: writeDesk } = partsOfThisVersion['src/people/offers.ts'];
 const { CALL: CALL, isWhole: isWhole, isFinal: isFinal, PIECE_MOST: PIECE_MOST, printOf: printOf } = partsOfThisVersion['src/questions/offers.ts'];
 const { dayOf: dayOf, momentAt: momentAt, wallOf: wallOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { canonical: canonical } = partsOfThisVersion['src/shared/both/text.js'];
-const { MINUTE: MINUTE, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { between: between, MINUTE: MINUTE, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
 const { HOMES: HOMES, namedIn: namedIn, pathIn: pathIn } = partsOfThisVersion['src/shared/domain/place.ts'];
 const { ALONE: ALONE, isAlone: isAlone } = partsOfThisVersion['src/shared/domain/spelled.ts'];
 const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
@@ -3467,13 +3474,15 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
     async badWording()                                        { const wording = await wordingOf(settings); return wording.ok ? null : { at: wording.at }; },
     /** Where questions go, without a look at the network. */
     where: () => whereTo(settings),
+    /** How many minutes ago this moment was. */
+    minutesSince: (at        )         => Math.max(0, Math.floor(between(at, clock.now()) / MINUTE)),
     /** How a sentence names the files of this computer now, and where a written path leads. */
     async names()                                                                                                                                                                                     {
       const now = await place();
       return { file: (name) => namedIn(now, name), led: (written) => pathIn(now, written, home), both: now === 'both' ? HOMES : null };
     },
-    /** The desk of this computer does not answer. */
-    async isSilent()                   { const there = await reach(way); return 'not' in there && there.not.desk?.answers === false; },
+    /** The desk of this computer does not answer. It is asked once, for a session waits for this at its start. */
+    async isSilent()                   { const there = await reach(way, { once: true }); return 'not' in there && there.not.desk?.answers === false; },
     /** Where questions go, and what the desk says of itself when it can be reached. */
     async status()                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 {
       const [there, where] = [await reach(way), await whereTo(settings)];
@@ -3502,7 +3511,10 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
     /** Says to this computer which desk is its own, where nobody has said so yet. */
     setUp: async (wanted        )                 => setUp(settings, wanted, await place()),
     /** Writes the settings of a new desk into a folder that has none. Its address, its name and this computer come from the settings of this computer, so the two files cannot say different things. Without a port it is that of the address on a computer alone, and else `PORT`. */
-    async setUpDesk(folder        , { person, port: typed, others: typedOthers, exactly }                                                                                                                                  )                   {
+    async setUpDesk(folder        , { person, port: typed, others: typedOthers, exactly, shut: typedShut }                                                                                                                                                                  )                   {
+      const unread = typedShut?.find((one) => addressOf(one) === null);
+      if (unread !== undefined) return { is: 'no-address', word: unread };
+      const shut = typedShut && [...new Set(typedShut.map((one) => addressOf(one) ?? one))];
       const where = await whereTo(settings);
       if (where.is !== 'desk') return { is: 'no-computer' };
       const { server: { address, keyFile }, name, desk, area } = where.computer;
@@ -3511,7 +3523,7 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
       if (typeof key === 'string') return { is: 'no-key', key, file: keyFile };
       const port = typed ?? (isAlone(address) ? Number(new URL(address).port) : PORT);
       const others = typedOthers.map((one) => ({ name: one.name, key: one.key, area: one.area ?? area }));
-      const text = writeDesk({ desk, address, port, area, own: { name, key: key.public }, others, person });
+      const text = writeDesk({ desk, address, port, area, own: { name, key: key.public }, others, person, shut });
       const read = readDesk(text);
       if (!read.ok) return { is: 'odd', bad: read };
       /** Nobody guesses to which area a computer belongs, for in a wrong one it could read what is kept apart. */
@@ -3521,7 +3533,7 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
       const lies = await given.bytes(file);
       if (lies === 'could not ask') return { is: lies, file };
       if (lies !== 'nothing there') {
-        const judged = judgeDesk(new TextDecoder().decode(lies), { person, port: typed, exactly, own: name, others });
+        const judged = judgeDesk(new TextDecoder().decode(lies), { person, port: typed, exactly, own: name, others, shut });
         switch (judged.is) {
           case 'same': return { is: 'same', file };
           case 'differs': return { ...judged, file };
@@ -3642,7 +3654,13 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
         if (!said.ok) return said;
         const next                                      = said.value.next;
         all.push(...said.value.answers);
-        if (next === null) return came({ ...said.value.went_back ? { went_back: said.value.went_back } : {}, answers: all.map((one) => ({ ...given(one), here: null })                          ), keys: null });
+        if (next === null) {
+          /** Words have no question that would name an area. The desk gives them only to computers of the area of their talk, so it is asked which one that is. */
+          const its                                 = all.some((one) => 'to' in one && one.to !== null) ? await reads(to, 'status', {}) : came(null);
+          if (!its.ok) return its;
+          const named = (one       ) => 'to' in one && one.to !== null && its.value !== null ? { ...one, to: { ...one.to, area: its.value.area } } : one;
+          return came({ ...said.value.went_back ? { went_back: said.value.went_back } : {}, answers: all.map((one) => ({ ...given(named(one)), here: null })                          ), keys: null });
+        }
         if (after !== null && (next.at < after.at || (next.at === after.at && next.mark <= after.mark))) return not({ is: 'other-version' });
         after = next;
       }
@@ -4216,7 +4234,9 @@ const PAGE = {
   'no-address': () => 'The page did not open: the last call came without the address of its device, so nobody knows whether "no_page_for" names it. The web server in front of the desk has to write that address into X-Forwarded-For.',
 }         ;
 const opensToo = ({ computer, area, from }                                                  ) => `The page opens on "${computer}" (area "${area}") too: it calls from ${from}, and "no_page_for" does not name that address. Add it, unless ${computer} may see the page.`;
-return { copies: partsOfThisVersion['src/words/typed/copies.ts'].logged, bothPlaces: partsOfThisVersion['src/words/typed/computer.ts'].bothPlaces, wrongWith, badDesk, numberTaken, passedOver, portTaken, noDesk, closedFile, otherService, noHold, isCopy, noCallKey, noBeside, isOpen, noFile, noVersion, noCopier, badFile, letters, noTalk, ROOM, CALLED, ended, MOVE, movedNote, PAGE, opensToo };
+/** A call that the desk was long at, by the name of its door and of what it asked for, and by no text and no address. `does` is null for a name that is none. */
+const slow = (door        , does                           , ms        ) => `A call took ${(ms / 1000).toFixed(1)} s: ${door}${does === undefined ? '' : ` ${does ?? 'unknown'}`}.`;
+return { copies: partsOfThisVersion['src/words/typed/copies.ts'].logged, bothPlaces: partsOfThisVersion['src/words/typed/computer.ts'].bothPlaces, wrongWith, badDesk, numberTaken, passedOver, portTaken, noDesk, closedFile, otherService, noHold, isCopy, noCallKey, noBeside, isOpen, noFile, noVersion, noCopier, badFile, letters, noTalk, ROOM, CALLED, ended, MOVE, movedNote, PAGE, opensToo, slow };
 })();
 partsOfThisVersion['src/words/typed/help.ts'] = await (async () => {
 /** Every command, in the order in which an agent needs them. */
@@ -4234,14 +4254,14 @@ const COMMANDS                  = [
   ['show <number>', 'a question with the answers to it, held against what was asked; --proof prints the text of the answer alone'],
   ['use <number> --for "..."', 'just before the one act that it orders. A text: --text <file | ->, and --file <path> for each file that goes with it. A choice: --pick <letter>. A consent of another area: --place and --to as well, exactly as it was asked. --words-read once it has printed what stands beside the answer'],
   ['done <number>', 'the act was done, said on the computer that heard YES; --unknown when nobody can tell'],
-  ['reply <number> "..."', 'answers them beside their answer; it calls nobody'],
+  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night'],
   ['find <words>', 'older questions with their answers; --before <number> goes on'],
   ['files <number> <folder>', 'brings the files of a question and of its answers'],
   ['say <file | ->', 'puts a text into the conversation; for the coordinator alone'],
   ['alarm <name> --since <when>', 'something is broken, and is no question: the text comes in by itself, its first line is what they read. The same name calls once. --night calls at night too, --from "..." says who tells it when it is not your thread'],
   ['alarm <name> --over', 'it is no longer broken; it calls nobody'],
   ['release <letter>', 'lets a letter such as 141/2 go out again; only after you have seen in the thread that it is not there'],
-  ['status', 'where the questions of this computer go, and what is wrong when they go nowhere'],
+  ['status [--json]', 'where the questions of this computer go, and what is wrong when they go nowhere'],
   ['setup --desk <address> --name <name>', 'sets this computer up for the first time: which desk is its own, and its key; it says what comes next. For whoever installs Front Desk'],
   ['setup <folder> --person <name>', 'then, on the computer of the desk, the settings of the desk; --computer <name>=<key>@<area> for each other computer, as that one printed it, --port <port>'],
   ['go-back <copies> <folder>', 'on a new computer, after that of the desk is lost: makes the desk out of the last good copy; --name <name of the computer of the desk>. For whoever installs Front Desk'],
@@ -4370,14 +4390,19 @@ function lastWords(event        )                                {
 return { HOSTS, MOMENTS, answerTo, lastWords };
 })();
 partsOfThisVersion['src/doors/line.ts'] = await (async () => {
-/** What a command takes: so many words that stand by themselves, words of a closed list, names with a value behind them, and such names that may come more than once. */
+/** What a command takes: so many words that stand by themselves, words of a closed list, names with a value behind them, such names that may come more than once, and names behind which all that is no name belongs to them. */
 /** The typed words in their places, or the first one that has none. */
-function placed(typed                   , { given = 0, words = [], values = [], many = [] }       )                         {
-  const line = { given: []            , words: new Set        (), values: new Map                (), many: []             };
+function placed(typed                   , { given = 0, words = [], values = [], many = [], lists = [] }       )                         {
+  const line = { given: []            , words: new Set        (), values: new Map                (), many: []            , lists: new Map                  () };
   for (let at = 0; at < typed.length; at += 1) {
     const [word, next] = [typed[at] ?? '', typed[at + 1]];
     if (values.includes(word) && next !== undefined && !line.values.has(word)) { line.values.set(word, next); at += 1; }
     else if (many.includes(word) && next !== undefined) { line.many.push(next); at += 1; }
+    else if (lists.includes(word) && next !== undefined && !next.startsWith('--')) {
+      const all = line.lists.get(word) ?? [];
+      line.lists.set(word, all);
+      for (; typed[at + 1] !== undefined && !typed[at + 1]?.startsWith('--'); at += 1) all.push(typed[at + 1] ?? '');
+    }
     else if (words.includes(word)) line.words.add(word);
     else if (line.given.length < given && (word === '-' || !word.startsWith('-'))) line.given.push(word);
     else return { odd: word };
@@ -4550,7 +4575,7 @@ return { noGoBack, back, NOT_BACK, cut };
 partsOfThisVersion['src/words/typed/setup.ts'] = await (async () => {
 const [HOW, HERE] = [
   'front-desk setup --desk <address> --name <name of this computer>, with --area <name> when it is not Home, --called <name of the desk> when that is not the first part of the address, and --network <name> when it is not the rest of it',
-  'front-desk setup <folder> --person <name> on the computer of the desk, with --port <port> when it is not 4600, and --computer <name>=<key>@<area> for each other computer, as that one printed it',
+  'front-desk setup <folder> --person <name> on the computer of the desk, with --port <port> when it is not 4600, and --computer <name>=<key>@<area> for each other computer, as that one printed it, and --no-page-for <address>... or nobody for the computers that must not see the page',
 ];
 /** What was typed makes neither of the two files. */
 const noSetup = `It is typed in one of two ways. On each computer: ${HOW}. Then ${HERE}. Nothing was written.`;
@@ -4587,6 +4612,8 @@ const stepsAlone = (folder        , address        ) => `1. Start the desk: fron
    Let it start with the computer and stay on. While it is off, nobody should open that address.
 2. Open ${address} in a browser of this computer. No phone and no other computer reaches it.`;
 const noArea = (name        ) => `The line of "${name}" names no area. Type it whole, as front-desk setup printed it on that computer: --computer "<name>=<key>@<area>". Nothing was written.`;
+const changedLine = (is         ) => `Changed: ${is ? 'yes' : 'no'}`;
+const noAddress = (word        ) => `"${word}" is no address of a device. --no-page-for takes the addresses of computers in the network, or the word nobody alone. Nothing was written.`;
 const listed = (names                   ) => names.map((one) => `"${one}"`).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const areasNow = (all                   , begun                ) => begun.length === 0 ? [] : [`This desk has ${all.length} areas now, ${listed(all)}, and the computers of one learn nothing of the other. ${begun.map(({ name, first }) => `The questions of "${name}" begin at ${first}.`).join(' ')}`];
 /** No desk can be written before this computer knows which one it is. */
@@ -4599,7 +4626,8 @@ ${new URL(address).hostname === 'localhost' ? stepsAlone(folder, address) : `1. 
 4. Let one of them keep a copy of the desk: docs/a-desk-of-your-own.md, "Copy your desk".
 A computer that comes later: type this line again with its --computer, and start the desk again.`}`;
 const deskSame = (file        ) => `${file} says that already, and nothing was changed.`;
-const DONE = (one        ) => one.is === 'added' ? `"${one.name}" is in it now, in the area "${one.area}".` : one.is === 'key' ? `"${one.name}" has a new key there.` : one.is === 'gone' ? `"${one.name}" is taken out.` : `The desk listens on port ${one.port} now.`;
+const addresses = (list                   ) => list.length === 0 ? '[]' : list.join(', ');
+const DONE = (one        ) => one.is === 'added' ? `"${one.name}" is in it now, in the area "${one.area}".` : one.is === 'key' ? `"${one.name}" has a new key there.` : one.is === 'gone' ? `"${one.name}" is taken out.` : one.is === 'port' ? `The desk listens on port ${one.port} now.` : `"no_page_for" is ${addresses(one.list)} now.`;
 function deskChanged({ file, changes, areas, all, unlisted }                                                                                                                          ) {
   const [first] = changes;
   const what = changes.length === 1 && first?.is === 'added' ? [`${file} has "${first.name}" now, in the area "${first.area}". Nothing else in it was changed.`] : [`${file} was changed:`, ...changes.map((one) => `- ${DONE(one)}`), 'Nothing else in it was changed.'];
@@ -4613,9 +4641,10 @@ function differs(one         )         {
     case 'area': return `"${one.name}" is in the area "${one.there}" there, and the line says "${one.typed}". ${BY_HAND}`;
     case 'person': return `${one.there} runs the page there, and the line names ${one.typed}. ${BY_HAND}`;
     case 'held': return `"${one.name}" stands under "${one.at}" there, so --exactly does not take it out. Take it out of there by hand first.`;
+    case 'shut': return `"no_page_for" names ${addresses(one.there)} there, and the line says nobody.`;
   }
 }
-const WOULD = (one        ) => one.is === 'key' ? `"${one.name}" gets this key` : one.is === 'gone' ? `"${one.name}" goes, for the line does not name it` : one.is === 'port' ? `the port becomes ${one.port}` : `"${one.name}" comes in`;
+const WOULD = (one        ) => one.is === 'key' ? `"${one.name}" gets this key` : one.is === 'gone' ? `"${one.name}" goes, for the line does not name it` : one.is === 'port' ? `the port becomes ${one.port}` : one.is === 'shut' ? `"no_page_for" becomes ${addresses(one.list)}` : `"${one.name}" comes in`;
 const deskDiffers = ({ file, list, would }                                                                             ) => [
   `${file} says something else, and nothing was changed:`, ...list.map((one) => `- ${differs(one)}`),
   ...would === null ? [] : [`With --exactly the file says what this line says: ${would.map(WOULD).join(', and ')}.`],
@@ -4623,7 +4652,7 @@ const deskDiffers = ({ file, list, would }                                      
 const needsCopies = ({ keeper, area: { name, first } }                               ) => `"${keeper}" keeps the copies of this desk and would read "${name}" too. When it may, write { "name": ${JSON.stringify(name)}, "first": ${first} } into "areas" and type the same again.`;
 const needsPerson = ({ person, area }                                  ) => `${person} would not see the questions of "${area}". Write it into "areas" of ${person} and type the same again.`;
 const liesElsewhere = ({ folder, other }                                   ) => `The desk of this computer lies in ${other} already, so no second one was written. To bring it here, end its service, type mv ${other} ${folder}, name ${folder} in the start of the service, and start it.`;
-return { noSetup, oddSetup, oddDesk, thereAlready, notThere, noRoom, computerSame, computerSet, noArea, firstTheComputer, deskSet, deskSame, deskChanged, deskDiffers, needsCopies, needsPerson, liesElsewhere };
+return { noSetup, oddSetup, oddDesk, thereAlready, notThere, noRoom, computerSame, computerSet, noArea, changedLine, noAddress, firstTheComputer, deskSet, deskSame, deskChanged, deskDiffers, needsCopies, needsPerson, liesElsewhere };
 })();
 partsOfThisVersion['src/words/typed/went-back.ts'] = await (async () => {
 const { lines: lines, when: when } = partsOfThisVersion['src/words/typed/answers.ts'];
@@ -4687,6 +4716,38 @@ function endOf({ where, key, desk }        )         {
   if (where.is !== 'desk' || key === null || typeof key === 'string') return ENDS.broken;
   if (desk?.answers === true && desk.apart > APART_MOST) return ENDS.broken;
   return desk?.answers === true ? ENDS.yes : ENDS.chat;
+}
+/** What `status` says, for a program. It holds nothing that the sentences do not say on the same computer. */
+function asJson({ names, look: { where, key, desk, said, stops, beside, keeps }, bad, since, apart, trouble, isFetched, isHeard }      )         {
+  const computer = where.is === 'desk' ? where.computer : null;
+  const value = isHeard && said?.ok ? said.value : null;
+  const refused = said && !said.ok ? said.not.is === 'refused' ? said.not.refused.refused : said.not.is : null;
+  const age = (at               ) => at === null ? null : since(at);
+  const copy = beside?.copy;
+  const dated = copy && (copy.is === 'failed' || copy.is === 'old' || copy.is === 'holds') ? copy : null;
+  return JSON.stringify({
+    form: 1,
+    computer: {
+      file: names.file('computer.json'), state: where.is === 'closed-file' && names.both ? 'both-places' : where.is,
+      places: where.is === 'closed-file' ? names.both : null, wrong: where.is === 'bad-file' ? where.bad : null,
+      name: computer?.name ?? null, server: computer ? computer.server.address : null, coordinator: computer?.coordinator ?? null,
+      lacks: computer ? (['desk', 'area', 'lasting']         ).filter((one) => computer[one] === null) : [],
+      passed_over: where.is === 'desk' || where.is === 'no-server' ? where.passedOver : [],
+    },
+    key: computer === null || key === null ? null : typeof key === 'string' ? { public: null, problem: key, file: names.led(computer.server.keyFile) } : { public: key.public, problem: null, file: null },
+    desk: desk === null ? null : {
+      answers: desk.answers, why: desk.answers ? null : desk.why, clocks_apart_minutes: desk.answers ? desk.apart : null,
+      knows_this_computer: said?.ok ? true : refused === 'stranger' ? false : null, takes_questions: said?.ok ? said.value.open : null,
+    },
+    problem: refused, other_names: apart, bad_wording: bad,
+    page: value?.page === undefined && value?.opens_on === undefined ? null : { opens_for_nobody: value.page ?? null, not_listed: value.opens_on ?? [] },
+    letters: { stopped: stops, trouble: trouble?.word ?? null, since: trouble?.since ?? null, fetched_by_hand: isFetched },
+    copy: beside && copy ? {
+      folder: beside.folder, keeper: beside.keeper, state: copy.is, why: copy.is === 'unknown' ? copy.why : null,
+      tried: dated?.tried ?? null, copied: dated?.copied ?? null, age_minutes: age(dated?.copied ?? null), where: dated?.where ?? null,
+    } : null,
+    kept_copies: keeps && { folder: keeps.folder, count: keeps.count, last: keeps.held, age_minutes: age(keeps.held), why: keeps.why, tried: keeps.tried, missing: keeps.lacks.length + keeps.more },
+  });
 }
 /** Settings at both places read as a file that cannot be opened, and the right of nobody would mend that. */
 const placeIs = (names       , where                                    ) => where.is === 'closed-file' && names.both ? says.bothPlaces(names.both) : says.placeOf(names.file, where);
@@ -4777,21 +4838,23 @@ function typed(command         , beside        )                                
     if (came.is === 'odd') return wrong(setup.oddSetup(came.field));
     if (came.is !== 'set') return { code: came.is === 'there already' ? ENDS.no : ENDS.broken, says: came.is === 'there already' ? setup.thereAlready(file) : came.is === 'no room' ? setup.noRoom(file) : setup.notThere(file) };
     const { made, key, where } = await command.makeKey();
-    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: placeIs(names, where) };
+    const changed = !came.already || made === 'written';
+    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: placeIs(names, where), changed };
     const { name, area, desk, server } = where.computer;
     const at = names.led(server.keyFile);
-    if (typeof key === 'string') return { code: ENDS.broken, says: made === 'no room' ? says.noRoom(at) : made === 'could not ask' ? says.notWritten(at) : says.keyOf(key, at) };
+    if (typeof key === 'string') return { code: ENDS.broken, says: made === 'no room' ? says.noRoom(at) : made === 'could not ask' ? says.notWritten(at) : says.keyOf(key, at), changed };
     const its = { file, name: name ?? '', area: area ?? '', desk: desk ?? '', address: server.address, key: key.public };
-    return yes(lines(made === 'written' && says.keyMade(at), came.already ? setup.computerSame(its) : setup.computerSet(its)));
+    return { ...yes(lines(made === 'written' && says.keyMade(at), came.already ? setup.computerSame(its) : setup.computerSet(its))), changed };
   }
   async function setsDesk(folder        , typed                                     )                 {
     const came = await command.setUpDesk(folder, typed);
     switch (came.is) {
-      case 'set': return yes(setup.deskSet({ ...came, folder, person: typed.person }));
+      case 'set': return { ...yes(setup.deskSet({ ...came, folder, person: typed.person })), changed: true };
       case 'odd': return wrong(setup.oddDesk(came.bad.field ?? '', wrongWith(came.bad.why)));
       case 'no-area': return wrong(setup.noArea(came.name));
+      case 'no-address': return wrong(setup.noAddress(came.word));
       case 'same': return yes(setup.deskSame(came.file));
-      case 'changed': return yes(setup.deskChanged(came));
+      case 'changed': return { ...yes(setup.deskChanged(came)), changed: true };
       case 'differs': return { code: ENDS.no, says: setup.deskDiffers(came) };
       case 'needs-copies': return { code: ENDS.no, says: setup.needsCopies(came) };
       case 'needs-person': return { code: ENDS.no, says: setup.needsPerson(came) };
@@ -4900,30 +4963,38 @@ function typed(command         , beside        )                                
       const letter = markIn(first);
       return letter === null ? wrong(answers.noLetter) : answer(await command.release(letter.mark), () => answers.released(letter.mark));
     } },
-    status: { sends: true, async does() {
-      const { said, letters, isWithoutThreads, stops, beside, keeps, wentBack, ...status } = await command.status();
+    status: { sends: true, words: ['--json'], async does({ words }) {
+      const look = await command.status();
+      const { said, letters, isWithoutThreads, stops, beside, keeps, wentBack, ...status } = look;
       const own = lines(...stops.map((one) => says.stopped(names.file, one)), ...beside === null ? [] : [says.copy(names.file, beside.folder, beside.copy, beside.keeper)], keeps && copies({ ...keeps, file: names.file }));
       const isCopied = (beside === null || beside.copy.is === 'holds' || (beside.copy.is === 'none' && beside.keeper === null)) && (keeps === null || (keeps.why === null && keeps.lacks.length === 0));
-      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return { code, says: lines(told(names, status), why, warnings(names, status), own) }; }
+      const bad = words.has('--json') ? await command.badWording() : null;
+      const ends = async (reply       , more                                                           )                 =>
+        words.has('--json') ? { code: reply.code, says: asJson({ names, look, bad, since: command.minutesSince, ...more }) } : reply;
+      const unheard = { apart: [], trouble: null, isFetched: false, isHeard: false };
+      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return ends({ code, says: lines(told(names, status), why, warnings(names, status), own) }, unheard); }
       const here = status.where.is === 'desk' ? status.where.computer : null;
-      const apart = (['desk', 'area']         ).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [says.otherDesk(names.file, what, named, there)] : []; });
-      if (apart.length > 0) return { code: ENDS.broken, says: lines(told(names, status), ...apart, warnings(names, status), own) };
+      const apart = (['desk', 'area']         ).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [{ what, here: named, there }] : []; });
+      if (apart.length > 0) return ends({ code: ENDS.broken, says: lines(told(names, status), ...apart.map((one) => says.otherDesk(names.file, one.what, one.here, one.there)), warnings(names, status), own) }, { ...unheard, apart });
       const fetches = status.desk?.answers === true && isWithoutThreads && says.fetches(names.file);
       const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn(names.file) : says.noLetters(names.file, letters) : null;
       /** The file lies where the desk does, which only its own computer is told. */
       const shut = said?.value.page === undefined ? null : PAGE[said.value.page](beside?.folder ? `${beside.folder}/desk.json` : 'desk.json', null);
       const opensOn = (said?.value.opens_on ?? []).map(opensToo);
-      return { code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), own) };
+      return ends({ code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), own) },
+        { apart, trouble: none === null || !letters?.trouble ? null : { word: letters.trouble, since: letters.since }, isFetched: Boolean(fetches), isHeard: true });
     } },
     /** For whoever installs Front Desk. The same line changes nothing, and only the settings of a desk that is there take what another one adds. */
-    setup: { given: 1, values: ['--desk', '--name', '--area', '--called', '--network', '--person', '--port'], words: ['--exactly'], many: ['--computer'], async does({ given: [folder], words, values, many }) {
+    setup: { given: 1, values: ['--desk', '--name', '--area', '--called', '--network', '--person', '--port'], words: ['--exactly'], many: ['--computer'], lists: ['--no-page-for'], async does({ given: [folder], words, values, many, lists }) {
       if (names.both) return { code: ENDS.broken, says: says.bothPlaces(names.both) };
       const [desk, name, person] = [values.get('--desk'), values.get('--name'), values.get('--person')];
       const isTyped = (...names                   ) => names.some((one) => values.has(one));
-      if (folder === undefined && desk !== undefined && name !== undefined && !isTyped('--person', '--port') && !words.has('--exactly') && many.length === 0) return setsComputer({ address: desk, name, area: values.get('--area') ?? 'Home', called: values.get('--called') ?? null, network: values.get('--network') ?? null });
+      if (folder === undefined && desk !== undefined && name !== undefined && !isTyped('--person', '--port') && !words.has('--exactly') && many.length === 0 && !lists.has('--no-page-for')) return setsComputer({ address: desk, name, area: values.get('--area') ?? 'Home', called: values.get('--called') ?? null, network: values.get('--network') ?? null });
       const others = many.map(computerIn);
       if (folder === undefined || folder === '-' || person === undefined || isTyped('--desk', '--name', '--area', '--called', '--network')) return wrong(setup.noSetup);
-      return setsDesk(folder.replace(/(?<=.)\/+$/, ''), { person, port: values.has('--port') ? Number(values.get('--port')) : null, others, exactly: words.has('--exactly') });
+      const typedShut = lists.get('--no-page-for') ?? null;
+      const shut = typedShut?.length === 1 && typedShut[0] === 'nobody' ? [] : typedShut;
+      return setsDesk(folder.replace(/(?<=.)\/+$/, ''), { person, port: values.has('--port') ? Number(values.get('--port')) : null, others, exactly: words.has('--exactly'), shut });
     } },
     'go-back': { given: 2, values: ['--name'], async does({ given: [root, folder], values }) {
       const name = values.get('--name');
@@ -4956,8 +5027,10 @@ function typed(command         , beside        )                                
     if (!one) return wrong(notKnown(name));
     if (!one.namesLater) names = await command.names();
     const line = placed(rest, one);
-    if ('odd' in line) return wrong(tooMuch(name, line.odd));
-    const [reply, bad] = [await one.does(line), one.sends ? await command.badWording() : null];
+    /** A script reads the last line of `setup`, so it stands under every end of it. */
+    const ends = (reply       )        => name === 'setup' ? { code: reply.code, says: lines(reply.says, setup.changedLine(reply.changed === true)) } : reply;
+    if ('odd' in line) return ends(wrong(tooMuch(name, line.odd)));
+    const [reply, bad] = [ends(await one.does(line)), one.sends && !line.words.has('--json') ? await command.badWording() : null];
     return bad ? { ...reply, says: lines(reply.says, asks.badWording(names.file, bad.at)) } : reply;
   };
 }
@@ -4968,6 +5041,7 @@ const { fromThem: fromThem, indented: indented, letterOf: letterOf, lines: lines
 const { lostIn: lostIn } = partsOfThisVersion['src/words/typed/went-back.ts'];
 /** What the agent does next, which stands first in every letter. */
 const NEXT = { act: 'Act on it.', this: 'Act on this one.', words: 'Act on the words.', look: 'Look first.', anew: 'Ask anew.', wait: 'Wait.', answer: 'Answer.' }         ;
+const theyWait = (item        ) => `They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply ${item} "..."`;
 const check = (item        ) => `To check it: front-desk show ${item}`;
 const chosen = ({ means, choice, pick }      ) => means === 'picks' ? `Chosen: ${letterOf(pick)}, ${choice}` : means === 'agrees' ? 'They agreed to the text.' : means === 'declines' ? 'They refused the text. Nothing goes out.' : means === 'done' ? 'The steps are done.' : '';
 const beside = (item        , { words, files }      ) => lines(words !== null && `Words:\n${indented(words)}`, fromThem(item, files));
@@ -5019,7 +5093,7 @@ function letter(file       , one        )         {
     chosen(answer), beside(item, answer),
     replaces !== null && `It replaces the answer of ${when(replaces)}. If you have begun, say what is done: front-desk reply ${item} "..."`,
     orders && `Just before ${answer.means === 'agrees' ? 'it goes out' : 'it is done'}: front-desk use ${item}`,
-    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} If the words ask you something: front-desk reply ${item} "..." If the question needs other words: front-desk change ${item} <file>`),
+    onlyWords && (isFinal ? `Nothing was ${question.kind === 'consent' ? 'agreed to' : 'chosen'}. ${theyWait(item)} Mend the question by the words, then: front-desk change ${item} <file>` : `${question.kind === 'steps' ? 'They do not say that the steps are done.' : 'Nothing was chosen.'} ${theyWait(item)} If the question needs other words: front-desk change ${item} <file>`),
     check(item),
   );
 }
@@ -5840,13 +5914,16 @@ function entryOf(who      , one        , askedOn         , isGone        , count
   };
 }
 /** The part of the talk that is about answers, and what must not be missed of it. */
-function answersFor(who      , book      , askedOn         , read                           , isFileGone        , counts        , now        ) {
+function answersFor(who      , book      , askedOn         , read                           , isFileGone        , counts        , now        , withdrawn                                                               = () => null) {
   const own = book.answers.filter((one) => isOwn(who, one.person) && !isGone(one.way) && !hasLeft(one));
   const shown = own.map((one) => entryOf(who, one, askedOn, isFileGone, counts, now));
   const later = book.later.filter(({ person, until }) => isOwn(who, person) && (until > now || until === 'computer'));
   const isUnfetched = ({ way: { state, post }, at }        ) => state === 'sent' && post?.state === 'waits' && after(at, UNFETCHED_MS) <= now;
   const back = wentBack(book);
+  /** An answer in words, or one that was answered, is not settled, so its person hears why the question went. */
+  const unsettled = [...new Map(own.map((one) => [one.text.item, one])).values()].filter(({ text, way }) => text.pick === null || way.replies.length > 0);
   const news = [
+    ...unsettled.flatMap(({ id, text, question }) => { const end = withdrawn(text.item); return end ? [{ id: `withdrawn ${text.item} ${end.at}`, code: 'withdrawn', title: question.shown.text, entry: id, at: end.at, reason: end.says }] : []; }),
     ...back === null ? [] : [{ id: `went-back ${back.at}`, code: 'went-back', title: '', at: back.copy }],
     ...shown.filter(({ state, code, key }) => state === 'refused' && code !== null && key === null).map((one) => ({ id: `lost ${one.id}`, code: 'does-not-count', title: one.question.shown.text, entry: one.id, at: one.at, weak: one.code !== 'answered' })),
     ...own.filter(isUnfetched).map(({ id, question, at }) => ({ id: `unread ${id}`, code: 'not-read', title: question.shown.text, entry: id, at })),
@@ -6061,18 +6138,29 @@ const { mayAnswer: mayAnswer, maySee: maySee } = partsOfThisVersion['src/people/
 const { waitsFor: waitsFor } = partsOfThisVersion['src/shared/both/answers.js'];
 const { wallOf: wallOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { filled: filled } = partsOfThisVersion['src/calls/domain/call.ts'];
+const { HOUR: HOUR, later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 /** What the other areas made for this person, each by a view of its own. */
+/** Replies that follow each other within so long are one call. */
+const ONE_CALL_MS = 10 * MINUTE;
+/** So long a reply can still call, which covers a night. */
+const REPLY_CALLS_MS = 24 * HOUR;
+const burstOf = (replies                           ) => replies.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '');
 /** Everything for which this person can be called now, with the number that stands on the icon. */
-function reasonsFor(who      , { waits, log, alarms }       , says           , zone        )                                                {
+function reasonsFor(who      , { waits, log, alarms }       , says           , zone        , at        )                                                {
   const now = waits.filter((one) => one.now.later === null && maySee(who, one));
   const mine = now.filter((one) => mayAnswer(who, one));
   const hour = (moment        ) => { const at = wallOf(moment, zone); return `${at.hour}:${String(at.minute).padStart(2, '0')}`; };
   /** Of another area only its name is said, for a notification lies open on a table. */
-  const saysOf = ({ area, project, shown }      ) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
-  const questions = mine.map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
+  const saysOf = ({ area, project, shown }                                          ) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
+  /** Only what was said to their latest answer to a question. */
+  const latest = new Map(log.flatMap((one) => one.question ? [[one.question.item, { question: one.question, replies: one.replies ?? [] }]         ] : []));
+  /** What was said to another wording is not about the question as it waits now, and that one has to call. */
+  const isReworded = ({ item, print }                                 ) => waits.some((one) => one.item === item && one.print !== print);
+  const replied = [...latest.values()].filter(({ question, replies }) => maySee(who, question) && !isReworded(question) && (replies.at(-1)?.at ?? '') > later(at, -REPLY_CALLS_MS)).map(({ question, replies }) => ({ row: question.item, mark: `${question.print} ${burstOf(replies)}`, ...saysOf(question), urgent: false, alone: !mine.some((one) => one.item === question.item) }));
+  const questions = mine.filter((one) => !replied.some(({ row }) => row === one.item)).map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
   /** The first line is what they read on the device. */
   const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, night, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: night, alone: false, alarm: true          }));
-  return { reasons: [...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
+  return { reasons: [...replied, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
 }
 return { reasonsFor };
 })();
@@ -6892,14 +6980,16 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     const { people, questions, answers } = opened();
     const at = now();
     const askedOn = (item        ) => { const on = questionFor(who, questions.book, item)?.on; return { on: on ?? '', silent: on === undefined ? null : silentSince(heard, on, at) }; };
-    return { waiting: waitingFor(who, questions.book, ownFor(who, answers.book, at), at), mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at) };
+    const waiting = waitingFor(who, questions.book, ownFor(who, answers.book, at), at);
+    const withdrawn = (item        ) => waiting.ended.find((one) => one.item === item && one.why === 'withdrawn') ?? null;
+    return { waiting, mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at, withdrawn) };
   }
   /** Why the device at this place is called. */
   function reasonsOf(_id        , zone        ) {
     const who = person();
     if (who.name === null || behind.calls === null) return null;
     const { waiting, mine } = ownParts(who);
-    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone);
+    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who      ) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
   /** What comes of an alarm on the devices of whoever runs the page, each by its own hour. */

@@ -33,7 +33,7 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 - **Do the steps** that no agent can. `#steps`
 - **Find an old answer** under Your answers, by any word in it. `#answers` `#answers-none`
 - **Write to the coordinator,** with files. The words say when they arrived, or after a minute what they wait for: "Studio has been silent since 9:15. It goes in once Studio is awake." `#talk-arrived` `#talk-computer-silent` `#talk-no-thread` What they type to the coordinator in T3 stands in the talk too, with keys and passwords blacked out. What the coordinator writes stands with its headings, lists, tables and code, as in a question, and what the person wrote exactly as typed. `#talk-marks`
-- **Be called** when something waits, unless the page is before their eyes. From 23:00 to 7:00, by the clock of the device, only for what cannot wait. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` The number on the icon says how many wait. The page sets it when it opens, when it comes back and after each answer, and takes away the notifications of what is over. While the page is closed only the next call changes it. A notification the device cannot read says "Something waits. Open the page." `#calls-cannot-read`
+- **Be called** when something waits, unless the page is before their eyes. From 23:00 to 7:00, by the clock of the device, only for what cannot wait. When a project answers beside your answer, the device calls once, never at night, and answers to one question within ten minutes of the first one call once. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` The number on the icon says how many wait. The page sets it when it opens, when it comes back and after each answer, and takes away the notifications of what is over. While the page is closed only the next call changes it. A notification the device cannot read says "Something waits. Open the page." `#calls-cannot-read`
 
 Everywhere:
 
@@ -127,7 +127,7 @@ Words go into the thread of the project as they are. The agent does what they sa
 
 | What the agent does | What stands under the answer |
 |---|---|
-| it answers beside the question | its words, and **Open the question**. The question waits again, and calls nobody `#words-answered` `#question-answered-back` Words with several lines, a list, a table or code stand below, as in a question. `#words-answered-marks` |
+| it answers beside the question | its words, and **Open the question**. The question waits again, and the device calls once `#words-answered` `#question-answered-back` Words with several lines, a list, a table or code stand below, as in a question. `#words-answered-marks` |
 | it writes the question anew | The question was rewritten after your words. **Open it** The device calls again `#words-anew` |
 
 ### Where an answer is
@@ -145,7 +145,7 @@ The last four begin with "Nobody has read your answer yet." The green tick stand
 
 ### When a question closes by itself
 
-- **The project no longer asks.** The page gives its reason: "You settled it in the talk: 30 days." `#question-withdrawn`
+- **The project no longer asks.** The page gives its reason: "You settled it in the talk: 30 days." `#question-withdrawn` When you had answered it in words, or the project had answered you, the reason stands in a line above the talk too, for a day or until you touch it.
 - **It was answered before.** The coordinator closes it with that answer: "You answered this on 12 December: “30 days, also for sale items.”" **Answer anyway** `#question-closed`
 - **It was answered on another device.** That answer stands in place of the buttons. `#answered-elsewhere`
 
@@ -503,7 +503,7 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | Command | What it does or says |
 |---|---|
 | `change 141 <file>` | changes the wording, until something is chosen; for the asker alone |
-| `reply 141 "…"` | Your words stand beside question 141, which waits again. They call nobody. |
+| `reply 141 "…"` | Your words stand beside question 141, which waits again. The person's devices call once, never at night; replies within ten minutes of the first one call once. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
 | `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk are "never a consent." |
@@ -557,12 +557,12 @@ To check it: front-desk show 141
 | What happened | The letter begins | and adds |
 |---|---|---|
 | a choice, or steps that are done | Act on it. | |
-| words alone | Act on the words. | Nothing was chosen. If the words ask you something: front-desk reply 141. If the question needs other words: front-desk change 141. |
+| words alone | Act on the words. | Nothing was chosen. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "…" If the question needs other words: front-desk change 141. |
 | "Do not send it" | Act on it. | The text is refused. Nothing goes out. |
 | another answer than before | Act on this one. | It replaces the answer of 10:36. If you have begun, say what is done. |
 | a consent, or a choice that cannot be undone | Look first. | Just before it goes out: front-desk use 144. |
 | closed by the coordinator | Look first. | The coordinator closed 141, because Hanna Wilk said to question 96: "30 days, also for sale items." This is no answer to 141. If it does not settle it, ask anew. |
-| words alone, where only a touched answer counts | Ask anew. | Nothing was agreed to. Mend it by the words, then: front-desk change 144. |
+| words alone, where only a touched answer counts | Ask anew. | Nothing was agreed to. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 144 "…" Mend it by the words, then: front-desk change 144. |
 | taken back | Wait. | The answer of 10:36 does not count any more. Do not begin. |
 | put off | Wait. | Until 18:00. Do not ask again, and go on with the rest. |
 

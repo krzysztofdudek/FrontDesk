@@ -3,25 +3,37 @@ import { waitsFor } from '../../shared/both/answers.js';
 import { wallOf } from '../../shared/both/hours.js';
 import type { Reason } from '../domain/book.ts';
 import { filled, type Sentences } from '../domain/call.ts';
+import { HOUR, later, MINUTE } from '../../shared/domain/moment.ts';
 
 type Item = { area: string; project: string; item: string; kind: string; print: string; for: string | null; shown: { short: string; stands: string | null; stands_short: string | null }; now: { later: unknown } };
 /** What the other areas made for this person, each by a view of its own. */
 export type Parts = {
   waits: readonly Item[];
-  log: readonly { id: string; key?: string | null; replies?: readonly unknown[]; question?: { item: string; print: string } }[];
+  log: readonly { id: string; key?: string | null; replies?: readonly { at: string }[]; question?: Pick<Item, 'item' | 'print' | 'area' | 'project' | 'shown'> }[];
   /** What is broken. `own`: it belongs to their own area. */
   alarms: readonly { id: string; area: string; from: string; text: string; night: boolean; over: string | null; opened: string | null; own: boolean }[];
 };
 
+/** Replies that follow each other within so long are one call. */
+const ONE_CALL_MS = 10 * MINUTE;
+/** So long a reply can still call, which covers a night. */
+const REPLY_CALLS_MS = 24 * HOUR;
+const burstOf = (replies: readonly { at: string }[]) => replies.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '');
+
 /** Everything for which this person can be called now, with the number that stands on the icon. */
-export function reasonsFor(who: Seer, { waits, log, alarms }: Parts, says: Sentences, zone: string): { reasons: readonly Reason[]; waits: number } {
+export function reasonsFor(who: Seer, { waits, log, alarms }: Parts, says: Sentences, zone: string, at: string): { reasons: readonly Reason[]; waits: number } {
   const now = waits.filter((one) => one.now.later === null && maySee(who, one));
   const mine = now.filter((one) => mayAnswer(who, one));
   const hour = (moment: string) => { const at = wallOf(moment, zone); return `${at.hour}:${String(at.minute).padStart(2, '0')}`; };
   /** Of another area only its name is said, for a notification lies open on a table. */
-  const saysOf = ({ area, project, shown }: Item) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
-  const questions = mine.map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
+  const saysOf = ({ area, project, shown }: Pick<Item, 'area' | 'project' | 'shown'>) => area === who.areas[0] ? { title: project, text: [shown.short, shown.stands_short].filter(Boolean).join('\n') } : { title: area, text: says.waitsForYou };
+  /** Only what was said to their latest answer to a question. */
+  const latest = new Map(log.flatMap((one) => one.question ? [[one.question.item, { question: one.question, replies: one.replies ?? [] }] as const] : []));
+  /** What was said to another wording is not about the question as it waits now, and that one has to call. */
+  const isReworded = ({ item, print }: { item: string; print: string }) => waits.some((one) => one.item === item && one.print !== print);
+  const replied = [...latest.values()].filter(({ question, replies }) => maySee(who, question) && !isReworded(question) && (replies.at(-1)?.at ?? '') > later(at, -REPLY_CALLS_MS)).map(({ question, replies }) => ({ row: question.item, mark: `${question.print} ${burstOf(replies)}`, ...saysOf(question), urgent: false, alone: !mine.some((one) => one.item === question.item) }));
+  const questions = mine.filter((one) => !replied.some(({ row }) => row === one.item)).map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
   /** The first line is what they read on the device. */
   const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, night, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: night, alone: false, alarm: true as const }));
-  return { reasons: [...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
+  return { reasons: [...replied, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
 }

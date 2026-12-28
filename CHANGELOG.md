@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.12 (2026-12-28)
+
+### Changed
+- When a project answers you beside your answer, your devices call once, never at night. Answers to one question within ten minutes of the first one call once.
+- When your answer is in words, the agent is told that you wait to hear what comes next, and to tell you on the page.
+
+### Fixed
+- When a project withdrew a question that you had answered in words, or that it had answered you about, the page gave you no reason unless the question was open. The reason now stands above the talk for a day, or until you touch it.
+
 ## 0.1.11 (2026-12-28)
 
 ### Before you upgrade

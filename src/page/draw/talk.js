@@ -1,7 +1,7 @@
 import { became, mark } from '../../words/sentences/became.js';
 import { common } from '../../words/sentences/common.js';
 import { home, more, news, said, trouble } from '../../words/sentences/home.js';
-import { files as fileSays, question } from '../../words/sentences/question.js';
+import { closed, files as fileSays, question } from '../../words/sentences/question.js';
 import { answered } from './answer.js';
 import { b, br, button, div, el, field, icon, link, note, p, press, shape, span, strip, whose } from './parts.js';
 import { alarmLine } from './alarms.js';
@@ -30,6 +30,7 @@ export const bandOf = ({ band, now }) => band.length ? div('band', band.map((one
 const NEWS = {
   'does-not-count': ({ title }) => [[title], [news.doesNotCount]],
   'not-read': ({ title, at }, now) => [say(news.notRead, { time: atOf(at, now) }), [title]],
+  withdrawn: ({ title, reason }) => [[reason ? say(closed.withdrawnWhy, { reason }) : closed.withdrawn], [title]],
   'went-back': ({ at }, now) => [say(news.wentBack, { time: atOf(at, now) }), [news.wentBackMeans]],
 };
 const newsLine = (one, now) => {

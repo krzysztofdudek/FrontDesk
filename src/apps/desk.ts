@@ -229,14 +229,16 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const { people, questions, answers } = opened();
     const at = now();
     const askedOn = (item: string) => { const on = questionFor(who, questions.book, item)?.on; return { on: on ?? '', silent: on === undefined ? null : silentSince(heard, on, at) }; };
-    return { waiting: waitingFor(who, questions.book, ownFor(who, answers.book, at), at), mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at) };
+    const waiting = waitingFor(who, questions.book, ownFor(who, answers.book, at), at);
+    const withdrawn = (item: string) => waiting.ended.find((one) => one.item === item && one.why === 'withdrawn') ?? null;
+    return { waiting, mine: answersFor(who, answers.book, askedOn, (news) => readAt(people.book, who, news) !== null, (sha256) => outworn.has(sha256), (on, key) => countsOn(heard, on, key), at, withdrawn) };
   }
   /** Why the device at this place is called. */
   function reasonsOf(_id: string, zone: string) {
     const who = person();
     if (who.name === null || behind.calls === null) return null;
     const { waiting, mine } = ownParts(who);
-    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone);
+    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who: Seer) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
   /** What comes of an alarm on the devices of whoever runs the page, each by its own hour. */
