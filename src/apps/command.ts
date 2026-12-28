@@ -10,6 +10,7 @@ import { canonical } from '../shared/both/text.js';
 import { between, MINUTE, SECOND } from '../shared/domain/moment.ts';
 import { HOMES, namedIn, pathIn, type Place } from '../shared/domain/place.ts';
 import { ALONE, isAlone } from '../shared/domain/spelled.ts';
+import { FILES_MOST } from '../shared/acts/files.ts';
 import { sumOf } from '../shared/domain/sum.ts';
 import type { WentBack } from '../shared/domain/went-back.ts';
 import type { Chance } from '../shared/ports/chance.ts';
@@ -388,9 +389,20 @@ export function command({ chance, threads, asked, brought, talks, given, folderA
     openWords: async (): Promise<string[]> => thread === null || !await isShown() ? [] : openWords(owing, threads, thread),
     isShown,
     /** A later answer to words from the page, for the talk on the page. */
-    replyToWords: (mark: string, words: string): Promise<Came<null>> => fitting({ words }, async () => {
+    replyToWords: (mark: string, words: string, paths: readonly string[] = []): Promise<Came<null>> => fitting({ words, files: paths.map(nameOf) }, async () => {
+      const all = await Promise.all(paths.map((path, n) => besideOf({ path, says: null, goes_out: false }, n)));
+      const lost: Mend[] = all.filter((one) => 'why' in one);
+      if (lost.length > 0) return mend(...lost.map((one) => ({ ...one, at: '--file', typed: true as const })));
+      const lying = [...new Map(all.filter((one) => 'file' in one).map((one) => [String(one.file['sha256']), one])).values()];
+      if (lying.reduce((sum, { bytes }) => sum + bytes.length, 0) > FILES_MOST) return mend({ at: '--file', why: 'long', typed: true });
+      const files = lying.map(({ file: { says: _, goes_out: __, ...file } }) => file) as unknown as NonNullable<Free<'reply'>['files']>;
+      const bytes = new Map(lying.map((one) => [String(one.file['sha256']), one.bytes]));
       const mine = await whoTypes();
-      return mine === null ? not({ is: 'unknown-thread' }) : toDesk((to) => writes(to, 'reply', { mark, words, thread: mine }, { async then() { await noteReplied(owing, mark, mine.id); return came(null); } }));
+      return mine === null ? not({ is: 'unknown-thread' }) : toDesk(async (to) => {
+        const more = { mark, words, thread: mine, ...files.length > 0 && { files } };
+        const answer = await writes(to, 'reply', more, { does: (id) => withFiles(to, bytes, () => call(to, 'reply', more, id)), async then() { await noteReplied(owing, mark, mine.id); return came(null); } });
+        return !answer.ok && answer.not.is === 'refused' && answer.not.refused.refused === 'bad-call' && answer.not.refused.at === 'files' ? not({ is: 'other-version' }) : answer;
+      });
     }),
     /** What the page sees of the threads of this computer. */
     shownHere: () => shownHere({ threads, settings, now: clock.now }),

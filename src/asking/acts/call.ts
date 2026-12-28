@@ -22,13 +22,13 @@ export function heard<Do extends Call['do']>(what: Do, bytes: Uint8Array | Lost)
 /** The replies in which a desk that went back to a copy says so. */
 const SAYS_BACK: ReadonlySet<Call['do']> = new Set(['round', 'show', 'look', 'answers'] as const);
 /** Sends one call to the desk. `id` stands in one that changes something. */
-export async function callDesk<Do extends Call['do']>(to: Pick<Reached, 'send' | 'believes'>, what: Do, more: Free<Do>, id?: string): Promise<Heard<ReplyTo<Do>>> {
+export async function callDesk<Do extends Call['do']>(to: Pick<Reached, 'send' | 'believes'>, what: Do, more: Free<Do>, id?: string, /** The thread of this call and how it stands, which a desk that does not look for it passes over. */ about?: string): Promise<Heard<ReplyTo<Do>>> {
   const whole = { do: what, form: 1, ...id === undefined ? {} : { id }, ...more };
   const wrong = CALL(whole);
   if (wrong) return not({ is: 'mend', mends: [{ ...wrong, typed: true }] });
   const body = new TextEncoder().encode(JSON.stringify(whole));
   if (body.length > CALL_MOST) return not({ is: 'mend', mends: [{ at: '', why: 'long' }] });
-  const came = heard(what, await to.send('computer', body));
+  const came = heard(what, await to.send('computer', body, about));
   if (!came.ok || !SAYS_BACK.has(what)) return came;
   const wrongDesk = await to.believes((came.value as { went_back?: WentBack }).went_back ?? null);
   return wrongDesk === null ? came : not(wrongDesk);

@@ -98,7 +98,7 @@ test('words wait while the thread asks, and one that is closed or moved slows no
   await at.pass(20 * SECOND);
   assert.deepEqual([at.lead.got, at.said('letter')], [[], []]);
   at.lead.asks = false;
-  at.lead.isOpen = false;
+  at.lead.kept = { isArchived: true };
   await at.pass(6 * SECOND);
   assert.equal(at.said('letter').at(-1)?.became, 'no-thread');
   at.lead.kept = { moved: { on: 'environment-attic', thread: 'thread-there' } };
@@ -107,6 +107,15 @@ test('words wait while the thread asks, and one that is closed or moved slows no
   const moved = at.said('letter').filter(({ became }) => became === 'moved');
   assert.deepEqual(moved.map(({ on, thread }) => [on, thread?.id]), [['environment-attic', 'thread-there']], 'said once');
   assert.ok(at.said('round').length >= 4, 'the carrier comes as often as before');
+});
+
+test('words open a thread that was closed, and it gets them', async () => {
+  const at = await studio();
+  at.lead.isOpen = false;
+  at.desk.waiting = [at.words('W1', 'Print it.')];
+  await at.pass(20 * SECOND);
+  assert.equal(at.lead.got.length, 1);
+  assert.deepEqual(at.desk.waiting, []);
 });
 
 test('the carrier comes again when the desk says, else after five seconds', async () => {
@@ -164,4 +173,13 @@ test('words that came in through the page are told by their mark, also as the an
   await at.pass(30 * SECOND);
   const again = at.said('turns').length - sent;
   assert.ok(again >= 2 && again <= 4, String(again));
+});
+
+test('words for a thread whose place another took go to that one, also when it is closed too, and never open the old one', async () => {
+  const at = await studio();
+  at.lead.isOpen = false;
+  const newer = at.program.opens({ id: 'thread-newer', title: TITLE, since: '2031-04-01T08:00:00.000Z', isOpen: false });
+  at.desk.waiting = [at.words('W1', 'Print it.')];
+  await at.pass(20 * SECOND);
+  assert.deepEqual([at.lead.got.length, newer.got.length], [0, 1]);
 });

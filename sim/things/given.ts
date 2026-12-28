@@ -70,11 +70,12 @@ export type SentText = {
 export type AgentRow = { on: string; thread: string; title: string; lead: boolean; works: string | null; talked: string | null; answered: string | null; closed: boolean; twin: boolean; coordinator?: boolean; old?: boolean };
 export type Agents = { read: string | null; silent: { on: string; since: string }[]; computers?: { on: string; environment: string; listed: boolean }[]; groups: { name: string | null; rows: AgentRow[] }[] };
 export type Way = { state: string; since: string; on: string };
+export type TalkFile = { name: string; sha256?: string; bytes?: number; type?: string; says?: string | null };
 export type TalkEntry =
-  | { kind: 'mine'; id: string; at: string; text: string; by: string; way: Way | null; files?: { name: string }[] }
-  | { kind: 'answer' | 'before' | 'later'; id: string; at: string; text: string; isCut: boolean; to: string | null }
+  | { kind: 'mine'; id: string; at: string; text: string; by: string; way: Way | null; files?: TalkFile[] }
+  | { kind: 'answer' | 'before' | 'later'; id: string; at: string; text: string; isCut: boolean; to: string | null; files?: TalkFile[] }
   | { kind: 'working' | 'nothing' | 'stopped'; at: string } | { kind: 'asks'; item: string };
-export type Talked = { on: string; thread: string; title: string; state: string; movedTo: { on: string; thread: string } | null; replaced: string | null; older?: { on: string; thread: string } | null; coordinator?: boolean; asOf: string | null; entries: TalkEntry[] };
+export type Talked = { on: string; thread: string; title: string; state: string; movedTo: { on: string; thread: string } | null; replaced: string | null; older?: { on: string; thread: string } | null; coordinator?: boolean; reopens?: boolean; asOf: string | null; entries: TalkEntry[] };
 
 /** Everything that the page can hand in. */
 export type Sent = { do: string; id?: string; item?: string; print?: string; pick?: number | null; words?: string | null; files?: { name: string }[]; about?: number | null; instead?: string | null; to?: { on: string; thread: string }; question?: Item; until?: string; text?: string; key?: string };

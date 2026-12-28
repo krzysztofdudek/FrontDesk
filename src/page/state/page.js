@@ -16,7 +16,7 @@ import { own } from '../../shared/both/own.js';
 export const begin = ({ device, zone, at, address = null, drafts = {}, sending = [], stopping = {}, saw = {}, hadLead = false, hadAgents = false, offered = false, stayed = false, homeFirst = false }) => ({
   device, zone, at, address, drafts, saw, hadLead, hadAgents, offered, stayed,
   /** `glass`: how the window of this device stands; with agents the page may arrange itself otherwise. */
-  glass: device, wide: device === 'computer', agent: null, unsaying: {}, agentsNone: null,
+  glass: device, wide: device === 'computer', narrow: false, openedAt: at, agent: null, unsaying: {}, agentsNone: null,
   /** This is an iPhone, the page is not on its Home Screen, and nobody has said to go on without it. */
   homeFirst: homeFirst && !stayed,
   /** What was sent, once the desk has told it, and which of it is open. */
@@ -74,6 +74,7 @@ const MOVED_MS = 500;
 /** So long a phone may take from an event until its drawing begins to wait. */
 const DRAWS_MS = 250;
 const IN_QUESTION = ['pick', 'agree', 'send', 'when', 'put-off', 'sheet', 'remark', 'read-on', 'keep', 'fold', 'look', 'fetch', 'tick', 'show-new', 'anyway', 'words-on', 'close-ended'];
+const LEAVES = ['change', 'open-again', 'open', 'bring-back', 'fill-about'];
 /** What gives an answer or words away. */
 const GIVES = ['pick', 'agree', 'send', 'to-coordinator'];
 function press(state, { act, value }) {
@@ -81,7 +82,9 @@ function press(state, { act, value }) {
   if (!Object.hasOwn(ACTS, act) || restingOf(state).includes(act)) return state;
   if (IN_QUESTION.includes(act) && value !== 'say' && state.at - state.endAt < MOVED_MS) return state;
   /** Whoever has gone on by themselves is not taken anywhere afterwards. */
-  return ACTS[act]({ ...talks.unlinked(state), called: null }, value);
+  /** What opens a question or writes of one leaves Your answers. */
+  const left = state.place === 'answers' && LEAVES.includes(act) ? { ...state, place: 'home' } : state;
+  return ACTS[act]({ ...talks.unlinked(left), called: null }, value);
 }
 
 /** A letter only marks an answer that can be taken back, and Enter sends it. Whatever is typed after it goes into the field, the letter too, so nobody answers by writing. */
@@ -120,6 +123,11 @@ const aheadOf = (state, raw) => isMoment(raw.at) ? state.at - Date.parse(raw.at)
 /** The desk speaks, so what waited for it goes out now, also what was written down while the page was closed, and once more what nobody knows of. */
 const heardOf = (state) => state.given.full === true ? state : state.sending.filter((one) => ['here', 'unknown'].includes(one.state) || one.noRoom === true).reduce(answering.goOut, answering.sendStops(state));
 
+/** With agents what was said to an answer stands under Your answers, so a call for it leads there. */
+function openReplied(state, item) {
+  if (!talks.agentsOn(state) || !state.given.log.some((one) => one.kind === 'answer' && one.item === item && one.replies?.length > 0)) return null;
+  return { ...state, place: 'answers', open: null, agent: null, list: false, sheet: false, viewer: null };
+}
 /** What a notification was about: a question, or a line above the talk. A question that has ended opens with its end, once the desk has been asked about it by name. */
 function touched(state) {
   const { called, given: now } = state;
@@ -127,7 +135,7 @@ function touched(state) {
   const next = { ...state, called: null };
   const talk = /^talk \S+ (\[.*\])$/.exec(called);
   if (talk) { const [on, thread] = JSON.parse(talk[1]); return talks.openAgent(next, { on, thread }); }
-  return openCalled(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : now.alarms.some(({ id }) => id === called) ? alarms.openAlarm(next, called) : openOver(next, called) ?? state);
+  return openCalled(next, called) ?? openReplied(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : now.alarms.some(({ id }) => id === called) ? alarms.openAlarm(next, called) : openOver(next, called) ?? state);
 }
 
 /** The desk was asked about the question of a link or a notification, and has none of that number. */
@@ -203,12 +211,12 @@ const EVENTS = {
   cut, refused, 'no-room': noRoom,
   'took-back': (state, { id }) => {
     const words = own(state.unsaying, id);
-    return words ? focus(addTo({ ...state, unsaying: put(state.unsaying, id), sending: state.sending.filter((one) => one.id !== id) }, words.field, words.text), words.field) : state;
+    return words ? focus(addTo({ ...state, unsaying: put(state.unsaying, id), sending: state.sending.filter((one) => one.id !== id) }, words.field, words.text, words.files), words.field) : state;
   },
   /** The page comes back into sight. What stands on it may be old, so nothing is given before the desk has spoken. */
   woke: (state) => ({ ...state, woke: true }),
   /** The window became narrow or wide, so everything stands elsewhere and is measured anew. */
-  places: (state, { device, wide = device === 'computer' }) => device === state.glass ? { ...state, wide } : { ...state, glass: device, wide, device, fits: {}, below: {}, sheet: false },
+  places: (state, { device, wide = device === 'computer', narrow = false }) => device === state.glass ? { ...state, wide, narrow } : { ...state, glass: device, wide, narrow, device, fits: {}, below: {}, sheet: false },
   /** On a computer there is room beside the text, so nothing is drawn closer together there. */
   measured: (state, { id, fits }) => ({ ...state, fits: { ...state.fits, [id]: fits === 'near' && state.device === 'computer' ? 'long' : fits } }),
   below: (state, { id, screens, answers }) => state.open?.id === id ? { ...state, below: { id, screens, answers } } : state,

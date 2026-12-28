@@ -100,9 +100,16 @@ function repliedOf({ became: end, replies }) {
   return { end: { ...end, says: end.says.map((name) => name === 'answeredYou' ? 'answeredYouBelow' : name) }, replies };
 }
 
+/** Under an answer: what became of it, what can be done, and what its agent said to it. */
+export function afterAnswer(entry, now) {
+  const { end, replies } = repliedOf(entry);
+  return [
+    status(entry.id, end, becameWords(end, entry, now), actsOf(end.acts)),
+    replies.map((one, n) => div('msg md', [el('small', '', [entry.project, dotted(atOf(one.at, now))]), prose(one.words)], { key: `reply ${entry.id} ${n}` })),
+  ];
+}
 function answerOf(entry, now) {
   const { id, answer, before, consent } = entry;
-  const { end, replies } = repliedOf(entry);
   const chosen = consent ? mark.consent : answered(answer);
   const rank = (sentence, at) => span('rank', [say(sentence, { time: atOf(at, now) })]);
   const old = before && (before.answer.kind === 'consent' && before.answer.option?.code === 'approve' ? mark.consent : answered(before.answer) || before.answer.words);
@@ -111,11 +118,7 @@ function answerOf(entry, now) {
     before ? [before.both ? rank(mark.first, before.at) : null, span('rep', [old]), before.both ? rank(mark.now, entry.at) : null] : null,
     chosen, answer.words === null ? null : [chosen === '' ? null : br(), answer.words], filesOf(entry.files),
   ], { key: id });
-  return [
-    me,
-    status(id, end, becameWords(end, entry, now), actsOf(end.acts)),
-    replies.map((one, n) => div('msg md', [el('small', '', [entry.project, dotted(atOf(one.at, now))]), prose(one.words)], { key: `reply ${id} ${n}` })),
-  ];
+  return [me, afterAnswer(entry, now)];
 }
 
 export function entryOf(entry, now) {

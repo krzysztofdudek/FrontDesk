@@ -62,7 +62,7 @@ function aboutFile({ questions, answers, talk }: Books, sha256: string): About {
 
 /** The files that a journal of this copy names and that lay at the desk no more. What the desk threw away by its own rule is none of them. */
 function missingIn({ journals }: Texts, { books: { answers, questions, talk } }: Opened, { at, files }: Listed): readonly Missing[] {
-  const said = talk.words.map((one) => ({ at: one.at, files: one.text.files }));
+  const said = [...talk.words.map((one) => ({ at: one.at, files: one.text.files })), ...talk.replied];
   const lacks = lackedBy({ answers, questions }, said, new Set(files.map(({ sha256 }) => sha256)), at);
   if (lacks.length === 0) return lacks;
   const went = wentByRule({ questions: linesBy(journals.questions, readQuestions), answers: linesBy(journals.answers, readAnswers) }, said, new Set(lacks.map(({ sha256 }) => sha256)));

@@ -1,6 +1,6 @@
 import type { Page } from '../page.ts';
 import type { AgentRow, Agents, Given, TalkEntry, Talked, Way } from '../things/given.ts';
-import { ASKS, clock } from './hanna-asks.ts';
+import { ASKS, clock, FILES, sumOf } from './hanna-asks.ts';
 import { open, type Around } from './hanna-page.ts';
 
 /** The same words of an agent in the talk and beside an answer. */
@@ -86,7 +86,11 @@ export const TALKS: Record<string, (around: Around) => Page> = {
     name: 'rates2', entries: [mine('Which carrier is the cheapest so far?', clock('10:41'), { state: 'moved', since: clock('10:41'), on: 'Studio' })],
     more: { state: 'moved', movedTo: { on: 'Studio', thread: idOf('rates') } },
   }),
-  'agent-closed': talking({ name: 'old', entries: [mine('Leave it, we begin anew.', clock('10:00'), null), answer('It stays as it is.', clock('10:00'))], more: { state: 'closed' } }),
+  'agent-closed': talking({ name: 'old', entries: [mine('Leave it, we begin anew.', clock('10:00'), null), answer('It stays as it is.', clock('10:00'))], more: { state: 'closed', reopens: true } }),
+  'agent-files': talking({
+    entries: [...BASE, { ...mine('It should look like this one.', clock('10:30')), files: [{ name: 'Old label.jpg', sha256: sumOf('Old label.jpg'), bytes: 74_000, type: 'image/jpeg', says: null }] } as TalkEntry,
+      { kind: 'later', id: 'new label', at: clock('10:38'), text: 'Here is the new one.', isCut: false, to: 'It should look like this one.', files: [FILES.label] }],
+  }),
   'agent-replaced': talking({ entries: [], more: { replaced: clock('10:00', 4), older: { on: 'Attic', thread: idOf('old') } } }),
   'agent-gone': talking({ name: 'till', entries: [mine('Take the short one.', clock('10:41'), { state: 'gone', since: clock('10:41'), on: 'Attic' })], more: { state: 'gone' } }),
   'agent-too-long': talking({ entries: [...BASE, mine('Show me the whole text for the shop.', clock('10:30')), answer(MARKS, clock('10:31'), 'answer', true)] }),

@@ -11,7 +11,8 @@ import { isSentPlace, sentFiles } from './sent.js';
 export function fileIn(state, sum) {
   const { open, given } = state;
   const items = [...open ? [open.item] : [], ...given?.waits ?? []];
-  return [...items.flatMap(({ shown }) => shown.files), ...sentFiles(state)].find(({ sha256 }) => sha256 === sum) ?? null;
+  const talk = [...given?.agent?.entries ?? [], ...state.sending].flatMap(({ files }) => files ?? []);
+  return [...items.flatMap(({ shown }) => shown.files), ...sentFiles(state), ...talk].find(({ sha256 }) => sha256 === sum) ?? null;
 }
 function viewerSeen(state) {
   const { viewer } = state;
@@ -34,7 +35,9 @@ export function seen(state) {
   const agentsHome = agentsOn(state) && state.place === 'home';
   /** Beside what was sent, on a computer, the talk that was open stays. */
   const talking = state.agent !== null && (agentsHome || (device === 'computer' && agentsOn(state) && isSentPlace(state)));
-  const asks = state.list || state.open !== null;
+  /** On a tablet a talk, and a text that was sent, take all. */
+  const takesAll = device === 'tablet' && (talking || state.place === 'letter');
+  const asks = !takesAll && (state.list || state.open !== null);
   return {
     ...base, homeFirst: false,
     /** The number beside the name of the page. Null while nobody knows. */
@@ -43,7 +46,7 @@ export function seen(state) {
     agentsOn: agentsOn(state), agentsList: agentsHome ? agentsSeen(state) : null, agentTalk: talking ? talkWithSeen(state) : null,
     led: isLed(state), runs: given?.you.runs === true, owner: given?.runs ?? null, alive: isAlive(state), band: bandSeen(state),
     talk: state.place === 'coordinator' || (state.place === 'home' && !agentsHome) ? talkSeen(state) : null, room: ['home', 'coordinator'].includes(state.place) ? null : roomSeen(state),
-    ask: state.list ? null : askSeen(state), list: state.list ? listSeen(state, null) : null,
+    ask: takesAll ? { is: 'none' } : state.list ? null : askSeen(state), list: state.list ? listSeen(state, null) : null,
     next: device === 'computer' && !state.list && !talking ? listSeen(state, state.open?.id ?? null) : null,
     viewer: viewerSeen(state),
   };

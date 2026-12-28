@@ -860,3 +860,13 @@ for (const [name, { device, ...glass }] of Object.entries(GLASSES)) {
     assert.equal(found.join('\n'), '');
   });
 }
+
+test('chromium: a window of 1180 points is that of a tablet, and one of 1181 that of a computer', async (t) => {
+  const at = await openGlass({ width: 1181, height: 700, ...PLAIN }, { isTouched: false });
+  t.after(at.close);
+  await at.shows(longTalk(reach('question', 'computer')));
+  for (const [width, wide] of [[1180, false], [1181, true]] as const) {
+    await at.page.setViewportSize({ width, height: 700 });
+    await at.page.waitForFunction((is) => (window as any).told.findLast(({ what }: { what: string }) => what === 'places')?.wide === is, wide);
+  }
+});

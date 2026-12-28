@@ -1,13 +1,17 @@
 import { isOwn, type Seer } from '../../people/offers.ts';
 import { isMoved, isUnheard } from '../../shared/domain/letter.ts';
 import { later, latest, MINUTE } from '../../shared/domain/moment.ts';
-import { keyOf, rowIn, type Memory, type Row, type Turn } from '../domain/agents.ts';
+import { keyOf, rowIn, type Memory, type Row, type Standing, type Turn } from '../domain/agents.ts';
 import { arrivedAt, markOf, threadOf, type Book, type Words } from '../domain/book.ts';
 
 /** What the desk knows beside the journal. `silent`: since when a computer says nothing, or null. `opened`: whether the person has read this. */
 export type Around = {
   memory: Memory; lead: { on: string; title: string } | null; now: string;
   silent(on: string): string | null; opened(news: string): boolean;
+  /** Whether that computer brings words into a closed thread. */
+  reopens?(on: string): boolean;
+  /** How it said that a thread stands, once it has read it. */
+  stands?(on: string, thread: string): Standing | undefined;
 };
 export type Want = { on: string; thread: string };
 /** An answer has this many characters when the rest stands only in T3. */
@@ -123,6 +127,8 @@ function withoutHers(text: string) {
   return lines.join('\n').trimEnd();
 }
 
+const filesOf = (files: Words['text']['files']) => files.map(({ name, sha256, bytes, type, says }) => ({ name, sha256, bytes, type: type ?? '', says: says ?? null }));
+
 type Way = { state: 'on-way' | 'in' | 'next' | 'silent' | 'asks' | 'answered-there' | 'held' | 'dropped' | 'gone' | 'moved' | 'unsure'; since: string; on: string };
 function wayOf(one: Words, mark: string, on: string, turns: readonly Turn[], book: Book, { silent, now }: Around, asks: boolean): Way {
   const { post } = one;
@@ -167,8 +173,8 @@ export function agentFor(who: Seer, book: Book, around: Around, want: Want | nul
   const successor = words.find(({ one }) => one.to !== null && one.to.id !== thread)?.one;
   const replaced = successor?.post.at ?? null;
   type Entry = { at: string } & ({ kind: 'mine'; id: string; text: string; by: 'page' | 'typed' | 'spoken' | 'maya'; way: Way | null; files?: readonly { name: string }[] }
-    | { kind: 'answer' | 'before' | 'later'; id: string; text: string; isCut: boolean; to: string | null } | { kind: 'working' | 'nothing' | 'stopped' } | { kind: 'asks'; item: string });
-  const entries: Entry[] = words.map(({ one, mark }) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', by: 'page', way: wayOf(one, mark, on, turns, book, around, row?.asks === true), ...isCoordinator && { files: one.text.files.map(({ name }) => ({ name })) } }));
+    | { kind: 'answer' | 'before' | 'later'; id: string; text: string; isCut: boolean; to: string | null; files?: ReturnType<typeof filesOf> } | { kind: 'working' | 'nothing' | 'stopped' } | { kind: 'asks'; item: string });
+  const entries: Entry[] = words.map(({ one, mark }) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', by: 'page', way: wayOf(one, mark, on, turns, book, around, row?.asks === true), ...one.text.files.length > 0 && { files: filesOf(one.text.files) } }));
   /** What the desk heard from the coordinator before it showed threads stands there once. */
   const before = isCoordinator ? book.told : [];
   for (const { by, id, at, text, files } of before) entries.push(by === 'typed' ? { kind: 'mine', id, at, text, by: 'typed', way: null, files: files.map((name) => ({ name })) } : { kind: 'answer', id, at, text, isCut: false, to: null });
@@ -189,16 +195,23 @@ export function agentFor(who: Seer, book: Book, around: Around, want: Want | nul
     else if (turn.state === 'ended') entries.push({ kind: 'nothing', at: turn.since });
     if (turn.state === 'stopped') entries.push({ kind: 'stopped', at: turn.since });
   }
-  for (const { id, at, mark, text } of book.replied) {
-    const to = words.find((each) => each.mark === mark)?.one.text.words;
-    if (to !== undefined) entries.push({ kind: 'later', id, at, text, isCut: false, to: to ?? '' });
+  for (const { id, at, mark, text, files } of book.replied) {
+    const its = words.find((each) => each.mark === mark)?.one.text;
+    if (its) entries.push({ kind: 'later', id, at, text, isCut: false, to: its.words ?? its.files[0]?.name ?? '', ...files.length > 0 && { files: filesOf(files) } });
   }
   const works = silent(on) !== null ? null : turns.find((turn) => turn.state === 'works')?.since ?? row?.working ?? null;
   const sorted = entries.toSorted((one, other) => one.at.localeCompare(other.at));
   if (works !== null) sorted.push({ kind: 'working', at: works });
   for (const item of asks) sorted.push({ kind: 'asks', at: around.now, item });
+  /** A closed thread has a field only once its computer has looked at it and found that a message goes in. */
+  const stands = state === 'closed' ? around.stands?.(on, thread) : undefined;
+  /** Words that named this one and went elsewhere say the same where no computer has. */
+  const went = named && threadOf(named, lead);
+  const tookPlace = state !== 'closed' ? null : stands?.is === 'newer' ? stands.thread : went && went.on === on && went.thread !== thread ? went.thread : null;
   return {
-    on, thread, title: row?.title ?? words.at(-1)?.title ?? named?.to?.title ?? '', state, ...isCoordinator && { coordinator: true },
+    on, thread, title: row?.title ?? words.at(-1)?.title ?? named?.to?.title ?? read?.title ?? '', state,
+    ...tookPlace !== null && { newer: { on, thread: tookPlace } }, ...stands?.is === 'archived' && { archived: true },
+    ...stands?.is === 'open' && tookPlace === null && around.reopens?.(on) === true && { reopens: true }, ...isCoordinator && { coordinator: true },
     movedTo: moved && movedOn && moved.thread ? { on: movedOn, thread: moved.thread.id } : null,
     replaced, older: successor?.to ? { on: successor.to.on, thread: successor.to.id } : null, asOf: silent(on) === null ? null : read?.at ?? null,
     entries: sorted.map((one) => one.kind === 'asks' ? { kind: one.kind, item: one.item } : one),

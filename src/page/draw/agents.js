@@ -5,10 +5,13 @@ import { became } from '../../words/sentences/became.js';
 import { alarmLine } from './alarms.js';
 import { rowOf } from './list.js';
 import { tabs } from './tabs.js';
+import { fileOf } from '../../shared/both/address.js';
+import { question } from '../../words/sentences/question.js';
+import { fileRow } from './files.js';
 import { b, button, div, el, icon, link, note, p, press, shape, span, strip } from './parts.js';
 import { prose } from './prose.js';
 import { say } from './say.js';
-import { bandOf, entryOf as loggedOf, field, filesOf, footOf as coordinatorFoot, newsLine, offerOf, pinOf } from './talk.js';
+import { bandOf, entryOf as loggedOf, field, filesOf, footOf as coordinatorFoot, newsLine, noRoomOf, offerOf, pinOf } from './talk.js';
 import { atOf, dateOf, sinceOf, stampOf } from './when.js';
 import { dayOf } from '../../shared/both/hours.js';
 
@@ -29,6 +32,7 @@ export function agentsScreen(seen) {
     el('header', 'head', [tabs('home'), press('go', 'more', 'tap', [common.more])]),
     bandOf(seen), shown.alarm ? alarmLine(shown.alarm, now) : null, shown.news.map((one) => newsLine(one, now)), shown.pin ? pinOf(shown.pin, now) : null, shown.offer ? offerOf() : null,
     div('scr agents', [
+      shown.did.length ? div('did', shown.did.map((one) => loggedOf(one, now)), { key: 'did' }) : null,
       shown.loading ? [div('sk', [], { style: 'height: 52px' }), div('sk', [], { style: 'height: 52px' }), shown.silent.map(({ on, since }) => p('fine', say(agents.silent, { computer: on, time: atOf(since, now) })))] : null,
       shown.groups.map(({ name, rows }) => div('', [shown.alone ? null : p('label', [name ?? agents.noGroup]), div('panel rows', rows.map((row) => nameRow(row, now)))], { key: `group ${name}` })),
     ], { scrolls: 'agents' }),
@@ -57,16 +61,22 @@ function statusOf(entry, shown, now) {
   const act = entry.again ? null : offers;
   return div(`st ${look}`.trim(), [span('w', [shape(sign), span('', words)]), act ? link(act, act === 'agent' ? shown.movedTo : entry.id, [ACT_WORDS[act]]) : null], { key: `status ${entry.id}` });
 }
+const PICTURE = /^image\/(png|jpeg|gif|webp|avif)$/;
+/** A picture shows itself; anything else stands by its name. */
+const saidFiles = (files) => files.map((file) => file.sha256 && PICTURE.test(file.type)
+  ? press('look', file.sha256, 'shot', [el('img', '', [], { src: fileOf(file), alt: file.name })], { label: `${question.enlarge}: ${file.name}` })
+  : filesOf([file]));
+const sentRows = (entry) => entry.files?.length ? div('files', [div('panel rows', entry.files.map(fileRow))], { key: `files ${entry.id}` }) : null;
 const BY = { typed: agents.typed, spoken: agents.spoken, maya: agents.maya };
 const line = (key, words) => p('lt none', words, { key });
 
 function entryOf(entry, shown, now, n) {
   switch (entry.kind) {
-    case 'mine': return [div('me', [BY[entry.by] ? span('by', [BY[entry.by]]) : null, entry.text, entry.files?.length ? filesOf(entry.files) : null], { key: entry.id }), entry.way ? statusOf(entry, shown, now) : null];
+    case 'mine': return [div('me', [BY[entry.by] ? span('by', [BY[entry.by]]) : null, entry.text, entry.files?.length ? saidFiles(entry.files) : null], { key: entry.id }), entry.way ? statusOf(entry, shown, now) : null];
     case 'log': return loggedOf(entry.seen, now);
     case 'before': return div('msg md', prose(entry.text), { key: entry.id });
     case 'answer': return [shown.entries[n - 1]?.kind === 'before' ? line(`after ${entry.id}`, say(agents.afterOthers, { time: atOf(entry.at, now) })) : null, div('msg md', prose(entry.text), { key: entry.id }), entry.isCut ? line(`cut ${entry.id}`, [agents.cut]) : null];
-    case 'later': return [line(`later ${entry.id}`, say(agents.later, { time: atOf(entry.at, now), words: entry.to })), div('msg md', prose(entry.text), { key: entry.id }), entry.isCut ? line(`cut ${entry.id}`, [agents.cut]) : null];
+    case 'later': return [line(`later ${entry.id}`, say(agents.later, { time: atOf(entry.at, now), words: entry.to })), div('msg md', prose(entry.text), { key: entry.id }), sentRows(entry), entry.isCut ? line(`cut ${entry.id}`, [agents.cut]) : null];
     case 'working': return p('work', say(agents.worksSince, { time: atOf(entry.at, now) }), { key: 'working' });
     case 'nothing': return line(`nothing ${n}`, say(agents.wroteNothing, { time: atOf(entry.at, now) }));
     case 'stopped': return line(`stopped ${n}`, say(agents.stopped, { time: atOf(entry.at, now) }));
@@ -88,9 +98,9 @@ function footOf(foot, now) {
   return div('foot', [
     foot.asOf === null ? null : note('', 'way', say(agents.asOf, { time: atOf(foot.asOf, now) })),
     foot.stopped === null ? null : note('am', 'wait', say(agents.stopped, { time: atOf(foot.stopped, now) })),
-    foot.isShut ? note('', 'way', [agents.closedThread]) : null,
+    foot.isShut ? note('', 'way', [foot.newer ? agents.tookPlace : foot.archived ? agents.archived : foot.reopens ? agents.opensAgain : agents.closedThread], foot.newer ? [link('agent', foot.newer, [agents.openNewer])] : []) : null,
     foot.toCoordinator ? coordinatorFoot(foot.toCoordinator).children : null,
-    foot.field ? field(foot.field, { hint: agents.toThisAgent, add: common.addFile, send: common.send, remove: common.remove }, true) : null,
+    foot.field ? [field(foot.field, { hint: agents.toThisAgent, add: common.addFile, send: common.send, remove: common.remove }), noRoomOf(foot.noRoom)] : null,
   ]);
 }
 

@@ -119,6 +119,13 @@ function AGENTS_STATES(): Record<string, State> {
     'agents-one-computer': own((around) => withAgents(around, { agents: { read: NOW, silent: [], groups: [{ name: null, rows: agentsOf(['till']).groups[0]!.rows }] }, change: only('returns') }), H),
     'agents-twins': shows(['returns', 'rates', 'rates2'], { more: { rates: { twin: true }, rates2: { twin: true } } }),
     'agents-loading': own((around) => withAgents(around, { agents: { read: null, silent: [], groups: [] } }), H),
+    'agents-answered': own((around) => {
+      const page = withAgents(around, { agents: agentsOf() });
+      if (page.state.open?.id !== ROW.returns) page.press('open');
+      page.press('30 days');
+      page.pass(3000);
+      return page;
+    }, H),
     'agent-called': own((around) => withAgents(around, { agents: agentsOf(undefined, { more: { returns: { answered: at('10:41') } } }) }), H),
     ...Object.fromEntries(Object.entries(TALKS).map(([name, reach]) => [name, own(reach, H)])),
   };

@@ -26,7 +26,7 @@ export type Look = { where: Where; key: OpenKey | NoKey | null; desk: DeskThere 
 /** What a call came to that never got an answer of the desk. `unknown`: nobody knows whether it arrived. */
 export type Lost = 'stranger' | 'unknown';
 /** `computer` and `passedOver` are as the file has them. */
-export type Reached = Pick<Extract<Where, { is: 'desk' }>, 'computer' | 'passedOver'> & { apart: number; key: OpenKey; send(door: string, body: Uint8Array): Promise<Uint8Array | Lost>; /** Null when a desk that says this of its last return is believed here. Whoever reads a reply asks it first. */ believes(said: WentBack | null): Promise<Unbelieved | null> };
+export type Reached = Pick<Extract<Where, { is: 'desk' }>, 'computer' | 'passedOver'> & { apart: number; key: OpenKey; send(door: string, body: Uint8Array, about?: string): Promise<Uint8Array | Lost>; /** Null when a desk that says this of its last return is believed here. Whoever reads a reply asks it first. */ believes(said: WentBack | null): Promise<Unbelieved | null> };
 
 /** Whether a question can leave this computer now, and what is in its way. */
 async function look({ clock, settings, keyIn, deskAt }: Around, isOnce: boolean): Promise<Look> {
@@ -42,15 +42,15 @@ export async function reach(around: Around, { once: isOnce = false }: { /** Whoe
   const { where, key, desk } = await look(around, isOnce);
   if (where.is !== 'desk' || key === null || typeof key === 'string' || desk?.answers !== true || desk.apart > APART_MOST) return { not: { where, key, desk } };
   const line = around.deskAt(where.computer.server.address);
-  async function once(door: string, body: Uint8Array) {
+  async function once(door: string, body: Uint8Array, about: string | undefined) {
     const [device, at] = [(key as OpenKey).public, around.clock.now()];
     const signature = await (key as OpenKey).vouch(readingText({ device, door, body: sumOf(body), at }));
-    return line.send(door, { headers: { 'front-desk-device': device, 'front-desk-at': at, 'front-desk-signature': signature }, body });
+    return line.send(door, { headers: { 'front-desk-device': device, 'front-desk-at': at, 'front-desk-signature': signature, 'front-desk-does': 'reopens', ...!about ? {} : { 'front-desk-thread': about } }, body });
   }
-  return { to: { computer: where.computer, passedOver: where.passedOver, apart: desk.apart, key, believes: (said) => believed(around.settings, where.computer.desk, said), async send(door, body) {
+  return { to: { computer: where.computer, passedOver: where.passedOver, apart: desk.apart, key, believes: (said) => believed(around.settings, where.computer.desk, said), async send(door, body, about) {
     /** A call has a name that counts once, so one that got lost may go again. */
-    const first = await once(door, body);
-    const came = first === 'could not ask' ? await once(door, body) : first;
+    const first = await once(door, body, about);
+    const came = first === 'could not ask' ? await once(door, body, about) : first;
     return came === 'could not ask' || came.status >= 500 ? 'unknown' : came.status === 200 ? came.bytes : 'stranger';
   } } };
 }

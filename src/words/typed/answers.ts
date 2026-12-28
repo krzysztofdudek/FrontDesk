@@ -222,6 +222,7 @@ export const noMark = 'It takes the number of a question, such as 141, or of one
 export const noLetter = 'It takes the mark of a letter as it stands in the thread: 141/2, C141, W12 or Q141.';
 export const noWhat = 'Say what is done with it and where, for whoever reads it later: front-desk use 141 --for "the mail to Alder Parcel" --text mail.txt, or --pick B when they chose';
 export const noReply = 'It takes the number and the words: front-desk reply 141 "...", or the mark of words from the page: front-desk reply W12 "..."';
+export const filesToWordsOnly = 'Files go only with a later answer to words from the page, such as W12. Nothing was sent.';
 export const noSince = 'Say since when: --since 8:52 for the last time it was so late here, or with the day and the zone: --since 2031-03-10T09:00Z';
 export const noAnswers = 'It is for a script, and takes the moment with its zone: front-desk answers --since 2031-03-10T09:00Z --json';
 export const noAlarm = `The text comes in by itself. Its first line is what they read when it calls:

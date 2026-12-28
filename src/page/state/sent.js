@@ -8,7 +8,7 @@ export const isSentPlace = ({ place }) => place === 'sent' || place === 'letter'
 export const sentFiles = ({ sent }) => (sent ?? []).flatMap((one) => one.files ?? []);
 
 export const acts = {
-  letter: (state, id) => ({ ...state, place: 'letter', letter: id, open: state.device === 'phone' ? null : state.open, viewer: null }),
+  letter: (state, id) => ({ ...state, place: 'letter', letter: id, open: state.device === 'computer' ? state.open : null, viewer: null }),
 };
 
 /** As far as the agent has said: nothing stands as sent before it said so. */

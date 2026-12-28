@@ -59,7 +59,14 @@ export const isForCoordinator = ({ to, post }: Words) => to === null && post.sta
 export const arrivedAt = ({ post }: Words) => post.state === 'ended' ? post.at : null;
 /** Whether they lie here for so long that the page says what they wait for. Whoever comes for them later still brings them. */
 export const waitsLong = (one: Words, now: string) => arrivedAt(one) === null && between(one.at, now) >= MINUTE;
-/** The files of this person that the coordinator does not have yet. */
-export const filesUnheard = (book: Book, isTheirs: (person: string) => boolean) => book.words.filter((one) => isTheirs(one.person) && isForCoordinator(one) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
+/** The files of this person that no agent has yet. */
+export const filesUnheard = (book: Book, isTheirs: (person: string) => boolean) => book.words.filter((one) => isTheirs(one.person) && one.post.state !== 'taken-back' && one.post.lost === null && arrivedAt(one) === null).flatMap(({ text }) => text.files);
+/** The files of the words that a computer brings: those for a thread on it, and those for the coordinator where that works. */
+export const filesFor = (book: Book, on: string, isCoordinators: boolean) => book.words.filter(({ to, post }) => post.state !== 'taken-back' && (to ? to.on === on : isCoordinators)).map(({ text }) => text.files);
+/** The files that a person sent or an agent sent to their words: what their page may open. */
+export function filesOfTalk(book: Book, isTheirs: (person: string) => boolean) {
+  const theirs = new Map(book.words.flatMap((one, n) => isTheirs(one.person) ? [[markOf(n), one] as const] : []));
+  return [...[...theirs.values()].flatMap(({ text }) => text.files), ...book.replied.filter(({ mark }) => theirs.has(mark)).flatMap(({ files }) => files)];
+}
 /** Until when the thread of the coordinator has been read, or null when nothing came from there yet. */
 export const readUntil = (book: Book): string | null => book.told.reduce<string | null>((last, { by, at }) => by !== 'told' && (last === null || at > last) ? at : last, null);

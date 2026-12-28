@@ -20,6 +20,17 @@ export type Row = CallOf<'threads'>['rows'][number];
 export const ROWS_MOST = 300;
 
 export const isOpen = (one: Facts, now: string) => !(one.isSettled || (one.snoozedUntil !== null && one.snoozedUntil > now) || one.isArchived || one.isDeleted || one.isProjectGone || one.moved !== null);
+/**
+ * How a thread stands for words, beside what the list says of it: `newer` with the thread that took its place, which is the newest of its
+ * title and project that nobody else started, `archived`, or `open` for one that a message goes into.
+ */
+export function standingFor(all: readonly Facts[], id: string, lasting: string | null, now: string): { is: 'open' | 'archived' } | { is: 'newer'; thread: Facts } {
+  const asked = all.find((one) => one.id === id);
+  if (!asked || isOpen(asked, now)) return { is: 'open' };
+  const newer = projectOf(asked.title, lasting) === null ? [] : all.filter((one) => !one.isStarted && one.title === asked.title && one.projectId === asked.projectId && one.since > asked.since && !(one.isArchived || one.isDeleted || one.isProjectGone || one.moved !== null));
+  const [thread] = newer.toSorted((one, other) => other.since.localeCompare(one.since));
+  return thread ? { is: 'newer', thread } : { is: asked.isArchived ? 'archived' : 'open' };
+}
 /** Who stands in the list: nobody else started it, and it is open. */
 export const listable = (all: readonly Facts[], now: string) => all.filter((one) => !one.isStarted && isOpen(one, now) && one.id.length <= 200);
 

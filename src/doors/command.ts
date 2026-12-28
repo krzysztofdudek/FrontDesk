@@ -288,14 +288,15 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const came = await command.done(place.item, { mark: place.mark, known });
       return noInWords(came, answers.NOT_DONE) ?? orNo(came, answers.done(known), answers.nothingUsed);
     } },
-    reply: { sends: true, given: 2, async does(line) {
+    reply: { sends: true, given: 2, many: ['--file'], async does(line) {
       const [place, words, letter] = [placeIn(line), line.given[1], markIn(line.given[0] ?? '')];
       if (letter?.talk && words !== undefined) {
         if ((await command.where()).is === 'desk' && !await command.isShown()) return { code: ENDS.no, says: answers.talkOff };
-        const came = await command.replyToWords(letter.mark, words === '-' ? await beside.heard() : words);
+        const came = await command.replyToWords(letter.mark, words === '-' ? await beside.heard() : words, line.many);
         return noInWords(came, answers.NOT_REPLIED(letter.mark)) ?? answer(came, () => answers.repliedToWords(letter.mark));
       }
       if (place === null || words === undefined) return wrong(answers.noReply);
+      if (line.many.length > 0) return wrong(answers.filesToWordsOnly);
       return orNo(await command.reply(place.item, { mark: place.mark, words: words === '-' ? await beside.heard() : words }), answers.replied(place.item), answers.nothingToReply);
     } },
     find: { given: 20, values: ['--before'], async does({ given, values }) {

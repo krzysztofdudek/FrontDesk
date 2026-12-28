@@ -34,7 +34,7 @@ import type { Chance } from '../shared/ports/chance.ts';
 import type { Clock } from '../shared/ports/clock.ts';
 import type { FileStore } from '../shared/ports/file-store.ts';
 import type { Journal, Written } from '../shared/ports/journal.ts';
-import { afterTalk, alarm, carriedWords, ends, filesUnheard, FORGOTTEN, hear, isTheirThread, keyOf, listed, listens, NO_TALK, over, readIn, readTalk, readUntil, replied, rowIn, say, takeBackWords, tell, threadOf, unreadable, wanted, wordsByMark, wordsIn, writeTalk, type Memory, type Talk } from '../talk/offers.ts';
+import { afterTalk, alarm, carriedWords, ends, filesFor, filesOfTalk, filesUnheard, FORGOTTEN, hear, isTheirThread, keyOf, listed, listens, NO_TALK, over, readIn, readTalk, readUntil, replied, rowIn, say, standingSaid, type Standing, takeBackWords, tell, threadOf, unreadable, wanted, wordsByMark, wordsIn, writeTalk, type Memory, type Talk } from '../talk/offers.ts';
 import { agentFor, agentsFor, listedFor, callsFor, unreadIn, unreadOld, type Want } from '../talk/views/agents.ts';
 import { alarmsFor } from '../talk/views/alarms.ts';
 import { isWhereTheyTalk, oneOf, wordLettersFor, wordsOf } from '../talk/views/heard.ts';
@@ -113,6 +113,10 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const openTalks = new Map<string, { want: Want; at: number }>();
   /** The computers whose last round said that the page may not talk with their threads. */
   const mute = new Set<string>();
+  /** The computers that bring words into a closed thread. */
+  const opensClosed = new Set<string>();
+  /** How a thread stands for words, as its computer said with what was said there. */
+  const standings = new Map<string, Standing>();
   /** The computers whose threads the page may talk with are of its own area. */
   const isOfThePage = (who: Seer) => apart[0] !== undefined && isOfArea(who, apart[0].name);
   const leading = lead && { on: lead.on, title: lead.title };
@@ -269,7 +273,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const takesFiles = (who: Seer) => (more: readonly { sha256: string; bytes: number }[]) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
   function aroundFor(who: Seer) {
     const at = now();
-    return { memory, lead: leading, now: at, silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(opened().people.book, who, news) !== null };
+    return { memory, lead: leading, now: at, reopens: (on: string) => opensClosed.has(on), stands: (on: string, thread: string) => standings.get(keyOf(on, thread)), silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(opened().people.book, who, news) !== null };
   }
   /** The threads and the open talk, for whoever runs the page. */
   function talksFor(who: Seer, want: Want | null) {
@@ -293,7 +297,10 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     if (row) return row.child === false && row.closed === false ? { id, title: row.title, on } : null;
     const known = opened().talk.book.words.map((one) => threadOf(one, leading)).find((one) => one?.on === on && one.thread === id);
     /** Before the list of a computer has come, nobody knows that the thread is gone, so the computer decides. */
-    return memory.lists.has(on) || mute.has(on) ? null : { id, title: known?.title ?? '', on };
+    if (!memory.lists.has(on) && !mute.has(on)) return { id, title: known?.title ?? '', on };
+    /** It stands in no list, so it is closed or gone, and the computer that opens closed threads decides which. */
+    const title = known?.title || memory.reads.get(keyOf(on, id))?.title;
+    return opensClosed.has(on) && memory.talks.has(on) && title ? { id, title, on } : null;
   }
   const partsFor = (who: Seer, place: unknown, about: unknown) => ({ ...shownTo(who, place, about), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
   /** The sum by which the page knows the place where this desk calls it: what it says of that switch in `calls.has`. */
@@ -409,7 +416,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   function isBeside(who: Seer, sha256: unknown): sha256 is string {
     if (!isSum(sha256)) return false;
     const own = everyAnswer(opened().answers.book).filter(({ person }) => isOwn(who, person)).map(({ question }) => question);
-    return [...openFor(who, opened().questions.book).map(({ asked }) => asked), ...own.filter((one) => maySee(who, one))].some((one) => one.shown.files.some((file) => file.sha256 === sha256));
+    return [...openFor(who, opened().questions.book).map(({ asked }) => asked), ...own.filter((one) => maySee(who, one))].some((one) => one.shown.files.some((file) => file.sha256 === sha256))
+      || (who.runsThePage && filesOfTalk(opened().talk.book, (person) => isOwn(who, person)).some((file) => file.sha256 === sha256));
   }
   /** Whether this person has sent this file. */
   function isFrom(who: Seer, sha256: string): boolean {
@@ -442,7 +450,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const { answers, questions, talk } = opened();
     const own = [...[...questions.book.questions.values()].map((one) => one.asked), ...everyAnswer(answers.book).map(({ question }) => question)].filter(({ area }) => isOfArea(who, area)).map(({ shown }) => shown.files);
     const beside = everyAnswer(answers.book).filter(({ question }) => isOfArea(who, question.area)).map(({ text }) => text.files);
-    const said = isTheirPlace(who) ? talk.book.words.map(({ text }) => text.files) : [];
+    const said = isTheirPlace(who) || isOfThePage(who) ? filesFor(talk.book, who.computer ?? '', isTheirPlace(who)) : [];
     return [...own, ...beside, ...said].some((files) => files.some((file) => file.sha256 === sha256));
   }
   const allOfIt: WholeDesk = {
@@ -551,7 +559,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       if (!isOfThePage(who) || !memory.talks.has(on) || !isTheirThread(memory, opened().talk.book, on, thread, leading)) return refuse('gone');
       const came = await ends(opened().talk, turns, { on, thread, lead: leading?.on ?? null, now: now() });
       if (!came.ok) return came;
-      memory = readIn(memory, keyOf(on, thread), { turns, earlier, at: now() });
+      memory = readIn(memory, keyOf(on, thread), { turns, earlier, at: now(), title: rowIn(memory, on, thread)?.title ?? memory.reads.get(keyOf(on, thread))?.title });
       return done({});
     },
     async words(who, { mark }) { const one = oneOf(who, opened().talk.book, lead, mark, isOfThePage(who)); return one ? done(one) : refuse('gone'); },
@@ -569,11 +577,17 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       return done({});
     },
     async reply(who, call, once) {
+      if (!isOfTheTalk(call.mark) && call.files) return { ...refuse('bad-call'), at: 'files' };
       if (!isOfTheTalk(call.mark)) return !isOurs(who, call.mark) ? refuse('gone') : quiet(await reply(opened().answers, once, call, now()));
       /** A computer that has said that the page may not talk with it shows no later answer, and nobody is called for it. */
       if (!isOfThePage(who) || mute.has(who.computer ?? '')) return refuse('gone');
-      const on = who.computer ?? '';
-      return quiet(await replied(opened().talk, { mark: call.mark, words: call.words, thread: call.thread, id: `${on} ${call.id}` }, { on, lead: leading, now: now(), isFull: await isFull(), isOpen: (thread) => rowIn(memory, on, thread)?.closed === false }));
+      const [on, more] = [who.computer ?? '', call.files ?? []];
+      if (together(more) > FILES_MOST) return { ...refuse('bad-call'), at: 'files', why: 'long' };
+      /** One whose first try arrived asks for no room and no file once more. */
+      const lacks = opened().talk.book.replied.some(({ id }) => id === `${on} ${call.id}`) ? null : await missing(who, more);
+      if (lacks) return lacks;
+      const sent = more.map((one) => ({ ...one, says: null }));
+      return quiet(await replied(opened().talk, { mark: call.mark, words: call.words, files: sent, thread: call.thread, id: `${on} ${call.id}` }, { on, lead: leading, now: now(), isFull: await isFull(), isOpen: (thread) => rowIn(memory, on, thread)?.closed === false }));
     },
     async use(who, call, once) {
       const { questions, answers } = opened();
@@ -771,7 +785,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       else if (shut === 'no-address' && deviceOf(call.forwarded) !== null) tells(null);
       return opensFor(person(), wall, call);
     },
-    async computer(asked: Asked) { const who = whichComputer(named, asked, now()); if (who.computer !== null) calledFrom(who.computer, asked.forwarded); return who.computer === null ? nothingFor(who) : toldTo(who, await hears(who, handedIn(asked, CALL_MOST))); },
+    async computer(asked: Asked) { const who = whichComputer(named, asked, now()); if (who.computer !== null) calledFrom(who.computer, asked.forwarded); if (who.computer !== null) (asked.does === 'reopens' ? opensClosed.add(who.computer) : opensClosed.delete(who.computer)); const said = who.computer === null ? null : standingSaid(asked.thread); if (who.computer !== null && said) standings.set(keyOf(who.computer, said.thread), said.standing); return who.computer === null ? nothingFor(who) : toldTo(who, await hears(who, handedIn(asked, CALL_MOST))); },
     async computerBrings(asked: Asked) { const who = whichComputer(named, asked, now()); if (who.computer !== null) calledFrom(who.computer, asked.forwarded); return who.computer === null ? nothingFor(who) : toldTo(who, await brings(who, asked)); },
     async computerPiece(asked: Asked) { const who = whichComputer(named, asked, now()); if (who.computer !== null) calledFrom(who.computer, asked.forwarded); return bytesFor(who, who.computer === null ? null : await besideOne(who, handedIn(asked))); },
     /** Whoever holds the ticket was asked who they are when they got it. */

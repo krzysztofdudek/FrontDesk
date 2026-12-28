@@ -9,7 +9,7 @@ export type Turn = {
   said: readonly { id: string; at: string; by: 'page' | 'typed' | 'maya'; mark: string | null; text: string | null; answered?: boolean }[];
   last: Written | null; before: Written | null;
 };
-export type Read = { turns: readonly Turn[]; earlier: boolean; at: string };
+export type Read = { turns: readonly Turn[]; earlier: boolean; at: string; /** As the list had it when the turns came, which a closed thread stands in no more. */ title?: string | undefined };
 /** What the computers have said of their threads. It is in memory alone. `talks`: those that let the page talk, each with the id that T3 gave it. */
 export type Memory = { talks: ReadonlyMap<string, string>; lists: ReadonlyMap<string, { rows: readonly Row[]; at: string }>; reads: ReadonlyMap<string, Read> };
 export const FORGOTTEN: Memory = { talks: new Map(), lists: new Map(), reads: new Map() };
@@ -71,4 +71,14 @@ export function wanted(book: Book, open: readonly { on: string; thread: string }
   });
   /** A page may name anything, and a computer refuses the whole reply for one thread that no reply can carry. */
   return [...new Set([...open.filter((one) => one.on === on).map(({ thread }) => thread), ...unended])].filter(isThreadId).slice(0, 100);
+}
+
+/** How a thread stands for words, as its computer says beside what was said there. */
+export type Standing = { is: 'open' | 'archived' } | { is: 'newer'; thread: string };
+/** What the header of such a call says, spaces between: the thread, how it stands and, for `newer`, the thread that took its place. */
+export function standingSaid(said: string | undefined): { thread: string; standing: Standing } | null {
+  const [thread = '', is, newer = ''] = (said ?? '').split(' ');
+  if (thread === '') return null;
+  if (is === 'open' || is === 'archived') return { thread, standing: { is } };
+  return is === 'newer' && newer !== '' ? { thread, standing: { is, thread: newer } } : null;
 }

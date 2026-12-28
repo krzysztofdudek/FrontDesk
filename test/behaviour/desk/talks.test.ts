@@ -3,7 +3,8 @@ import test from 'node:test';
 import type { Browser } from '../../../sim/house.ts';
 import { COORDINATOR, HERE, house } from '../../../sim/worlds/hanna-house.ts';
 import { FORGOTTEN, readIn } from '../../../src/talk/offers.ts';
-import type { InventedComputer } from '../../../sim/things/computer.ts';
+import { contentOf, type InventedComputer } from '../../../sim/things/computer.ts';
+import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 const [SOON, MINUTE, HOUR] = [20_000, 60_000, 3_600_000];
 const GATHERED = 2 * MINUTE;
@@ -266,4 +267,25 @@ test('words before the list of a computer has come are kept, and a later answer 
   studio.talks = null as never;
   await at.pass(SOON);
   assert.equal((await studio.call('reply', { id: 'reply-one', mark: 'W1', words: 'Done.', thread: { id: ROW.id, title: ROW.title } } as never))!.ok, false);
+});
+
+test('a file of an answer later does not go beside a question number, and no more of them go than one answer takes', async () => {
+  const { studio } = await opens();
+  const file = (bytes: number) => ({ name: 'Label.png', sha256: 'a'.repeat(64), bytes, type: 'image/png' });
+  const thread = { id: ROW.id, title: ROW.title };
+  assert.deepEqual([(await studio.call('reply', { mark: '7', words: 'Here.', thread, files: [file(8)] }))!.refused, (await studio.call('reply', { mark: 'W1', words: 'Here.', thread, files: [file(2e9)] }))!.refused], ['bad-call', 'bad-call']);
+});
+
+test('a reply with a file that is typed again, after the first try arrived, is answered as arrived without the file', async () => {
+  const { at, studio } = await opens();
+  const page = await at.browser('Hanna Wilk', 'computer');
+  await says(page, 'words-one', 'Print it.');
+  await at.pass(SOON);
+  const file = { name: 'Label.png', sha256: sumOf(contentOf('Label.png')), bytes: contentOf('Label.png').length, type: 'image/png' };
+  const [reply, id] = [{ mark: 'W1', words: 'Here.', thread: { id: ROW.id, title: ROW.title }, files: [file] }, studio.nextId()];
+  await studio.bring('Label.png');
+  assert.equal((await studio.call('reply', reply, id))!.ok, true);
+  for (const path of [...at.disk.files.keys()]) if (path.startsWith(`files/${file.sha256}`)) at.disk.files.delete(path);
+  assert.equal((await studio.call('reply', reply, id))!.ok, true);
+  assert.equal((await studio.call('reply', reply))!.refused, 'no-file');
 });

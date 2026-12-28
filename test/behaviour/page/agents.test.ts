@@ -50,7 +50,7 @@ test('a thread that is not where it was says so: #agent-moved #agent-closed #age
   assert.equal(moved.all().some((one) => one.field !== undefined), false);
   moved.press('Open it there');
   assert.equal(moved.state.agent.on, 'Studio');
-  assert.equal(closed.all().some((one) => one.field !== undefined), false);
+  assert.ok(closed.says('When you write, it opens again.') && closed.all().some((one) => one.field !== undefined));
   assert.ok(replaced.says('took the place of an older one'));
   gone.press('Copy these words');
   assert.equal(gone.copied, 'Take the short one.');
@@ -88,15 +88,13 @@ test('a touched notification opens the talk that it names', () => {
   assert.deepEqual(page.state.agent, { on: 'Attic', thread: 'thread-returns' });
 });
 
-test('after an answer to a question the page opens where the answer stands, so it can be taken back', () => {
+test('after an answer to a question the page opens on the agents, where the answer can be taken back', () => {
   for (const device of ['phone', 'computer'] as const) {
     const page = withAgents(here(device));
     if (device === 'phone') page.press('open');
     page.press('30 days');
-    assert.equal(page.state.place, 'coordinator', device);
+    assert.equal(page.state.place, 'home', device);
     assert.ok(page.says('Take back'), device);
-    page.press('Agents');
-    assert.equal(page.state.place, 'home');
   }
 });
 
@@ -108,10 +106,12 @@ test('a question that is read does not move when the list changes', () => {
   assert.deepEqual([page.state.open.id, page.state.shownAt, page.state.open.end], [id, shownAt, null]);
 });
 
-test('a narrow computer window shows the page with agents as a phone does', () => {
+test('a computer window under its width takes the tablet arrangement, and a narrow one that of a phone', () => {
   const page = withAgents(here('computer'));
   assert.equal(page.state.device, 'computer');
   page.event({ what: 'places', device: 'computer', wide: false });
+  assert.equal(page.state.device, 'tablet');
+  page.event({ what: 'places', device: 'computer', wide: false, narrow: true });
   assert.equal(page.state.device, 'phone');
   page.event({ what: 'places', device: 'computer', wide: true });
   assert.equal(page.state.device, 'computer');
@@ -146,7 +146,7 @@ test('an agent that lacks something does not stop the page', () => {
   assert.ok(talk.says('no words for'));
 });
 
-test('the coordinator has one talk: the row and "Tell the coordinator" open it, with files, the warning about another area and what was answered', () => {
+test('the coordinator has one talk: the row and "Tell the coordinator" open it, with files and the warning about another area', () => {
   const marked = () => agentsOf(['returns', 'rates'], { more: { rates: { coordinator: true } } });
   const came = { on: 'Studio', thread: 'thread-rates', title: 'Carrier rates • Lead', state: 'open', movedTo: null, replaced: null, asOf: null, coordinator: true, entries: [{ kind: 'mine' as const, id: 'old', at: clock('9:00'), text: 'Send the prices.', by: 'page', way: null, files: [{ name: 'Prices.txt' }] }] };
   const page = withAgents(here(), { agents: marked(), change: (given) => { given.you.coordinator = true; given.areas = ['Halden']; given.agent = came; } });
@@ -160,12 +160,14 @@ test('the coordinator has one talk: the row and "Tell the coordinator" open it, 
   assert.deepEqual(sends(page).map(({ words, to }) => [words, to]), [['And the week before?', undefined]]);
 });
 
-test('what was answered stands in that talk, where it can be taken back', () => {
-  const page = withAgents(here(), { agents: agentsOf(['rates'], { more: { rates: { coordinator: true } } }), change: (given) => { given.you.coordinator = true; given.agent = { on: 'Studio', thread: 'thread-rates', title: 'Carrier rates • Lead', state: 'open', movedTo: null, replaced: null, asOf: null, coordinator: true, entries: [] }; } });
+test('what was answered last stands above the agents, where the page opens and where it can be taken back', () => {
+  const page = withAgents(here(), { agents: agentsOf(['rates'], { more: { rates: { coordinator: true } } }) });
   page.press('open');
   page.press('30 days');
-  assert.equal(page.state.agent?.thread, 'thread-rates');
-  assert.ok(page.says('Take back'), page.lines().join('\n'));
+  assert.deepEqual([page.state.place, page.state.agent], ['home', null]);
+  const lines = page.lines();
+  const [back, row] = [lines.findIndex((line) => line.includes('Take back')), lines.findIndex((line) => line.includes('Carrier rates'))];
+  assert.ok(back >= 0 && back < row, lines.join('\n'));
 });
 
 test('words taken back stand in the field only when the desk has taken them back', () => {
@@ -207,4 +209,52 @@ test('words to the coordinator that stand as not sent can be copied also in the 
   page.event({ what: 'refused', id: page.state.sending[0]?.id, code: 'gone' });
   page.press('Copy these words');
   assert.equal(page.copied, 'Print it.');
+});
+
+test('files stand with the words they belong to, a picture shows itself and takes the screen when pressed: #agent-files', () => {
+  const page = reach('agent-files', 'phone');
+  assert.ok(page.says('Label.png') && page.says('It should look like this one.'), page.lines().join('\n'));
+  page.press('Enlarge: Old label.jpg');
+  assert.notEqual(page.state.viewer, null);
+});
+
+test('on a tablet a talk takes all, and the page of the agents keeps the question above them: #agents-answered', () => {
+  const page = reach('agents-answered', 'tablet');
+  assert.ok(page.says('Take back') && page.says('Previous question'), page.lines().join('\n'));
+  page.press('Returns portal • Lead');
+  assert.equal(page.says('Previous question'), false, page.lines().join('\n'));
+});
+
+test('whatever has reached nobody stands above the agents, the newest on top, and the rest keeps its buttons under Your answers', () => {
+  const page = withAgents(here());
+  page.press('open');
+  page.press('30 days');
+  page.press('open');
+  page.press('Not now');
+  page.press('This evening');
+  const count = () => page.buttons().filter((one) => one.act === 'undo' || one.act === 'unsend').length;
+  assert.deepEqual([page.state.place, count()], ['home', 1], page.lines().join('\n'));
+  page.press('More');
+  page.press('Your answers');
+  assert.ok(page.buttons().some((one) => one.act === 'bring-back') && count() === 1, page.lines().join('\n'));
+});
+
+test('two answers that have not gone out both stand above the agents with Take back', () => {
+  const page = withAgents(here());
+  for (const _ of [1, 2]) { page.press('open'); page.after(1000); page.pressNow(page.buttons().find((one) => one.act === 'pick')!); }
+  assert.equal(page.buttons().filter((one) => one.act === 'undo').length, 2, page.lines().join('\n'));
+});
+
+test('a call for what was said to an answer whose question waits no more leads to Your answers, where it stands', () => {
+  const page = withAgents(here());
+  page.press('open');
+  page.press('30 days');
+  page.after(11_000);
+  const entry = (page.desk.given.log as { kind: string; item: string; replies?: object[] }[]).find((one) => one.kind === 'answer')!;
+  entry.replies = [{ at: '2031-03-10T10:00:00.000Z', words: 'It is on the label now.' }];
+  page.desk.given.waits = page.desk.given.waits!.filter(({ item }) => item !== entry.item);
+  page.give();
+  page.event({ what: 'called', item: entry.item });
+  assert.equal(page.state.place, 'answers', page.lines().join('\n'));
+  assert.ok(page.says('It is on the label now.'), page.lines().join('\n'));
 });

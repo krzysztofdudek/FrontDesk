@@ -40,7 +40,7 @@ function answer(state, { row, pick, words, files, about, entry }) {
   const left = { ...clear(state, row.id), pickedAt: state.at, topAt: state.at };
   const sent = openNext(goOut(left, out));
   /** With agents the page opens where the answer stands, so it can be taken back. */
-  return state.given?.agents || state.hadAgents ? { ...sent, place: 'coordinator', agent: null } : sent;
+  return state.given?.agents || state.hadAgents ? { ...sent, place: 'home', agent: null } : sent;
 }
 
 /** An answer by touch, by a letter or in words. */

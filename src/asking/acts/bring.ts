@@ -8,7 +8,7 @@ import { askedAs, broughtHere, isWithoutThread, isWrittenDown, signedIn, threads
 import { judged, judgedWords, type Judged, type Own } from '../domain/judged.ts';
 import type { Lost } from '../domain/lost.ts';
 import { leadOf, placeOf, type Listed } from '../domain/letters.ts';
-import { isOpen, type Facts } from '../domain/listed.ts';
+import { isOpen, type Facts, standingFor } from '../domain/listed.ts';
 import { opening } from '../domain/turn.ts';
 import type { Note } from '../forms/talks.ts';
 import { noteTalk, talksIn } from './remember.ts';
@@ -126,7 +126,7 @@ export async function bring({ by, threads, asked, brought, talks, own, lasting, 
   const facts = isForThread ? await threads.facts(letter.to) : [];
   const named = isForThread ? facts === 'could not ask' ? facts : facts.map((one) => listedOf(one, at)) : await threads.named(letter.to);
   if (named === 'could not ask') return 'closed-threads';
-  const place = isForThread ? placeOf(letter.to, named, lasting) : isWords ? leadOf(letter.to.title, named) : placeOf(letter.to, named, lasting);
+  const place = isForThread ? placeOf(letter.to, named, lasting) ?? (facts === 'could not ask' ? null : reopened(facts, letter.to.id, lasting, at)) : isWords ? leadOf(letter.to.title, named) : placeOf(letter.to, named, lasting);
   const begun = way.state === 'begun' ? way.thread : null;
   if (begun) {
     const there = await stands(begun.id);
@@ -188,6 +188,12 @@ export async function bring({ by, threads, asked, brought, talks, own, lasting, 
     await notes('answered', into.id, typeof turn === 'string' && turn !== 'could not ask' ? turn : standing.run);
     return ends(into);
   }
+}
+/** The named thread, or the one that took its place, when it is closed and a message opens it again: T3 takes none for one that is archived, deleted or moved away, or whose project is. */
+function reopened(facts: readonly Facts[], id: string | null, lasting: string | null, now: string): Listed | null {
+  const standing = id === null ? null : standingFor(facts, id, lasting, now);
+  const one = standing?.is === 'newer' ? standing.thread : facts.find((each) => each.id === id);
+  return one && !one.isStarted && !one.isArchived && !one.isDeleted && !one.isProjectGone && one.moved === null ? listedOf(one, now) : null;
 }
 /** A thread for words: open, and nobody else started it. */
 const listedOf = (one: Facts, now: string): Listed => ({ id: one.id, title: one.title, project: one.projectId, isOwn: !one.isStarted, isOpen: !one.isStarted && isOpen(one, now), asks: one.asks, since: one.since });

@@ -1045,7 +1045,7 @@ What of this part is still to come says "In which order", below. A talk always l
 
 1. **What must not be missed,** as today: a line for an alarm or for news.
 2. **What waits,** the card of today.
-3. (not built yet) **What the person did last,** an answer or "not now", with **Take back**. It stays until the next one, or until its agent has it and the page was opened anew. One that has reached nobody stays. `#agents-answered`
+3. **What the person did last,** an answer or "not now", with **Take back**. It stays until the next one, or until its agent has it and the page was opened anew. One that has reached nobody stays, the newest on top. The rest, with what can still be done to each and what its agent said to it, stands under Your answers, and so does what was put off. `#agents-answered`
 4. (not built yet) **Find an agent by name.**
 5. **The agents, in the groups of T3.** In a group leads come first, and among them the one the person talked to last. The group with the latest talk is on top, and "In no group" at the end.
 
@@ -1073,7 +1073,7 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 
 It begins with the last twenty such turns. (not built yet) **Show earlier** brings twenty more out of T3. An answer of more than 20,000 characters ends with "The rest stands only in T3." `#agent-too-long` Keys and passwords are blacked out before they leave the computer.
 
-(not built yet) **Files go both ways.** The person adds them as beside an answer, and a picture shows itself. The agent sends them with a command, and they stand under its words with "Look". `#agent-files` A path that an agent only writes into its answer brings no file.
+**Files go both ways.** The person adds them as beside an answer, and a picture shows itself. The agent sends them with a command, `front-desk reply W12 "…" --file <path>`, and they stand under its words with "Look". `#agent-files` A path that an agent only writes into its answer brings no file.
 
 **What the person sees of their words:**
 
@@ -1089,8 +1089,8 @@ It begins with the last twenty such turns. (not built yet) **Show earlier** brin
 | somebody took them out of the queue in T3 | Taken out of the queue in T3. Nobody has read it. **Send again** `#agent-dropped` |
 | the turn ended without a word | It finished at 10:37 and wrote nothing. `#agent-wrote-nothing` |
 | the turn was cut | It stopped at 10:33, before it answered. It has your words. Write to it, and it goes on. `#agent-stopped` |
-| the thread is closed | This thread is closed. (not built yet) When you write, it opens again. `#agent-closed` |
-| a lead was replaced by a new thread of the same name in the same project | the words go to the new one. Its talk begins with "This thread took the place of an older one of the same name on 27 December." **Open the older talk** `#agent-replaced` |
+| the thread is closed | This thread is closed. When you write, it opens again. An archived thread does not open this way and says "This thread is archived in T3.", and one whose computer still runs a version before 0.1.17 has no field. `#agent-closed` |
+| a lead was replaced by a new thread of the same name in the same project | the words go to the new one. Its talk begins with "This thread took the place of an older one of the same name on 27 December." **Open the older talk** `#agent-replaced` The older talk has no field: "Another thread of the same name took the place of this one." **Open that talk**. It never opens again, also when the new one is closed: the words go to the new one and open that. |
 | the thread moved to another computer | This thread has moved to Studio. Nobody has read it. **Open it there** `#agent-moved` |
 | (not built yet) another agent started the thread | no field: Returns portal • Lead started this agent. Write to that one. `#agent-child` |
 | the thread was deleted | This thread is not there any more, so nobody has read it. **Copy these words** `#agent-gone` |
@@ -1168,14 +1168,14 @@ The page does not talk with the agents of this computer. "talks": true in ~/.oma
 
 ### In which order
 
-1. **The first piece that can be used,** which is built: the open agents of the person's own area, a talk with words and answers, `reply` to words, and the call. After it the person needs no other window to talk with a lead from the phone. It is smaller than what stands above:
+1. **The first piece that can be used,** built with 0.1.14: the open agents of the person's own area, a talk with words and answers, `reply` to words, and the call. After it the person needs no other window to talk with a lead from the phone. It was smaller than what stands above, until point 4:
    - Files go only to the coordinator, as today.
    - What the person did last stands where it stands today, in the talk with the coordinator or under Your answers, and the page opens there after an answer, so **Take back** is before their eyes.
    - A closed thread says "This thread is closed." and has no field.
    - From 600 to 1180 points the page is arranged as on a phone.
 2. **Sent,** which is built. It needs nothing of the first piece.
 3. **For Maya:** the bubble's calls and the links.
-4. (not built yet) **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet.
+4. **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet. Built.
 5. (not built yet) **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
 6. (not built yet) **Search** for closed threads and those that another agent started, and "Show earlier".
 

@@ -45,13 +45,13 @@ function screen(seen) {
   const under = (one, is) => is ? { ...one, inert: true } : one;
   return el('div', 'page', [
     under(mainOf(seen), covered || (device === 'phone' && seen.hasAsk)),
-    under(div('col', seen.agentTalk && device !== 'phone' && !seen.hasAsk ? [agentTalk(seen)] : [seen.list ? listScreen(seen.list, who, now) : ask(seen.ask, now, device), seen.next ? div('next', [lists(seen.next, who, now, seen.ask.is === 'none' ? null : list.next)], { scrolls: 'next' }) : null], { key: 'column' }), covered),
+    under(div('col', seen.agentTalk && device === 'computer' && !seen.hasAsk ? [agentTalk(seen)] : [seen.list ? listScreen(seen.list, who, now) : ask(seen.ask, now, device), seen.next ? div('next', [lists(seen.next, who, now, seen.ask.is === 'none' ? null : list.next)], { scrolls: 'next' }) : null], { key: 'column' }), covered),
     over,
   ], { device, asks: seen.hasAsk, some: seen.hasSome });
 }
 /** The talk or the room that stands left, or alone on a phone. */
 function mainOf(seen) {
-  if (seen.agentTalk && seen.device === 'phone') return agentTalk(seen);
+  if (seen.agentTalk && seen.device !== 'computer') return agentTalk(seen);
   if (seen.agentsList) return agentsScreen(seen);
   return seen.talk ? talk(seen) : room(seen);
 }

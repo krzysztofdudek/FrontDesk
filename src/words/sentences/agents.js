@@ -17,6 +17,8 @@ export const agents = {
   moved: 'This thread has moved to {computer}. Nobody has read it.', openThere: 'Open it there',
   gone: 'This thread is not there any more, so nobody has read it.', copyWords: 'Copy these words',
   closedThread: 'This thread is closed.',
+  opensAgain: 'This thread is closed. When you write, it opens again.',
+  archived: 'This thread is archived in T3.', tookPlace: 'Another thread of the same name took the place of this one.', openNewer: 'Open that talk',
   asOf: 'You see the talk as it was at {time}.',
   wroteNothing: 'It finished at {time} and wrote nothing.',
   stopped: 'It stopped at {time}, before it answered. It has your words. Write to it, and it goes on.',

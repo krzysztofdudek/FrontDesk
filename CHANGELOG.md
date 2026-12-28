@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.17 (2026-12-29)
+
+### Before you upgrade
+- The way back from 0.1.17 leads only to 0.1.16.
+
+### For the agent that updates
+- **Why:** files go both ways in a talk with an agent, writing opens a closed thread again, and the page has an arrangement for tablets.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.16 and no older version.
+- **Only when:** always for the update. Nothing has to be written into a config file.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- You can add files to what you write to any agent, not only to the coordinator. A picture shows itself in the talk.
+- An agent can send you files with a later answer: `front-desk reply W12 "..." --file <path>`. They stand under its words with "Look".
+- Writing to a closed thread opens it again, once its computer runs this version. An archived thread does not open this way, nor one whose place another thread took.
+- From 600 to 1180 points the page has its own arrangement: the question above, the agents below, and a talk or a sent text on the whole screen.
+
+### Changed
+- What you did last, an answer or "not now", stands above the agents with "Take back", and the page opens there after an answer. It no longer stands in the talk with the coordinator.
+
 ## 0.1.16 (2026-12-28)
 
 ### Before you upgrade

@@ -19,9 +19,9 @@ const [DESK, NO_QUESTION] = ['front-desk', `1:${'0'.repeat(64)}`];
 /** Words to the coordinator, or to the thread that they name, under no key. The same name once more gets the same reply. */
 export async function say(talk: Talk, who: Seer, came: unknown, { isLed, now, hasFiles, isFull, takesFiles, thread }: Around): Promise<Result<null>> {
   const handed = saidIn(came);
-  if (!handed || !who.runsThePage || who.name === null || (handed.to ? handed.files.length > 0 || handed.words === null : !isLed)) return refuse('bad-call');
+  if (!handed || !who.runsThePage || who.name === null || (handed.to ? handed.files.length === 0 && handed.words === null : !isLed)) return refuse('bad-call');
   const { id } = handed;
-  const text = answerText({ desk: DESK, area: null, item: 'say', kind: 'say', print: NO_QUESTION, pick: null, agreed: null, words: handed.words, files: handed.files as never[], person: who.name, key: 'none', at: momentOf(Date.parse(now)) }) as Words['text'];
+  const text = answerText({ desk: DESK, area: null, item: 'say', kind: 'say', print: NO_QUESTION, pick: null, agreed: null, words: handed.words, files: [...new Map(handed.files.map((one) => [one.sha256, one])).values()] as never[], person: who.name, key: 'none', at: momentOf(Date.parse(now)) }) as Words['text'];
   const said = (book: Book): Result<readonly Line[]> => {
     const same = book.words.find((one) => one.id === id);
     if (same) return isOwn(who, same.person) && same.text.words === text.words && same.to?.id === handed.to?.thread ? done([]) : refuse('bad-call');

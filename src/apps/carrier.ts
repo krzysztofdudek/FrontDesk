@@ -101,7 +101,7 @@ export function letters(ports: LetterPorts) {
       const ordered = came.ok ? came.value.talks : undefined;
       if (!ordered) return environment === 'could not ask' ? 'closed-threads' : null;
       soon = ordered.next_ms;
-      const heard = await tellsDesk({ threads, asked, brought, talks, lasting, now: clock.now, passed: clock.passed, lists: (said) => callDesk(to, 'threads', said), turns: (said) => callDesk(to, 'turns', said), readList: (at) => settings.put(LISTED, writeListed(at)) }, ordered, toldDesk);
+      const heard = await tellsDesk({ threads, asked, brought, talks, lasting, now: clock.now, passed: clock.passed, lists: (said) => callDesk(to, 'threads', said), turns: (said, about) => callDesk(to, 'turns', said, undefined, about), readList: (at) => settings.put(LISTED, writeListed(at)) }, ordered, toldDesk);
       return heard === 'told' ? null : heard === 'no-memory' ? heard : 'closed-threads';
     }
 

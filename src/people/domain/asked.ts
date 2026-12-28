@@ -6,7 +6,7 @@ import type { Book } from './book.ts';
 import { computerSeer, runnerSeer, stranger, type Computer, type Person, type Seer } from './may.ts';
 
 /** One request as it came in at a door, with what a computer signed it by. */
-export type Asked = { door: string; who: string; device: string; at: string; signature: string; body: Uint8Array; /** The whole of X-Forwarded-For, when the call had one. */ forwarded?: string | undefined };
+export type Asked = { door: string; who: string; device: string; at: string; signature: string; body: Uint8Array; /** The whole of X-Forwarded-For, when the call had one. */ forwarded?: string | undefined; /** What this computer says that it can do beside the call. A desk that does not look for it passes it over. */ does?: string | undefined; /** The thread of this call and how it stands. */ thread?: string | undefined };
 
 /** A request is good for five minutes, before and after: a computer may have slept, and its clock may be wrong. It tries again with the hour of the desk. */
 const GOOD_MS = 5 * 60_000;

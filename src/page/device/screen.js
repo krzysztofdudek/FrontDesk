@@ -219,8 +219,8 @@ export function openScreen(tell, needs, rules) {
   root.addEventListener('scroll', look, { capture: true, passive: true });
   let places = null;
   function fits() {
-    const [device, wide] = [placesHere(), innerWidth >= WIDE];
-    if (`${device} ${wide}` !== places) { places = `${device} ${wide}`; tell({ what: 'places', device, wide }); }
+    const [device, wide, narrow] = [placesHere(), innerWidth > WIDE, innerWidth < PHONE];
+    if (`${device} ${wide} ${narrow}` !== places) { places = `${device} ${wide} ${narrow}`; tell({ what: 'places', device, wide, narrow }); }
     tables();
     look();
   }

@@ -65,7 +65,7 @@ export function answering({ desk, page, watch }: Behind): (heard: Heard) => Prom
     const [device, at, signature] = SIGNED_BY.map((name) => headers[name] ?? '') as [string, string, string];
     const began = watch?.now();
     let answer: Answer | null = null;
-    try { answer = await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body, forwarded: headers['x-forwarded-for'] }, came.rest); } finally {
+    try { answer = await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body, forwarded: headers['x-forwarded-for'], does: headers['front-desk-does'], thread: headers['front-desk-thread'] }, came.rest); } finally {
       const ms = watch && began !== undefined ? Date.parse(watch.now()) - Date.parse(began) : 0;
       if (ms > SLOW_MS) watch?.slow(came.door.name, doneBy(came.door.name, body, answer), ms);
     }

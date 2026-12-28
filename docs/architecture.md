@@ -848,7 +848,7 @@ What the person said has the id of the message, its hour, whether it came from t
 **The letter of part 2 carries them, unchanged:** `begun`, the note on this computer, the message, `ended`, and whoever finds one begun looks for its mark first. New is only where it goes:
 
 - **`to` names the thread,** by its id and title, and no longer the coordinator alone.
-- **Which thread takes them,** in this order: the one named, when it is open; the one that took its place, by `placeOf`; the one named, when it is closed, and T3 opens it again (not in the first piece). Never one that was deleted, and never one that moved to another computer (`handoff.state` is `departed`), for T3 refuses a message there. Then the letter is `lost`, and for a moved one the desk hears computer and thread, for the link.
+- **Which thread takes them,** in this order: the one named, when it is open; the one that took its place, by `placeOf`; the one named, when it is closed, for a message into a settled or snoozed thread opens it again. Never one that was archived, for T3 refuses it, never one that another agent started or whose project is gone, never one that was deleted, and never one that moved to another computer (`handoff.state` is `departed`), for T3 refuses a message there. Then the letter is `lost`, and for a moved one the desk hears computer and thread, for the link.
 - **The person can take words back** until they are `begun`, and `use` never takes them, whatever they say.
 - **The marks `W` are counted for each area by itself,** or a gap would tell one area that another was written to. So every look-up of a mark takes the area too. This comes with the step of the other areas; before it one area alone has marks.
 - **A letter to a thread that asks in its own window** waits, and is looked at every five seconds in the database. The command `t3` is started only when that says that the thread takes letters.
@@ -872,6 +872,14 @@ What the person said has the id of the message, its hour, whether it came from t
 3. The page shows the message under its id. The same id shows once, however often it comes.
 
 **When the result comes after the turn,** the agent types `front-desk reply W12 "…"`. It is the call `reply` of today, now also for a mark `W`, only from the thread that got the words or the one that took its place. It has an `id`, so it arrives once. The desk keeps its text and its files, for no turn of T3 answers for it, and calls the device.
+
+**Files of such a reply** go as the files of a question do: `--file <path>`, once for each. The call has `files` only when there are some, each with `name`, `sha256`, `bytes` and `type`, at most 24 and no more together than one answer takes, and the computer brings what the desk lacks. A path in the words brings no file. A desk before 0.1.17 refuses the call at `files`, and the command says that the two do not understand each other. Such a desk reads the files of a line already, so the way back loses nothing.
+
+**A computer gets a file** of words only when the words are for a thread on it, or for the coordinator where the coordinator works. Words taken back give none.
+
+**How a thread stands** goes with its turns, in the header `front-desk-thread`: the thread, then `open`, `archived`, or `newer` with the thread that took its place, which is the newest of its title and project. It stands beside the call and not in it, so a desk before 0.1.17 passes it over. A `newer` one gets the words, also when it is closed, and the old one is never opened.
+
+**A closed thread has a field** only where its computer says that it brings words into one: each of its calls carries the header `front-desk-does: reopens`, which a desk before 0.1.17 passes over. Without it the page says "This thread is closed." and no words are taken.
 
 **The agent may forget the mark,** so the plugin of part 3 helps it, twice:
 

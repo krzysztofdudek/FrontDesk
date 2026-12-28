@@ -3,7 +3,7 @@ import { between, DAY, latest, SECOND } from '../../shared/domain/moment.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
 import type { Journal } from '../../shared/ports/journal.ts';
 import { broughtHere } from '../domain/asked.ts';
-import { listable, rowsOf, sumOfRows, talkedAt } from '../domain/listed.ts';
+import { listable, rowsOf, standingFor, sumOfRows, talkedAt } from '../domain/listed.ts';
 import { heardIn, toldOf } from '../domain/talking.ts';
 import { opening } from '../domain/turn.ts';
 import type { Note } from '../forms/talks.ts';
@@ -24,7 +24,8 @@ type Telling = {
   lasting: string | null;
   now(): string; passed(): number;
   lists(said: Free<'threads'>): Promise<Heard<unknown>>;
-  turns(said: Free<'turns'>): Promise<Heard<unknown>>;
+  /** `about`: the thread and how it stands. */
+  turns(said: Free<'turns'>, about: string): Promise<Heard<unknown>>;
   /** Notes when the list was read, for whoever asks on this computer. */
   readList(at: string): Promise<unknown>;
 };
@@ -56,6 +57,8 @@ export async function tellsDesk(to: Telling, ordered: Ordered, told: Told): Prom
   }
 
   const brought = broughtHere(known);
+  const all = ordered.read.length === 0 ? [] : await to.threads.facts(null);
+  if (all === 'could not ask') return all;
   for (const { thread, turns: most } of ordered.read) {
     const [history, standing] = [await to.threads.history(thread), await to.threads.standing(thread)];
     if (history === 'could not ask' || standing === 'could not ask') return 'could not ask';
@@ -64,11 +67,15 @@ export async function tellsDesk(to: Telling, ordered: Ordered, told: Told): Prom
     const wrote = await to.threads.wrote(heard.turns.flatMap(({ runs }) => runs));
     if (wrote === 'could not ask') return wrote;
     const said: Omit<CallOf<'turns'>, 'do' | 'form'> = { thread, ...toldOf(heard, wrote) };
-    const sum = sumOf(JSON.stringify(said));
+    const standsFor = standingFor(all, thread, to.lasting, to.now());
+    const parts = [thread, standsFor.is, ...standsFor.is === 'newer' ? [standsFor.thread.id] : []];
+    /** A header carries plain signs alone, which the ids of T3 are. */
+    const about = parts.every((one) => /^[!-~]+$/.test(one)) ? parts.join(' ') : '';
+    const sum = sumOf(`${about}\n${JSON.stringify(said)}`);
     const sent = told.turns.get(thread);
     /** The desk always asks for them whole, and may have dropped them meanwhile. */
     if (sent?.sum === sum && to.passed() < sent.next) continue;
-    if ((await to.turns(said)).ok) told.turns.set(thread, { sum, next: to.passed() + OFTEN });
+    if ((await to.turns(said, about)).ok) told.turns.set(thread, { sum, next: to.passed() + OFTEN });
   }
   return 'told';
 }
