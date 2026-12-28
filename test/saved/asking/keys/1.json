@@ -1,0 +1,66 @@
+[
+ {
+  "form": 1,
+  "kind": "compared",
+  "at": "2031-03-10T09:00:00.000Z",
+  "person": "Hanna Wilk",
+  "entry": {
+   "id": "nmxMIZIn9muCHpyGulXZom65MXS69OokkIumDpYvUXE",
+   "public": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjlaOJ0FfXl-7rX26lXZhJ2IijCMc87lHB_cm0co1m4DJ0L_BaOhHRlosENB77L8hu0WwX4KuTYIKqEpFud5a8g",
+   "site": "example.com",
+   "pages": [
+    "https://desk.example.com:8443"
+   ],
+   "from": "2031-01-01T08:00:00Z",
+   "until": null
+  }
+ },
+ {
+  "form": 1,
+  "kind": "came",
+  "at": "2031-03-10T09:00:00.000Z",
+  "person": "Hanna Wilk",
+  "entry": {
+   "id": "ACEqYjR85eaFJWCCKQQWeHRVsQO-Ke6X_q9oM9c4Bo8",
+   "public": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElo-Q0KkDR2oBkoiV42VHeudpmrFSD-UpJbodFXYkdKe0u93xbF_6-HGRq8z9H8UlXuPVsSfCrM_qfTtZjpNwxw",
+   "site": "example.com",
+   "pages": [
+    "https://desk.example.com:8443"
+   ],
+   "from": "2031-01-01T08:00:00Z",
+   "until": null,
+   "vouched": {
+    "form": "front-desk key 1",
+    "person": "Hanna Wilk",
+    "key": "ACEqYjR85eaFJWCCKQQWeHRVsQO-Ke6X_q9oM9c4Bo8",
+    "public": "fdeb6d99d8489ae8548cb99bd4c4d986c57e972304c32a02ee4cb51b8885ea80",
+    "site": "example.com",
+    "pages": [
+     "https://desk.example.com:8443"
+    ],
+    "by": "nmxMIZIn9muCHpyGulXZom65MXS69OokkIumDpYvUXE",
+    "at": "2031-03-10T09:00:00Z",
+    "signed": {
+     "key": "nmxMIZIn9muCHpyGulXZom65MXS69OokkIumDpYvUXE",
+     "proof": {
+      "authenticatorData": "o3mm9u6vuaVeN4wRgDTidR5oL6ufLTCrE9ISVYbOGUcdAAAAAA",
+      "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWmRQWGJjZjFfSGRJWEl3NUc5ai0xaFdIdkpMZ0VIMnRjVHNzYWRZNzE4VSIsIm9yaWdpbiI6Imh0dHBzOi8vZGVzay5leGFtcGxlLmNvbTo4NDQzIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ",
+      "signature": "MEUCIQCIr8u91qeB0r24DSKvIH0jV7_JB4o5aKFcGXlVIXKHggIgNmc1hCPZSfSk1xd94vpnEA4oBum6vLLYNkRe2mvalDQ"
+     },
+     "session": null
+    }
+   }
+  }
+ },
+ {
+  "form": 1,
+  "kind": "ended",
+  "at": "2031-03-10T09:00:00.000Z",
+  "key": "nmxMIZIn9muCHpyGulXZom65MXS69OokkIumDpYvUXE",
+  "ended": {
+   "words": "I lost that phone.",
+   "at": "2031-03-10T09:00:00.000Z",
+   "on": "Studio"
+  }
+ }
+]

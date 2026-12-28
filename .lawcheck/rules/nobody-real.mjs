@@ -32,7 +32,9 @@ const ZONE = /\b((?:Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Ind
 /** `process.env`, `process['env']`, `import.meta.env`, the module `node:process`, and `process` handed on whole. */
 const ENVIRONMENT = /\bprocess\s*(\??\.\s*env\b|\[)|\bimport\.meta\.env\b|(from|import|require)\s*\(?\s*['"](node:)?process['"]|=\s*process\b(?!\s*[.?[(])|[(,]\s*process\s*[),]/;
 /** What lets the computer into the container that stands on it: its folders, its variables, its network. */
-const LETS_IN = /\$\{localEnv:|"(mounts|workspaceMount|runArgs|privileged|capAdd|securityOpt|initializeCommand)"\s*:/;
+const LETS_IN = /\$\{localEnv:|"(mounts|workspaceMount|runArgs|privileged|capAdd|securityOpt|initializeCommand)"\s*(:|$)/;
+/** The one line with `runArgs` that hands in nothing: it keeps the /tmp of the container in memory, for tests that write there would hold up the disk of the computer. As a whole line, so nothing stands beside it. */
+const IN_MEMORY = /^\s*"runArgs": \["--tmpfs", "\/tmp:exec"\],?\s*$/;
 
 export function check({ files: [file] }) {
   const out = guardedIn(file.text);
@@ -49,7 +51,7 @@ export function check({ files: [file] }) {
     if (file.type !== TYPES.saved && HALF.test(text)) add('holds something in the shape of a public key; make it while the test runs, or let a saved example hold it');
     for (const [whole, project] of text.matchAll(LEAD)) if (!INVENTED_PROJECTS.some((name) => project.endsWith(name))) say(whole);
     for (const [, zone] of text.matchAll(ZONE)) if (!ZONES.includes(zone)) say(zone);
-    if (file.path.startsWith('.devcontainer/') && LETS_IN.test(text)) add('lets something of this computer into the container, where its keys and folders have no place; the container brings what it needs');
+    if (file.path.startsWith('.devcontainer/') && LETS_IN.test(text) && !IN_MEMORY.test(text)) add('lets something of this computer into the container, where its keys and folders have no place; the container brings what it needs');
     if (THREAD.test(text)) add('holds a long random number of the kind that names somebody\'s thread, session or account; an invented one begins with eight equal digits');
     if (TYPES.readsNoEnvironment.includes(file.type) && ENVIRONMENT.test(text)) add('reads the environment of this computer, where the real keys and addresses are; take the value as an argument');
   });

@@ -9,6 +9,9 @@ export const TEST_PACKAGES = ['node:test', 'node:assert', 'node:assert/strict'];
 /** What the domain may take from Node: these reckon, and reach nothing. */
 export const PURE_NAMES = { 'node:crypto': ['createHash', 'createPublicKey', 'verify', 'timingSafeEqual', 'KeyObject'] };
 
+/** The one file of the simulator that plays the keys of devices, and the names it may take from Node for that. The way of a browser makes the same keys and signatures on another thread, and on a busy computer a test that waits for it looks as if it stood still. These names reckon, and reach nothing. */
+export const INVENTED_KEYS = { 'sim/things/key-window.ts': { 'node:crypto': ['generateKeyPairSync', 'sign', 'KeyObject'] } };
+
 /** Words of the simulator's kind that mean something in the product, as 'word': 'what it means here'. */
 export const OWN_WORDS = {};
 
@@ -19,6 +22,9 @@ export const WAKES = { 'push.apple.com': 'notifications of Safari', 'fcm.googlea
 
 /** Public repositories on GitHub that may be named, as 'owner/name': 'why'. An owner alone would let private ones through. */
 export const KNOWN_REPOSITORIES = { 'krzysztofdudek/frontdesk': 'the public address of this repository', 'krzysztofdudek/lawcheck': 'the tool that reads this law', 'hannawilk/returns-portal': 'invented, in the design' };
+
+/** This repository by its public address, letter for letter, where a reader or an agent's program takes it from. It is no English word, and nowhere else does anybody need it. */
+export const OWN_ADDRESS = { spelled: /(?<![\w./:-])(?:https:\/\/github\.com\/)?krzysztofdudek\/FrontDesk(?!\.?[\w/-])/g, in: /^(README\.md$|plugin\/|(\.claude-plugin|\.cursor-plugin|\.github\/plugin)\/marketplace\.json$)/ };
 
 /** What one file alone may name, as 'path': its places and repositories. A licence has to stand as its authors wrote it. */
 export const KNOWN_IN = {
@@ -51,6 +57,5 @@ export const ANYBODY = {
   'health': 'the program in front asks whether this one is there',
   'first-key': 'the first phone has no key yet, only eight digits',
   'enter': 'a key signs in here',
-  'invitation': 'an invited person has no key yet, only the link',
   'ask-to-join': 'a new device has no key yet and shows its twenty digits',
 };

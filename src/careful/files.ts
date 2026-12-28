@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, rename, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -14,6 +14,12 @@ async function orNothing<T>(asked: Promise<T>): Promise<T | null> {
   try { return await asked; } catch (error) { if (codeOf(error) === 'ENOENT') return null; throw error; }
 }
 const folderOf = (path: string) => mkdir(dirname(path), { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
+/** The bytes of a new file can be on the disk and its name not yet, so a power failure would take it away. Windows opens no folder. */
+async function keepName(path: string): Promise<void> {
+  if (process.platform === 'win32') return;
+  const folder = await open(dirname(path), 'r');
+  try { await folder.sync(); } finally { await folder.close(); }
+}
 
 /** The line is on the disk before this answers. Without room nothing of it stays, or the next line would be glued to it. */
 export async function addLine(path: string, line: string): Promise<'written' | 'no room'> {
@@ -21,6 +27,7 @@ export async function addLine(path: string, line: string): Promise<'written' | '
   const before = (await orNothing(stat(path)))?.size ?? null;
   try {
     await appendFile(path, `${line}\n`, { flush: true, mode: FOR_ONE_ACCOUNT.file });
+    if (before === null) await keepName(path);
     return 'written';
   } catch (error) {
     const answer = noRoom(error);
@@ -30,29 +37,72 @@ export async function addLine(path: string, line: string): Promise<'written' | '
   }
 }
 
+/** So many bytes this account may still write into the folder. A part of a disk is often kept for the system alone. */
+export async function roomAt(folder: string): Promise<number> {
+  await mkdir(folder, { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
+  const { bavail, bsize } = await statfs(folder);
+  return bavail * bsize;
+}
+
 export const textOf = (path: string): Promise<string | null> => orNothing(readFile(path, 'utf8'));
+export const bytesOf = async (path: string): Promise<Uint8Array | null> => { const bytes = await orNothing(readFile(path)); return bytes && new Uint8Array(bytes); };
+
+/** What lies in a folder, by its names. Nothing lies in one that is not there. */
+export const namesIn = async (folder: string): Promise<readonly string[]> => await orNothing(readdir(folder)) ?? [];
+/** It is no loss when the power fails before the disk has it: whoever asks again finds it and takes it away again. */
+export const dropFile = (path: string): Promise<void> => rm(path, { force: true });
+
+/** A journal grows for years, so it is never read in one piece: a text has a longest length, and one beyond it would keep the program from starting. */
+const PART = 1_000_000;
+const END_OF_LINE = 10;
 
 /** All whole lines, or null without a file. What stands after the last of them was cut while it was written. Reading changes nothing, for another program may be writing. */
 export async function linesOf(path: string): Promise<readonly string[] | null> {
-  const text = await textOf(path);
-  return text === null ? null : text.split('\n').slice(0, -1);
+  const file = await orNothing(open(path, 'r'));
+  if (file === null) return null;
+  const lines: string[] = [];
+  let begun = Buffer.alloc(0);
+  for await (const part of file.createReadStream({ highWaterMark: PART })) {
+    const bytes = begun.length ? Buffer.concat([begun, part]) : part as Buffer<ArrayBuffer>;
+    let from = 0;
+    for (let end = bytes.indexOf(END_OF_LINE); end >= 0; end = bytes.indexOf(END_OF_LINE, from)) { lines.push(bytes.toString('utf8', from, end)); from = end + 1; }
+    begun = bytes.subarray(from);
+  }
+  return lines;
+}
+/** What stands behind the last whole line, and where it begins. */
+async function halfOf(path: string): Promise<{ at: number; half: string } | null> {
+  const file = await orNothing(open(path, 'r'));
+  if (file === null) return null;
+  try {
+    let [at, half] = [(await file.stat()).size, Buffer.alloc(0)];
+    while (at > 0) {
+      const from = Math.max(0, at - PART);
+      const { buffer: part } = await file.read(Buffer.alloc(at - from), 0, at - from, from);
+      const end = part.lastIndexOf(END_OF_LINE) + 1;
+      half = Buffer.concat([part.subarray(end), half]);
+      at = from + end;
+      if (end > 0) break;
+    }
+    return { at, half: half.toString('utf8') };
+  } finally { await file.close(); }
 }
 /** What was cut while it was written moves to a file beside, or the next line would be glued to it. */
 export async function setHalfAside(path: string): Promise<void> {
-  const text = await textOf(path) ?? '';
-  const end = text.lastIndexOf('\n') + 1;
-  if (end === text.length) return;
-  await addLine(`${path}.half`, text.slice(end));
-  await truncate(path, Buffer.byteLength(text.slice(0, end)));
+  const found = await halfOf(path);
+  if (found === null || found.half === '') return;
+  await addLine(`${path}.half`, found.half);
+  await truncate(path, found.at);
 }
 
 /** Written beside and renamed in one move, so whoever reads finds the whole file before or the whole new one. */
-export async function replaceFile(path: string, text: string): Promise<'written' | 'no room'> {
+export async function replaceFile(path: string, what: string | Uint8Array): Promise<'written' | 'no room'> {
   const beside = `${path}.new`;
   await folderOf(path);
   try {
-    await writeFile(beside, text, { flush: true, mode: FOR_ONE_ACCOUNT.file });
+    await writeFile(beside, what, { flush: true, mode: FOR_ONE_ACCOUNT.file });
     await rename(beside, path);
+    await keepName(path);
     return 'written';
   } catch (error) {
     const answer = noRoom(error);
@@ -64,6 +114,8 @@ export async function replaceFile(path: string, text: string): Promise<'written'
 /** What this program holds. Without this the file would be let go as soon as nobody names it. */
 const held: DatabaseSync[] = [];
 const TAKEN = 5;
+/** Whoever only looks is in the way for less than a thousandth of a second. */
+const LOOKS_MS = 50;
 
 /**
  * Whether this program is now the only one that holds the file. The database that comes with Node asks the system for the
@@ -72,7 +124,7 @@ const TAKEN = 5;
 export async function holdFile(path: string): Promise<boolean> {
   await folderOf(path);
   await appendFile(path, '', { mode: FOR_ONE_ACCOUNT.file });
-  const file = new DatabaseSync(path);
+  const file = new DatabaseSync(path, { timeout: LOOKS_MS });
   try {
     file.exec('PRAGMA journal_mode = MEMORY; BEGIN EXCLUSIVE');
     held.push(file);
@@ -82,4 +134,13 @@ export async function holdFile(path: string): Promise<boolean> {
     if ((error as { errcode?: unknown }).errcode === TAKEN) return false;
     throw error;
   }
+}
+/** Whether a program holds the file now. It is only read, so an account that may not write there can ask too. */
+export async function isHeldFile(path: string): Promise<boolean> {
+  if (await orNothing(stat(path)) === null) return false;
+  const file = new DatabaseSync(path, { readOnly: true });
+  try { file.exec('SELECT count(*) FROM sqlite_schema'); return false; } catch (error) {
+    if ((error as { errcode?: unknown }).errcode === TAKEN) return true;
+    throw error;
+  } finally { file.close(); }
 }

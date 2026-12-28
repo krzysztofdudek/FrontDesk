@@ -1,0 +1,52 @@
+import { anObject, isOf, isText, listOf, orNull, type Fits } from '../../shared/domain/fits.ts';
+import { together, type Held, type Job, type Machine, type Reason, type Rented, type Standing, type Told, type Unusual, type Waiting } from '../domain/standing.ts';
+
+export const FORM = 1;
+
+type Said = Readonly<Record<string, unknown>>;
+const isCount: Fits = (one) => Number.isSafeInteger(one) && (one as number) >= 0;
+/** Engine Room writes whole seconds, 2031-03-10T09:00:00Z. */
+const isMoment: Fits = (one) => typeof one === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(one) && !Number.isNaN(Date.parse(one));
+/** Without any of these nobody can say what was left out of the answer, so none of it counts. */
+const isWhole = isOf({
+  at: isMoment, waiting: listOf(anObject), waiting_hidden: isCount, unusual: listOf(anObject), rented: orNull(isOf({ runs: listOf(anObject), hidden: isOf({ jobs: isCount }) })),
+  groups: listOf(isOf({ held: orNull(listOf(anObject)), limits: orNull(listOf(isText)), computers: listOf(anObject), runs: listOf(anObject), hidden: isOf({ jobs: isCount, computers: isCount }) })),
+});
+
+/** A longer text is no name and no title. */
+const LONGEST = 300;
+const text = (one: unknown) => (typeof one === 'string' && one.trim() !== '' && one.length <= LONGEST ? one : null);
+const number = (one: unknown) => (typeof one === 'number' && Number.isFinite(one) && one >= 0 ? one : null);
+const moment = (one: unknown) => (isMoment(one) ? new Date(one as string).toISOString() : null);
+const all = <T>(read: (one: Said) => T) => (list: unknown): T[] => (Array.isArray(list) ? list.filter(anObject).map((one) => read(one as Said)) : []);
+
+const machines = all((one): Machine => ({ name: text(one['name']), state: text(one['state']), since: moment(one['since']), load: number(one['load_percent']) }));
+const jobs = all((one): Job => ({ project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), state: text(one['state']) }));
+const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']) }));
+const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
+const waiting = all((one): Waiting => ({ project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']) }));
+const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text(one['computer']), since: moment(one['since']), ends: text(one['ends']), why: text(one['why']) }));
+const groups = all((one) => {
+  const { jobs: unseenJobs, computers } = one['hidden'] as { jobs: number; computers: number };
+  const those = machines(one['computers']);
+  return { name: text(one['name']), held: one['held'] === null ? null : together(held(one['held']), those, computers), limits: (one['limits'] ?? []) as string[], ownJobs: one['only_own_jobs'] === true, machines: those, runs: jobs(one['runs']), unseen: { jobs: unseenJobs, machines: computers } };
+});
+const rented = (one: Said): Rented => ({
+  on: typeof one['on'] === 'boolean' ? one['on'] : null, works: number(one['works']), today: number(one['spent_today']), ofDay: number(one['limit_day']), month: number(one['spent_month']), ofMonth: number(one['limit_month']),
+  currency: text(one['currency']), endsAt: moment(one['ends_at']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
+});
+const standing = (one: Said): Standing => ({
+  at: moment(one['at']) as string, maySteer: one['may_steer'] === true, groups: groups(one['groups']), waiting: waiting(one['waiting']), unseenWaiting: one['waiting_hidden'] as number,
+  rented: one['rented'] === null ? null : rented(one['rented'] as Said), unusual: unusual(one['unusual']),
+});
+
+/** What Engine Room wrote, or null for something that is no answer of it. Fields that this version does not know stay behind here. */
+export function readStatus(written: string): Told | null {
+  let said: unknown;
+  try { said = JSON.parse(written); } catch { return null; }
+  if (!anObject(said)) return null;
+  const { form, refused } = said as Said;
+  if (form !== FORM) return Number.isSafeInteger(form) && (form as number) > FORM ? { kind: 'newer' } : null;
+  if (refused !== undefined) { const code = text(refused); return code === null ? null : { kind: 'refused', code }; }
+  return isWhole(said) ? { kind: 'standing', standing: standing(said as Said) } : null;
+}

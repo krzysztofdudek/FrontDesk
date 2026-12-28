@@ -65,15 +65,16 @@ const site = asBrowser((v) => `https://${v}`, 'hostname'), page = asBrowser((v) 
 const pages = (v) => list(page)(v) && v.length > 0;
 
 const print = matches(/^1:[0-9a-f]{64}$/), sum = matches(/^[0-9a-f]{64}$/);
-const file = closed({ sha256: sum, bytes: whole(0), type: text, name: text, says: orNull(text), goes_out: (v) => v === false });
-const isAnswer = closed({ form: (v) => v === 'minions says 1', board: text, item: text, kind: text, print, pick: orNull(whole(1)), words: orNull(text), files: list(file), person: text, key: bytes, at: moment });
+const file = closed({ sha256: sum, bytes: whole(0), type: text, name: text, says: orNull(text) });
+const isAnswer = closed({ form: (v) => v === 'front-desk says 1', desk: text, area: orNull(text), item: text, kind: text, print, pick: orNull(whole(1)), agreed: orNull(sum), words: orNull(text), files: list(file), person: text, key: bytes, at: moment });
+const isSent = closed({ text, place: text, to: text, files: list(sum) });
 const isSigned = closed({
   key: bytes,
   proof: closed({ authenticatorData: (v) => bytes(v) && raw(v).length >= 37, clientDataJSON: bytes, signature: bytes }),
   session: orNull(closed({ public: sessionKey, from: moment, until: moment, signature: (v) => bytes(v) && raw(v).length === 64 })),
 });
-const isVouched = closed({ form: (v) => v === 'minions key 1', person: text, key: bytes, public: sum, site, pages, by: bytes, at: moment, signed: isSigned });
-const isEnd = closed({ form: (v) => v === 'minions end 1', person: text, key: bytes, by: bytes, at: moment, signed: isSigned });
+const isVouched = closed({ form: (v) => v === 'front-desk key 1', person: text, key: bytes, public: sum, site, pages, by: bytes, at: moment, signed: isSigned });
+const isEnd = closed({ form: (v) => v === 'front-desk end 1', person: text, key: bytes, by: bytes, at: moment, signed: isSigned });
 const isWord = closed({ words: text, at: moment, on: text });
 // `until` alone ends a key. So an entry with any `ended` can be read, and only who writes or shows it asks that the two fit.
 const isEntry = closed({ id: bytes, public: bytes, site, pages, from: moment, until: orNull(text) }, { vouched: isVouched, ended: () => true });
@@ -113,23 +114,34 @@ function passkey(proof, key, said) {
 
 // A form of the right name with a number this checker does not know: a newer program wrote it, and nothing else is looked at.
 function known(form, name) {
-  const [, of, number] = /^minions (says|key|end) ([1-9][0-9]*)$/.exec(typeof form === 'string' ? form : '') ?? [];
+  const [, of, number] = /^front-desk (says|key|end) ([1-9][0-9]*)$/.exec(typeof form === 'string' ? form : '') ?? [];
   need(of !== name || number === '1', 'unknown-form');
+}
+
+// What the two dates of a key say of an hour. The page reckons from the last word of the desk, so it may lag or lead by a minute.
+function dated(at, { from, until }) {
+  const past = (one, other) => Date.parse(one) - Date.parse(other) > 60_000;
+  if (past(from, at)) return 'before-key';
+  if (until === null) return 'good';
+  return moment(until) && !past(at, until) ? 'key-ended' : 'after-end';
 }
 
 function answer(said, signed, people) {
   known(said?.form, 'says');
   need(isAnswer(said) && isSigned(signed));
   need(said.pick !== null || said.words !== null || said.files.length > 0);
+  need(said.agreed === null || said.pick !== null);
+  need(said.kind !== 'consent' || (said.agreed !== null) === (said.pick === 1));
   need(said.key === signed.key, 'mismatch');
+  need((said.agreed === null && (said.kind !== 'consent' || said.pick === null)) || signed.session === null, 'finger-needed');
   const key = keyOf(people, said.person, signed.key), s = signed.session, exact = canonical(said);
-  if (s === null) return { word: 'good', strength: 'finger', page: passkey(signed.proof, key, exact) };
-  const page = passkey(signed.proof, key, canonical({ form: 'minions opens 1', person: said.person, key: signed.key, session: s.public, from: s.from, until: s.until }));
+  if (s === null) return { word: dated(said.at, key), strength: 'finger', page: passkey(signed.proof, key, exact) };
+  const page = passkey(signed.proof, key, canonical({ form: 'front-desk opens 1', person: said.person, key: signed.key, session: s.public, from: s.from, until: s.until }));
   need(Date.parse(s.until) - Date.parse(s.from) <= 2 * 3600_000, 'session-too-long');
   need(Date.parse(said.at) >= Date.parse(s.from), 'outside-session');
   need(Date.parse(said.at) <= Date.parse(s.until), 'outside-session');
   need(verify('sha256', Buffer.from(exact), { key: pointKey(raw(s.public)), dsaEncoding: 'ieee-p1363' }, raw(s.signature)), 'wrong-session-signature');
-  return { word: 'good', strength: 'session', page };
+  return { word: dated(said.at, key), strength: 'session', page };
 }
 
 // An id stands in one entry only. The entry itself may be written anew: the same person and public key, and ended as it was.
@@ -186,12 +198,18 @@ function endedBy(person, entry, people) {
   return { word: 'good', strength: 'finger', page: passkey(signed.proof, keyOf(people, person, said.by), canonical(said)) };
 }
 
-// The 20 digits by which a person compares a first key.
+// The sum that stands in `agreed`, over all that goes out. The files may come in any order.
+function sumOfSent(sent) {
+  need(isSent(sent));
+  return { word: 'good', agreed: sha(canonical({ form: 'front-desk sends 1', ...sent, files: [...sent.files].sort() })).toString('hex') };
+}
+
+// The 20 digits by which a person compares a key. They name nobody: whoever types them says whose the key is.
 function digitsOf(person, entry, people) {
   need(isKey(entry));
   publicKey(entry);
   free(person, entry, people);
-  const said = canonical({ form: 'minions digits 1', person, key: entry.id, public: sha(raw(entry.public)).toString('hex'), site: entry.site, pages: entry.pages });
+  const said = canonical({ form: 'front-desk digits 1', key: entry.id, public: sha(raw(entry.public)).toString('hex'), site: entry.site, pages: entry.pages });
   const all = String(BigInt(`0x${sha(said).toString('hex')}`) % 10n ** 20n).padStart(20, '0');
   return { word: 'good', digits: all.match(/.{4}/g).join(' ') };
 }
@@ -202,3 +220,4 @@ export const checkKey = wording(newKey);
 export const checkEnd = wording(end);
 export const checkEnded = wording(endedBy);
 export const digits = wording(digitsOf);
+export const agreedOf = wording(sumOfSent);

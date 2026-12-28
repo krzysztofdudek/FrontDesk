@@ -1,5 +1,5 @@
 import { asksIn } from './lib/asks.mjs';
-import { ASKS, FILES, HOME, ONE_WAY } from './lib/project.mjs';
+import { ASKS, FILES, HOMES, ONE_WAY } from './lib/project.mjs';
 import { child, isOwn, outsideNamesOf, sourcesOf, textIn, walk } from './lib/tree.mjs';
 
 const CAREFUL = 'src/careful/';
@@ -51,7 +51,7 @@ export async function check({ files: [file] }) {
     if (isOwn(name)) continue;
     if (!name.startsWith('node:')) { out.push({ line, message: `imports ${name}; Front Desk takes no package, and what comes with Node is written with node:` }); continue; }
     const way = ONE_WAY[/^node:([^/]+)/.exec(name)[1]];
-    if (way !== undefined && way !== file.path) out.push({ line, message: way ? `uses ${name} by itself; ${way} is the one file that does` : `uses ${name}, which nothing here needs` });
+    if (way !== undefined && ![way].flat().includes(file.path)) out.push({ line, message: way ? `uses ${name} by itself; only ${[way].flat().join(' and ')} may` : `uses ${name}, which nothing here needs` });
   }
   out.push(...await asksIn(file));
   if (file.path.startsWith(CAREFUL)) out.push(...notWaitedFor(all, text));
@@ -62,7 +62,7 @@ export async function check({ files: [file] }) {
       const first = given?.children.find((one) => one.named);
       const says = (name) => [...walk(given)].some(({ node: one }) => (one.type === 'shorthand_property_identifier' && text(one) === name) || (one.type === 'pair' && text(child(one, 'key')) === name && !/^(0|undefined|null|Infinity)$/.test(text(child(one, 'value')))));
       const isFile = given?.children.filter((one) => one.named).some((one) => one.type === 'object' && says('path') && !says('port'));
-      if (/\.listen$/.test(called) && !isFile && !given.children.some((one) => text(one).slice(1, -1) === HOME)) out.push({ line: node.line, message: `listens to more than this computer; name '${HOME}' beside the port, or { path } for a file` });
+      if (/\.listen$/.test(called) && !isFile && !given.children.some((one) => HOMES.includes(text(one).slice(1, -1)))) out.push({ line: node.line, message: `listens to more than this computer; name '${HOMES.join("' or '")}' beside the port, or { path } for a file` });
       if (/^(execFile|spawn|fork)(Sync)?$/.test(called) && first && !says('timeout')) out.push({ line: node.line, message: `starts a program without a limit; give ${called} a timeout` });
     }
     if (file.path !== FILES && node.type === 'import_statement' && FS.test(text(child(node, 'source')).slice(1, -1))) {

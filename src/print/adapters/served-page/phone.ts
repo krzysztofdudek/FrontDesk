@@ -1,6 +1,7 @@
-import { ask, type Limits } from '../../../careful/asks.ts';
+import { ask } from '../../../careful/asks.ts';
 import { DOCUMENT } from '../../domain/headers.ts';
 import type { ServedPage } from '../../ports/served-page.ts';
+import { own } from '../../../shared/both/own.js';
 
 /** What the browser of a phone says with every request. The whole of it, and what follows, was recorded from WebKit in the guise of an iPhone: test/saved/print/phone/. */
 const PHONE = {
@@ -26,12 +27,13 @@ const BY_ENDING: Readonly<Record<string, (origin: string) => Readonly<Record<str
   png: () => IMAGE,
 };
 /** Anything else the page fetches as data. */
-const headersFor = (page: string, address: string) => ({ ...PHONE, ...(ALONE[address] ?? BY_ENDING[address.split('.').at(-1) ?? '']?.(page) ?? wants('empty', 'cors')) });
+const headersFor = (page: string, address: string) => ({ ...PHONE, ...(own(ALONE, address) ?? own(BY_ENDING, address.split('.').at(-1) ?? '')?.(page) ?? wants('empty', 'cors')) });
 
-export const askPage = (limits: Limits): ServedPage => ({
-  async ask(page, address) {
+/** `largest`: so many bytes of an answer are read. */
+export const askPage = (largest: number): ServedPage => ({
+  async ask(page, address, limitMs) {
     try {
-      const answer = await ask(`${page}${address}`, headersFor(page, address), limits);
+      const answer = await ask(`${page}${address}`, headersFor(page, address), { limitMs, largest });
       /** So the network's own program says that the service behind it is down. */
       return answer.status === 502 && answer.bytes.length === 0 ? 'could not ask' : answer;
     } catch { return 'could not ask'; }

@@ -1,0 +1,53 @@
+{
+ "form": 1,
+ "devices": [
+  {
+   "id": "BMAuub_Ybh9Hn5rCnVQi1LTPoiSpO1dc_K-6pjUH7Zw4XOU4QjI7mP2evwJuPCYnPLRpUQdnyCP1ry1k73OPUIE",
+   "to": {
+    "endpoint": "https://service.example/browser-1/1",
+    "keys": {
+     "p256dh": "BKAg_YWJO5mnv1u4W_AMVekhVOSN3hhzoFhkW-o3y-fggiOM_bQVcYkRsZpzKP0Kg4G7ijKpcDP8d-h0YACjHD0",
+     "auth": "AQEBAQEBAQEBAQEBAQEBAQ"
+    }
+   },
+   "zone": "Asia/Kathmandu",
+   "refused": false,
+   "called": [
+    {
+     "row": "142",
+     "mark": "1:bddf9dfb3638f16a6359ad63fba88c391f26fd5ccc54449725ca6c8913d411b7",
+     "over": false
+    },
+    {
+     "row": "area Halden",
+     "mark": "2 0",
+     "over": false
+    },
+    {
+     "row": "141",
+     "mark": "1:8ba1212811059597b62adf580a7e3ccb8007786bd9a6eae570bb4187dbc9ec2a",
+     "over": true
+    }
+   ]
+  },
+  {
+   "id": "BMXLrxCsxUOFoM4EpY09yuZDEnyqpMOpQWTOAmCt0kL4pvEkrsrx_aMAxyd98keJAbSbQOoXW3mRKqDPGY3IzgA",
+   "to": {
+    "endpoint": "https://service.example/browser-2/1",
+    "keys": {
+     "p256dh": "BE0bEf3FDowUvVhALDEUK_C_DuwqEdbWXcGQQss_48ZUz12Y8vqSn6iU-Om5IWDExBBpyKeW-Eo2NasD3Fnm-Xg",
+     "auth": "AQEBAQEBAQEBAQEBAQEBAQ"
+    }
+   },
+   "zone": "Asia/Kathmandu",
+   "refused": false,
+   "called": [
+    {
+     "row": "141",
+     "mark": "1:8ba1212811059597b62adf580a7e3ccb8007786bd9a6eae570bb4187dbc9ec2a",
+     "over": true
+    }
+   ]
+  }
+ ]
+}

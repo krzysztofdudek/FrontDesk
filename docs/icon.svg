@@ -1,0 +1,10 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Front Desk</title>
+  <rect width="1024" height="1024" fill="#0B0B0D"/>
+  <g id="mark" fill="#F8D794">
+    <rect x="396" y="214" width="232" height="92" rx="36" fill="#E6A15C"/>
+    <rect x="482" y="306" width="60" height="90"/>
+    <path d="M212 566a180 180 0 0 1 180-180h240a180 180 0 0 1 180 180v30a40 40 0 0 1-40 40H252a40 40 0 0 1-40-40z"/>
+    <path fill-rule="evenodd" d="M262 680h500a50 50 0 0 1 50 50v28a50 50 0 0 1-50 50H262a50 50 0 0 1-50-50v-28a50 50 0 0 1 50-50zM262 718a12 12 0 0 0-12 12v28a12 12 0 0 0 12 12h500a12 12 0 0 0 12-12v-28a12 12 0 0 0-12-12z"/>
+  </g>
+</svg>

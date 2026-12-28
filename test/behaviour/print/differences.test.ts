@@ -32,7 +32,7 @@ test('a changed header, and one that nobody knows, are found too', async () => {
   }
 });
 
-test('when the page is right again the entry gets its end, holds for two hours more, and stays until 30 more days with a look', async () => {
+test('when the page is right again the entry gets its end, holds for two hours more, and stays for good, for what was signed then can come at any time', async () => {
   const { world, desk, studio, attic } = await openedAfterARound(hanna);
   const good = desk.installation;
   plant(world);
@@ -46,13 +46,11 @@ test('when the page is right again the entry gets its end, holds for two hours m
   assert.equal(whyAt(studio), 'page-differs');
   await world.pass(1);
   assert.equal(whyAt(studio), null);
-  /** The lid opens once a day for a look; a year without one counts for nothing. */
+  /** The lid opens once a day for a look. */
   const days = async (many: number, apart = DAY) => { for (let day = 0; day < many; day += 1) { studio.clock.closeLid(); attic.clock.closeLid(); await world.pass(apart); studio.clock.openLid(); await world.pass(ROUND); } };
+  await days(32);
   await days(1, 365 * DAY);
-  await days(28);
   assert.deepEqual(pageAt(studio).differed.map((one) => one.until), [until]);
-  await days(1);
-  assert.deepEqual(pageAt(studio).differed, []);
 });
 
 test('the same change a second time is an entry of its own', async () => {

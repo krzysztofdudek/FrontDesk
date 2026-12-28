@@ -1,0 +1,6 @@
+[
+{"form":1,"kind":"digits","at":"2026-12-23T04:57:00.800Z","person":"Hanna Wilk","sum":"e22bfed357e02a100cf655b5f89a0dc2e0192cd566b7ff9bb19f9d07353048eb","until":"2026-12-23T05:12:00.800Z","taken":["nmxMIZIn9muCHpyGulXZom65MXS69OokkIumDpYvUXE"],"call":{"on":"Studio","id":"xvleqp8qd4v70wmepaiy7xp5","sum":"1ccfd0c0b0af1d317b1301a0f339282e586fe613dda20f1e93c0e203fbd30cc2"}},
+{"form":1,"kind":"wrong-digits","at":"2026-12-23T04:57:00.800Z"},
+{"form":1,"kind":"first-key","at":"2026-12-23T04:57:00.800Z","person":"Hanna Wilk","entry":{"id":"ZK9yeFY-xr-19mpCM5G8pFLsVeMxOiZDhwX3xGTMbAM","public":"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpIFY7zJVvbHHk_Em9RprlWjhFdrI8Lanq5UjUqrtr3SEzZR53yxlL1SikGDt3rlRrm8gLf6fXDqHpsVHXzGYzw","site":"hanna.example","pages":["https://attic.hanna.example:8443"],"from":"2026-12-23T04:57:00Z","until":null},"about":{"device":"phone","name":null,"copies":false,"keeper":null}},
+{"form":1,"kind":"device","at":"2026-12-23T04:57:00.800Z","device":"BMy-8j30_x5g5N9NFQnW8TBzIeNYfJE5gt9N4_GiY2JU_38PuhIcKMXj2B7GPNNiMyZy1IA9SvRJuJXhIBUQBsM","key":"ZK9yeFY-xr-19mpCM5G8pFLsVeMxOiZDhwX3xGTMbAM","person":"Hanna Wilk"}
+]

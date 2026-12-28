@@ -1,4 +1,4 @@
-import { FOREIGN_TEXTS } from './lib/allowed.mjs';
+import { FOREIGN_TEXTS, OWN_ADDRESS } from './lib/allowed.mjs';
 
 /** A letter that English does not have. */
 const LETTER = /(?![A-Za-z])\p{L}+/u;
@@ -12,7 +12,8 @@ const CODED = /[A-Za-z\d+/_=-]{40,}/g;
 export function check({ files: [file] }) {
   const known = FOREIGN_TEXTS[file.path] ?? [];
   return file.lines.flatMap((line, index) => {
-    const rest = known.reduce((left, text) => left.replaceAll(text, ''), line).replace(CODED, ' ');
+    const named = OWN_ADDRESS.in.test(file.path) ? line.replace(OWN_ADDRESS.spelled, ' ') : line;
+    const rest = known.reduce((left, text) => left.replaceAll(text, ''), named).replace(CODED, ' ');
     const words = rest.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().match(/[a-z]+/g) ?? [];
     const found = LETTER.exec(rest)?.[0] ?? words.find((word) => POLISH.has(word) || SOUNDS.test(word));
     return found ? [{ line: index + 1, message: `"${found}" is not English; everything in this repository is` }] : [];

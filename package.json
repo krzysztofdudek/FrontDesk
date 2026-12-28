@@ -1,19 +1,25 @@
 {
   "name": "front-desk",
-  "version": "0.0.0",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
+  "bin": {
+    "front-desk-service": "src/programs/service.ts",
+    "front-desk": "src/programs/front-desk.ts"
+  },
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "test": "node test/run.mjs",
     "test:all": "node test/run.mjs --all",
+    "test:browser": "node --test --test-isolation=none \"test/browser/**/*.test.ts\"",
     "planted": "node test/planted.mjs",
     "types": "tsc"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
+    "playwright": "1.66.1",
     "typescript": "7.1.2"
   }
 }

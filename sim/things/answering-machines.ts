@@ -1,0 +1,37 @@
+import { present } from '../../src/computers/domain/present.ts';
+import { PROGRAM_HOLDS, type Act } from '../../src/computers/domain/standing.ts';
+import { readStatus } from '../../src/computers/forms/status.ts';
+import { happens, type Written } from './engine-room.ts';
+
+type Asked = { do?: string; group?: string };
+/** What the desk says of the computers, as the page hears it, and what becomes of whatever the page asks for. */
+export function makeMachines(written: Written, now: () => string) {
+  const machines = {
+    written, said: 'standing', code: null as string | null,
+    /** The hour of the last answer, when it was not a moment ago. Then Engine Room is silent. */
+    since: null as string | null,
+    orders: [] as { do: string; group: string | null; became: string; code: string | null }[],
+    /** What becomes of the next thing that somebody asks for. Without a word for it, it happens. */
+    becomes: null as { became: string; code?: string } | null,
+    /** Everything that the page asked for. */
+    asked: [] as Asked[],
+    /** What the page asks for, and what it hears then. Null when nothing is there. */
+    take(what: Asked) {
+      machines.asked.push(what);
+      if (what.do === 'seen') return null;
+      if (what.do) {
+        const group = what.group ?? null;
+        machines.orders = machines.orders.filter((one) => one.group !== group);
+        const holds = what.do === 'resume' && machines.written.groups.some(({ name, held }) => name === group && held?.some(({ by }) => by === 'program'));
+        const becomes = machines.becomes ?? (holds ? { became: 'turned-down', code: PROGRAM_HOLDS } : null);
+        if (becomes) machines.orders.push({ do: what.do, group, code: null, ...becomes });
+        else happens(machines.written, what as Act);
+      }
+      const told = readStatus(JSON.stringify({ ...machines.written, at: `${(machines.since ?? now()).slice(0, 19)}Z` }));
+      if (told?.kind !== 'standing') throw new Error('the invented Engine Room writes what nobody can read');
+      return { at: now(), said: machines.said, code: machines.code, standing: machines.said === 'standing' ? present(told.standing) : null, silent: machines.since !== null, orders: machines.orders };
+    },
+  };
+  return machines;
+}
+export type Machines = ReturnType<typeof makeMachines>;

@@ -1,0 +1,19 @@
+{
+  "form": 1,
+  "pages": [
+    {
+      "page": "https://attic.hanna.example:8443",
+      "print": "1:36eb4c2d8502288e53d5cd52534d9126187493c2d4362a1e068f50b41d850d78",
+      "versions": null,
+      "headers": [
+        {
+          "name": "via",
+          "how": "added"
+        }
+      ],
+      "more": 0,
+      "files": 1,
+      "first": "/start.js"
+    }
+  ]
+}

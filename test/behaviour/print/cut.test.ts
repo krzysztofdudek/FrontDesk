@@ -46,7 +46,7 @@ async function story(step: number) {
   return cuts;
 }
 
-test('the file for Minions is whole after a cut at any step, and nothing that was found is lost', async () => {
+test('doubts.json is whole after a cut at any step, and nothing that was found is lost', async () => {
   let step = 1;
   for (; await story(step) > 0; step += 1);
   assert.ok(step > 20, `${step - 1} steps were cut`);

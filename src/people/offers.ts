@@ -1,0 +1,17 @@
+export type { Address, People } from './acts/change-keys.ts';
+export { comeIn } from './acts/come-in.ts';
+export { deskHere, tellDesk, type DeskHere } from './acts/copy-here.ts';
+export { firstKey, printDigits } from './acts/first-key.ts';
+export { isBarred, misfitIn, type Misfit } from './domain/misfit.ts';
+export { addSecond, compare, endKey, enter, expect, itWasMe, join, letIn, noSecond, offerSecond, read, notMine } from './acts/change-keys.ts';
+export { askerOf, whichComputer, whoAsks, holderOf, deviceOf, isFromDevice, type Asked } from './domain/asked.ts';
+export { after as afterPeople, EMPTY as NO_PEOPLE, digitsIn, everyKey, isCounting, keyIn, readBy, type Book, type Comes, type Key, type Line as PeopleLine, type Signed } from './domain/book.ts';
+export { answeredBy, handedInBy, isBefore, wrongHour, type Proof, type Text } from './domain/check.ts';
+export { hasRight, isComputer, isOfArea, isThereFor, mayAnswer, mayConfirm, maySee, RIGHTS, stranger, type Computer, type Person, type Right, type Seer } from './domain/may.ts';
+export { DESK, readDesk, writeDesk, type BadDesk } from './forms/desk.ts';
+export { readLine as readPeople, writeLine as writePeople } from './forms/people.ts';
+export { confirmedBy, type Says } from './domain/says.ts';
+export { isEnd, isNewKey, isProof, isVouched, type NewKey } from './domain/handed.ts';
+export type { End, Entry } from './domain/book.ts';
+export { BEFORE_KEY, isEarly } from './domain/check.ts';
+export * as checker from './domain/signed-checker.mjs';

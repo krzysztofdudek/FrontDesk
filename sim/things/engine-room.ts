@@ -1,0 +1,51 @@
+import type { Act } from '../../src/computers/domain/standing.ts';
+
+type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; state: string };
+/** What Engine Room writes, as far as this one changes it. It hands on whatever else stands there. */
+export type Written = {
+  form: number; at: string; may_steer: boolean;
+  groups: { name: string | null; held: { by: string; why: string | null; until: string | null; on?: string[] | null }[] | null; only_own_jobs?: boolean | null; limits: string[] | null; computers: { name: string; state: string; since: string | null; load_percent: number | null }[]; runs: Run[]; hidden: { jobs: number; cores: number; computers: number } }[];
+  waiting: Record<string, unknown>[]; waiting_hidden: number;
+  rented: null | ({ on: boolean; runs: Run[]; hidden: { jobs: number } } & Record<string, unknown>);
+  unusual: Record<string, unknown>[];
+};
+/** One Engine Room and the day it has. */
+export type InventedRoom = {
+  written: Written;
+  /** It says nothing, and does nothing. */
+  silent: boolean;
+  /** It answers questions, and an act never gets there. */
+  deaf: boolean;
+  /** It does what it was asked, and its answer is lost: so many times. */
+  loses: number;
+  /** It takes an act and nothing comes of it. */
+  idle: boolean;
+  /** It refuses everything with this code, or only what somebody wants to change. */
+  refuses: string | null; refusesActs: string | null;
+  /** It writes a form of which nobody has heard here. */
+  newer: boolean;
+  /** Its clock is so far ahead of the one of the desk. */
+  ahead: number;
+  /** Each question and each act, in the order in which they came. */
+  heard: ('ask' | Act)[];
+  /** The next one that comes is held until somebody lets it go. */
+  hold(): { reached: Promise<void>; go(): void };
+  held: { reached(): void; go: Promise<void> } | null;
+};
+export function makeRoom(written: Written): InventedRoom {
+  const room: InventedRoom = {
+    written: structuredClone(written), silent: false, deaf: false, loses: 0, idle: false, refuses: null, refusesActs: null, newer: false, ahead: 0, heard: [], held: null,
+    hold() { const [reached, gate] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]; room.held = { reached: reached.resolve, go: gate.promise }; return { reached: reached.promise, go: gate.resolve }; },
+  };
+  return room;
+}
+
+/** What Engine Room does when somebody asks this of it. Says no to a group that it does not have. */
+export function happens(written: Written, act: Act): boolean {
+  if (!('group' in act)) { if (written.rented) written.rented.on = act.do === 'rent-on'; return true; }
+  const group = written.groups.find(({ name }) => name === act.group);
+  if (!group) return false;
+  /** It lets a group in for everybody, whoever held it. */
+  group.held = act.do === 'pause' ? [{ by: 'person', why: null, until: null }, ...(group.held ?? []).filter(({ by }) => by !== 'person')] : [];
+  return true;
+}

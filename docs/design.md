@@ -1,54 +1,61 @@
 # Front Desk
 
-Agents work on several projects. Sometimes one needs a person: to choose, to agree to a text, to do what no agent can. Such questions come to Front Desk. A person answers on a phone, and the agent goes on.
+Agents work on several projects. Sometimes one needs a person: to choose, to agree to a text, to do what no agent can. Such questions come to Front Desk. The person answers on a phone, and the agent goes on.
 
-`prototype.html` shows all this on invented data. A word like `#question` is an address in it: `prototype.html#question/phone/dark/hanna` opens one state on one device, in one look, for one person.
+`prototype.html` shows all this on invented data. A word like `#question` is an address in it: `prototype.html#question/phone/dark` opens one state on one device, in one look.
 
-**(not built yet)** marks some of what is still to come; this repository so far holds only the comparison of the page. At a heading it covers the whole part. In the tables bold words are buttons.
+**(not built yet)** marks what is still to come, a whole point or row when it stands first. In the tables bold words are buttons.
 
-In the examples Hanna Wilk runs the page. Omar Lind answers for one project, Returns portal. Ida Moss has just got a link.
+In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on Studio and others.
 
-**Left for later:** the words of the page in another language.
+**Left for later:**
 
-## 1. What a person does every day (not built yet)
+- Several people on one page, each with their own projects.
+- Whether a computer is healthy, which Loading Dock knows.
+- A small program on the computer shows how many questions wait.
+- Questions of Whycheck about a product, on the same list.
+- The words of the page in another language.
+- Whether an agent has begun to read.
+- A computer that joins when its agent is told the address of the page.
 
-- **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all the projects. Above it stands one card: how many questions wait, and the first of them. Somebody without a coordinator has "Your answers" in that place. `#home` `#home-loading` `#home-empty` `#home-full`
-- **Open a question.** It takes the whole screen of a phone. `#question`
-- **Answer with one touch.** Up to four answers, each with what it leads to. The advised one is gold and says why. `#answer-undo`
-- **Answer in words.** "A, but show the last day as a date too" goes out as A with those words. `#question-words`
-- **Take it back** for ten seconds. Until then no agent sees it. `#answer-undo`
-- **See where the answer is:** arrived, then picked up. `#answer-arrived` `#answer-taken`
+## 1. What a person does every day
+
+- **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all projects. Above it one card says how many questions wait, and shows the first. `#home` `#home-loading` `#home-empty` `#home-first` `#home-full` Without a coordinator "Your answers" stands there, newest on top. After each answer it is back at the top, with **Take back** in sight. `#home-answers` `#home-answers-undo` `#home-answers-first` `#home-answers-none`
+- **Answer with one touch.** A question takes the whole screen of a phone. It has two to four answers, each with what it leads to. The advised one is gold and says why. `#question`
+- **Answer in words.** "A, but show the last day as a date too" goes out as A with those words. Only a comma, colon or bracket after the letter makes it a choice: "a.m. is better" is words. `#question-words`
+- **Take it back** for ten seconds. Until then no agent sees it.
+- **See where the answer is:** in the thread of the project, or why it is not there yet (part 4).
 - **Change it later,** or leave it as it was. The old answer stays, struck through. `#answer-change` `#answer-changed`
-- **Put it off:** an hour, this evening, tomorrow morning. On a phone also until they sit at the computer, when a computer has a key of theirs. A trace with "Bring it back" stays in the talk. `#question-later` `#put-off`
-- **Read a long question.** It says how many screens are left. The answers wait in a drawer below, which says how many are out of sight. `#question-long` `#question-long-answers`
+- **Put it off:** an hour, this evening, tomorrow morning. On a phone also until they sit at a computer with their key. A trace with "Bring it back" stays in the talk. `#question-later` `#put-off`
+- **Read a long question.** It says how many screens are left. The answers wait in a drawer below. `#question-long` `#question-long-answers`
 - **Agree to a text** letter for letter, with a face or a finger. A tap on a paragraph writes about that paragraph. `#consent` `#consent-remark`
-- **Write to the coordinator,** with files. The words say when they arrived, or after a minute "Not delivered", with **Send again**. `#talk-arrived` `#talk-not-delivered`
-- **Be called** when something waits. From 23:00 to 7:00, by the clock of the device, only for what cannot wait. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` A notification the device cannot read, from another version of the page, says "Something waits. Open the page." `#calls-cannot-read`
+- **Do the steps** that no agent can. `#steps`
+- **Find an old answer** under Your answers, by any word in it. `#answers` `#answers-none`
+- **Write to the coordinator,** with files. The words say when they arrived, or after a minute what they wait for: "Studio has been silent since 9:15. It goes in once Studio is awake." `#talk-arrived` `#talk-computer-silent` `#talk-no-thread` What they type to the coordinator in T3 stands in the talk too, with keys and passwords blacked out. What the coordinator writes stands with its headings, lists, tables and code, as in a question, and what the person wrote exactly as typed. `#talk-marks`
+- **Be called** when something waits, unless the page is before their eyes. From 23:00 to 7:00, by the clock of the device, only for what cannot wait. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` The number on the icon says how many wait. The page sets it when it opens, when it comes back and after each answer, and takes away the notifications of what is over. While the page is closed only the next call changes it. A notification the device cannot read says "Something waits. Open the page." `#calls-cannot-read`
 
 Everywhere:
 
 - An open question changes only after "Show the new one". `#question-changed`
 - For half a second after a question appears no touch counts, and a quick second touch is never an answer.
-- What somebody began to write is never lost, not even after Cancel. When its question closes, the words can still go to the coordinator, or be copied. `#question-withdrawn`
-- A device that is in may read. After two hours the page asks who is there before the next answer, and before words to the coordinator. `#question-confirm`
+- What somebody began to write is never lost. When its question closes, the words can go to the coordinator, or be copied. `#question-withdrawn`
+- A device that is in may read. After two hours the page asks who is there before the next answer or words to the coordinator. `#question-confirm`
 - What an agent writes is only text, never a button of the page.
-- A question, an answer and a file stay in the language in which they were written. `#board-other-language`
+- Questions, answers and files stay in the language they were written in. `#question-other-language`
 
-**On a computer** arrows move between questions and Escape goes back. A letter from A to D marks an answer, and "Enter sends it" stands beside it. Any further character, a space too, carries the whole text into the field. A consent is under no key. `#question-key`
+**On a computer** arrows move between questions and Escape goes back. A to D marks an answer, and "Enter sends it" stands beside it. Any further character carries the whole text into the field. A consent is under no key. `#question-key`
 
-The rest is under **More**. `#more`
+The rest is under **More**: Your answers, Messages, Computers, Your keys, Notifications. `#more`
 
-## 2. The look (not built yet)
-
-Front Desk wears the look of Maya.
+## 2. The look
 
 | Role | Dark | Light |
 |---|---|---|
-| page / card / raised | `#0B0B0D` `#16151A` `#1B1A1F` | `#FAF6EC` `#FFFDF8` `#F2EADA` |
-| line / strong line | `#211F1A` `#332F26` | `#E9E0CD` `#D8CDB6` |
-| text / quiet text | `#E7DECB` `#8C8678` | `#2A1F10` `#6B604F` |
+| page, card, raised | `#0B0B0D` `#16151A` `#1B1A1F` | `#FAF6EC` `#FFFDF8` `#F2EADA` |
+| line, strong line | `#211F1A` `#332F26` | `#E9E0CD` `#D8CDB6` |
+| text, quiet text | `#E7DECB` `#8C8678` | `#2A1F10` `#6B604F` |
 | the gold button | `#F8D794` | `#F2CB79` with the edge `#A67C25` |
-| arrived / waits / broken | `#45D483` `#E6A15C` `#E5675C` | `#1C7443` `#8F520C` `#B0342A` |
+| arrived, waits, broken | `#45D483` `#E6A15C` `#E5675C` | `#1C7443` `#8F520C` `#B0342A` |
 
 Type is Inter. Short labels, commands and digits are JetBrains Mono.
 
@@ -68,184 +75,175 @@ Type is Inter. Short labels, commands and digits are JetBrains Mono.
 
 A thin gold line on the left marks text that is given letter for letter.
 
-**Phone.** Everything a person presses is at least 44 points high, and the answers stand near the thumb.
+**The icon** is the page's desk bell, gold on black with an amber button: `icon.svg`. It stands on the Home Screen and on the tab of a browser.
 
-**Computer.** The talk and the rooms under More stand on the left, the question always on the right. Answers that do not fit under the text stand beside it.
+**Phone.** Everything a person presses is at least 44 points high, and the answers stand near the thumb. **Computer.** The talk and the rooms under More stand on the left, the question on the right, with the answers beside the text when they do not fit under it. **Tablet and a turned screen.** The question stands above, the talk below.
 
-**Tablet and a turned screen.** The question stands above, the talk below.
+**A line above the talk** says what must not be missed, and stays until opened.
 
-**A line above the talk** says what must not be missed: an answer that did not count, a new key, a fault. It stays until it is opened.
+## 3. All that waits
 
-## 3. All that waits (not built yet)
+"1 of 6" above a question opens the list. `#list` The card, the list and the tab's title give the same number. What was put off stands at the end with its hour, not counted.
 
-"1 of 11" above a question opens the list. `#list` The card, the list and the tab's title give the same number. What Hanna put off, what waits for somebody else and what the page cannot show are not in it. Each question from Halden counts.
+Work that has stopped comes first, then the heavier, then the older.
 
-- Questions on which work has stopped stand first, then the heavier, then the older.
-- What was put off stands at the end, with its hour.
-- What somebody else put off stays in its place, and the row says who and until when. `#put-off-by-other`
-- What waits for somebody else stands last. `#board-list-other`
+## 4. A question
 
-**With forty projects** More shows only the silent ones, and "All projects" opens the rest. There a name is typed, also where a person gets projects. `#more-full` `#projects` `#people-invite-full`
+It comes from an agent in a thread, most often a project's lead.
 
-## 4. Questions from boards (not built yet)
-
-A project keeps its questions on a board of Minions.
-
-| What came | What a person can press |
+| Kind | What a person can press |
 |---|---|
-| a question | the answers the agent wrote `#board-question` |
-| an idea | Yes, let's do it; Shelve it; Drop it `#board-idea` |
-| a requirement | Yes, it must be so; Shelve it; No, drop it `#board-requirement` |
-| a task only a person can do | I will do it; Not for me `#board-task` |
-| the same, taken on | steps to tick, Done; Not for me after all `#board-task-mine` |
-| something to look at | I have seen it `#board-look` |
-| a text | Sign with your face and send; Do not send it `#board-text` |
-| a change of what was agreed | Take the new text; Keep the old text `#board-change` |
-| old rules to remove | Remove both; Keep both `#board-pruning` |
-| finished work to let in | Open it on GitHub; Not yet `#board-merge` |
+| a decision | one of its answers |
+| a text to agree to | Sign with your face and send; Do not send it |
+| steps | a tick on each, then Done `#steps-ticked` |
 
-Under each answer stands what it leads to, in the page's words or, when it has none, the board's. "Not yet" is no answer: the question comes back tomorrow morning.
+Every kind takes words and files, and "Not now". Words beside steps go out without "Done". `#steps-trouble`
 
-### What an answer really does
+### What stands where
 
-Under a thin line, the page says what the board will do, if anything:
-
-> 60 days  
-> All that the contract allows.  
-> ▥ This answer drops: “A reminder on day 55”
-
-The page makes that sentence from the act on the board, with titles, never the number of a card. An unknown act has the board's sentence.
-
-### Whom it waits for
-
-When a board names a person, only that person has the buttons. The others read "This waits for Omar Lind. You can read it, and only Omar Lind can answer." `#board-for-other` When it names nobody, everybody who answers for that board can. A text to agree to then waits for the person who runs the page.
-
-### Where each field of a board stands
-
-| Field | Place |
+| Place | What the agent gives |
 |---|---|
-| `text`, `context`, `details` | the heading, the text, "Technical details" |
-| `short`, `stands_short` | a notification |
-| `since`, `asks` | the line above: which project, what it wants, since when. "Asked by “Depots • Lead”" only for Hanna, when another lead asks |
-| `stands`, `weight` | amber: "The returns form waits for this." The weight orders the list |
-| `by` | "Needed by 16:00". Later: "This was needed by 10:30. It still waits, and your answer still counts." `#question-deadline` |
-| `permanent` | red triangle: "This cannot be undone.", and why |
-| `reach` | above the answers, only at a question: "Will apply to everything marked “returns”", or to the whole project, this piece of work, this once |
-| `choice`, `leads`, `code` | the answer and what it leads to, or the page's own words for it |
-| `recommended` | under the gold answer: "Advised: Nine of ten come within 21 days." |
-| `preview` | pairs under an answer: "Bill, 1 page" |
-| `act`, `does` | what the answer really does |
-| `meanwhile`, `without` | under the text: "Meanwhile" and "Without an answer" |
-| `links` | "Addresses to look at", written out, opened outside the page |
-| `steps`, `files`, `agree` | the steps, the files, the text that goes out |
-| `for`, `instead` | who has the buttons; what "Show the new one" opens |
+| the line above | which project, and since when. Before it the area. "Asked before as 121" when the question had another number before `#question-asked-before` |
+| amber | what waits for the answer: "The returns form waits for this." |
+| "Needed by 16:00" | the hour. Later: "This was needed by 10:30." `#question-deadline` |
+| red triangle | "This cannot be undone.", and why |
+| an answer | the choice, what it leads to, pairs to compare. Under the gold one, why it is advised. |
+| under the text | "After that" at a consent and at steps, "Meanwhile", "Without an answer" |
+| "Addresses to look at" | opened outside the page |
+| "Technical details" | folded |
 
-### What the page cannot show
-
-- **An unknown kind.** The card and the list say so: "Returns portal asks something this page cannot show, since 10:31. The question is safe there. An agent can read it to you." **Copy for an agent**. `#board-unknown`
-- **A question that came damaged.** When it differs from the print the board gave, the page shows nothing of it and fetches it again. `#board-print`
+**Long texts** have headings, lists, tables and code. In a question a part under a heading opens at a touch; in a text to agree to everything is open. A link shows its address. A table wider than the screen stands as one block for each row. `#question-parts` `#consent-long`
 
 ### Pictures and files
 
-- A touch enlarges a picture. `#file-picture`
+- A touch enlarges a picture. `#question-files` `#file-picture`
 - A page to click opens inside Front Desk, shut off from everything else. `#file-page`
-- Any other file has its name, its size, what the agent says about it, and "Look" or "Fetch".
-- A big file comes in parts: "Part 3 of 4, 80 of 153 MB". `#file-pieces` When one is missing, the page says why and asks again. `#file-part-missing`
+- Any other file has its name, size, what the agent says about it, and "Look" or "Fetch". A big one shows how much has come. `#file-pieces`
+- When 500 MB of files wait to be handed over, the page says when there is room for more. `#no-room`
 
-### Own words, and how they were read
+### Own words
 
-A lead of the project reads every answer with words or a file, also words beside a touched answer. Until then the work waits.
+Words go into the thread of the project as they are. The agent does what they say, or it comes back:
+
+| What the agent does | What stands under the answer |
+|---|---|
+| it answers beside the question | its words, and **Open the question**. The question waits again, and calls nobody `#words-answered` `#question-answered-back` Words with several lines, a list, a table or code stand below, as in a question. `#words-answered-marks` |
+| it writes the question anew | The question was rewritten after your words. **Open it** The device calls again `#words-anew` |
+
+### Where an answer is
 
 | What happened | What stands under the answer |
 |---|---|
-| nobody has read them | Nobody has read your words yet, and the work still waits. `#words-unread` `#words-beside` |
-| read as one of the answers | Read as: A, 30 days **Not what I meant** `#words-choice` |
-| read as a rule | Read as a rule, and what it will apply to **Not what I meant** `#words-rule` |
-| read as a question back | The answer is in a new question. **Open it** `#words-asked-back` |
-| the question was written anew | The question was rewritten after your words. **Open it** `#words-anew` |
+| ten seconds | Goes out in 7 s **Take back** `#answer-undo` |
+| it stands in the thread | In the thread of Returns portal since 10:42 **Change** `#answer-arrived` |
+| the computer of that thread is silent | Studio has been silent since 9:15. The answer goes in once Studio is awake. **Take back** `#answer-computer-silent` |
+| (not built yet) that computer cannot look into its threads | Studio cannot look into its threads since 9:40. Somebody has to see why, and then the answer goes in. **Tell the coordinator** **Take back** `#answer-computer-blind` |
+| the thread that asked is closed, and no other can take it | The thread that asked is closed, and Returns portal has no other for it. **Tell the coordinator** **Take back** `#answer-no-thread` |
+| (not built yet) the thread asks something in its own window | The thread waits for an answer in its own window, on Studio. Yours goes in after that. **Take back** `#answer-own-window` |
 
-### An answer that did not count
+The last four begin with "Nobody has read your answer yet." The green tick stands only from the thread on. No computer reports when an agent reads, so the page never says it. An answer that has reached nobody for an hour stands in a line above the talk too. `#answer-nobody-home`
 
-When something else was faster, "Your answer does not count" stands under the answer and in a line above the talk. A word in brackets is what the board said.
+### When a question closes by itself
 
-| What was faster | What stands under the answer |
-|---|---|
-| somebody else (`answered`) | Omar Lind answered first, at 10:41: 30 days. `#answer-too-late` |
-| a new wording (`changed`) | The question changed before your answer arrived. **Open the new one** `#answer-old-wording` |
-| the end of the question (`gone`) | The project withdrew the question before your answer arrived. `#answer-not-needed` |
+- **The project no longer asks.** The page gives its reason: "You settled it in the talk: 30 days." `#question-withdrawn`
+- **It was answered before.** The coordinator closes it with that answer: "You answered this on 12 December: “30 days, also for sale items.”" **Answer anyway** `#question-closed`
+- **It was answered on another device.** That answer stands in place of the buttons. `#answered-elsewhere`
 
-Only the person who gave an answer can change it.
+An answer that comes too late does not count, and a line above the talk says so. `#answer-old-wording` `#answer-not-needed`
 
-**An act that was refused** says why: "Your answer arrived, but it could not be done: the idea was already in the plan. Nothing changed." **Open the question** `#act-refused`
+**An answer whose key ended** before it went out does not go out. The question waits again and shows it, with its key and the hour. **Take the words over** puts them into the field. A consent is signed anew. `#answer-key-ended` `#question-key-ended` `#consent-key-ended`
 
-### An answer changed later
+## 5. What cannot be undone, and texts to agree to
 
-Hanna answers 30 days here, and later tells an agent to make it 45. A line above the talk says so, and under her answer stands: `#changed-in-talk`
+An answer marked so by the agent, and every consent, have rules of their own. `#irreversible`
 
-> Changed later  
-> Make it 45 days, the warehouse agreed.  
-> An agent on Studio wrote it down at 10:31. It counts even without your signature. **That's wrong, correct it**
-
-The button opens the question again, and a signed answer replaces what the agent wrote. When what the first answer made no longer stands as it was: "It can no longer be changed here: the form went live with 30 days at 10:25." **Write about it** `#answer-in-use`
-
-## 5. What cannot be undone, and texts to agree to (not built yet)
-
-Two kinds of answers cannot be taken back once they have begun: one that the agent marked so, and a consent to a text. `#irreversible` For both:
-
-- **Only a touched answer counts,** and each one asks for a face or a finger. `#irreversible-finger`
-- **Words choose nothing,** and the page says so: "Words alone decide nothing here. Somebody reads them, and the project asks you again." `#irreversible-only-words`
-- **Words beside a touched answer hold it up:** "Nothing is done until somebody has read them, and the project may ask you again." The one who reads can say only that they change nothing, or the project asks anew. `#irreversible-words` `#irreversible-unread`
+- **Only a touched answer counts,** and each asks for a face or a finger. `#irreversible-finger`
+- **Words choose nothing,** not even "A, but later": "Words alone decide nothing here. The agent reads them, and asks you again." `#irreversible-only-words`
+- **Words beside a touched answer hold it up:** "Nothing is done until the agent has read them, and it may ask you again." `#irreversible-words` `#irreversible-unread`
 - **Until it has begun, the person can answer again or stop it.** "Change" asks for the face or the finger, taking back does not. Both answers stand with their hours. `#irreversible-changed` `#consent-change`
-- **In a talk,** a plain yes under the whole text is a choice. Other words there can only stop. `#stopped-in-talk`
-- **Before it begins,** the computer that acts writes into the thread of its lead what was picked, by whom and when. Without that thread the answer waits: "This waits. The lead's thread cannot be found, so nobody has been told yet." `#irreversible-no-lead`
+- **The agent asks the desk just before it begins,** and may begin once.
+- **Taken back too late:** if the agent never heard the yes, it gets none any more.
 
 | State | An answer that cannot be undone | A consent |
 |---|---|---|
 | given | Returns portal has your answer. Nothing has been done yet. **Change** **Take the answer back** `#irreversible-given` | Carrier rates has your consent. Nothing has gone out yet. **Change** **Take the consent back** `#consent-given` |
 | taken back | Nothing was done. Returns portal hears that you took it back. `#irreversible-taken-back` | Nothing went out. Carrier rates hears that you took it back. `#consent-taken-back` |
-| begun (`used`) | Begun at 10:33. No word since. `#irreversible-going` | the same `#consent-going` |
+| begun | Begun at 10:33. No word since. `#irreversible-going` | the same `#consent-going` When another area took it: Halden began at 10:33. No word since. `#area-took-consent` |
 | done | Returns portal says it was done at 10:36. `#irreversible-done` | Carrier rates says it went out at 10:36. **See what you signed** `#consent-went` |
-| taken back too late | with the hour it was done | with the hour it went out `#consent-too-late` |
-| the project says that it does not know | Nobody knows whether it was done. The project is finding out. `#irreversible-unknown` | Nobody knows whether it went out. The project is finding out. `#consent-unknown` |
-
-### Not signed
-
-A board also takes an answer without a signature, and works by it. Front Desk always shows that: `#not-signed`
-
-> **Not signed**  
-> An agent on Studio wrote it down at 10:31. If you did not say this, take it back.
-
-When it takes the place of a signed one, both stand there in red: "Not signed, and it replaces the answer you signed". A red line stands above the talk, and the device calls at any hour. `#not-signed-replaces` `#not-signed-calls`
+| taken back too late | with the hour it was done `#irreversible-too-late` | with the hour it went out `#consent-too-late` |
+| the agent does not know | Nobody knows whether it was done. `#irreversible-unknown` | Nobody knows whether it went out. `#consent-unknown` |
 
 ### A text and its files
 
-Files stand in two groups: **Goes out with the text** in amber, **Only for you to look at** in grey. `#consent-files`
+Files: **Goes out with the text** in amber, **Only for you to look at** in grey. `#consent-files`
 
-Above the button stand the recipients and what the signature covers: "Goes to Alder Parcel, Brook Express, Tern Post. Your consent covers this text, Volumes 2026.xlsx and Depots.pdf, exactly as they are." With more than three files it gives their number. `#consent-signing`
+Above the button: "Your consent covers the recipients, the way, the text, Volumes 2026.xlsx and Depots.pdf, exactly as they are." `#consent-signing`
 
-**Reading comes before signing.** Until the end of the text, and of the list of files that go out, has been on the screen, the gold button is "Read on", which goes one screen further. No file has to be opened. The signing button stands quiet, and works. A short text has it gold at once. `#consent-short` A text that comes back starts anew.
+**Unseen characters, and those that turn the writing around,** stand as amber marks, and the page counts them. `#consent-unseen`
 
-**"Do not send it"** refuses the text, with a face or a finger, and the project drops it. `#consent-refused`
+**Reading comes before signing.** Until the end of the text and of its files has been on the screen, the gold button is "Read on", one screen further. The signing button stands quiet, and works. A short text has it gold at once. `#consent-short`
 
-While somebody writes a remark, the signing button is gone. When the text comes back, the page compares it, the recipients, the way and the files with what the person saw, and marks every difference. `#consent-remark` `#consent-again`
+**"Do not send it"** refuses the text, also with a face or a finger, and the project drops it. `#consent-refusing` `#consent-refused`
 
-## 6. How the page knows you (not built yet)
+While somebody writes a remark, the signing button is gone. When the text comes back, the page marks every difference, also in the recipients, the way and the files. `#consent-remark` `#consent-again`
+
+## 6. How the page knows you
 
 **Only a key lets a person in.** The address of a phone in a network never counts. A key is made once on a device, and a face, a finger or the lock of the device opens it.
 
 | Who comes | Who vouches | How |
 |---|---|---|
-| the first phone | the computer where Front Desk was set up | it shows 8 digits, typed on the phone `#first-phone` |
-| the first browser on one laptop | the same laptop | the start opens the page there `#laptop-start` |
-| a second device | the person's first device | it opens the address and shows 20 digits, typed on the first `#keys-compare` |
-| somebody with a link | the person who runs the page | the new one reads 20 digits over the phone, and they are typed `#people-compare` |
-| a second key on one device | the present key | a face or a finger `#second-key` |
+| the first device, a phone or a laptop | the computer where Front Desk was set up | it shows 8 digits, typed on the device |
+| a device that already has the key, from the same account | the key | a face or a finger |
+| another device | the person's first device | it opens the address and shows 20 digits, typed on the first |
+| a second key on one device | the present key | a face or a finger |
 
-**The 20 digits are typed, never confirmed.** The side that lets in does not show them. Five wrong tries throw the new key away. `#people-compare-wrong`
+### The first opening on a device
 
-**A board keeps its own list of keys.** A new key counts there when a key of the same person that already counts has signed it, which happens as the person lets the device in. A first key has none behind it: its 20 digits are typed once on the computer of the board. For a team, see part 7. Until then an answer works, and says "Not signed. Carrier rates does not know this key yet." Your keys shows the digits. `#answer-new-key` `#key-not-known` The person's other devices hear of every new key: "If it was not you, remove it." `#key-added`
+1. **An iPhone or iPad** calls only from the Home Screen, so the page first shows the way there. "Go on in the browser" does without. `#first-open`
+2. **One button:** "Open with my key". Below it "Add this device", for one without. `#first-open-key`
+3. **The page is open.** Under the card stands: "This device does not call you yet." **Turn on notifications** **Not now** `#first-open-in`
 
-### The first phone
+When a browser cannot make a key, the page offers another browser or a device lock. `#first-open-no-key` When the browser refuses keys for the name in the address, as it does for a name that whole networks share, the page says that Front Desk needs an address under a name of its own. `#first-open-no-site` A name of one word is refused before that, when the desk starts.
+
+### Setting it up
+
+Two files say who asks whom, and `front-desk setup` writes both. On each computer where agents work, that of the desk too:
+
+```
+$ front-desk setup --desk https://ask.hannawilk.example --name Laptop
+Made a key in ~/.config/front-desk/key, for this account alone.
+~/.config/front-desk/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to https://ask.hannawilk.example, the desk "ask".
+Every key of a person belongs to the name hannawilk.example, so that one has to stay for good.
+
+Next, the same on every other computer where agents work, that of the desk too. Then, on that of the desk, with one --computer for each other one:
+  front-desk setup <folder> --person <name> --computer "Laptop=BMicdnEYt...@Home"
+On that of the desk itself leave its own out.
+```
+
+Then on the computer of the desk, with what the others printed:
+
+```
+$ front-desk setup ~/desk --person "Hanna Wilk" --computer "Laptop=BMicdnEYt...@Home"
+~/desk/desk.json says now: the desk "ask" at https://ask.hannawilk.example listens on port 4600 of this computer and takes questions from Attic, Laptop. Hanna Wilk runs the page.
+```
+
+It goes on with what is left to do, in order: the web server with its certificate, the start, the first key, the other computers. What somebody typed wrong is named, and then nothing is written. So is a computer of another area than that of the desk: a new desk has one area, and what is kept apart never comes into it without a word. **A file that is there is never changed:** it ends with 1, and the same line typed again says the same as before. More areas, a coordinator and leads are written into the files by hand.
+
+**For a computer alone** nobody needs a name in a network or a certificate. The page stands at `http://localhost` and a port, on a computer that one person uses, and no phone and no other computer reaches it:
+
+```
+$ front-desk setup --desk http://localhost:4710 --name Laptop
+~/.config/front-desk/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to http://localhost:4710, the desk "Laptop", which serves this computer alone.
+That is for a computer that one person uses: whoever else has an account on it could show another page there while the desk is off.
+
+Next, on this computer:
+  front-desk setup <folder> --person <name>
+```
+
+Such a desk takes one computer, the port in its address and no other page, and does not start with anything else. It calls the browser of that computer, but Safari may refuse the call, for a desk there has no address to give as its contact. In Safari the switch under More says so, and names another browser as the way out. Whoever moves to a server later makes a new first key: a key belongs to its name.
+
+### The very first device
 
 Whoever sets Front Desk up types there:
 
@@ -254,227 +252,393 @@ $ front-desk first-key
 ask.hannawilk.example  4821 9035  10:57
 ```
 
-Hanna opens the address on her phone, types the digits and makes her key. They work once, for 15 minutes, and five wrong tries end them. `#first-phone` `#first-phone-in` `#first-phone-wrong` `#first-phone-ended`
+Hanna types the digits on her phone. When they are right, she touches **Make my key**. `#first-phone` `#first-phone-right` They work once, for 15 minutes, and five wrong tries end them. `#first-phone-wrong` `#first-phone-ended` **I have a key already** is for anybody else with a key. `#first-phone-own-key`
 
-When somebody who saw the digits is faster, her phone says that she has no access, and the computer says:
+When somebody else was faster, the computer says:
 
 ```
 $ front-desk first-key
 Somebody has run this page since 10:44, with 1 key. Nothing was changed.
-To take away all keys of that person and begin again: front-desk first-key --again
+To take away all keys and begin again: front-desk first-key --again
 
 $ front-desk first-key --again
-The key made at 10:44 is taken away. It had answered nothing. No other person lost a key.
+The key made at 10:44 is taken away. It had answered nothing.
 ask.hannawilk.example  7310 2284  11:02
+
+On each computer that acts by their answers that key counts until it is ended there, with their own words:
+front-desk distrust 4471 0926 3380 5512 7043 --quotes "..."
 ```
 
-Every device that lost its key says at once when, and what to do. `#keys-taken-away` The next one is a first key again.
+Every device that lost its key says when. One types the new digits and lets the others in. `#keys-taken-away`
+
+### Another device
+
+**The 20 digits are typed, never confirmed.** The side that lets in does not show them. After five wrong tries that device cannot let the new key in; another still can. `#keys-compare` `#keys-compare-wrong` `#keys-compare-ended` "Not my device" takes it off this screen alone.
+
+Adding begins on a device that is already in. No other request appears, and the new device says where to begin. `#keys-add` `#keys-add-new` `#first-open-early` The other devices hear of every new key: "If it was not you, remove it." `#key-added`
+
+### The computers check for themselves
+
+**Each computer where agents work keeps its own list of keys.** A new key counts there when a key in that list has signed it, as the person lets the device in. The 20 digits of the first key are typed once on each computer. Until then every answer waits there: "Studio does not know this key yet." `#answer-new-key` `#consent-new-key` Your keys shows the digits and which computer lacks them. `#key-not-known`
+
+### Your keys
+
+Every device that opens the page, its last use, and who keeps its key. `#keys` `#keys-full` **Removing** asks once. Answers a project already has still count. `#keys-remove`
+
+- **One key can be on many devices.** The page says before: "This key is on every device with your Apple account."
+- **The page says "removed" when every computer that it hears from has confirmed it,** and names them. Until then: "Studio has not confirmed it yet. There the key still works." `#key-ended` After ten minutes, in amber: "Somebody has to look there. Tell the coordinator." `#key-end-late`
+- **The keys that it let in:** "It let in Tablet on 12 December, and that key stays. If it was not you, remove it." Afterwards that key says it too. `#keys-let-in`
+- **The last key has no Remove.** A key that waits for its digits is no second one. `#keys-last`
+
+**A lost key.** With no key left, `front-desk first-key --again` helps. A second key helps when another keeper has it, such as a password app. The page offers it once, after the first answer, `#second-key` and in Your keys as long as one keeper has them all. `#keys-one`
 
 ### What stops a stranger
 
-- **With the address** they read "You do not have access to this page", and not whose page it is. `#stranger`
-- **With the link of somebody else** they make a key that opens nothing. The digits Ida reads are others, and that key is thrown away. `#invited-denied`
-- **With a locked phone** they need the face, the finger or its lock. The person removes its key from another device. `#keys-remove`
-- **With an unlocked phone and the page open** they can read, answer ordinary questions and write to the coordinator, for two hours at most. Halden, part 5, people and keys still ask for the face or the finger.
+With the address they read "This page opens with a key", and nothing else. With an unlocked phone and the page open they can read, and for two hours at most answer ordinary questions and write to the coordinator. Part 5 and keys still ask for the face or the finger.
 
-## 7. Several people on one page (not built yet)
+## 7. Several areas on one list
 
-### Inviting
+Halden is an area: work kept apart, on computers of its own.
 
-Under More, People, Hanna writes a name and picks the projects. The page makes a link for her to send. It works once, for a day. `#people` `#people-first` `#people-full` `#people-invite` `#people-link`
+**Each of its questions says whose it is.** "Halden" stands in a small frame before the project, and in the talk before the question. Hanna's own has none. `#area-open` `#area-answered` A notification says nothing more: "Halden. A question waits for you." `#area-notice`
 
-1. Ida reads "Hanna Wilk invites you to answer for Returns portal", and what she will do here. `#invited`
-2. Her screen shows 20 digits, to be read to Hanna over the phone and never sent in a message. `#invited-digits`
-3. A line above Hanna's talk says "Ida Moss waits to be let in". Hanna types the digits. `#key-waits` `#people-waiting` `#people-compare`
-4. Ida is in, reads what will come here, and finds one button for notifications. `#invited-first`
+**The coordinator belongs to Hanna's own projects** and hears nothing of Halden. When her words to it name Halden, the page says so, and they go out only with **Send to the coordinator**. `#area-words` Where others have "Tell the coordinator", a question or an alarm of Halden has **Copy for an agent**. `#area-no-thread` `#area-fault`
 
-On the board of a team, whoever leads it lets a new person in, and Hanna's page opens that change. `#people-review`
+**The computers of one area learn nothing of the other.** A computer asks, reads, finds and gets letters for its own area alone, which the settings of the desk name. Any other number is "not here", and each area has its own numbers. Only a consent reaches across (part 10).
 
-When a browser cannot make a key, the page offers another browser or a lock on the device, and the link still works. `#invited-no-key` A used link lets in with its key. `#invited-old-link`
+**This page opens the questions of every area.** Somebody who changed it for minutes could have read them, and the comparison finds that only afterwards.
 
-### What each one sees
+## 8. Computers
 
-Omar sees only the questions of Returns portal and his own answers. Each has their own keys and notifications.
+One card for each computer, or for two that share a processor: working, free, silent or paused, and what runs there. `#computers` `#computers-first` It comes from Engine Room, the queue for heavy work.
 
-**Omar does not learn that something is hidden from him.** Where a sentence would name a computer, he reads "the computer of Returns portal".
+With one of the two at work it says "Working", and a silent one is named. `#computers-one-works` When a pause also stops a computer of another area, the card says so first. `#computers-other-area`
 
-**Giving a project and taking one away** ask Hanna for a face or a finger. Removing a person also asks once: "Omar Lind will no longer open this page. Answers already given still count and keep the name." `#people-person` `#people-take-away` Omar reads who ended it and when. What he had not sent stays on his device until he closes the page. `#access-ended`
+- **Pause** one computer, or both on one card. Running work finishes, and nothing new starts until "Resume". A paused computer that falls silent leaves the page until it answers. `#computers-paused`
+- **Rent on or off,** where computers can be rented. The card gives today's and this month's cost, both limits, how long the money lasts, and what runs there. `#computers-rent-off`
+- **See what waits** for a computer, why, and since when. Work without a name: "And 1 more, without a name here". `#computers-full` This part always stands in its place: when nothing waits it says "Nothing waits.", as high as with one job. `#computers-first` While Engine Room is silent it says "Nothing waited then." Whoever has scrolled down keeps before them what they read, whatever comes or goes above.
 
-**Somebody answered first.** The other person sees that answer in place of the buttons: "Omar Lind answered at 10:41: 30 days. Your words were not sent." `#answered-by-other` An answer from their other device reads the same. `#answered-elsewhere`
-
-## 8. Computers (not built yet)
-
-One card for each computer, and one for two that share a processor. **Loading Dock says whether a computer is healthy. Engine Room says whether it is busy.** When one is not there, its lines are missing. `#computers-no-dock` `#computers-no-engine`
-
-- **Loading Dock is silent:** "Health unknown since 8:10". `#computers-dock-silent`
-- **Engine Room is silent:** the last work, with its hour, and nothing to pause. `#computers-silent`
-- **Neither is there:** no row "Computers" under More. `#computers-none`
-
-**Health comes from one file.** Loading Dock writes it every ten minutes and gives its path. The last hour says when somebody looked at that computer. Each hour carries its distance from universal time, and the page shows it by the clock of the device.
-
-```
-written: 2027-03-17T08:50+01:00
-Attic   works       2027-03-17T08:49+01:00
-Cellar  waits       2027-03-17T08:49+01:00
-Porch   no answer   2027-03-16T17:50+01:00
-```
-
-`works` is "Healthy", `broken` is "Fault". `waits` is "Waits for a person". `no answer` is "No answer, last checked yesterday, 17:50", also for a computer that is asleep. When the file is older than half an hour, health is unknown.
-
-### What a person can do
-
-- **Pause** one computer, or both that share a processor. What runs will finish, and nothing new starts until "Resume". `#computers-paused`
-- **Rent on or off.** The card says what it cost today and this month, both limits, how long the money lasts, and what runs there. `#computers-rent-off`
-- **See what waits** for a computer, and why. When Engine Room has a guess: "Probably starts about 10:50." `#computers` Work with no name for this page: "And 1 more, without a name here".
+Who may only look sees no button. Without Engine Room, More has no row "Computers". `#computers-none`
 
 | What Engine Room says | What the person reads |
 |---|---|
 | a program holds it, and says why | No new work until 11:15. “a recording is being transcribed” `#computers-held` |
-| why a job waits | It needs a Mac, and none is free. No computer has room for it now. It can run only on Studio. It waits until other work is done. It needs a computer where nothing else runs. It starts in a moment. The computers it could use take no new work now. `#computers-full` |
-| a limit | Taking less work than usual: low on memory (or disk, battery, heat). Only the last check of finished work. One job at a time. |
-| `not_rented` | A Mac cannot be rented. This project does not use rented computers. It needs a larger computer than the rented ones. |
-| `why_not_more` | No more are rented: the starts or the money for one day are used up, the rest is set aside for running work, or as many work as may work at once. `#computers-rent-stopped` |
-| the money is gone | This month's money for renting is used up. A higher limit is a question that will come here. `#computers-money` |
+| why a job waits | Since 9:41. It needs a Mac, and none is free. It waits for free memory on Studio. `#computers-memory` |
+| `nobody-takes-work` | No computer can run it now. Studio: paused. Attic: paused. Porch: silent. And 1 more. `#computers-nobody` |
+| which cores are missing | No computer has room for it now. Studio has 2 free cores, and the job needs 4. It names the one where the least is missing |
+| a limit | Taking less work than usual: low on memory. |
+| `only_own_jobs` | Taking only its own work: its disk is getting full. |
+| only one of two is out | Attic is paused. What is running there will finish. The card stands as the other one does, and its button still pauses both |
+| each of the two is out by a pause of its own | Paused. What is running will finish. Nothing new starts. **Resume** |
+| why nothing is rented | A Mac cannot be rented. No more are rented today: the money for one day is used up. `#computers-rent-stopped` This month’s money for renting is used up. A higher limit is a question that will come here. `#computers-money` |
 | nothing about the pause | Cannot tell whether it worked. `#computers-act-unknown` After a minute the request has ended. **Try again** `#computers-act-lapsed` |
+| the pause is done, and the computers look the same | Engine Room says that it is done, though what stands above does not show it. |
+| "Resume" is done, and something still holds them | Engine Room answered, and something still holds it. Nothing new starts here for now. |
+| "Resume" while a program holds it too | Not resumed: a program still holds it, and “Resume” would end that too. The person's pause stays, and nothing is sent |
+| a refusal | Engine Room refused it, with the reason |
+| nothing at all | the last work with its hour, nothing to pause `#computers-silent` |
+| nothing for a minute, as when a phone wakes | Asking the computers… Below stands how they were at 10:42. Nothing to pause until they answer |
 | no more connection | Engine Room has ended the connection. **All right** `#computers-ended` |
-| a form the page does not know | It runs a newer version, and the page needs an update. `#computers-newer` |
+| a form the page does not know | A newer version: the page needs an update. `#computers-newer` |
 
-**Front Desk calls nobody about Engine Room.** Loading Dock does, or a question.
+**When no computer can run a job,** up to three causes stand below it, first those that can pass. One without words is "another reason".
 
-**Something unusual** stands above the cards. Three things pass by themselves: Porch has been silent since 9:50, a job that could run elsewhere holds Studio, the money for renting ends soon. `#computers-passing`
+**Something unusual** stands above the cards. Three things pass by themselves: a silent computer without a card, a job that could run elsewhere, renting money that ends soon. `#computers-passing` Two need a person and have **Copy for an agent**: nothing can be rented, or the page has no words for it. `#computers-unusual` Front Desk calls nobody about it.
 
-The others need a person and have **Copy for an agent**: `#computers-unusual`
+## 9. Something is broken
 
-- No work runs on Cellar since 3:00, because a trial there could read a key. Below stand the kind of key, the place and the last good trial, never the key.
-- No trial has run on Porch since 21 December, so nobody knows whether work there could read a key.
-- Nothing can be rented since 9:05: the key, the account or the plan for renting needs a person.
-- Studio works without its fence since 8:20: work there can read the keys of the account. Below stands who took it off, and why.
-- Something on Attic that this page has no words for.
+An agent or a program that finds something broken sends an alarm: who says it, since when, and what happened. **It is no question,** and no number counts it.
 
-`#computers-first`
+1. **The device calls** with its first line. At night only when it cannot wait, else at 7:00. `#fault-call`
+2. **A red line** stands above the talk, until opened. Several at once are one line and one notification. `#fault-home` `#faults-many`
+3. **Opened,** it stands as it came. "Tell the coordinator" puts it into the talk, ready to send. `#fault`
+4. **When it is over,** the same alarm with `--over` says so, without a call. Above the talk a green tick stands until opened. `#fault-over` `#fault-over-home`
 
-## 9. A fault of a computer (not built yet)
-
-Loading Dock tells the agents first. A message reaches a person in four cases:
-
-- the agents have not mended it. `#fault`
-- only a person can mend it, such as signing in somewhere. `#fault-only-you`
-- a computer got where it may not go, at once. `#fault-wall`
-- the person has no coordinator. `#fault-alone`
-
-**A fault is no question.** Neither the list nor Maya's number counts it.
-
-1. **The device calls** with the first line of the message. At night only for a wall, for the rest at 7:00. `#fault-call`
-2. **Then** it stands as a red line above the talk, until somebody opens it. `#fault-home`
-3. **Opened,** it shows the computer and since when, the words of Loading Dock as they came, and why it comes to a person. What Loading Dock asks for stands apart, and the page runs nothing of it. "Tell the coordinator" puts "Loading Dock asks: loading-dock tidy Attic" into the talk, ready to send. `#fault`
-4. **Later** it stands in More, Computers, red as long as something is broken. `#faults-list`
-
-When it works again, the same entry says so, and replaces the old notification silently where the device allows it. `#fault-over` Above the talk a green tick stands until it is opened. `#fault-over-home`
-
-**Several at once** are one line and one notification. `#faults-many`
-
-**An old one** says that nobody has spoken of it since. `#fault-old` **The first message** (`trial`) only checks the way. `#fault-first` **A computer of another area** sends its faults to the page of that area. `#fault-area`
-
-### Two commands for Loading Dock
-
-`front-desk take-message` takes one message on standard input. Above the empty line stands what the page needs, below it the text for the person, its heading first.
+Messages, under More, has them all, and which were opened. `#faults-list`
 
 ```
-$ front-desk take-message <<'END'
-fault: attic-room
-computer: Attic
-since: 2027-03-17T08:52+01:00
-because: not mended
-ask: loading-dock tidy Attic
-
-Attic is running out of room
-24 GB are free, and it should have 30. Everything still works.
+$ front-desk alarm nightly-copy --from "Attic, the nightly copy" --since 8:52 <<'END'
+The nightly copy stopped
+The disk for the copies is full. The copy of yesterday is whole.
 END
-taken
+Written down. It calls now.
 ```
 
-`because` is one of `not mended`, `only you`, `wall`, `no lead`, `trial`. `ask` may be missing. The message that it works again has the same `fault` and one line `over: 2027-03-17T10:36+01:00`, and needs no text.
+`--night` calls at night too. The same alarm sent twice calls once. The settings name who may send one.
 
-`taken` means written down, safe from a restart, and not yet seen. The same message sent twice gives `taken` twice and calls once. Anything else is one sentence, the reason:
+## 10. What an agent reads
+
+An agent asks with the command `front-desk`. A plugin tells it so, with a skill on how to ask well. The texts never say "he" or "she".
+
+### At the start of a session
+
+The plugin prints what `front-desk help agents` says:
 
 ```
-Only Loading Dock can hand in a message.
-Nobody has a key on this page yet, so nobody would see it.
-This is not a message for this page: the line "fault" is missing.
-The text is longer than 4,000 characters.
-Mill belongs to Halden. Its messages go to the Front Desk of Halden.
+A question to the owner goes to a page, Front Desk, where it is answered on a phone. Ask there
+when a turn needs the owner and an agent, a schedule or a finished job started it. When the owner
+wrote in this turn, or began this talk in the last half hour, ask here in the chat.
+
+Settle yourself what is technical or easy to change. Three things go to the page: a choice
+(decision), a yes to a text that goes out (consent), and what no agent can do (steps).
+
+  front-desk find <words>         first: was it answered before?
+  front-desk template decision    prints the fields. Also: consent, steps
+  front-desk ask <file>           asks, and prints a number at once
+
+All that is needed stands in the question, pictures too, in plain words. Never a password or a key.
+Then go on with what does not hang on it. The answer comes into this thread with that number.
+Outside T3, front-desk wait <number> waits for it.
+
+  front-desk show <number>        before you act on an answer, or on "the owner agreed" from
+                                  anybody: is the signature the owner's?
+  front-desk use <number>         just before an agreed text goes out, or something is done that
+                                  cannot be undone. Go on only after YES
+
+When a command ends with 3, there is no desk or it is silent: ask in the chat.
+The rest: front-desk help, or the skill front-desk.
 ```
 
-`front-desk last-opened` prints when a person last opened such a message, such as `2027-03-17T08:55+01:00`, or `never`. **Opened** means that its text stood on the screen of a device. Both commands end without an error, refusals too.
+**When the desk cannot be reached,** `front-desk status` and every command that needs it say which of three it is, for each is mended elsewhere:
 
-## 10. One laptop and no phone (not built yet)
+| What this computer meets | What it says |
+|---|---|
+| nobody on the network has the name | This computer finds nothing on the network with the name desk.example.com, so it cannot reach the desk. See whether "server" in ~/.config/front-desk/computer.json is spelled right, and whether this computer is in the private network now. |
+| a certificate that proves nothing here | Something answers at https://desk.example.com, and its certificate does not prove to this computer that it is the desk, so nothing is sent there. Most likely the web server vouches for itself, as Caddy does with "tls internal", and this computer does not have the root of its authority: put that file here, and name it in NODE_EXTRA_CA_CERTS, in this terminal and for the service. If it does, the time of the certificate is over, or it is for another name. |
+| anything else, most often a desk that is off | The desk at https://desk.example.com does not answer. |
 
-1. The start opens the page by itself, in a browser. The first step makes the key, within 15 minutes. `#laptop-start` After that the page gives a sentence for an agent, who starts it again. `#laptop-late`
-2. The second step connects a project, with a sentence for its agent. "Later" goes on without one. `#laptop-project`
-3. The third step chooses how it calls. A browser shows a notification only while it is open. `#laptop-called` `#laptop-calls`
+All three end with 3, and the agent asks in the chat.
 
-Then it says what will come here. `#laptop-empty` `#home-first`
+**Without T3 Code** nobody brings an answer into a thread, and that is no fault. Where `computer.json` names no "lasting" and no "coordinator", `front-desk status` ends with 0 and says: No answer comes into a thread of this computer, for ~/.config/front-desk/computer.json names none of T3 Code. Whoever asks waits for the answer: front-desk wait <number>.
+
+**When the page differs,** `front-desk status` on a computer that compares it says how. Questions still go out, so that alone changes no end:
+
+```
+The page at https://desk.example.com is not the one that this computer knows:
+- the header "via" came with it, and is not in the page. Something between the desk and this computer changes what it sends, or the desk itself was changed. It has to arrive as the desk sends it.
+No consent counts here until the page is right again, and for two hours after.
+```
+
+Or `- it is version 0.1.2, and here is 0.1.1. Bring the desk and this computer to the same version.` Or `- 3 of its files are others, among them /start.js, under the same version. Somebody may have changed it: ask whoever runs the desk.` It names a header and never says what stands in it.
+
+A thread that another agent started hears instead: "Another agent started you. When you need a word of the owner, ask that agent in your answer to it." Where the desk is silent, it says so, and to ask in the chat. Without a desk it says nothing.
+
+**At the end of a turn** that an agent, a schedule or a finished job began, a lead whose last words ask something reads once: "Your turn ends with what looks like a question to the owner, who is not in this chat now. Ask it with front-desk ask, and end with its number. If it was no question, say so in one sentence."
+
+### The template
+
+```
+$ front-desk template decision
+{ "kind": "decision",
+  "text": "one sentence that ends with a question mark",
+  "short": "the matter in at most 45 characters, for the notification",
+  "context": "all that is needed to decide, in plain words and in the language of the owner.
+              A part under a heading (## …) opens at a touch",
+  "options": [
+    { "choice": "in a few words", "leads": "what happens then", "recommended": "only at the one you advise: why" },
+    { "choice": "two to four in all", "preview": [["Bill", "1 page"]] } ],
+  "details": "for an expert: tools, limits, numbers, what you turned down and why",
+  "weight": "0: nothing waits for the answer. 1 or 2: something waits. 3: work has stopped",
+  "stands": "what waits, in one sentence. Leave it out at weight 0",
+  "stands_short": "the same in at most 25 characters, for the notification",
+  "meanwhile": "what you do until then. Start now what needs no yes",
+  "without": "what happens without an answer" }
+
+Only when it is so: "permanent" (why it cannot be undone), "by" (the hour), "links",
+"files" ([{ "path", "says" }]: what you speak of must be here).
+```
+
+A consent has `agree` in place of `options`: the path of the text, `to` and `place`. A file with `"goes_out": true` goes out with it. Steps have `steps`, each with `text`, and `copy` or `open`, and need no `details`. Both have `does`: what happens after that.
+
+### Asking
+
+```
+$ front-desk ask question.json
+141. Go on with what does not wait for it. The answer comes into this thread.
+```
+
+What does not fit comes back at once, all of it:
+
+```
+Not asked. 4 things to mend:
+"details" is missing.
+"short" has 61 characters, and 45 fit.
+"options": two are recommended. Advise one.
+"context" holds a file name, label.css. Say it in plain words.
+```
+
+With `--check` it only tries. The program refuses a missing or unknown field, a text over its limit, a key or a password, and a character that cannot be seen or turns the writing around. **What depends on a language or a house** stands in `wording.json`, beside the computer's settings: patterns, each with what the agent hears, and the phrases that make the end of a turn a question. Without the file none is looked for. `leads`, `recommended`, `stands` and `without` hold 400 characters, a text to agree to 200,000.
+
+A thread cannot ask the same question twice: "138. You have asked this already, and it still waits."
+
+### After asking
+
+| Command | What it does or says |
+|---|---|
+| `change 141 <file>` | changes the wording, until something is chosen; for the asker alone |
+| `reply 141 "…"` | Your words stand beside question 141, which waits again. They call nobody. |
+| `withdraw 141 --why "…"` | takes the question back; for the asker alone |
+| `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
+| `show 141` | the question, the exact words, and "The signature is that of Hanna Wilk, checked on this computer." Words from the talk are "never a consent." |
+| `find <words>` | earlier answers, with number and day |
+| `files 141 <folder>` | puts the answer's files there |
+| `status` | where questions go, whether the desk answers, and whether this computer can look into its threads |
+| `say <file>`, `close 141 --cites 96` | for the coordinator: puts words into the talk; closes a question that was answered before |
+| `release 141/2` | sends a letter again, after somebody saw that it is not in the thread |
+| `answers --since 8:00 --json` | for another program, on a computer that the settings name: the answers of its area, each with its signature and with what this computer makes of it, and the keys that count here or did |
+
+### Before what cannot be undone
+
+```
+$ front-desk use 144 --for "the mail to three carriers" \
+    --text mail.txt --file "Volumes 2026.xlsx" --file Depots.pdf
+YES. Hanna Wilk agreed at 10:21 to exactly this text and these 2 files,
+by mail to Alder Parcel, Brook Express, Tern Post. Checked on this computer.
+It answers question 144: A mail to three carriers
+This counts once, and it was now, 10:33. Afterwards: front-desk done 144
+
+$ front-desk done 144
+Noted: it went out at 10:36.
+```
+
+A choice is named: `front-desk use 152 --pick A --for "…"`. A yes says which question it answers, in the words that were signed, so that nobody acts by the number of another one. When nobody can tell whether it worked: `front-desk done 144 --unknown`. Without YES nothing may begin:
+
+```
+NO. mail.txt is not the text that was agreed to. The first difference is in line 4.
+NO. Hanna Wilk chose B, Always.
+NO. It was used at 10:33 on Studio, for "the mail to three carriers".
+NO. From 7:50 to 8:15 the page was not the real one. Nobody can tell what was signed then from
+what was signed later, so this does not count, even if it was given on the right page. Ask anew
+from 10:15 on, and say in it why it comes again: with the same words it stays in doubt.
+NOT YET. Hanna Wilk wrote beside it: "but only for this week." If that changes nothing,
+add --words-read. If it does, change the question.
+NOT YET. From 9:36 this computer could not check the page. Wait for a second letter.
+NOT YET. Since 10:38 the page is not the one this computer knows. Wait for a second letter.
+NOT YET. Since 10:38 a file of the page stays away, so this computer cannot check all of it.
+Wait for a second letter.
+```
+
+**A consent of another area** takes the same command, with `--place "…"` and `--to "…"` too, on a computer that the settings name. When anything does not fit: "not here". Words beside the pick are shown first, as at home. With a file beside them: "Terms.pdf is with it. Ask Halden's thread what it says." After a refusal: "NO. It was refused."
+
+`done` comes from the computer that heard YES. The one that asked can only say `--unknown`.
+
+### What comes into the thread
+
+```
+[front-desk 141/2] Act on it. Hanna Wilk answered question 141 at 10:41.
+How long can a customer send things back?
+
+Chosen: A, 30 days
+Words: "but show the last day as a date too."
+
+To check it: front-desk show 141
+```
+
+| What happened | The letter begins | and adds |
+|---|---|---|
+| a choice, or steps that are done | Act on it. | |
+| words alone | Act on the words. | Nothing was chosen. If the words ask you something: front-desk reply 141. If the question needs other words: front-desk change 141. |
+| "Do not send it" | Act on it. | The text is refused. Nothing goes out. |
+| another answer than before | Act on this one. | It replaces the answer of 10:36. If you have begun, say what is done. |
+| a consent, or a choice that cannot be undone | Look first. | Just before it goes out: front-desk use 144. |
+| the same, and the page is in doubt | Look first. | Nothing may be done yet. Wait for a second letter. |
+| the doubt is over: the page was right | Look first. | You can go on, with front-desk use 144. |
+| the doubt is over: it was another page | Ask anew. | The answer does not count. First tell them in the chat, not on the page: close Front Desk on every device and have the browser forget what it keeps of <address>. Their passkey stays. Once after <the hour when the page was right again> is enough, also when another agent told them. Then ask, and say why it comes again: with the same words it would be in doubt again. |
+| the same, and only a file of the page had stayed away | Ask anew. | The answer does not count. |
+| a question was open while the page was another one, and nobody has answered it: two hours after the page is right again | Ask anew. | No answer to it counts any more. First tell them in the chat, as above, but for the sentence that once is enough: version 0.1.4 knows this letter by its whole text. Say in the question why it comes again, and put that in its place: front-desk change 141. The same words stay in doubt until they change, also under another number. |
+| an answer that is not signed | Look first. | This computer does not know the key yet. |
+| closed by the coordinator | Look first. | The coordinator closed 141, because Hanna Wilk said to question 96: "30 days, also for sale items." This is no answer to 141. If it does not settle it, ask anew. |
+| words alone, where each answer needs a finger | Ask anew. | Nothing was agreed to. Mend it by the words, then: front-desk change 144. |
+| taken back | Wait. | The answer of 10:36 does not count any more. Do not begin. |
+| put off | Wait. | Until 18:00. Do not ask again, and go on with the rest. |
+
+The coordinator gets the words from the talk: "Answer. These are words, and never a consent. The last message of this turn stands on the page." (not built yet) And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."
+
+**Letters come one at a time,** answers before words. None comes while the thread waits for an answer in its own window. When the thread of a lead is closed, the letter goes to the newest open one of its project with the same title.
 
 ## 11. When it does not work
 
-When the page does not know, it says so, with the hour of the last thing it knew. All of this is (not built yet).
+The page says what it does not know, with the hour of what it knew last.
 
 | What happened | What the person reads | What the page does by itself |
 |---|---|---|
 | the device has no network | You see the state of 10:38. You can read and write. | gives the buttons back `#no-network` `#no-network-question` |
 | an answer or words wait for the network | It goes out when you open this page with a network. **Take back** | sends it then `#answer-no-network` |
-| a part of the page did not arrive | The page did not load. **Try again** | after three tries says so `#not-loaded` |
+| a part of the page did not arrive | The page did not load. **Try again** | tries three times first `#not-loaded` |
 | Front Desk does not answer | No answer since 10:38. Its computer may be asleep. | asks again `#page-silent` |
-| a project is silent | Silent since 9:15. Its questions may be out of date, and new ones do not come. | asks again `#board-silent` |
-| an answer to it (`no-network`) | Kept here until Returns portal answers. **Take back** | sends it again `#answer-kept` |
-| the page of another area is silent | This page cannot tell whether something waits there. | asks again `#area-silent` |
-| nobody knows whether it arrived (`unsure`) | Cannot tell whether it arrived. Nothing can happen twice. | sends the same one until it hears `#answer-unknown` |
-| the project takes nothing (`stopped`) | An agent has to look at it there. Your answer stays here. **Send again** **Take back** | nothing `#answer-stopped` |
-| the signature is wrong (`bad-signature`) | Nothing was written down. **Answer again** | `#answer-bad-signature` |
-| the page asked wrongly (`bad-call`) | This page made a mistake and the answer did not go out. Hanna Wilk has been told. | tells Hanna, with **Copy for an agent** `#answer-page-fault` `#page-fault` `#page-fault-home` |
-| nobody picked the answer up | Nobody has picked it up for 10 minutes. The project tells everybody who leads it. | `#answer-not-taken` |
-| a board is older than the page (`unknown-form`) | Not signed. Returns portal is older than this page and cannot read its signature. Your answer works all the same. | sends it again without the signature, whatever it is about, and calls nobody `#answer-older-board` |
-| a computer cannot check the page (`cannot-check`) | Not signed. From 9:36 Attic could not check whether this page was still the real one. Your answer works all the same. | `#answer-not-checked` |
-| the page differs from the one it knows (`page-differs`) | Since 10:38 this page differs from the one Attic knows. Most often that is a newer version. | calls at once, and says it until it is cleared up `#page-differs` `#page-differs-calls` |
+| nobody knows whether an answer reached the thread | Cannot tell whether it arrived. Nothing can happen twice. | the computer looks in the thread, and sends it again only when it is not there `#answer-unknown` |
+| the signature is wrong | Nothing was done with it. **Answer again** | `#answer-bad-signature` |
+| the hour of the answer cannot be right | The hour on your answer cannot be right, so the answer was not taken. Nothing was done with it. **Answer again** | reckons from the hour of Front Desk again `#answer-wrong-hour` |
+| another answer to the question bears a later hour, as when it was given and taken back on another device meanwhile | Another answer to this question bears a later hour, so this one was not taken. Nothing was done with it. **Answer again** | dates the next one after it `#answer-older` |
+| the same, and that later hour is still to come, for Front Desk had a wrong clock | The clock of Front Desk was wrong, so you can answer again only from 10:52 on. **Answer again** | `#answer-older-ahead` |
+| an answer was refused for a reason that is newer than this page, which stood open while Front Desk got a new version | Your answer does not count, and this page has no words for the reason. Front Desk may be newer than this page. Close the page, open it once more, and answer again. **Answer again** **Copy for an agent** | |
+| the page asked wrongly | This page made a mistake and the answer did not go out. **Answer again** **Copy for an agent** | `#answer-page-fault` |
+| the desk cannot read the talk | The talk cannot be read, and no alarm either. **Copy for an agent** | `#talk-cannot-read` |
+| a computer cannot check the page | Not signed. From 9:36 Studio could not check whether this page was still the real one. | `#answer-not-checked` |
+| the page differs from the one it knows | Since 10:38 this page differs from the one Studio knows. Most often that is a newer version. | calls at once, and says it until that is clear `#page-differs` `#page-differs-calls` |
 | the key of this device was removed | when, and from which device. **Add this device** | forgets what it kept `#device-removed` |
-| a project is newer than the page | Its new questions are not shown. | shows them after the update `#newer-form` |
 
-**What was written on this device and never sent,** by an earlier version too. A line below the first question says "5 things were not sent", as long as one is left. `#not-sent` Nothing goes out by itself: words have **Send**, an answer only **Open the question**, where nothing is marked. Where nobody knows yet whether it arrived, it says so, with **Copy** alone, as for a closed question. Of Halden it says only that there is something, until the finger. **Remove** leaves "Bring it back" until the list is closed. `#not-sent-list`
+**Without a network, or when Front Desk is silent,** a button that needs it rests, with the reason. `#no-network-keys` Taking back what cannot be undone says that it is not sent yet. `#back-no-network` An answer that had arrived shows also after "Take back". `#answer-back-late`
 
-**A page that nobody can vouch for.** Every computer compares the page with the one it knows. A page that differs is in doubt at once, one that could not be compared after an hour. What the answer is about decides:
+**A page that nobody can vouch for.** Every computer compares the page with the one it knows. One that differs is in doubt at once, one that could not be compared after an hour.
 
-- **An ordinary answer works at once,** and stands as "Not signed" with the computer, the hour and the reason. No agent is named. A reason the page does not know is "Nobody knows why."
-- **What cannot be undone, and a consent, wait:** "This waits, but not for a signature." After `cannot-check` it goes on when that computer has checked the page, or the person confirms it in a chat with an agent. `#irreversible-not-checked` `#consent-not-checked`
-- **When the page had differed,** such an answer, given in that time or within two hours after, waits for the person's word in a chat alone. A page that is right again releases nothing. If it was only a newer version, the answer goes on by itself. `#irreversible-page-differed` The question says so before the answer. `#page-differs-question`
+- **An ordinary answer works at once,** and stands as "Not signed", with the reason.
+- **What cannot be undone, and a consent, wait:** "This waits, but not for a signature." They go on when that computer has checked the page, or when it was only a newer version. `#irreversible-not-checked` `#consent-not-checked`
+- **If the page was another one,** no answer counts to a question that was open then, nor to one from the next two hours, also when it was given on the right page: nobody can tell the two apart. The agent hears that as soon as the two hours are over and asks anew, so that nobody signs in vain. `#irreversible-page-differed` The question says so before the answer. `#page-differs-question`
 
-A page that differs cannot be trusted to say so, so an agent says it in its chat first. With one computer nobody compares, unless it did so before: then it goes on, and Your keys says "Only Attic compares this page, and Attic also serves it."
+**What a computer does not take for theirs, and nobody looked at.** `front-desk doubts` says it, for a guard that asks every computer. It ends with 0 and one sentence when there is nothing:
 
-## 12. Maya and the keys (not built yet)
+```
+Studio takes every answer that came here for theirs, and the page is the one that it knows.
+```
 
-### Maya's sign-in (not built yet)
+Else it ends with 1 and says one thing on each line: what, since when, on which computer, and what to do. Never a word of a question or an answer, for whoever reads it may sit elsewhere:
 
-Maya shows a code and opens the page: "Does your Maya show the same code?" She will see how many questions wait and which projects ask, never what they are about, and she cannot answer. `#maya`
+```
+On Studio, since 2026-12-27 17:38 UTC, answer 141/2 is not taken for theirs: the key that signed it does not count on this computer: it has ended, or nobody has let it in here. Ask them whether they gave it. Then: front-desk doubts --settled 141/2 --why "..."
+On Studio, since 2026-12-27 16:20 UTC, no answer is taken for theirs that is signed on https://desk.example.com: this computer could not check the page. See that its service runs, that ~/.config/front-desk/computer.json names the "network", and that the page answers.
+```
 
-**The same code, let it in** needs a finger. `#maya-in` **A different code** lets nobody in. `#maya-other-code` After five minutes the request has ended. `#maya-lapsed`
+Once a page that differed is right again, it says for two hours what the person does before they sign there again, in the words of the letter:
 
-### Your keys
+```
+On Studio, since 2026-12-27 07:50 UTC, no answer is taken for theirs that is signed on https://desk.example.com: the page was not the one that this computer knows until 2026-12-27 08:15 UTC, and for two hours after that nothing signed there counts. Find out who changed it. First tell them in the chat, not on the page: close Front Desk on every device and have the browser forget what it keeps of <address>. Their passkey stays. Once after 2026-12-27 08:15 UTC is enough, also when another agent told them. Then ask.
+```
 
-Every device that opens the page, when it was last used, and who keeps its key. `#keys` `#keys-full`
+Where only a file stayed away and all else was right, nobody is sent to look for whoever changed it:
 
-**Removing** asks once. Answers given with that key still count. `#keys-remove` The page says "removed" when every computer has confirmed it. Until then: "Ended at 10:42. Studio has not confirmed it yet." `#key-ended`
+```
+On Studio, since 2026-12-27 07:50 UTC, no answer is taken for theirs that is signed on https://desk.example.com: a file of the page stayed away until 2026-12-27 08:15 UTC, so this computer could not check all of it, and for two hours after that nothing signed there counts. All that came was right.
+```
 
-**Adding a device** begins on a device that is already in. A request that nobody began there does not appear. `#keys-add` `#keys-add-new` `#keys-compare`
+A good answer to the words before a change does not hold any more, and it never stands on this list. An answer leaves the list by itself when this computer finds it good later, and else when somebody says what it was: `front-desk doubts --settled 141/2 --why "They ended that key on Monday, and answered anew."` That answer counts as little as before. A page, a list of keys and a file that cannot be read leave it only when they are right again.
 
-### A lost key (not built yet)
+**Where letters stay lying,** `front-desk status` ends with 5 and `front-desk doubts` with 1, before the first one waits too: a file in which each letter is written down first cannot be read, or the disk is full.
 
-Somebody who loses their only key cannot come back alone. A second one helps when somebody else keeps it: a password app, a device of another make or a USB key. The page offers it once in the talk, after the first answer. `#second-key` Your keys says it as long as one keeper has them all. `#keys-one`
+```
+Since 2026-12-27 17:38 UTC no answer comes into a thread of this computer: ~/.config/front-desk/brought.jsonl cannot be read, and what comes has to be written down there first. Whoever set this computer up has to look at it: take the damaged line out and leave the others, or give this account the right to read and write there. What was answered: front-desk show <number>
+```
 
-When no key is left, Hanna uses `front-desk first-key --again`. Omar asks her for a new link.
+The same two say it when the service that brings the letters has ended. What it said last counts no more then, and whoever mends a file while it runs reads that it looks again every half minute:
 
-## 13. Several areas on one list (not built yet)
+```
+No answer comes into a thread of this computer: the service of Front Desk that brings them does not run. Whoever set this computer up has to start it, and they come by themselves. What was answered: front-desk show <number>
+```
 
-Halden is an area: work kept apart, with its own computers and its own Front Desk.
+**On the desk's computer** `front-desk status` ends with 5 as well when its daily copy is too old, when the last one failed, or when nobody can tell. Questions still go out, and it says so:
 
-**Hanna's page knows only how many questions wait there.** They are one row: "2 questions from Halden". One face or finger opens all of them until the page is closed, for two hours at most. Then the browser fetches them straight from the page of Halden, and the answer goes straight back. `#area-locked` `#area-open`
+```
+The copy of this desk is too old. The last one that held was begun 2026-12-25 02:00 UTC, more than two days ago, and should lie at "Studio:/srv/copies/front-desk". Whoever makes it has to look. Questions go out all the same.
+```
 
-**The wall holds both ways.** Hanna's page keeps no title, no text and no answer of Halden. Her talk says "You answered a question from Halden". `#area-answered` When her words name Halden, the page asks for whom they are, and nothing goes before she says it: "Send to Halden" or "Send to the coordinator". Words to Halden need the same face or finger. `#area-words` `#area-words-sent` The page of Halden sees nothing of the other projects. `#area-own-page` A notification says only that Halden has a question.
+Where all is well it says from when the copy is. A desk that nobody ever told of one says that in one line, and it is no fault:
+
+```
+Nobody has told this desk of a copy, so everything it keeps lies in one folder, /srv/front-desk, and goes with it. How a program that makes one says so: docs/architecture.md, "A copy of the whole".
+```
+
+A key that was added to the settings after the first start stands there too, with its line, and changes no end.
+
+The rest of `doubts` is no part of `front-desk status`: that one ends by whether questions and answers go through and the desk is safe, and a script that asks before it types would take an old doubt for a silent desk.
+
+A page that differs cannot be trusted to say so, so an agent says it in its chat first (not built yet). A computer that slept meanwhile does not notice. With one computer nobody compares. One that did so before goes on, and Your keys says "Only Attic compares this page, and Attic also serves it." (not built yet)

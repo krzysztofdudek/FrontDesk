@@ -1,0 +1,57 @@
+[
+ {
+  "form": 1,
+  "again": {
+    "version": "1.0.0",
+    "print": "1:aa76eb0fcedafc13327fd08484a29f4a4016e1a975e4fed49f1ad8e561f2144c"
+  },
+  "pages": [
+    {
+      "page": "https://attic.hanna.example:8443",
+      "checked": "2031-03-10T09:01:03.270Z",
+      "differed": [
+        {
+          "print": "1:aa76eb0fcedafc13327fd08484a29f4a4016e1a975e4fed49f1ad8e561f2144c",
+          "since": "2031-03-10T09:01:03.270Z",
+          "until": null
+        }
+      ]
+    }
+  ]
+}
+,
+ {
+  "form": 1,
+  "alone": "2031-03-10T09:00:00.000Z",
+  "pages": []
+}
+,
+ {
+  "form": 1,
+  "pages": [
+    {
+      "page": "https://attic.hanna.example:8443",
+      "checked": null,
+      "differed": [
+        {
+          "print": "1:1928ee3e1db27c8a1821e7d42778072d3ea2b2ba900499f237b93612307f0b3b",
+          "since": "2031-03-10T09:00:51.539Z",
+          "until": "2031-03-10T11:02:54.570Z"
+        }
+      ]
+    }
+  ]
+}
+,
+ {
+  "form": 1,
+  "pages": [
+    {
+      "page": "https://studio.ida.example",
+      "checked": null,
+      "differed": []
+    }
+  ]
+}
+
+]

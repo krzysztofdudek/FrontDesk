@@ -1,0 +1,53 @@
+/** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
+export type Machine = { name: string | null; state: string | null; since: string | null; load: number | null };
+export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; state: string | null };
+/** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
+export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
+/** `since` is when the job was handed in, and not when what it waits for began. */
+export type Waiting = { project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
+/** `on`: only these of a group, none where they may not be named, and null for all of it. */
+export type Held = { by: string | null; why: string | null; until: string | null; on: readonly string[] | null };
+/** Computers that share one processor, and stand still together. What may not be seen comes as a count. Without a word about what holds them `held` is null. */
+export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number } };
+export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number } };
+export type Unusual = { what: string | null; computer: string | null; since: string | null; ends: string | null; why: string | null };
+export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[] };
+
+/** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
+export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
+
+export type Act = { do: 'pause' | 'resume'; group: string } | { do: 'rent-on' | 'rent-off' };
+/** Two acts about the same thing: the later one takes the place of the earlier. */
+export const aboutOf = (act: Act) => ('group' in act ? `group ${act.group}` : 'renting');
+
+const PERSON = 'person';
+/** Several people may take out one computer each. Then the whole group stands still, though no single pause holds it. Where a computer may not be named nobody can tell, and each word stays about the ones it names. */
+export function together(held: readonly Held[], machines: readonly Machine[], unseen: number): Held[] {
+  const isAll = (names: readonly string[]) => unseen === 0 && machines.length > 0 && machines.every(({ name }) => name !== null && names.includes(name));
+  const each = held.map((one) => one.on !== null && isAll(one.on) ? { ...one, on: null } : one);
+  const isApart = ({ by, on }: Held) => by === PERSON && on !== null;
+  return isAll(each.filter(isApart).flatMap(({ on }) => on ?? [])) ? [{ by: PERSON, why: null, until: null, on: null }, ...each.filter((one) => !isApart(one))] : each;
+}
+export const isPaused = (held: readonly Held[]) => held.some(({ by, on }) => by === PERSON && on === null);
+/** Whether a person took this one of a group out, alone or with all of it. */
+export const isOut = (held: readonly Held[], name: string | null) => held.some(({ by, on }) => by === PERSON && (on === null || (name !== null && on.includes(name))));
+const named = ({ groups }: Standing, name: string) => groups.filter((one) => one.name === name);
+/** Whether this answer shows that the act has happened. Renting that nobody speaks of is off. */
+export function isShown(standing: Standing, act: Act): boolean {
+  if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
+  const mine = named(standing, act.group);
+  return mine.length > 0 && mine.every(({ held }) => held !== null && (act.do === 'pause' ? isPaused(held) : !held.some(({ by }) => by === PERSON)));
+}
+/** A name that begins like this would be read as an option of the command, and not as a name. */
+export const isOption = (name: string): boolean => name.startsWith('-');
+/** Engine Room lets a group in for everybody, so a "Resume" would end what a program holds too, and spoil what that protects. */
+export const PROGRAM_HOLDS = 'program-holds';
+/** Why a person cannot ask for this now, by the last thing that Engine Room said, or null when they can. */
+export function whyNotNow(standing: Standing, act: Act): 'may-not-steer' | 'unknown-group' | 'not-offered' | typeof PROGRAM_HOLDS | null {
+  if (standing.maySteer !== true) return 'may-not-steer';
+  if (!('group' in act)) return typeof standing.rented?.on === 'boolean' ? null : 'not-offered';
+  const mine = named(standing, act.group);
+  if (mine.length === 0) return 'unknown-group';
+  if (isOption(act.group) || mine.some(({ held }) => held === null)) return 'not-offered';
+  return act.do === 'resume' && mine.some(({ held }) => held?.some(({ by }) => by !== PERSON)) ? PROGRAM_HOLDS : null;
+}

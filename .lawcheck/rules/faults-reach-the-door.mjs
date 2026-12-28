@@ -12,7 +12,7 @@ export async function check({ files: [file] }) {
   const isOpen = (node) => passesOn(node, text) || (outside && text(node).includes(`'${COULD_NOT}'`));
   const all = [...walk(root)];
   const out = [];
-  /** `said ? said.waits : []` in an adapter: a board that failed has "nothing waiting". */
+  /** `said ? said.waits : []` in an adapter: a source that failed has "nothing waiting". */
   if (outside) for (const { node } of all) {
     const last = node.type === 'ternary_expression' ? child(node, 'alternative') : node.type === 'binary_expression' && /^\s*(\?\?|\|\|)\s*$/.test(file.text.slice(child(node, 'left').end, child(node, 'right').start)) ? child(node, 'right') : null;
     if (last && /^(\[\s*\]|0)$/.test(text(last))) out.push({ line: node.line, message: `makes "nothing there" out of an answer it did not understand; return '${COULD_NOT}'` });
@@ -22,7 +22,7 @@ export async function check({ files: [file] }) {
     const call = first?.type === 'await_expression' ? first.children.find(({ named }) => named) : first;
     const called = call?.type === 'call_expression' ? child(call, 'function') : null;
     if (called?.type !== 'member_expression' || !CAN_REFUSE.includes(text(child(called, 'property')))) continue;
-    if (first !== call || /(journal|board|store|files)$/i.test(text(child(called, 'object')))) out.push({ line: node.line, message: `does not look at what ${text(called)} answered; without room or without a network nothing was written` });
+    if (first !== call || /(journal|source|store|files)$/i.test(text(child(called, 'object')))) out.push({ line: node.line, message: `does not look at what ${text(called)} answered; without room or without a network nothing was written` });
   }
   return [...out, ...all
     .filter(({ node }) => node.type === 'catch_clause' || (node.type === 'call_expression' && /\.catch$/.test(text(child(node, 'function')))))

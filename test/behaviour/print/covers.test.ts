@@ -8,10 +8,11 @@ const NETWORK = 'hanna.example';
 const bytesOf = (text: string) => new TextEncoder().encode(text);
 const installation = installationOf('1.0.0');
 const served = (from: Installation = installation) => pageOf(from, NETWORK);
-const RIGHT = printOf(served());
+const RIGHT_PAGE = served();
+const RIGHT = printOf(RIGHT_PAGE);
 /** What the print is when something else stands at one address. */
 function changedBy(address: string, change: (one: Served) => Partial<Served>) {
-  const page = new Map(served());
+  const page = new Map(RIGHT_PAGE);
   const one = page.get(address);
   assert.ok(one, `${address} is served`);
   return printOf(page.set(address, { ...one, ...change(one) }));
@@ -66,13 +67,13 @@ test('every header that the desk sets counts, by its name and its value', () => 
 });
 
 test('a header on neither list is a difference, whatever its name', () => {
-  for (const address of served().keys()) for (const name of ['x-invented', 'link', 'refresh', 'content-encoding', 'set-cookie', 'location', 'Service-Worker-Allowed']) {
+  for (const address of served().keys()) for (const name of ['x-invented', 'link', 'refresh', 'content-encoding', 'set-cookie', 'location', 'Service-Worker-Allowed', 'alt-svc', 'via']) {
     differs(address, ({ headers }) => ({ headers: [...headers, [name, 'x']] }), name);
   }
 });
 
-test('what the network adds, the order and the writing of the names change nothing', () => {
-  assert.deepEqual([...PASSED_OVER].sort(), ['connection', 'content-length', 'date', 'keep-alive', 'transfer-encoding']);
+test('what the network and a web server add, the order and the writing of the names change nothing', () => {
+  assert.deepEqual([...PASSED_OVER].sort(), ['connection', 'content-length', 'date', 'keep-alive', 'server', 'transfer-encoding']);
   for (const address of served().keys()) assert.deepEqual(changedBy(address, ({ headers }) => ({ headers: [...headers, ...[...PASSED_OVER].map((name) => [name, 'x'] as const)].toReversed().map(([name, value]) => [name.toUpperCase(), value] as const) })), RIGHT);
 });
 
@@ -87,7 +88,15 @@ test('the document names the network as a whole and nobody in it', () => {
   const policy = new Map(served().get(DOCUMENT)?.headers).get('content-security-policy') ?? '';
   assert.match(policy, /^frame-ancestors 'none'; /);
   assert.ok(policy.includes(`https://*.${NETWORK}:*`));
+  const alone = new Map<string, string>(headersOf(DOCUMENT, 'localhost').map(([name, value]) => [name, value])).get('content-security-policy') ?? '';
+  assert.match(alone, /; connect-src 'self'; /, 'a page of one computer alone asks its own desk and nobody else');
+  assert.doesNotMatch(alone, /localhost|\*/);
   assert.notEqual(printOf(pageOf(installation, 'omar.example')), RIGHT);
+});
+
+test('no script of the page can make a way around the rule that text never becomes code', () => {
+  const policy = new Map(served().get(DOCUMENT)?.headers).get('content-security-policy') ?? '';
+  assert.match(policy, /; require-trusted-types-for 'script'; trusted-types worker$/);
 });
 
 test('another version, and a list written in any other way, give another print', () => {
@@ -98,5 +107,5 @@ test('another version, and a list written in any other way, give another print',
 
 test('the print of a page stays the same in every later version of this program', () => {
   const small: Installation = { version: '1.0.0', files: [{ path: 'src/page/index.html', bytes: bytesOf('<!doctype html>') }, { path: 'src/page/start.js', bytes: bytesOf('start();') }] };
-  assert.equal(printOf(served(small)), '1:4be2e7518ae1a2f9f481c07a15534878191ef4b4572ab64624658d834fc794df');
+  assert.equal(printOf(served(small)), '1:53d6dc9f79a3e0b98c06a15da095ec08e668914951d43d9ef4a5770245bf01c4');
 });

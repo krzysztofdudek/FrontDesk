@@ -1,0 +1,123 @@
+// Lists every state of docs/prototype.html with the test in which it runs, or with the reason why no screen of this part shows it,
+// and compares what the page says in it with what the prototype says, for each person and on each device.
+//   node test/states.mjs             the list, and whatever is not accounted for
+//   node test/states.mjs <state>…    both sides of these states, line by line
+// It ends with 1 when a state has neither a test nor a reason, when a test names a state and does not go there, when words
+// differ and no line below says so, and when such a line says something that is no longer so.
+import { globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { STATES } from '../sim/worlds/hanna-states.ts';
+import { openPrototype, orderOf } from './prototype.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const DEVICES = ['phone', 'tablet', 'computer'];
+
+/** States that no test reaches yet, and what is still missing for them. */
+const LATER = [
+  ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice page-differs-calls fault-call area-notice'],
+  ['a page whose program did not load', 'not-loaded'],
+].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
+
+/** What this page does and the prototype does not show, because it shows one person alone and each rule once. */
+const OURS = [
+  ['a second person sees the page too', 'board-for-other board-list-other board-merge board-idea put-off-by-other answered-by-other consent-for-nobody answer-too-late'],
+  ['what this page cannot show', 'board-unknown board-print newer-form'],
+  ['the same rule once more, at another moment', 'question-settled steps-done file-part-missing words-unread words-beside irreversible-no-lead stranger'],
+].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
+
+const PRICE = (day) => `Please send your price per parcel by ${day} January, for each depot separately.`;
+/** Where the page says something else on purpose. `on` holds the first letter of the device; without it, on each. `lost` stands only in the prototype, `more` only on the page; a number counts lines in another language. */
+const DIFFERS = [
+  { states: 'question-other-language', lost: 3, more: 3, why: 'the law allows only plain letters in the repository, so the invented German question has other words' },
+  { states: 'file-page', lost: ['Send something back', 'It takes a minute.', 'Start'], more: ['The form to click.html'], why: 'the prototype draws the inside of the page that an agent made; here it stands in a locked frame under its name' },
+  { states: 'consent-not-checked', lost: ['Consent, signed'], more: ['Consent'], why: 'nothing says "signed" of an answer that waits because nobody can vouch for the page' },
+  { states: 'first-phone first-phone-wrong', more: ['4821 9035'], why: 'what stands in the field is no line of the prototype' },
+  { states: 'answers-none', more: ['christmas'], why: 'what stands in the field is no line of the prototype' },
+  { states: 'home-answers home-answers-undo', lost: ['In the thread of Returns portal since 17:05', 'In the thread of Carrier rates since 16:20'], more: ['In the thread of Returns portal since 19 December, 17:05', 'In the thread of Carrier rates since 19 December, 16:20'], why: 'an hour of another day is said with its day' },
+  { states: 'question-withdrawn question-closed answered-elsewhere', on: 'p', lost: ['6 questions wait'], more: ['5 questions wait'], why: 'one that has ended waits no more; the prototype counts it until it is closed' },
+  { states: 'question-changed', on: 'p', lost: ['How long can a customer send things back?'], more: ['How many days can a customer send things back?'], why: 'the card under the old question shows the new one' },
+  { states: 'list', on: 'p', lost: ['Talk'], more: ['Question'], why: 'on a phone the list opens out of a question, and leads back to it' },
+  { states: 'question-key-ended', on: 'p', more: ['AnswersAdvised: A'], why: 'with the note above it this question is longer than the screen, so its answers stand in a drawer; the prototype does not measure' },
+  { states: 'consent-short', lost: ['Read on'], why: 'the glass has seen the end of a short text at once; the prototype does not measure' },
+  { states: 'consent-again', lost: [`${PRICE('15')}${PRICE('22')}`], more: [PRICE('15'), PRICE('22')], why: 'the old paragraph and the new one stand in lines of their own' },
+  { states: 'no-network-question', on: 'p', more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'this line lies under the question' },
+  { states: 'no-network-question', on: 't c', lost: ['No network. What you write stays here. The buttons come back with the network.'], more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'beside the talk its line says it already' },
+].map((one) => ({ lost: [], more: [], ...one, states: one.states.split(' '), on: one.on?.split(' ') ?? null, used: false }));
+
+/** What the glass measures, the day above the entries, the window of the device itself, and under a button that leads outside its address, which the prototype does not say. */
+const LEFT_OUT = [/^(github\.com|textprovider\.example)\/\S+$/, /^\d+ more (screens?|answers?)$/, /^(Yesterday|Today)$/, /^(Drawn here in place of the window of the device|Confirm|Cancel)$/];
+const compared = (lines) => lines.map((line) => line.replace(/\s*\d+ more (screens?|answers?)$/, '')).filter((line) => line && !LEFT_OUT.some((one) => one.test(line)));
+
+const prototype = openPrototype();
+function bothSides(name, who, device) {
+  const page = STATES[name].reach({ who, device });
+  return { page: compared(page.everything()), prototype: compared(prototype.lines(name, who, device, orderOf(page.state))) };
+}
+/** The lines of the first that the second does not have, each as often as it is missing. */
+function without(lines, others) {
+  const left = [...others];
+  return lines.filter((line) => { const at = left.indexOf(line); if (at >= 0) left.splice(at, 1); return at < 0; });
+}
+/** Whether the first stand in the second one after the other, with others between them or not. */
+const isInOrder = (some, all) => { let at = 0; for (const one of all) if (one === some[at]) at += 1; return at === some.length; };
+const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+
+function wordsWrong(name, who, device) {
+  const sides = bothSides(name, who, device);
+  const [lost, more] = [without(sides.prototype, sides.page), without(sides.page, sides.prototype)];
+  const said = DIFFERS.filter(({ states, on }) => states.includes(name) && (on === null || on.includes(device[0])));
+  for (const one of said) one.used = true;
+  const fits = (found, field) => { const asSaid = said.flatMap((one) => one[field]); return typeof asSaid[0] === 'number' ? found.length === asSaid[0] : isSame(found.toSorted(), asSaid.toSorted()); };
+  const at = `#${name} for ${who} on a ${device}`;
+  if (!fits(lost, 'lost') || !fits(more, 'more')) return [`${at}: only the prototype says ${JSON.stringify(lost)}, only the page ${JSON.stringify(more)}`];
+  return isInOrder(without(sides.prototype, lost), sides.page) ? [] : [`${at}: the same lines in another order`];
+}
+
+/** The tests by the states in their names. */
+function testsOf() {
+  const [found, wrong] = [new Map(), []];
+  for (const file of globSync('test/behaviour/page/*.test.ts', { cwd: root }).sort()) {
+    for (const part of readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split(/^(?=test\()/m).slice(1)) {
+      const title = /^test\((['"`])(.*?)\1, /.exec(part)?.[2] ?? '';
+      for (const [, name] of title.matchAll(/#([a-z][a-z\d-]*)/g)) {
+        if (!part.includes(`'${name}'`)) wrong.push(`${file} names #${name} in "${title}" and does not go there`);
+        found.set(name, [...found.get(name) ?? [], { file, title }]);
+      }
+    }
+  }
+  return { found, wrong };
+}
+
+const only = process.argv.slice(2);
+if (only.length) {
+  for (const name of only) for (const who of STATES[name].who.slice(0, 1)) for (const device of STATES[name].computerOnly ? ['computer'] : DEVICES) {
+    const sides = bothSides(name, who, device);
+    console.log(`#${name} for ${who} on a ${device}\n${sides.page.map((line) => `  ${sides.prototype.includes(line) ? ' ' : '+'} ${line}`).join('\n')}\n${without(sides.prototype, sides.page).map((line) => `  - ${line}`).join('\n')}`);
+  }
+} else {
+  const { found, wrong } = testsOf();
+  const known = new Map(prototype.states.map((one) => [one.name, one]));
+  let [run, seen, group] = [0, 0, ''];
+  for (const { name, group: of, title, who } of prototype.states) {
+    if (of !== group) console.log(`\n${group = of}`);
+    const [tests, later, state] = [found.get(name) ?? [], LATER.find((one) => one.name === name), STATES[name]];
+    console.log(`  #${name}  ${title}\n      ${later ? `later: ${later.why}` : tests.length ? tests.map((one) => `${one.file.split('/').at(-1)}: ${one.title}`).join('\n      ') : 'NO TEST'}`);
+    if (later && (tests.length || state)) wrong.push(`#${name} is said to come later, and it is here`);
+    if (later) continue;
+    if (!tests.length) wrong.push(`#${name} runs in no test, and nothing says why`);
+    if (!state) { wrong.push(`#${name} is reached by nobody`); continue; }
+    run += 1;
+    for (const one of who) for (const device of state.computerOnly ? ['computer'] : DEVICES) { seen += 1; wrong.push(...wordsWrong(name, one, device)); }
+  }
+  const ours = new Set(OURS.map((one) => one.name));
+  for (const name of new Set([...found.keys(), ...Object.keys(STATES), ...LATER.map((one) => one.name)])) if (!known.has(name) && !ours.has(name)) wrong.push(`the prototype has no #${name}`);
+  for (const name of ours) if (known.has(name) || !STATES[name]) wrong.push(`#${name} is not one of ours any more`);
+  console.log('\nWhat this page does beside it');
+  for (const { name, why } of OURS) console.log(`  #${name}: ${why}`);
+  for (const { states, on, used } of DIFFERS) if (!used) wrong.push(`the difference of ${states.join(', ')}${on ? ` on ${on.join(', ')}` : ''} is none any more`);
+  console.log(`\nWhere the words differ, and why`);
+  for (const { states, on, why } of DIFFERS) console.log(`  ${states.map((name) => `#${name}`).join(' ')}${on ? ` (${on.join(', ')})` : ''}: ${why}`);
+  console.log(`\n${prototype.states.length} states: ${run} run, ${prototype.states.length - run} come later. ${seen} times the words were compared.`);
+  for (const one of wrong) console.log(`WRONG ${one}`);
+  process.exitCode = wrong.length ? 1 : 0;
+}

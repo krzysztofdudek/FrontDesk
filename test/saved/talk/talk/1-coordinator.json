@@ -1,0 +1,6 @@
+[
+{"form":1,"kind":"letter","at":"2026-12-23T05:10:00.000Z","person":"Hanna Wilk","id":"words at 1798001956000","became":"begun","on":"Attic","by":"carrier","thread":{"id":"thread-attic","title":"Depots • Lead"},"doubt":null},
+{"form":1,"kind":"letter","at":"2026-12-23T05:10:01.000Z","person":"Hanna Wilk","id":"words at 1798001956000","became":"ended","on":"Attic","by":"carrier","thread":{"id":"thread-attic","title":"Depots • Lead"},"doubt":null},
+{"form":1,"kind":"typed","at":"2026-12-23T05:12:00.000Z","id":"message-1","text":"And the week before?","files":["Weeks.csv"]},
+{"form":1,"kind":"answered","at":"2026-12-23T05:13:00.000Z","id":"message-2","text":"Everything went out.","files":[]}
+]

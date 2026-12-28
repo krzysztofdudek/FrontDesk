@@ -38,7 +38,7 @@ export type Computer = {
   another(folder?: string): ReturnType<Computer['app']['start']>;
   /** Somebody brings a version here; the program starts with it. */
   install(installation: Installation): Promise<unknown>;
-  /** The file for Minions as it lies there, or nothing. */
+  /** `doubts.json` as it lies there, or nothing. */
   doubts(): readonly Compared[] | null;
 };
 
@@ -51,11 +51,11 @@ export type World = {
   pass(ms: number): Promise<void>;
 };
 
-export const DOUBTS = 'minions/doubts.json';
+export const DOUBTS = 'settings/doubts.json';
 const OWN = 'front-desk';
 export const PRINTS = `${OWN}/prints.jsonl`;
 
-/** What must hold after every move: the file for Minions is there as a whole or not at all, and says only what it may. */
+/** What must hold after every move: `doubts.json` is there as a whole or not at all, and says only what it may. */
 function whole(computer: Computer) {
   for (const { checked, differed } of computer.doubts() ?? []) {
     for (const moment of [checked, ...differed.flatMap(({ since, until }) => [since, until])]) if (moment !== null && new Date(moment).toISOString() !== moment) throw new Error(`${computer.name} wrote the moment ${moment}`);
@@ -70,11 +70,11 @@ export async function openWorld(description: Description, { seed = 1, start = '2
   const made = [description.desk, ...description.others].map((name, index): Computer => {
     const [disk, own] = [makeDisk(), clock(start)];
     /** What was running when the computer was cut never ends, so nobody waits for it. */
-    const orCut = <T>(work: Promise<T>) => Promise.race([work, disk.cut()]);
-    const running: Clock = { now: own.now, passed: own.passed, after: (ms, what) => own.after(ms, async () => { await orCut(what()); }) };
+    const { orCut } = disk;
+    const running: Clock = { now: own.now, zone: own.zone, passed: own.passed, after: (ms, what) => own.after(ms, async () => { await orCut(what()); }) };
     const make = (folder = OWN) => carrier({
       clock: running, chance: chance(seed + index), pageFiles: pageFiles(() => computer.installation), servedPage: servedPage(pages, { takes: own.held }),
-      journal: journal(disk, `${folder}/prints.jsonl`), doubts: fileStore(disk, 'minions'),
+      journal: journal(disk, `${folder}/prints.jsonl`), doubts: fileStore(disk, 'settings'),
     }, computer.settings);
     const computer: Computer = {
       name, disk, clock: own,

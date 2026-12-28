@@ -1,0 +1,4 @@
+/** What the sentences are made from. The shapes are those of the command; they stand here again, because sentences know nothing of the program. */
+export type Bad = { field: string | null; why: 'no-json' | 'no-object' | 'missing' | 'unknown-form' | 'no-address' | 'no-path' | 'no-name' | 'no-network-name' | 'no-pages' | 'not-alone' | 'no-desk-name' | 'no-area-name' | 'no-ending' | 'no-title' };
+export type Where = { is: 'desk'; computer: { name: string | null; server: { address: string }; network: string | null; pages: readonly string[]; desk: string | null; area: string | null; lasting: string | null; coordinator: string | null } } | { is: 'no-server' | 'no-file' | 'closed-file' } | { is: 'bad-file'; bad: Bad };
+export type NoKey = 'nothing there' | 'open to others' | 'no key' | 'could not ask';

@@ -1,0 +1,127 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:10:00Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 8,
+      "given": 6,
+      "held": [
+        {
+          "by": "person",
+          "why": "Needed for a call",
+          "until": null
+        }
+      ],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "works",
+          "since": null,
+          "load_percent": 71,
+          "disk_free_mb": 210000,
+          "memory_free_mb": 9200
+        }
+      ],
+      "runs": [
+        {
+          "number": 3,
+          "on": "Anvil",
+          "project": "brook/tidebook",
+          "title": "Tides page",
+          "since": "2027-04-14T12:06:05Z",
+          "usual_seconds": 360,
+          "state": "runs",
+          "cores": 6,
+          "given_at": "2027-04-14T12:06:00Z",
+          "began_at": "2027-04-14T12:06:05Z",
+          "typed_on": "Heron",
+          "typed_at": "2027-04-14T12:06:00Z",
+          "system": "linux",
+          "landing": false,
+          "stays": false,
+          "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Heron",
+      "cores": 6,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "free",
+          "since": null,
+          "load_percent": 14,
+          "disk_free_mb": 96000,
+          "memory_free_mb": 7400
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Gable",
+      "cores": 4,
+      "given": 3,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Gable",
+          "state": "works",
+          "since": null,
+          "load_percent": 52,
+          "disk_free_mb": 58000,
+          "memory_free_mb": 5100
+        }
+      ],
+      "runs": [
+        {
+          "number": 2,
+          "on": "Gable",
+          "project": "osprey/booking",
+          "title": "Booking form",
+          "since": "2027-04-14T12:03:05Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 3,
+          "given_at": "2027-04-14T12:03:00Z",
+          "began_at": "2027-04-14T12:03:05Z",
+          "typed_on": "Gable",
+          "typed_at": "2027-04-14T12:03:00Z",
+          "system": "any",
+          "landing": false,
+          "stays": false,
+          "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    }
+  ],
+  "waiting": [],
+  "waiting_hidden": 0,
+  "rented": null,
+  "unusual": [],
+  "wrong_tuning": []
+}

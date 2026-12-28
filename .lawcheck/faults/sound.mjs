@@ -1,5 +1,6 @@
 // One small correct file for each type of the law. They are no part of the program: plant.mjs writes them into an empty
 // folder beside the law, checks that the law leaves them alone, and plants each fault among them.
+import { readFileSync } from 'node:fs';
 
 export const contractOf = (area, port, type, file, real) => `import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -18,11 +19,20 @@ export const portOf = (area, port, type, body, made) => ({
   [`test/contracts/${area}/${port}.test.ts`]: contractOf(area, port, type, 'real', 'real'),
 });
 
+/** The beginning of a picture and of a font, which is all that a rule looks at. */
+export const png = (width, height = width) => { const bytes = Buffer.alloc(33); bytes.write('\x89PNG\r\n\x1a\n', 'latin1'); bytes.writeUInt32BE(13, 8); bytes.write('IHDR', 12); bytes.writeUInt32BE(width, 16); bytes.writeUInt32BE(height, 20); return bytes; };
+export const font = (form = 'wOF2') => Buffer.concat([Buffer.from(form), Buffer.alloc(44)]);
+
+/** The hook and the job stand here as they are: whatever is wrong with them is wrong in the repository. */
+const own = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
 export const SOUND = {
+  '.githooks/pre-commit': own('.githooks/pre-commit'),
+  '.github/workflows/check.yml': own('.github/workflows/check.yml'),
   'src/shared/both/signed.js': `
 /** The text that a person's key signs for one answer. Every field stands there, null where there is nothing. */
-export const answerText = (answer) => ({ form: 'minions says 1', board: answer.board, item: answer.item, kind: answer.kind, print: answer.print, pick: answer.pick, words: answer.words, files: answer.files, person: answer.person, key: answer.key, at: answer.at });
-export const sessionText = (session) => ({ form: 'minions opens 1', ...session });`,
+export const answerText = (answer) => ({ form: 'front-desk says 1', desk: answer.desk, item: answer.item, kind: answer.kind, print: answer.print, pick: answer.pick, words: answer.words, files: answer.files, person: answer.person, key: answer.key, at: answer.at });
+export const sessionText = (session) => ({ form: 'front-desk opens 1', ...session });`,
   'src/shared/both/same.js': `
 export const sameText = (one, other) => one === other;`,
   'src/shared/both/address.js': `
@@ -82,6 +92,15 @@ export const ANSWERS = {
   'answer.unknown': 'Cannot tell whether it arrived. Nothing can happen twice.',
   'waits.many': { one: '1 question waits', other: '{n} questions wait' },
 };`,
+  'src/words/typed/asking.ts': `
+export const TYPED = {
+  'desk.silent': 'The desk cannot be reached now. Ask in the chat.',
+};`,
+  'plugin/hooks/start.sh': `
+#!/bin/sh
+front-desk help agents`,
+  'plugin/.claude-plugin/plugin.json': '{ "name": "front-desk", "version": "0.1.0" }',
+  '.claude-plugin/marketplace.json': '{ "name": "front-desk", "plugins": [{ "name": "front-desk", "source": "./plugin" }] }',
   'src/words/domain/filled.ts': `
 export const filled = (sentence: string, values: Readonly<Record<string, string>>) => sentence.replace(/\\{(\\w+)\\}/g, (whole, name) => values[name] ?? whole);`,
   'src/talk/forms/line.ts': `
@@ -109,29 +128,29 @@ export const doubtOf = (known: ReadonlySet<string>, served: string | null): Doub
   'src/print/offers.ts': `
 export { doubtOf, type Doubt } from './domain/doubt.ts';`,
 
-  'src/boards/domain/codes.ts': `
+  'src/questions/domain/codes.ts': `
 export const CODES = ['said', 'answered', 'changed', 'gone', 'used', 'bad-signature', 'unknown-form', 'no-network', 'unsure', 'stopped', 'bad-call'] as const;
 export type Code = (typeof CODES)[number];
 /** What this program does not know yet may have been written down. */
 export const codeOf = (text: string): Code => CODES.find((code) => code === text) ?? 'unsure';`,
-  'src/boards/domain/waiting.ts': `
+  'src/questions/domain/waiting.ts': `
 export type Waiting = { project: string; item: string; print: string; permanent: boolean };`,
-  ...portOf('boards', 'board', 'Board', "{ say(item: string, signed: string | null): Promise<string | 'could not ask'> }", "{ say: async () => 'could not ask' }"),
-  'src/boards/adapters/board/real.ts': `
+  ...portOf('questions', 'source', 'Source', "{ say(item: string, signed: string | null): Promise<string | 'could not ask'> }", "{ say: async () => 'could not ask' }"),
+  'src/questions/adapters/source/real.ts': `
 import { start } from '../../../careful/programs.ts';
-import type { Board } from '../../ports/board.ts';
-export const real = (command = 'minions'): Board => ({ say: async (item, signed) => { try { return await start(command, signed === null ? ['say', item, '--json'] : ['say', item, '--signed', '-', '--json'], signed ?? ''); } catch { return 'could not ask'; } } });`,
-  'src/boards/views/list.ts': `
+import type { Source } from '../../ports/source.ts';
+export const real = (command = 'source'): Source => ({ say: async (item, signed) => { try { return await start(command, signed === null ? ['say', item, '--json'] : ['say', item, '--signed', '-', '--json'], signed ?? ''); } catch { return 'could not ask'; } } });`,
+  'src/questions/views/list.ts': `
 import { sees, type Seer } from '../../people/offers.ts';
 import type { Waiting } from '../domain/waiting.ts';
 export const listFor = (seer: Seer, all: readonly Waiting[]) => all.filter(({ project }) => sees(seer, project));`,
-  'src/boards/offers.ts': `
+  'src/questions/offers.ts': `
 export { codeOf, type Code } from './domain/codes.ts';
 export type { Waiting } from './domain/waiting.ts';
-export type { Board } from './ports/board.ts';`,
+export type { Source } from './ports/source.ts';`,
 
   'src/answers/domain/state.ts': `
-import type { Code } from '../../boards/offers.ts';
+import type { Code } from '../../questions/offers.ts';
 export type State = 'kept' | 'begun' | 'arrived' | 'unknown' | 'stopped' | 'refused';
 /** What was known before this word came: whether an earlier call was cut, and whether the answer that stands is this very one. */
 export type Before = { cut: boolean; same: boolean };
@@ -148,14 +167,14 @@ export function after(code: Code, { cut, same }: Before): State {
   }
 }`,
   'src/answers/acts/hand-over.ts': `
-import { codeOf, type Board } from '../../boards/offers.ts';
+import { codeOf, type Source } from '../../questions/offers.ts';
 import type { Journal } from '../../shared/offers.ts';
 import { done, refuse, type Result } from '../../shared/domain/result.ts';
 import { after, type Before, type State } from '../domain/state.ts';
-/** Written down before the board hears it, so a cut run says the same once more. A board older than the signature gets the same answer without it. */
-export async function handOver(ports: { board: Board; journal: Journal }, item: string, signed: string | null, before: Before): Promise<Result<State>> {
+/** Written down before the source hears it, so a cut run says the same once more. A source older than the signature gets the same answer without it. */
+export async function handOver(ports: { source: Source; journal: Journal }, item: string, signed: string | null, before: Before): Promise<Result<State>> {
   if (await ports.journal.add(JSON.stringify({ item, signed, state: 'begun' })) !== 'written') return refuse('no-room');
-  const state = after(codeOf(await ports.board.say(item, signed)), before);
+  const state = after(codeOf(await ports.source.say(item, signed)), before);
   return state === 'begun' && signed !== null ? handOver(ports, item, null, before) : done(state);
 }`,
   'src/answers/views/outcome.ts': `
@@ -198,11 +217,11 @@ export const hear = (answer: (address: string) => Promise<string>, port = 0) => 
   'src/apps/desk.ts': `
 import { handOver } from '../answers/offers.ts';
 import { outcomeFor } from '../answers/views/outcome.ts';
-import type { Board, Waiting } from '../boards/offers.ts';
-import { listFor } from '../boards/views/list.ts';
+import type { Source, Waiting } from '../questions/offers.ts';
+import { listFor } from '../questions/views/list.ts';
 import { seerOf, type Person } from '../people/offers.ts';
 import type { Journal } from '../shared/offers.ts';
-export const desk = (ports: { board: Board; journal: Journal }) => ({
+export const desk = (ports: { source: Source; journal: Journal }) => ({
   answer: async (person: Person, item: string, signed: string) => outcomeFor(seerOf(person), await handOver(ports, item, signed, { cut: false, same: false })),
   list: (person: Person, all: readonly Waiting[]) => listFor(seerOf(person), all),
 });`,
@@ -219,7 +238,7 @@ export { filled } from './domain/filled.ts';`,
 export const DOORS = [
   { name: 'page', path: '/', who: 'anybody' },
   { name: 'questions', path: '/questions', who: 'person' },
-  { name: 'waiting', path: '/waiting', who: 'maya' },
+  { name: 'waiting', path: '/waiting', who: 'counter' },
 ] as const;
 export const doorOf = (address: string) => DOORS.find(({ path }) => path === address) ?? null;`,
   'src/doors/http.ts': `
@@ -228,10 +247,10 @@ import { doorOf } from './list.ts';
 export const open = (port: number) => hear(async (address) => doorOf(address)?.name ?? 'nothing-here', port);`,
   'src/programs/service.ts': `
 import { desk } from '../apps/desk.ts';
-import { real } from '../boards/adapters/board/real.ts';
+import { real } from '../questions/adapters/source/real.ts';
 import { open } from '../doors/http.ts';
 import { fileJournal } from '../shared/adapters/journal/file.ts';
-desk({ board: real(), journal: fileJournal(process.argv[2]) });
+desk({ source: real(), journal: fileJournal(process.argv[2]) });
 open(Number(process.argv[3]));`,
 
   'src/page/state/screen.js': `
@@ -283,30 +302,36 @@ export const start = (state, say, put) => ({ hear: (event) => put(show(question(
 addEventListener('error', () => { document.body.dataset.broken = 'yes'; }, true);`,
   'src/page/index.html': `
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Front Desk</title><link rel="stylesheet" href="/look/page.css"><script src="/first.js"></script><script type="module" src="/start.js"></script></html>`,
+<html lang="en"><meta charset="utf-8"><title>Front Desk</title><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/look/page.css"><script src="/first.js"></script><script type="module" src="/start.js"></script></html>`,
+  'src/page/app.webmanifest': `
+{ "name": "Front Desk", "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }] }`,
   'src/page/look/page.css': `
-@font-face { font-family: Inter; src: url("/look/inter.woff2"); }
+@font-face { font-family: Inter; src: url("/fonts/inter.woff2"); }
 button { min-height: 44px; }`,
+  'src/page/icon-180.png': png(180),
+  'src/page/icon-192.png': png(192),
+  'src/page/icon-512.png': png(512),
+  'src/page/fonts/inter.woff2': font(),
+  'docs/Licence of Inter.txt': `
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+This license is also available with a FAQ at: http://scripts.sil.org/OFL`,
+  'src/page/fonts/jetbrains-mono.woff2': font(),
+  'docs/Licence of JetBrains Mono.txt': `
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+This license is also available with a FAQ at: https://openfontlicense.org`,
 
-  'sim/pace.ts': `
-export const makePace = (factor: number) => ({ take: (ms: number) => (factor === 0 ? Promise.resolve() : new Promise<void>((resolve) => { setTimeout(resolve, ms * factor); })) });`,
   'sim/things/phone.ts': `
 export const phoneOf = (person: string) => ({ person, signs: (text: string) => \`\${person} signed \${text.length}\` });`,
   'sim/world.ts': `
 import { desk } from '../src/apps/desk.ts';
-import { invented as board } from './ports/boards/board.ts';
+import { invented as source } from './ports/questions/source.ts';
 import { invented as clock } from './ports/shared/clock.ts';
 import { invented as journal } from './ports/shared/journal.ts';
 export type Description = { name: string; people: readonly { name: string; projects: readonly string[] }[] };
-export const openWorld = (description: Description) => ({ description, clock: clock(), app: desk({ board: board(), journal: journal() }) });`,
+export const openWorld = (description: Description) => ({ description, clock: clock(), app: desk({ source: source(), journal: journal() }) });`,
   'sim/worlds/hanna.ts': `
 import type { Description } from '../world.ts';
 export const hanna: Description = { name: 'Hanna and Omar', people: [{ name: 'Hanna Wilk', projects: ['Returns portal', 'Carrier rates', 'Depots'] }, { name: 'Omar Lind', projects: ['Returns portal'] }] };`,
-  'sim/sitting.ts': `
-import { systemClock } from '../src/shared/adapters/clock/system.ts';
-import { openWorld } from './world.ts';
-import { hanna } from './worlds/hanna.ts';
-export const sitting = { ...openWorld(hanna), clock: systemClock() };`,
   'sim/main.ts': `
 import { openWorld } from './world.ts';
 import { hanna } from './worlds/hanna.ts';
@@ -365,11 +390,29 @@ run({ files: process.argv.slice(2) });`,
   '.devcontainer/devcontainer.json': `
 {
   "name": "Front Desk",
-  "image": "node:24-bookworm",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
   "remoteUser": "node",
-  "postCreateCommand": "npm ci && npm install --global --prefix ~/.local lawcheck@0.2.0",
-  "remoteEnv": { "PATH": "/home/node/.local/bin:\${containerEnv:PATH}" }
+  "postCreateCommand": "npm ci"
 }`,
+  '.devcontainer/Dockerfile': `
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+
+# The image names the day its own packages are of. Everything else of the system comes from that day too.
+RUN sed -i -e '/^URIs:/d' -e 's|^# \\(.*snapshot.*\\)|URIs: \\1\\nCheck-Valid-Until: no|' /etc/apt/sources.list.d/debian.sources
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers
+WORKDIR /opt/lock
+COPY package.json package-lock.json ./
+RUN npm ci \\
+  && apt-get update \\
+  && apt-get install --yes --no-install-recommends ca-certificates git \\
+  && npx --no playwright install --with-deps --only-shell chromium webkit \\
+  && npm install --global lawcheck@0.2.0 \\
+  && rm -rf /opt/lock /root/.npm /var/lib/apt/lists/*
+
+USER node`,
+  'docs/icon.svg': `
+<svg viewBox="0 0 24 24"><path d="M4 17.5h16"/></svg>`,
 
   'README.md': `
 # Front Desk

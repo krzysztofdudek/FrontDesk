@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openedAfterARound, pageAt, pagePrintOf, plant, PLANTED, ROUND, serve, whyAt } from '../../../sim/comparing.ts';
+import { openedAfterARound, openedWithMany, pageAt, pagePrintOf, plant, PLANTED, ROUND, serve, whyAt } from '../../../sim/comparing.ts';
 import { changedIn, installationOf } from '../../../sim/things/installation.ts';
 import type { Desk } from '../../../sim/things/desk.ts';
 import { hanna } from '../../../sim/worlds/hanna.ts';
@@ -12,19 +12,19 @@ const FILE = '/look/page.css';
 const bytesOf = (text: string) => new TextEncoder().encode(text);
 
 /** Studio alone looks, and has seen the right page once. */
-async function watched() {
-  const opened = await openedAfterARound(hanna);
+async function watched(opens = openedAfterARound) {
+  const opened = await opens(hanna);
   opened.attic.clock.closeLid();
   const { desk } = opened;
   /** Calls after each whole look of Studio, just before the first answer of the next. */
   const eachLook = (what: (look: number) => void) => {
-    let [looks, isAfterSilence] = [0, false];
+    let [looks, asksAgain, isBroken] = [0, false, false];
     const answer = desk.answer;
     desk.answer = (address) => {
-      /** After a file that kept silent the same look asks for the list again. */
-      if (address === LIST && !isAfterSilence) { looks += 1; what(looks); }
+      if (address === LIST && !asksAgain) { isBroken = false; looks += 1; what(looks); } else if (address === LIST) asksAgain = false;
       const served = answer(address);
-      isAfterSilence = address !== LIST && served === null;
+      /** After the first file that kept silent the same look asks for the list again. */
+      if (served === null && !isBroken) { isBroken = true; asksAgain = address !== LIST; }
       return served;
     };
   };
@@ -92,23 +92,23 @@ test('a page that is changed at every first look and right two seconds later lea
   assert.ok(left.length > 0 && left.length < 100, 'a print that is known by now takes away its own entries, and none that covers several');
 });
 
-test('an answer that never comes holds nothing up: the look ends after a minute, and the page is looked at again', async () => {
+test('an answer that never comes holds nothing up: the look ends after a few minutes, for what stays away gets two minutes more, and the page is looked at again', async () => {
   const { world, desk, studio } = await watched();
   desk.slow = (address) => (address === FILE ? Infinity : 0);
-  await world.pass(5 * MINUTE);
+  await world.pass(8 * MINUTE);
   assert.equal(whyAt(studio), 'page-differs', 'the same file twice');
   desk.slow = () => 0;
-  await world.pass(MINUTE + ROUND);
+  await world.pass(4 * MINUTE + ROUND);
   assert.ok(pageAt(studio).differed[0]?.until);
   desk.slow = (address) => (address === LIST ? Infinity : 0);
-  await world.pass(5 * MINUTE);
+  await world.pass(8 * MINUTE);
   desk.slow = () => 0;
-  await world.pass(MINUTE + ROUND);
+  await world.pass(4 * MINUTE + ROUND);
   assert.ok(Date.parse(studio.clock.now()) - Date.parse(pageAt(studio).checked as string) <= ROUND);
 });
 
 test('one limit of time lies over the whole look, also when each answer is quick enough', async () => {
-  const { world, desk, studio } = await watched();
+  const { world, desk, studio } = await watched(openedWithMany);
   const { checked } = pageAt(studio);
   desk.slow = () => 9 * SECOND;
   await world.pass(20 * MINUTE);
@@ -120,7 +120,7 @@ test('one limit of time lies over the whole look, also when each answer is quick
 
 test('a page that is slow at every file, or breaks off in the middle of each look, is no other page', async () => {
   for (const each of [4500, 5500]) {
-    const { world, desk, studio } = await watched();
+    const { world, desk, studio } = await watched(openedWithMany);
     desk.slow = () => each;
     await world.pass(3 * HOUR);
     assert.deepEqual(pageAt(studio).differed, []);
@@ -131,12 +131,12 @@ test('a page that is slow at every file, or breaks off in the middle of each loo
   assert.deepEqual(pageAt(broken.studio).differed, []);
 });
 
-test('a file that stalls while the list answers is a difference, also at the end of a slow look', async () => {
-  const { world, desk, studio } = await watched();
+test('a file that stalls while the list answers is a difference, also at the end of a slow look, once it was given two minutes more', async () => {
+  const { world, desk, studio } = await watched(openedWithMany);
   const last = '/worker.js';
-  const others = desk.page.size - 1;
+  const others = (desk.page.size - 1) / 6;
   desk.slow = (address) => (address === last ? Infinity : 55 * SECOND / others);
-  await world.pass(6 * MINUTE);
+  await world.pass(12 * MINUTE);
   assert.equal(pageAt(studio).differed[0]?.print, silentPrintOf(last));
 });
 
@@ -153,6 +153,22 @@ test('a file that kept silent until an update came leaves nothing, and one that 
     serve(world, newer);
     await world.pass(ROUND);
     assert.equal(pageAt(studio).differed.length, isChanged ? 1 : 0);
+  }
+});
+
+test('a file that kept silent for longer than an update takes stays an entry when the update comes, though nothing strange came', async () => {
+  for (const [time, stays] of [[2 * MINUTE, 0], [5 * MINUTE, 1], [25 * HOUR, 1]] as const) {
+    const { world, desk, studio } = await watched();
+    const newer = installationOf('1.1.0', { 'src/page/start.js': '1' });
+    desk.silentAt.add(FILE);
+    await world.pass(time);
+    assert.equal(pageAt(studio).differed[0]?.silent, true);
+    await studio.install(newer);
+    desk.silentAt.clear();
+    serve(world, newer);
+    await world.pass(ROUND);
+    assert.equal(whyAt(studio), stays ? 'page-differs' : null);
+    assert.equal(pageAt(studio).differed.length, stays, `${time}`);
   }
 });
 
@@ -228,11 +244,13 @@ test('a changed page between two known ones is an update only when the second is
 test('the hour of a look is the one before it, so what was planted while it went on was planted after it', async () => {
   const { world, desk, studio } = await watched();
   desk.slow = () => 2 * SECOND;
-  let first = '';
-  desk.before(1, () => { first = studio.clock.now(); });
-  await world.pass(ROUND + 40 * SECOND);
-  const { checked } = pageAt(studio);
-  assert.ok(first && checked as string < first && Date.parse(first) - Date.parse(checked as string) === 2 * SECOND, `${checked} is before ${first}`);
+  /** The list is asked for first, and its answer comes two seconds after the look began. */
+  const { answer } = desk;
+  const began: number[] = [];
+  desk.answer = (address) => { if (address === LIST) began.push(Date.parse(studio.clock.now()) - 2 * SECOND); return answer(address); };
+  await world.pass(2 * ROUND);
+  const checked = Date.parse(pageAt(studio).checked as string);
+  assert.ok(began.length > 0 && began.includes(checked), `${checked} is none of ${began.join(' ')}`);
 });
 
 test('a known update in the middle of a look, and then silence while the desk starts: it looks again and doubts nothing', async () => {

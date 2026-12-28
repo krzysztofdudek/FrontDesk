@@ -1,0 +1,123 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:10:00Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 8,
+      "given": 0,
+      "held": [
+        {
+          "by": "person",
+          "why": "Updating the system",
+          "until": null
+        }
+      ],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "free",
+          "since": null,
+          "load_percent": 9,
+          "disk_free_mb": 210000,
+          "memory_free_mb": 9200
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Heron",
+      "cores": 6,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "free",
+          "since": null,
+          "load_percent": 14,
+          "disk_free_mb": 96000,
+          "memory_free_mb": 7400
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Gable",
+      "cores": 4,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Gable",
+          "state": "free",
+          "since": null,
+          "load_percent": 6,
+          "disk_free_mb": 58000,
+          "memory_free_mb": 5100
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    }
+  ],
+  "waiting": [
+    {
+      "number": 1,
+      "project": "brook/tidebook",
+      "title": "Tides page",
+      "since": "2027-04-14T12:07:00Z",
+      "why": "nobody-takes-work",
+      "on": null,
+      "ahead": 0,
+      "not_rented": null,
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Anvil",
+          "why": "out",
+          "program": null
+        },
+        {
+          "on": "Heron",
+          "why": "lacks",
+          "program": "pnpm"
+        },
+        {
+          "on": "Gable",
+          "why": "may-not-go",
+          "program": null
+        }
+      ],
+      "typed_on": "Heron",
+      "typed_at": "2027-04-14T12:07:00Z",
+      "system": "any",
+      "landing": false,
+      "stays": false,
+      "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+      "command_sum": null
+    }
+  ],
+  "waiting_hidden": 0,
+  "rented": null,
+  "unusual": [],
+  "wrong_tuning": []
+}

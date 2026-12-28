@@ -25,11 +25,35 @@ function contract(side: string, make: (t: TestContext) => Promise<Place>) {
     await store.put('a.json', 'a \u00e9');
     assert.deepEqual(await store.get('a.json'), { text: 'a \u00e9' });
   });
+  test(`${side} file-store: bytes come back one for one, also those that are no letters, and nothing is said when nothing was put`, async (t) => {
+    const { store } = await make(t);
+    assert.equal(await store.bytes('a.bin'), 'nothing there');
+    const all = Uint8Array.from({ length: 256 }, (_one, at) => at);
+    assert.equal(await store.put('a.bin', all), 'written');
+    assert.deepEqual(await store.bytes('a.bin'), all);
+  });
+  test(`${side} file-store: names what lies there, and what was dropped is gone, also when nothing was there or no room is left`, async (t) => {
+    const { store, text, full } = await make(t);
+    assert.deepEqual([await store.names(), await store.drop('a.bin')], [[], 'gone']);
+    await store.put('a.bin', 'a');
+    await store.put('b.bin', 'b');
+    assert.deepEqual((await store.names() as string[]).toSorted(), ['a.bin', 'b.bin']);
+    await full(async () => { assert.equal(await store.drop('a.bin'), 'gone'); });
+    assert.deepEqual([await store.names(), await text('a.bin'), await text('b.bin'), await store.bytes('a.bin')], [['b.bin'], null, 'b', 'nothing there']);
+  });
   test(`${side} file-store: one program holds a file, and may ask again; no other does, and another file is free`, async (t) => {
     const { store, another } = await make(t);
     const second = another();
     assert.deepEqual([await store.hold('a.json'), await store.hold('a.json'), await second.hold('a.json'), await second.hold('b.json')], ['held', 'held', 'held by another', 'held']);
     assert.deepEqual([await store.put('a.json', 'x'), await second.hold('a.json')], ['written', 'held by another']);
+  });
+  test(`${side} file-store: whoever only asks whether a file is held hears it, and holds nothing`, async (t) => {
+    const { store, another, die } = await make(t);
+    const second = another();
+    assert.deepEqual([await second.isHeld('a.json'), await store.hold('a.json')], [false, 'held']);
+    assert.deepEqual([await second.isHeld('a.json'), await store.isHeld('a.json'), await second.isHeld('b.json')], [true, true, false]);
+    await die();
+    assert.deepEqual([await another().isHeld('a.json'), await another().hold('a.json')], [false, 'held']);
   });
   test(`${side} file-store: what a program left that died stops nobody`, async (t) => {
     const { store, another, die } = await make(t);
@@ -48,6 +72,11 @@ function contract(side: string, make: (t: TestContext) => Promise<Place>) {
       if (!cut) { assert.ok(change > 2); break; }
     }
   });
+  test(`${side} file-store: says how much may still be written, also into a folder that is not there yet`, async (t) => {
+    const { store } = await make(t);
+    const room = await store.room();
+    assert.ok(typeof room === 'number' && Number.isInteger(room) && room > 0, `${room}`);
+  });
   test(`${side} file-store: without room it says so and the old file stays`, async (t) => {
     const { store, text, full } = await make(t);
     await store.put('a.json', 'old');
@@ -63,7 +92,7 @@ contract('simulated', async () => {
     another: () => invented(disk, 'store'),
     die: async () => { disk.held.clear(); },
     text: async (name) => disk.files.get(`store/${name}`) ?? null,
-    async cutAt(change, run) { disk.cutAt(change); const came = await Promise.race([run(), disk.cut()]); disk.mend(); return came === 'cut'; },
+    async cutAt(change, run) { disk.cutAt(change); const came = await disk.orCut(run()); disk.mend(); return came === 'cut'; },
     async full(run) { disk.full = true; await run(); disk.full = false; },
   };
 });
@@ -85,11 +114,11 @@ test('real file-store: a place that cannot be written is said, and is no lack of
   const folder = await folderFor(t);
   await folder.put('store', 'a file where the folder should be');
   const store = folderStore(folder.path('store'));
-  assert.deepEqual([await store.hold('a.json'), await store.put('a.json', 'x'), await store.get('a.json')], ['could not ask', 'could not ask', 'could not ask']);
+  assert.deepEqual([await store.hold('a.json'), await store.put('a.json', 'x'), await store.get('a.json'), await store.room(), await store.names(), await store.drop('a.json'), await store.isHeld('a.json')], Array(7).fill('could not ask'));
   await folder.put('other/a.json/file', 'a folder where the file should be');
   await folder.put('other/b.json.lock', 'something else where the hold should be, longer than the head of a file of the database. '.repeat(3));
   const other = folderStore(folder.path('other'));
-  assert.deepEqual([await other.put('a.json', 'x'), await other.hold('b.json')], ['could not ask', 'could not ask']);
+  assert.deepEqual([await other.put('a.json', 'x'), await other.hold('b.json'), await other.isHeld('b.json')], ['could not ask', 'could not ask', 'could not ask']);
 });
 
 test('real file-store: a hold lasts though nothing in the program names it any more', async (t) => {
@@ -107,6 +136,14 @@ test('real file-store: one account alone may open the folder and read the file',
   await store.put('a.json', 'x');
   const modeOf = async (path: string) => (await stat(folder.path(path))).mode & 0o777;
   assert.deepEqual([await modeOf('store'), await modeOf('store/a.json'), await modeOf('store/a.json.lock')], [0o700, 0o600, 0o600]);
+});
+
+test('real file-store: the room is that of its disk in bytes, and one that this account may use', async (t) => {
+  const folder = await folderFor(t);
+  const room = await folderStore(folder.path('store')).room();
+  const { bavail, bsize } = await statfs(folder.path('.'));
+  /** Others write there meanwhile. */
+  assert.ok(typeof room === 'number' && room > bavail * bsize / 2 && room < bavail * bsize * 2, `${room} of ${bavail * bsize}`);
 });
 
 test('real file-store: a text is on the disk before it says "written"', async (t) => {

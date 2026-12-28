@@ -1,0 +1,14 @@
+{
+  "name": "front-desk-marketplace",
+  "owner": {
+    "name": "Front Desk"
+  },
+  "description": "Front Desk: questions of your agents on one page, answered from a phone.",
+  "plugins": [
+    {
+      "name": "front-desk",
+      "source": "./plugin",
+      "description": "Tells an agent when a question belongs on the owner's page and not in the chat, and how to ask it there with the command front-desk. It says nothing on a computer that has no desk."
+    }
+  ]
+}

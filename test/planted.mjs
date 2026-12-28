@@ -1,10 +1,16 @@
 // Plants one fault at a time in a copy of the project and says whether it was caught. The faults: planted-faults.mjs.
-//   node test/planted.mjs [<part of a path>]      against the tests each fault names; with a part of a path, only the faults
+// Before the first one the project is tried as it is. A test file that is red there proves nothing, so the faults that name it
+// are not judged, the rest are, and the run ends red all the same.
+//   node test/planted.mjs [<part of a path>…]     against the tests each fault names; with parts of paths, only the faults
 //                                                 planted there. Those of the law: node .lawcheck/faults/plant.mjs
+//   … --touched <path>…                           while you build: only the faults planted in one of these files, or noticed by
+//                                                 it. The container knows no git, so whoever asks hands them in:
+//                                                 --touched $(git diff --name-only <commit>)
 //   … --tests '<command>'                         against another way to run the tests: a faster
 //                                                 suite must catch what the slow one caught. {files} in the command becomes the
 //                                                 files a fault names. Any red counts here, so the suite has to be steady first
 //   … --jobs <n>                                  in so many copies at once; half the cores when nothing is said
+// It ends with 0 when every fault was caught, with 3 when it found a gap, and with 1 when it could not judge.
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -13,16 +19,19 @@ import { fileURLToPath } from 'node:url';
 import { APPLICATION } from './planted-faults.mjs';
 import { filesOf, holding, lostIn } from './places.mjs';
 
-/** A fault can make the code run for ever. It is cut after this many times the untouched run, and that counts as caught. */
+/** A fault can make the code run for ever. It is cut after this many times the untouched run, and that counts as caught. The least is twice what test/run.mjs gives a single test here, so that the test that hangs is named before the cut. */
 const CUT_AFTER = 5;
-const CUT_LEAST_MS = 20_000;
+const CUT_LEAST_MS = 40_000;
+/** Nothing says how long the untouched run takes. One that hangs, as where a browser is missing, keeps a whole computer waiting. */
+const UNTOUCHED_MOST_MS = 5 * 60_000;
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const given = process.argv.slice(2);
 const valueOf = (name) => { const at = given.indexOf(name); return at < 0 ? undefined : given.splice(at, 2)[1]; };
 const other = valueOf('--tests');
 const jobs = Number(valueOf('--jobs')) || Math.max(1, Math.floor(availableParallelism() / 2));
-const where = given.find((one) => !one.startsWith('--')) ?? '';
+const isTouched = given.includes('--touched');
+const where = given.filter((one) => !one.startsWith('--'));
 
 const copies = [];
 const running = new Set();
@@ -85,23 +94,43 @@ function plant(folder, { at, add, swap, drop, files = {}, rename, within }) {
   return () => { for (const [path, text] of before) write(path, text); };
 }
 
-/** Caught by the net that was meant to: the part of the output that opens with FAILED or FAULT names it. */
+/** The files that some fault names. As the project is, these have to be green, and no other proves anything here. */
+const named = () => [...new Set(application.flatMap((one) => one.tests ?? []))];
+/** What a run found, one text for each: it opens with FAILED or FAULT. */
+const foundIn = (out) => out.split(/^(?=\S)/m).filter((part) => /^(FAILED|FAULT) /.test(part));
+/** The number of started programs is counted over all files together, so it takes nothing away from what a single test says. */
+const OF_THE_RUN = /^FAULT the tests started \d+ programs /;
+/** Says why a fault cannot be judged after what the untouched project gave, or nothing. Where a finding names no file, nobody knows whom it concerns, and no fault is judged. */
+function unjudged({ by, tests = [] }, calm) {
+  if (calm.quiet) return undefined;
+  const found = foundIn(calm.out).filter((part) => !OF_THE_RUN.test(part));
+  const isNameless = (part) => !named().some((file) => part.includes(file));
+  if (other || !by || calm.cut || foundIn(calm.out).length === 0 || found.some(isNameless)) return 'the project as it is is red, and nobody knows for which file';
+  const red = tests.find((file) => found.some((part) => part.includes(file)));
+  return red && `${red} is red on the project as it is`;
+}
+/** Caught by the net that was meant to: what the run found names it. */
 async function testsOf(folder, fault, limit) {
-  const { by, tests = [] } = fault ?? { tests: other ? [...new Set(APPLICATION.flatMap((one) => one.tests ?? []))] : [] };
+  const { by, tests = [] } = fault ?? { tests: named() };
   const { code, out, bad, cut } = other ? await run(other.replace('{files}', tests.join(' ')), [], folder, { shell: true, limit }) : await run(process.execPath, ['test/run.mjs', '--all', ...tests], folder, { limit });
-  const named = Boolean(other) || out.split(/^(?=\S)/m).some((part) => /^(FAILED|FAULT) /.test(part) && part.includes(by));
-  return { caught: cut || (code !== 0 && named), quiet: code === 0, cut, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
+  const isNamed = Boolean(other) || foundIn(out).some((part) => part.includes(by));
+  return { caught: cut || (code !== 0 && isNamed), quiet: code === 0, cut, out, said: `asked: ${tests.join(', ') || 'every test'}\n${out}${bad}` };
 }
 
-let sound = true;
+const began = performance.now();
+const total = { caught: 0, gaps: 0, unjudged: 0 };
 /** Tries the project as it is, then every fault, in a few copies that are mended after each. */
 async function trial(title, faults, judge) {
   const [first, ...rest] = await Promise.all(Array.from({ length: Math.min(faults.length, jobs) }, copy));
   const began = performance.now();
-  const calm = await judge(first);
+  const calm = await judge(first, undefined, UNTOUCHED_MOST_MS);
   const limit = Math.max(CUT_LEAST_MS, CUT_AFTER * (performance.now() - began));
-  if (!calm.quiet) { sound = false; console.log(`${title}: red on the project as it is, so no planted fault can prove anything\n${calm.said}`); return; }
-  const waiting = [...faults];
+  const without = new Map(faults.map((fault) => [fault, unjudged(fault, calm)]).filter(([, why]) => why));
+  const judged = faults.filter((fault) => !without.has(fault));
+  total.unjudged += without.size;
+  if (!calm.quiet) { total.unjudged ||= 1; console.log(`${title}: ${calm.cut ? `still running after ${UNTOUCHED_MOST_MS / 1000} s` : 'red'} on the project as it is, so ${judged.length ? `${without.size} of ${faults.length} planted faults cannot be judged` : 'no planted fault can prove anything'}\n${calm.said}`); }
+  if (!judged.length) return;
+  const waiting = [...judged];
   const answers = new Map();
   await Promise.all([first, ...rest].map(async (folder) => {
     for (let fault = waiting.shift(); fault; fault = waiting.shift()) {
@@ -114,17 +143,22 @@ async function trial(title, faults, judge) {
   }));
   const right = (fault) => fault.by ? answers.get(fault).caught : answers.get(fault).quiet;
   const count = (some) => `${some.filter(right).length} of ${some.length}`;
-  const clean = faults.filter(({ by }) => !by);
-  console.log(`${title}: ${count(faults.filter(({ by }) => by))} planted faults caught${clean.length ? `, ${count(clean)} clean cases left alone` : ''}`);
-  for (const fault of faults) {
+  const clean = judged.filter(({ by }) => !by);
+  for (const fault of judged) total[answers.get(fault).lost ? 'unjudged' : right(fault) ? 'caught' : 'gaps'] += 1;
+  console.log(`${title}: ${count(judged.filter(({ by }) => by))} planted faults caught${clean.length ? `, ${count(clean)} clean cases left alone` : ''}${without.size ? `, ${without.size} not judged` : ''}`);
+  for (const [fault, why] of without) console.log(`  NOT JUDGED ${fault.what}  (${why})`);
+  for (const fault of judged) {
     const { cut, lost, said } = answers.get(fault);
     console.log(`  ${lost ? 'LOST  ' : right(fault) ? cut ? 'cut   ' : 'ok    ' : 'MISSED'} ${fault.what}${fault.by && !other ? `  (${fault.by})` : ''}${cut ? `  still running after ${Math.round(limit / 1000)} s` : ''}`);
-    if (!right(fault)) { sound = false; console.log(said.split('\n').filter(Boolean).slice(0, 12).join('\n').replace(/^/gm, '         ')); }
+    if (!right(fault)) console.log(said.split('\n').filter(Boolean).slice(0, 12).join('\n').replace(/^/gm, '         '));
   }
 }
 
-const here = (faults) => faults.filter(({ at = '', seen = '' }) => `${at} ${seen}`.includes(where));
+const here = (faults) => faults.filter(({ at = '', seen = '', tests = [], files = {}, within = [] }) => isTouched ? where.some((path) => [at, seen, ...tests, ...Object.keys(files)].includes(path) || within.some((top) => path.startsWith(top)))
+  : !where.length || where.some((part) => `${at} ${seen}`.includes(part)));
 const application = here(APPLICATION);
-if (!application.length) { sound = false; console.log(`no fault is planted in ${where || 'this project'}`); }
+if (!application.length && !isTouched) { total.unjudged += 1; console.log(`no fault is planted in ${where.join(' or ') || 'this project'}`); }
 if (application.length) await trial(other ? `The tests, run as ${other}` : 'The tests', application, testsOf);
-process.exitCode = sound ? 0 : 1;
+if (total.gaps) console.log('A gap is what this run is for: give it a test or a rule. Do not take the fault away.');
+console.log(`REPORT planted faults: ${total.caught} of ${application.length} caught, ${total.gaps} gaps${total.unjudged ? `, ${total.unjudged} NOT JUDGED` : ''}, ${((performance.now() - began) / 1000).toFixed(1)} s`);
+process.exitCode = total.unjudged ? 1 : total.gaps ? 3 : 0;

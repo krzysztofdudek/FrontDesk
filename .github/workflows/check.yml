@@ -1,0 +1,25 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm install --global lawcheck@0.2.0
+      - run: lawcheck check --full --strict
+      - run: node .lawcheck/faults/plant.mjs
+      - run: npm ci
+      - run: npm run types
+      - run: npm test
+      - run: node test/run.mjs test/contracts/print/page-files.test.ts
+        if: github.event_name == 'push'

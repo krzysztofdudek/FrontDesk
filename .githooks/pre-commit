@@ -1,0 +1,10 @@
+#!/bin/sh
+# Before every commit: the law, by the change alone. When the law itself changed, its planted faults as well.
+# Each copy switches it on once: git config core.hooksPath .githooks
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+# Git tells a hook where its repository lies, and the planted faults open others.
+unset $(git rev-parse --local-env-vars)
+base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)
+lawcheck check --base "$base"
+git diff --quiet "$base" -- .lawcheck || node .lawcheck/faults/plant.mjs

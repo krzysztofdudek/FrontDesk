@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "exec": "bash",
+        "args": [
+          "${PLUGIN_ROOT}/hooks/front-desk.sh",
+          "copilot",
+          "start"
+        ],
+        "timeoutSec": 10
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "exec": "bash",
+        "args": [
+          "${PLUGIN_ROOT}/hooks/front-desk.sh",
+          "copilot",
+          "child"
+        ],
+        "timeoutSec": 10
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "exec": "bash",
+        "args": [
+          "${PLUGIN_ROOT}/hooks/front-desk.sh",
+          "copilot",
+          "end"
+        ],
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

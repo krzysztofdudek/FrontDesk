@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import test, { type TestContext } from 'node:test';
+import { invented } from '../../../sim/ports/computers/engine-room.ts';
+import { makeRoom, type Written } from '../../../sim/things/engine-room.ts';
+import { engineRoomBy } from '../../../src/computers/adapters/engine-room/command.ts';
+import { isShown } from '../../../src/computers/domain/standing.ts';
+import type { Answered, EngineRoom } from '../../../src/computers/ports/engine-room.ts';
+import { engineRoomFor, playing, type Says } from '../../driver/engine-room.ts';
+import { savedText } from '../../driver/folder.ts';
+
+const saved = (name: string) => savedText(`computers/status/${name}.json`);
+const BEFORE = 'One computer out by a person and one by a program';
+/** A name that a shell would take apart. */
+const NAME = 'Gable; $(touch here) "and" more';
+const PAUSE = { do: 'pause', group: NAME } as const;
+const written = async () => { const said = JSON.parse(await saved(BEFORE)) as Written; said.groups.find(({ name }) => name === 'Gable')!.name = NAME; return said; };
+const standingIn = (told: Answered) => { if (told === 'could not ask' || told.kind !== 'standing') throw new Error(`it said ${JSON.stringify(told)}`); return told.standing; };
+
+type Day = 'ordinary' | 'ended' | 'silent' | 'refuses';
+/** On the real side each question starts a program, so the contract asks no more than it has to. */
+function contract(side: string, make: (t: TestContext, day: Day) => Promise<{ room: EngineRoom; hears?: () => Promise<string[][]> }>) {
+  test(`${side} engine-room: an act is done, and the question after it says how the computers stand then, whatever stands in a name`, async (t) => {
+    const { room, hears } = await make(t, 'ordinary');
+    assert.equal(await room.act(PAUSE), 'done');
+    const after = standingIn(await room.ask());
+    assert.deepEqual([after.groups.map(({ name }) => name), after.maySteer, isShown(after, PAUSE)], [['Anvil', 'Heron', NAME], true, true]);
+    if (hears) assert.deepEqual(await hears(), [['out', NAME], ['status', '--json']]);
+  });
+  test(`${side} engine-room: an end of the connection is told with its code, although it ends badly`, async (t) => {
+    assert.deepEqual(await (await make(t, 'ended')).room.ask(), { kind: 'refused', code: 'connection-ended' });
+  });
+  test(`${side} engine-room: a refused act is told with its code`, async (t) => {
+    assert.deepEqual(await (await make(t, 'refuses')).room.act(PAUSE), { refused: 'unknown-group' });
+  });
+  test(`${side} engine-room: silence is silence, and does not last for ever`, async (t) => {
+    const { room } = await make(t, 'silent');
+    assert.deepEqual(await Promise.all([room.ask(), room.act(PAUSE)]), ['could not ask', 'could not ask']);
+  });
+}
+
+contract('simulated', async (_, day) => {
+  const room = makeRoom(await written());
+  if (day === 'ended') room.refuses = 'connection-ended';
+  if (day === 'refuses') room.refusesActs = 'unknown-group';
+  room.silent = day === 'silent';
+  return { room: invented(room) };
+});
+const LIMITS = { limitMs: 10_000, largest: 100_000 };
+const paused = async (): Promise<Says> => { const said = await written(); said.groups.find(({ name }) => name === NAME)!.held = [{ by: 'person', why: null, until: null }]; return { text: JSON.stringify(said) }; };
+/** What the real command wrote to each of these calls, with invented names, and what it means here. */
+const typed = async () => (JSON.parse(await savedText('computers/refusal/1.json')) as { typed: { typed: string; code: number; out?: string; err?: string; reads: string | null }[] }).typed;
+const refusal = async (reads: string | null): Promise<Says> => { const one = (await typed()).find((of) => of.reads === reads); return { text: '', aside: one!.err!, code: one!.code }; };
+const ENDED = { text: '{ "form": 1, "refused": "connection-ended" }\n', code: 1 };
+contract('real', async (t, day) => {
+  const { command, heard } = await engineRoomFor(t, day === 'silent' ? {} : { [`out ${NAME}`]: day === 'refuses' ? await refusal('unknown-group') : { text: 'done\n' }, 'status --json': day === 'ended' ? ENDED : await paused() });
+  return { room: engineRoomBy(command, { ...LIMITS, ...day === 'silent' ? { limitMs: 300 } : {} }), hears: heard };
+});
+test('real engine-room: one that says too much is not listened to', async (t) => {
+  assert.equal(await engineRoomBy((await engineRoomFor(t, { 'status --json': { text: await saved(BEFORE) } })).command, { ...LIMITS, largest: 1000 }).ask(), 'could not ask');
+});
+test('real engine-room: one that is not there is a silent one', async () => {
+  assert.equal(await engineRoomBy({ program: 'no-such-program-anywhere', given: [] }, LIMITS).ask(), 'could not ask');
+});
+
+/** Everything else about the command holds with a program that is only played. */
+const ENGINE = { program: 'engine-room', given: ['--quiet'] };
+const saying = (says: Says) => engineRoomBy(ENGINE, LIMITS, playing({ '--quiet status --json': says })).ask();
+test('simulated engine-room: the command that ends badly or gives no answer says nothing of the computers', async () => {
+  const text = await saved(BEFORE);
+  assert.equal(standingIn(await saying({ text })).groups.length, 3);
+  for (const says of [{ text, code: 1 }, { text: text.slice(0, -5) }, { text: '', code: 1 }, { text: '' }]) assert.equal(await saying(says), 'could not ask');
+  const broken = new Uint8Array([...new TextEncoder().encode(`${text.trimEnd().slice(0, -1)}, "more": "`), 0xff, ...new TextEncoder().encode('"}')]);
+  assert.equal(await engineRoomBy(ENGINE, LIMITS, async () => ({ code: 0, said: broken })).ask(), 'could not ask');
+});
+test('simulated engine-room: the command tells a refusal and a newer form apart', async () => {
+  assert.deepEqual(await saying({ text: '{ "form": 2, "computers": [] }' }), { kind: 'newer' });
+  assert.deepEqual(await saying({ text: await saved('Refused, may-not-steer'), code: 1 }), { kind: 'refused', code: 'may-not-steer' });
+});
+test('simulated engine-room: the command gets each act as words of its own, after what the settings put before them', async () => {
+  const heard: (readonly string[])[] = [];
+  const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
+  await room.ask();
+  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
+  /** A name that the command would read as an option never gets there. */
+  for (const what of ['pause', 'resume'] as const) assert.equal(await room.act({ do: what, group: '--all' }), 'could not ask');
+  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
+});
+test('simulated engine-room: whether an act was done is said by the way the real command ends, and why it was not by its own words', async () => {
+  for (const { code, out = '', err = '', reads, typed: words } of await typed()) {
+    const came = await engineRoomBy(ENGINE, LIMITS, playing({ [`--quiet out ${NAME}`]: { text: out, aside: err, code } })).act(PAUSE);
+    assert.deepEqual(came, code === 0 ? 'done' : reads === null ? 'could not ask' : { refused: reads }, `${words}: ${out}${err}`);
+  }
+  /** Whatever else a program writes when it fails is no refusal. */
+  for (const aside of ['', 'Nothing changed', 'Error: spawn failed. Nothing changed', 'lease: something new']) assert.equal(await engineRoomBy(ENGINE, LIMITS, playing({ [`--quiet out ${NAME}`]: { text: '', aside, code: 1 } })).act(PAUSE), 'could not ask', aside);
+});

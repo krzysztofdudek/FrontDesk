@@ -1,0 +1,119 @@
+{
+ "engine_room": "0.4.3",
+ "typed": [
+  {
+   "typed": "out \"Anvil\"",
+   "code": 0,
+   "out": "Anvil and Heron are out of the queue: nothing new starts there, one job runs to the end\n",
+   "reads": "done"
+  },
+  {
+   "typed": "out \"Anvil\"",
+   "code": 0,
+   "out": "Anvil is out of the queue: nothing new starts there. The queue does not answer, and hears this as soon as it is back\n",
+   "reads": "done"
+  },
+  {
+   "typed": "in \"Anvil\"",
+   "code": 0,
+   "out": "Anvil and Heron are in the queue again\n",
+   "reads": "done"
+  },
+  {
+   "typed": "in \"Anvil\"",
+   "code": 0,
+   "out": "Anvil and Heron are not all in the queue again: somebody else holds one of them\n",
+   "reads": "done"
+  },
+  {
+   "typed": "rent on",
+   "code": 0,
+   "out": "Computers are rented from now on, as long as the money lasts.\n",
+   "reads": "done"
+  },
+  {
+   "typed": "rent off",
+   "code": 0,
+   "out": "Nothing new is rented, and no rented computer is there.\n",
+   "reads": "done"
+  },
+  {
+   "typed": "out \"Gable\"",
+   "code": 1,
+   "err": "lease: nobody here knows a computer of that name. Nothing changed\n",
+   "reads": "unknown-group"
+  },
+  {
+   "typed": "out \"Anvil\"",
+   "code": 1,
+   "err": "lease: Heron decides only about itself. Type this on Anvil, or on the computer that keeps the queue. Nothing changed\n",
+   "reads": "may-not-steer"
+  },
+  {
+   "typed": "rent on",
+   "code": 1,
+   "err": "lease: what rented computers cost is said and switched only on the computer that keeps the queue. Nothing changed\n",
+   "reads": "may-not-steer"
+  },
+  {
+   "typed": "in \"Heron\"",
+   "code": 1,
+   "err": "lease: it is out only because its whole group is, and that ends only for all of it: lease in \"Anvil\". Nothing changed\n",
+   "reads": "it is out only because its whole group is, and that ends only for all of it: lease in \"Anvil\""
+  },
+  {
+   "typed": "rent on",
+   "code": 1,
+   "err": "lease: nothing is rented before there is a limit. Set one with: lease rent limit <day> <month>. Nothing changed\n",
+   "reads": "nothing is rented before there is a limit. Set one with: lease rent limit <day> <month>"
+  },
+  {
+   "typed": "rent on",
+   "code": 1,
+   "err": "lease: the disk is full, so the order could not be kept. Nothing changed\n",
+   "reads": "the disk is full, so the order could not be kept"
+  },
+  {
+   "typed": "out \"Anvil\" --json",
+   "code": 2,
+   "err": "lease: lease out [\"<computer>\"] [--for 30m --because \"<why>\"] [--as \"<name>\"]. Nothing ran\n",
+   "reads": "lease out [\"<computer>\"] [--for 30m --because \"<why>\"] [--as \"<name>\"]"
+  },
+  {
+   "typed": "out \"Anvil\"",
+   "code": 1,
+   "err": "lease: the queue does not answer. Nothing changed\n",
+   "reads": null
+  },
+  {
+   "typed": "out \"Anvil\"",
+   "code": 1,
+   "err": "lease: the part of Engine Room that keeps the jobs of this computer does not answer. Nothing changed\n",
+   "reads": null
+  },
+  {
+   "typed": "out \"Anvil\"",
+   "code": 1,
+   "err": "lease: no answer came in time, so nobody can say whether that was done. Look with: lease status\n",
+   "reads": null
+  },
+  {
+   "typed": "in \"Anvil\"",
+   "code": 1,
+   "err": "lease: the queue does not answer, so nobody can say whether that was done. Look with: lease status\n",
+   "reads": null
+  },
+  {
+   "typed": "rent on",
+   "code": 1,
+   "err": "lease: the part of Engine Room that keeps the jobs of this computer does not answer, so nobody can say whether that was done. Look with: lease rent\n",
+   "reads": null
+  },
+  {
+   "typed": "rent off",
+   "code": 1,
+   "err": "lease: the disk is full, so the order could not be kept. Until the queue begins anew it holds all the same: nothing new is rented, and what was rented goes when its jobs have ended. Make room, and type it again\n",
+   "reads": null
+  }
+ ]
+}

@@ -31,20 +31,25 @@ export async function begin(ports: Notes & { pageFiles: PageFiles }, pages: read
   if (!told.ok && memory.began === null) return told;
   const now = { at: ports.clock.now(), passed: ports.clock.passed() };
   const add = (lines: readonly Line[]) => { memory = lines.reduce(after, memory); };
-  /** With an older file for Minions this is not the first start, and nobody knows any more when that was. */
+  /** With an older `doubts.json` this is not the first start, and nobody knows any more when that was. */
   if (memory.began === null) add([{ kind: 'first-start', at: told.ok && told.value ? BEGINNING : now.at, high: now.at }]);
   add([{ kind: 'clock', ...now }]);
   if (told.ok && told.value) add(takenOver(memory, told.value, now.at));
   const { version } = installation;
   const known = versionIn(memory, version, network);
-  if (known === null || known !== memory.versions.at(-1)) add([versionLine(now.at, installation, network, known?.print ?? printOf(page))]);
+  const print = printOf(page);
+  const again = known === null || known.print === print ? null : { version, print };
+  if (known === null || known !== memory.versions.at(-1)) add([versionLine(now.at, installation, network, known?.print ?? print)]);
   /** Written anew as a whole, so a journal that takes no line is found now and not at the first doubt. */
-  return writeOrRefuse(ports, { memory, lines: 0, behind: true, trouble: null }, pages, []);
+  return writeOrRefuse(ports, { memory, lines: 0, behind: true, trouble: null, again }, pages, []);
 }
 
-/** What the file for Minions says, or null without one. */
+/** What `doubts.json` says, or null without one. */
 async function toldBefore({ doubts }: Pick<Notes, 'doubts'>): Promise<Result<readonly Compared[] | null>> {
   const lies = await doubts.get(DOUBTS);
   if (lies === 'could not ask') return refuse('no-doubts');
-  return lies === 'nothing there' ? done(null) : readDoubts(lies.text);
+  if (lies === 'nothing there') return done(null);
+  const read = readDoubts(lies.text);
+  /** That nobody compared here says as little as no file. */
+  return read.ok ? done(read.value.alone === null ? read.value.pages : null) : read;
 }

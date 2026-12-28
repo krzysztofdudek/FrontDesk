@@ -1,83 +1,154 @@
 # Front Desk: architecture
 
-This repository so far holds only the comparison of the page (part 6). The rest is (not built yet).
+For whoever builds Front Desk. [The design](<design.md>) says what a person sees. This page says how the program is built, and which rules in `.lawcheck/` keep it so. [The signed answer](<signed-answer.md>) holds the exact form of what a key signs. What has no code yet says **(not built yet)**.
 
-For whoever builds Front Desk. [The design](<design.md>) says what a person sees. This page says how the program is put together so that it comes true, and which rules in `.lawcheck/` keep it so. [The signed answer](<signed-answer.md>) holds the exact form of what a key signs.
-
-The names are those of the design. Hanna Wilk runs the page on Attic, her computer that is always on. Her projects have their boards on Attic and on Studio, a laptop. Omar Lind answers for one project. Halden is an area kept apart, with a page of its own.
+The names are those of the design. Hanna Wilk answers. Front Desk runs on Attic, her computer that is always on. Her agents work on Attic and on Studio. Returns portal is one of her projects. Halden is an area kept apart on the same desk, with a computer of its own, Mill.
 
 ## 1. What runs where
 
 ```
- Hanna's phone                Attic                                   Studio
+ Hanna's phone            Attic                                 Studio, and every computer with agents
    the page  --https-->  the network's own program
    (her key)               |  (certificate, renewed by itself)
-                           v 127.0.0.1
-                         service: desk  <------- signed --------  service: carrier
-                           |  |  |                                  compares the page,
-              runs: minions|  |  | runs: Engine Room                carries the talk
-                           |  | reads: the health file                 |
-                         files under one folder                     doubts.json --> Minions there
+                           v 127.0.0.1                             an agent types: front-desk ask
+                         the desk  <------ signed calls ---------  the command
+                           |  |                                    the carrier --> the thread of that agent
+                           |  runs: Engine Room                      |  compares the page, checks each signature
+                         files under one folder                    its own list of keys
 ```
 
 | Piece | Where | What it does |
 |---|---|---|
 | **The page** | the browser | draws, keeps drafts, signs. Nothing else can sign for a person |
-| **The desk** | one computer | says what waits and for whom, holds an answer for ten seconds, hands it to its board, keeps the talk, the people and the keys, calls |
-| **The carrier** | every computer where a lead works | compares the page with the one it knows, and takes words between the talk and the coordinator's thread if that thread lives here |
-| **The command** `front-desk` | both | hands the typed words to the service here, through a file that only this account can open, and prints what comes back |
+| **The desk** | one computer | keeps questions, answers, the talk, the people and their keys, and calls people |
+| **The command** `front-desk` | every computer where agents work | asks, takes back, finds, and says whether an answer is good |
+| **The carrier** | the same | brings an answer into the thread that asked, once, and compares the page with the one it knows |
+| **The plugin** | the program that runs the agents | tells an agent at the start of a session that there is a page |
 
-Desk and carrier are one program with two settings. A laptop alone runs both in one service.
+Attic has all of them, desk and carrier as one service.
 
-It is TypeScript that Node 24 runs without a build, and plain JavaScript for the page. A browser gets the file of the repository, byte for byte; only so can the page be compared (part 6). There is no package from outside. The type check is a tool for development and does not ship.
+It is TypeScript that Node 24 runs without a build, and plain JavaScript for the page. A browser gets the file of the repository, byte for byte; only so can the page be compared (part 6). There is no package from outside.
 
-## 2. One answer, from the finger to the board
+**The computer that acts believes nobody but the key.** The desk checks a signature to keep rubbish out. Whoever is about to act on an answer checks it again, with its own copy of the checker and its own list of keys. So a desk that was changed can hide an answer, but it cannot make one.
 
-1. The desk runs `minions owner --json` for each board and works the print of each question out again from what came. If it differs, nothing of the question is shown.
-2. The page gets the question through a view made for this person, works out the print a second time, and draws from that same object. So what is drawn is what is signed.
-3. Hanna presses an answer. The page builds the signed text in `src/shared/both/signed.js` and signs it: with the session for an ordinary answer, with the finger for one that cannot be undone and for a text.
-4. The desk checks the signature, that the key counts, that the board or the person's projects allow it, that the print still holds, and **that a finger signed what needs a finger.** It writes the answer down as `kept`, with the moment when its ten seconds are over. "Take back" ends it there. After a restart that same moment counts.
-5. It writes `begun`, and only then runs `minions say` with the print, the moment and the signed text.
-6. The board answers with one word of a closed list, and one file says what each means.
+## 2. A question, and its answer
 
-**The desk knows an answer again** by its key, print and moment, also after it was taken back. A phone that never heard the reply sends the same one, and gets the first reply. A second answer to the same question while one is `kept` is refused: the first has to be taken back.
+### Asking
 
-| State | When | What happens next |
+1. An agent fills in the fields that `front-desk template <kind>` prints. There are three kinds: a decision with two to four options, a consent to an exact text, and steps that only the person can do.
+2. `front-desk ask <file>` checks the fields, signs the call with the computer's key and prints a number at once; `--check` only tries it.
+3. The desk checks the same fields with the same file, `src/questions/forms/wire.ts`. A field missing or one more is refused by its name.
+4. The desk writes the question into its journal, with its number and its print, and calls the person when work stands still.
+5. The command works the print out again from the reply and writes it into `asked.jsonl` with number and thread, and the sum of the words into `worded.jsonl`. A print that does not fit is a fault, said aloud.
+
+**Nothing is asked twice.** Every call that changes something carries an `id` that the computer made up. When the answer to a call was lost, the same call goes again and gets the first answer. The same open question of the same thread gets its old number, and a thread that another agent started is told to ask that agent. The computer takes an old number only for words that it asked under that number itself, now or before they were changed (`worded.jsonl`): a changed desk could give a new question the number of an answered one, and the old answer would count for it. A question that was changed under a version up to 0.1.3 has no such line for its first words, so these are refused too, and the agent hears that this is no alarm. `change` goes on only when the desk shows the number that was typed, of this desk: else the change would be written down under another one, and the old answer would go on counting.
+
+**What may stand in a question.** The code refuses what holds for everybody: a limit that is passed (400 characters for what a choice leads to, 200,000 for a text to agree to), a password or a key, a character that nobody sees or that turns the direction of a text. What depends on a language or a house stands in `wording.json` beside `computer.json`: patterns, each with the sentence that the agent hears. A bad file is said aloud, and the question goes out.
+
+**A question changes in its place.** `change` puts a new wording under the same number, with a new print, and calls the person again. An answer to the old wording that arrives later is refused. `withdraw` takes a question back, and is refused when an answer is already here. With `quotes` it holds the words by which the person settled the matter in a chat.
+
+**Only the asker may do either:** the same computer, from the same thread or the one that took its place. The coordinator may close a question that was answered before, and the asker gets a letter that says why. The person can still answer it.
+
+### Answering
+
+1. The page gets the question through a view made for this person, works out the print a second time and draws from that same object.
+2. Hanna presses an answer. The page builds the signed text in `src/shared/both/signed.js` and signs it: with the session for an ordinary answer, with the finger for one that cannot be undone and for a consent.
+3. The desk checks the signature, that the key counts, that this person may answer, that the print still holds, that a consent carries the sum of all that goes out, and **that a finger signed what needs a finger.** It writes the answer down as `kept`. For ten seconds "Take back" ends it there. After a restart that same moment counts. Then it is a letter.
+
+**The desk knows an answer again** by its key, print and moment. A phone that never heard the reply sends the same one and gets the first reply. While one is `kept`, a second is refused. A later one is a new letter that says which it replaces.
+
+**The desk judges the signed text alone,** so a restart between the touch and the finger does no harm. Only a changed print, a key that ended or a question that is gone makes an answer old. Anything else that a finger signs counts once, within five minutes.
+
+### The letter
+
+These travel as letters: an answer (`141/2` is the second to question 141); the news that one was taken back, that a question was put off or closed, or that a doubt is over (part 6); and for the coordinator words (`W12`) and the news of a question, `Q141` (not built yet). `src/shared/domain/letter.ts` alone says how far one has come:
+
+| State | When | What the person reads |
 |---|---|---|
-| `kept` | the ten seconds; or `no-network`, when no call before it was cut | it is said again when the board answers. "Take back" works |
-| `begun` | written before the call | the word of the board ends it. One that is found at a start is `unknown`, for nobody heard that word |
-| `begun`, once more | `unknown-form`: the board is older than this signature, and wrote nothing. Or it never took this key | the desk says the same without `--signed`, whatever the answer is about. It stands as "not signed", with this reason |
-| `arrived` | the board has it, in this very answer or as `answered` with the same person, moment and pick | nothing |
-| `unknown` | `unsure`, a word nobody knows, a call that was cut | the same is said again until the board gives a clear word. A `no-network` or `stopped` now speaks of the second call only and changes nothing. There is no "Take back" |
-| `stopped` | the board takes nothing at the moment | nothing by itself. "Send again" and "Take back" |
-| `refused` | `changed`, `gone`, `used`, `bad-signature`, `bad-call`, and `answered` with another person or another moment | the page says which. With `answered` it shows the answer that stands, whose it is and its hour, also when it is this person's own |
+| `waits` | the ten seconds are over | after a while: nobody has read it, and why |
+| `begun`, with the thread | the carrier has checked it and is about to write it into the thread | the same |
+| `ended` | it stands in the thread | "In the thread of Returns portal since 10:33" |
+| `read` (not built yet) | the thread began to work on it | nothing |
+| `lost` | no thread is open for it | "Nobody has read your answer yet", with a way to the coordinator |
 
-An answer that arrived may still wait on its board. `said.held_for` says for what: `page-check`, `person`, `lead-thread` or nothing. It comes some seconds later; until then the page says only that the answer was taken. **The page draws what the field says and never works it out.** Before something that cannot be undone, the computer that acts writes the pick into the thread of its lead; without that thread the answer waits for `lead-thread`.
+1. The carrier asks the desk for letters to the threads of its computer. A letter goes to the thread that asked. When that one is closed it goes to the newest open thread with the same title in the same project of T3, but only when the title ends as `lasting` in `computer.json` says. Any other closed thread is `lost`.
+2. It checks the signature, and tells the desk `begun`. Whoever says it second is refused and hears who has the letter.
+3. It writes the mark, the sum of what was signed into `asked.jsonl`, and the thread into `brought.jsonl`, so that a changed desk cannot bring the same words again, under another mark or into the next thread of the coordinator. For a letter of version 0.1.0, which wrote down no thread, it looks into all threads. Then it writes the letter into the thread. The first line holds the mark, `[front-desk 141/2]`. Then come the question, the answer word for word, whether it is signed, and what to do next.
+4. It tells the desk `ended`.
 
-Minions checks the signature itself, just before it acts. The checker (`src/people/domain/signed-checker.mjs`) and its examples (`test/saved/people/signed/`) are the same files in both repositories.
+**A letter comes once.** Whoever finds one `begun` looks for it in that thread first, by its mark and by what was signed in it: a desk that lost its folder counts from the first mark again, and an old `W1` in the thread is another letter. Only when it is still missing after two minutes does the carrier write it again. `front-desk release` lets one go that nobody can settle, after somebody has looked.
 
-**Any program that answers these commands in this form is a board.** The settings name the command and the folder.
+**One letter at a time, answers before words,** and none into a thread that waits for an input.
+
+**An answer still waiting can be taken back,** and no letter goes. After `begun` the thread gets that news.
+
+**Without such threads** an agent types `front-desk wait 141`. It ends with the same letter, checked in the same way, and says `begun` and `ended` like a carrier. So do `show` and `use` there, for a question that was asked outside every thread: whoever typed them has read the answer. In a thread they say nothing of it, for the carrier brings the letter.
+
+### Acting
+
+| The agent types | What this computer does |
+|---|---|
+| `show 141` | fetches the answer, checks it (below), and says yes or no with the reason. Words of the talk are never a consent |
+| `use 141 --pick A`, or for a consent `--text` and a `--file` for each file | the same, and has the desk use the answer up. No, when another choice was picked, when anything else is about to go out, or when words or files stand beside the pick: it prints them, and only then `--words-read` counts, for this very answer |
+| `done 141`, or `--unknown` | says that the act is done, or that nobody can tell. Refused before anybody has begun. Only the computer that took the answer can say "done"; the asker can say `--unknown` for it |
+| `use 144 --text … --place … --to … --file …` | the same, for a consent of another area (part 5) |
+
+**The check:**
+
+1. The checker says `good`, with the keys that count on this computer. An answer that was good here once stays so when its key ends.
+2. The print of the question in the letter is worked out again and is the one that was signed.
+3. A question that cannot be undone, and every consent, has the strength `finger`.
+4. Desk and area are those in `computer.json`. On the computer that asked, the question is the one that was asked there, and no later answer to it is known.
+5. The page was right when it was signed (part 6).
+
+**One consent orders one act,** on whichever computer. `use` checks first, then writes the use down here with the `id` of its call, then has the desk write it, and only then says yes. A lock lets one at a time through. From then on nobody can take the answer back, and a second one hears no and who has it, even when the desk has forgotten the first. A yes that was lost comes again when the same thread types the same, unless the person has tried to stop it meanwhile. A yes that was heard never comes again.
+
+**The command ends with** 0 for yes and 1 for no. With 3 there is no desk or a silent one, so the agent asks in the chat. With 4 nobody knows whether the call arrived, so it types the same again. `front-desk help` has the rest. Nothing but 0 is a yes.
 
 ## 3. The parts of the program
 
-An area owns all its layers. The path of a file says its type, and `.lawcheck/law.yaml` what a type may use.
+An area owns all its layers. The path of a file says its type.
 
 | Area | What it knows | May use, beside `shared` |
 |---|---|---|
 | `words` | the English sentences, what stands in braces | |
-| `people` | people, their keys and devices, invitations, **who may see what**, the check of a signature | |
-| `print` | the list of all that the page consists of, its print, the comparison, `doubts.json` | |
-| `boards` | what waits, its print and order, what cannot be shown, silent boards, files in parts, the number for Maya and for another area | `people` |
-| `answers` | the ten seconds, handing over, the states, "not now", stopping and changing | `boards`, `people` |
-| `talk` | words to and from the coordinator, their files | `people` |
-| `computers` | health, the work of Engine Room, pause and rent, faults | `people` |
+| `people` | people, their keys and devices, **who may see what**, the check of a signature | |
+| `print` | the list of all that the page consists of, its print, the comparison | |
+| `questions` | a question and what became of it; the form of all that goes between a desk and a computer | `people` |
+| `answers` | the ten seconds, the letter of an answer, using it up, "not now" | `questions`, `people` |
+| `talk` | words to and from the coordinator, alarms | `people` |
+| `computers` | what Engine Room says, pause and rent | `people` |
 | `calls` | whom to call, when, with which sentence | `people`, `words` |
+| `asking` | the computer that asks and acts: which desk is its own, its threads, the keys that count here, what it asked and saw | `people`, `questions` |
 
-Three things are put together in `src/apps/`: the desk from all areas, the carrier from `print` and `talk`, and the files of the page from `print` and `words`. Each gets its ports from whoever starts it: the service hands in the real ones, the simulator invented ones.
+Four things are put together in `src/apps/`:
 
-The layers of an area are `domain/`, `forms/`, `ports/`, `acts/`, `views/`, `adapters/` and `offers.ts`. `src/careful/` holds the one way to start a program, to change a file, to ask another computer and to listen. A refusal is a value with a name.
+| Program | From |
+|---|---|
+| the desk | all areas but `asking` |
+| the page's files | `print`, `words` |
+| the carrier | `print`, `asking`, `people`, `questions` |
+| the command | the same |
 
-The ports: `clock`, `chance`, `computer-key`, `journal`, `file-store`, `room` (free space); `board`; `coordinator` (the threads where the coordinator works); `page-files` and `served-page`; `engine-room`; `health`; `push`.
+The layers of an area are `domain/`, `forms/`, `ports/`, `acts/`, `views/`, `adapters/` and `offers.ts`. `src/careful/` holds the one way to start a program, to change a file, to ask another computer and to listen.
+
+The port `threads` reads the database of T3, the program in which the agents have their threads. A carrier that cannot read it says so, on the page and in `front-desk status`, and no letter counts as sent.
+
+**What the command says** stands in `src/words/typed/`; the page serves the folder `src/words/sentences/` whole.
+
+### The plugin
+
+It holds no text and no rule. One script calls `front-desk hook <moment> <program>` and hands on what that prints.
+
+| Moment | What the agent hears |
+|---|---|
+| a session starts | under 2,000 characters: when to ask on the page, how, and what to check before acting |
+| a helper, or a thread that another agent started, begins | ask whoever started you |
+| a turn ends | when a lead's turn that nobody typed ends with a question to the person: ask it on the page. Once for each turn. A talk that the person began stays in the chat |
+
+After two seconds the script lets go. Without the command or `computer.json` there is silence. A desk that does not answer is told in one sentence. A broken hook lets the turn end.
+
+Its skill `front-desk` says how to write a question that can be answered on a phone. Claude Code, Codex and Copilot come first, then Cursor and Antigravity (not built yet).
 
 ## 4. The page
 
@@ -85,287 +156,374 @@ The ports: `clock`, `chance`, `computer-key`, `journal`, `file-store`, `room` (f
 |---|---|
 | `src/page/state/` | what is shown and allowed, as data. An event goes in; the next state and what the page wants come out |
 | `src/page/state/ordinary/` | answering what can be taken back. One file in it, `read-words.js`, reads a letter or a choice out of words |
-| `src/page/state/final/` | what cannot be undone, and texts |
+| `src/page/state/final/` | what cannot be undone, and consents |
 | `src/page/state/question.js` | the one file that uses both folders. A question that does not say that it can be taken back goes to `final/` |
 | `src/page/draw/` | describes the screen as plain objects: a tag, its attributes, its children |
-| `src/page/device/` | one file for each thing a browser offers: screen, network, storage, passkey, session, clock, notices, keyboard, scrolling |
-| `src/page/start.js` | joins the three. `first.js`, which says that the page did not load, and `worker.js` for notifications run alone |
+| `src/page/device/` | one file for each thing a browser offers |
+| `src/page/start.js` | joins the three. `first.js`, which says that the page did not load, and `worker.js` run alone |
 
-**What an agent wrote is only text.** A drawing is an object, and `screen.js` turns a child that is a text into a text node. It sets each attribute by its own name, never by a name that came. Bold and lists in a question are made by one file, `draw/prose.js`, out of a small closed set. An address goes through `src/shared/both/address.js`, which lets only `https` pass, and opens outside. A page to click is a file in a frame with `sandbox`, answered with a policy that lets it load nothing, and never let into the origin of this page. The page's own policy says the same to the browser, with Trusted Types where it has them.
+**What an agent wrote is only text.** A drawing is an object, and `screen.js` turns a child that is a text into a text node. It sets no attribute by a name that came. `draw/prose.js` alone makes headings, lists, tables and bold. An address passes only as `https`, and opens outside. A page to click is a file in a frame with `sandbox`, answered with a policy that lets it load nothing, and never let into the origin of this page.
 
-**The worker** only shows what a call brought and opens the page. It never answers for the page, or no computer would compare what the person sees. A message that it cannot read still shows that something waits.
+The page's own policy says the same to the browser. It ends with `require-trusted-types-for 'script'; trusted-types worker`. Only `notices.js` may make a policy, and that gives back `/worker.js` alone, for Chrome starts no worker without one.
 
-**The page never asks for a finger twice at once, and never by itself.** `state` says that one is needed, `start.js` asks, and what comes back goes in as an event. There is no framework: a question that is read must not move, so single elements are updated in place.
+**The worker** only shows what a call brought and opens the page. A message that it cannot read still shows that something waits.
 
-**Left for later: another language.** Its place is kept, because every sentence stands in `src/words/sentences/`.
+**The page never asks for a finger twice at once, and never by itself.** A question that is read must not move.
 
-**Memory of the browser.** Drafts, answers waiting for a network and the device key. Nothing of another area: its questions live in the state only, and go with the page.
+**Of a long talk only what changed goes to the page.** The desk sends the talk in parts of about sixteen entries. The page names those that it has, each by its sum, and the desk leaves them out. When one is missing after all, the page asks once for everything.
+
+**Nothing is fetched between the touch and the finger,** or Safari refuses. The page holds beforehand all that goes into the signed text. That is good for one minute after the desk last spoke, and old at once when the page comes back into sight. Then the buttons that need a finger wait until the desk has spoken.
+
+**A phone keeps what it was installed with:** the addresses of the manifest, the icons and the worker, and the manifest's `id` (`installed-for-good`).
+
+**Letters and pictures** are known by name (`pictures-and-fonts`), because no rule can read them. `node test/icons.mjs` draws the icons from `docs/icon.svg`.
 
 ## 5. Who may see what
 
-`src/people/domain/may.ts` is the only file that says it. Out of a person it makes a `Seer`, a type with a private mark, so nobody else can make one. A computer, Maya and another area get a `Seer` too, and see only what is theirs.
+`src/people/domain/may.ts` is the only file that says it. Out of a person or a computer it makes a `Seer`, and nobody else can make one.
 
-- **Whatever leaves the server is made by a view,** and a view takes a `Seer` first. The desk gives a door nothing else: each of its methods ends in a view or returns nothing (`view-is-for-somebody`).
-- **What a person may not see is not there.** No count includes it. Asking for it gets the answer of something that never existed, the same bytes each time.
-- **Every door stands in `src/doors/list.ts`,** with who may ask: `person`, `runs-the-page`, `computer`, `maya`, `other-area`, `this-computer` or `anybody`. One function there finds the door of an address. No door reads a file or takes an address apart by itself. `anybody` is allowed for six: the page, whether it is up, signing in, the eight digits, an invitation and a new device's wish to join. The owner of the project decides about a seventh.
+- **Whatever leaves the server is made by a view,** and a view takes a `Seer` first (`view-is-for-somebody`). Whatever reads the book of questions or answers takes one too (`book-is-read-for-somebody`).
+- **What somebody may not see is not there.** No count includes it, and asking for it gets the answer of something that never was.
+- **Every door stands in `src/doors/list.ts`,** with who may ask. `anybody` is allowed for five: the page, whether it is up, signing in, the eight digits and a new device's wish to join.
 
-**Missing, unknown or misspelt means closed.** A settings field is named so that `true` opens, and nothing but `true` opens. No question is asked by a word that closes, such as `removed` or `client` (`missing-means-closed`).
+**A computer** signs each call with its own key, over the door, the moment and the bytes. The desk knows it by the public half in its settings and takes nothing that is over five minutes old. It can never answer. Four things only a computer may do that the settings name for each of them:
+
+- send an alarm, and print the eight digits for a first phone;
+- take a consent of another area, and fetch all answers of its own.
+
+### Areas on one desk
+
+An area is work kept apart. **It comes from the computer that asks:** the settings name one beside each computer's key. No call names an area, and a key without one is refused. The area stands in the question, in its print and in what is signed.
+
+| Who | sees of an area |
+|---|---|
+| a computer of it | its questions, answers, files and letters, and the keys of its people |
+| a computer of another | nothing. Where the settings allow it, `use` can take one consent, and it hears of the keys that sign there |
+| the coordinator of an area | the news of its questions (not built yet) |
+| a person | the areas in the settings for that person. One of them is the page's own, with the talk, which only whoever runs the page has. A question of any other says whose it is, and a notification of it only that |
+| whoever runs the desk's computer | everything: there is one store |
+
+**A gap must not tell either.** Each area counts its questions in a row of its own, from a number in the settings. A file counts as here only for whoever may see it or brought it, or its sum alone would fetch it.
+
+**`use` from another area is told** the text, the place, the recipient and the files, letter for letter. When one is missing or does not fit, the answer is that of a number that never was. When all fit, a no has its reason: refused, taken back or begun; the words of a refusal stay. A yes comes as it was signed, with the person's words and the names of added files. What is in those, only the asker can say. The computer checks it before it takes this very answer. The settings name only a computer on which that area may be read.
+
+**What this does not stop.** The page opens the questions of every area. Changed for minutes, it could send them all away, and the comparison of part 6 finds that only afterwards.
+
+### What is missing
+
+**Missing, unknown or misspelt means closed.** A settings field is named so that `true` opens, and nothing else does. In the code a field that closes, such as `removed`, is asked in one shape only, `=== false` (`missing-means-closed`).
 
 | Missing | What follows |
 |---|---|
 | the list of a person's projects | that person sees nothing |
-| a text with no `for` | it waits for the person who runs the page |
-| the card of an area, or its kind | it counts as a client's: only numbers, and no name |
+| a consent that names nobody | it waits for the person who runs the page, and is refused when the area is not open to them |
 | whether a question can be undone | it needs a finger. Only `permanent === false` takes it out |
-| a print to compare with | the page is not vouched for (part 6) |
-| a part of the settings, or it cannot be read | the service does not start, and says which line |
+| a key in this computer's own list | the answer is not signed, for this computer |
+| the area of a computer in the desk's settings | its calls are refused |
+| `pages` in `computer.json` | this computer can check no signature, and `status` says so |
+| `network` in `computer.json` | this computer cannot compare the page: `cannot-check` (part 6) |
+| `doubts.json` | the same. Where the desk names no other computer, its carrier writes there every minute that nobody compares |
+| `coordinator` in `computer.json` | this computer takes no words and brings no talk |
+| a part of the desk's settings, or it cannot be read | the service does not start, and says which line |
+
+### `computer.json`
+
+`~/.config/front-desk/computer.json` says where the questions of this computer go. `front-desk setup` writes it where there is none, from what somebody types there, and `desk.json` of a new desk from it. After that the program only reads both.
+
+```json
+{ "form": 1,
+  "server": { "address": "https://desk.example.com", "key_file": "~/.config/front-desk/key" },
+  "desk": "attic", "area": "Home", "name": "Studio", "lasting": " lead", "coordinator": "All projects lead", "network": "example.com", "pages": ["https://desk.example.com"] }
+```
+
+No file, or no `server`: this computer has no desk, and questions stay in the chat. A bad file is never taken for a missing one. An unknown field is a warning in `front-desk status`. **Desk, area and the addresses on which a key may sign come from this file alone,** or a changed desk could name its own. So does `coordinator`, on its computer the title of the thread that coordinates the area: a changed desk could name any other and read its talk.
 
 ## 6. What the computers compare
 
-A page changed on its server could show one answer and sign another. So other computers look at it.
+A page changed on its server could show one answer and sign another. So the carriers compare it.
 
-**The print covers everything a person sees.** It is one sum over a list of every file that a browser may get, each with its address, its headers and the sum of its bytes: scripts, styles, icons, fonts and sentences too. The list is made by going through the folders. The desk reads all files at its start and serves only what stands in the list.
+**The print covers everything a person sees.** It is one sum over every file that a browser may get, with its address, headers and bytes.
 
-**Which headers count.** The desk sets these, by name and value, and they are in the list:
+**Every header counts,** by name and value, but six that cannot change a page: `date`, `server`, `content-length`, `connection`, `keep-alive` and `transfer-encoding`. The name of the private network in the policy line comes from `computer.json`.
 
-| Header | On |
-|---|---|
-| `content-type`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer`, `cross-origin-opener-policy: same-origin`, `cache-control: no-cache` | every file |
-| `content-security-policy`, `permissions-policy` | the document. `frame-ancestors 'none'` stands in the first |
+**A computer knows the print from its own installation, never from the page.** When a version starts there for the first time, the carrier works the print out from its own files and writes it down once. From then on it believes that line, so a file changed later is found, also on the desk's own computer. The version before keeps its line. One number is one page: another page needs a new one. **The carriers get a new version first and the desk last.**
 
-`date`, `content-length`, `connection`, `keep-alive` and `transfer-encoding` come from Node and from the network's program, and are passed over: they cannot change a page. **Any other header is a difference.**
+`prints.jsonl` holds the known prints with their versions, the last good look at each address with the hours since, and what differed. `doubts.json` is written from it, by one carrier at a time.
 
-**A print** is written `1:` and 64 hex digits. One thing in the page differs from house to house: the name of the private network in the policy line, which each computer takes from its own settings. The line names no area.
+**How a page differs** stands beside it in `unlike.json`, for `front-desk status` alone: the other version, or the names of the headers that came otherwise, or how many files are others. It decides nothing. Whoever serves a page chose these words, so a value is never written down, and a name only when it is short and has no space.
 
-**A page that did not load** says so without any script. The document holds the English sentence and "Try again", a link to `/`. `page.css` hides both for ten seconds, and `start.js` takes them away. `first.js` shows them as soon as three tries have failed. No script or style stands inside the document.
+The carrier asks for the page about once a minute, at uneven moments, without its own key. For each file it sends the headers of a phone's browser and no other; so it asks with `request` from `node:https`, for `fetch` adds one. It asks for six at a time, as a browser does. So a look at a page of ninety files ends within its minute as long as a file takes less than four seconds. When a file failed though the list answered, or what came fits no known print, it looks again after two seconds. The same file failing again makes it another page.
 
-**A computer knows the print from its own installation, never from the page.** When a version starts there for the first time, the carrier works the print out from its own files and writes it down once. From then on it believes that line, not the files, so a file changed later is found, also on the desk's own computer. The tool that installs has the print worked out anew as its last step, for the service may have started in the middle. The version before keeps its line, so a step back raises no alarm. So does the print last seen right, however many versions come before the desk changes.
-
-`prints.jsonl` in the carrier's folder holds the known prints with their versions, the first start, the last good look at each address with the hours since, and what differed. `doubts.json` is written from it. One carrier at a time writes the two: a lock beside `doubts.json`, wherever the carrier's folder is, is taken before the journal is read and ends with the process. A carrier that cannot write the journal does not start. When the journal is missing beside a `doubts.json`, the entries and `checked` are taken over.
-
-**The carriers get a new version first and the desk last.** The tool that brings versions keeps that order.
-
-The carrier asks for the page about once a minute, at uneven moments, without its own key. For each file it sends the headers that a phone's browser sends for it, and no other. So it asks with `request` from `node:https`, for `fetch` adds one. It asks for the list and for each file on it. Each file has 20 seconds, and the whole look 60. A file that its 20 cut has failed, also when nobody told its length; running out of the 60 blames no file. After a file that failed, the list is asked for again, in time of its own. Silent too, the look was silence. When a file failed though the list answered, or what came fits no known print, the carrier looks again after two seconds. The same file failing again makes it another page.
-
-| What it finds | What it writes for Minions |
+| What it finds | What it writes |
 |---|---|
 | a print it knows | the hour of this look, as `checked` |
 | no answer | nothing. After an hour the old `checked` means `cannot-check` |
-| any other page, whatever version it claims, also before the first good look | an entry in `differed`: the print it saw, `since` the last good moment. When it never saw this page right, `since` is its first start |
-| the page is right again, even two seconds later | `until` in that entry. It stays until the carrier has looked on 30 more days. When there are too many, neighbours are joined into one that covers them, which no known print takes away |
-| a known print, then an unknown one, then a known one newer than any that this page has shown here | nothing: that is an update. Every other unknown one between two known ones is a difference |
+| only a part within the minute, for the list or a file stays away or the page is slow | the other files are asked for at once, and what does not come is asked for once more with two minutes' time, for a phone waits too. What came is held file by file against the installation here. One that is not the same makes it another page. If all are the same, a missing list is no answer, slowness neither, and a missing file an entry marked `silent`. A desk that gives neither its list nor its document, the document with two minutes' time as well, is asked for nothing more |
+| only a part, and the page showed another version last than the one installed here | there is nothing to hold it against. A missing list or file makes an entry that counts in full |
+| any other page, whatever version it claims | an entry in `differed`: the print it saw, `since` the last good moment |
+| the page is right again, even two seconds later | `until` in that entry. It stays for good, for an answer signed then can come at any time. Above a hundred, the two that lie closest become one |
+| a known print, then an unknown one, then a known one newer than any that this page has shown here | nothing: that is an update |
 | a new installation knows the print of an entry, as after sleeping through an update | the entry goes, and what waited goes on |
 
-**A clock that was wrong** needs nobody to notice it. For each address the carrier keeps the lowest and the highest hour that its clock showed since the last good look, and between two looks it counts by the time that passed. Both survive a restart. An entry reaches from the lowest to the highest, and grows until the next good look. A `checked` that lies ahead becomes `null`; a good look writes its own hour again. **Limit:** nobody knows what the clock showed while the carrier was stopped, or between two changes within one pause. Whoever can set the clock has rights there anyway.
+**A clock that was wrong:** an entry reaches from the lowest to the highest hour that the clock showed since the last good look, and between two looks the carrier counts by the time that passed.
 
-Minions counts an answer as signed on a page that differed when one of two moments lies between `since` and two hours after `until`: the moment in the answer, or the one when the computer that acts first saw it.
+**What a doubt does.** An answer was signed on a page in doubt when one of two moments lies between `since` and two hours after `until`: the one in the answer, or the one when this computer first saw it, whether it took it then or not (`asked.jsonl`, `not-theirs.jsonl`). Whoever changed the page writes the first of the two, so a later look never takes the place of the second. A line `good` that a version up to 0.1.2 wrote bears the hour of the later look, so the first look counts there too. **What was found good stays good,** an answer as well as words to the coordinator: the line `good` in `asked.jsonl` says when it was, and that of words stands under the number 0, which no question has. Until this computer has found an answer good, any time between the two counts as well: one that it never saw before may have been signed at any of them. And the time begins no later than the hour when this computer asked the question in these words (`asked.jsonl`), whatever the answer says: before that nobody could sign it, and after that a changed page could, also for an hour that is still to come. So a question that was open while the page differed is asked anew. **The hour of a question is the first one at which this computer asked these words,** under whatever number (`worded.jsonl` keeps the sum of the words beside each print): the desk gives each question its hour, so a changed page can have the same words signed ahead for a later one. Of a question that a version up to 0.1.3 asked, the carrier writes the words down while it waits, with the hour that it had: only when the desk shows it as it was asked here. Of one that was over before, nobody here knows the words. That has a price: what is asked in the same words again and again stays in doubt after a changed page, until its words change, and the letter says so. Whoever changed the page and guesses the words of a later question can have them signed ahead. An answer to a wording that this computer never wrote down is held against the first hour of its number. **An entry marked `silent` counts for the two moments alone:** all that came was held against our own files and was right, and a poor network looks no different. The mark says that this was done, so an entry of a version that did not do it counts in full.
+
+**First seen is only what was signed.** A line counts for that when this computer found the signature genuine then: one in `asked.jsonl` that calls it good, or one in `not-theirs.jsonl` that doubts the page alone. Under any other reason a changed desk could have laid the bare text there beforehand, and had it signed later.
 
 | What the answer is about | What follows |
 |---|---|
-| an ordinary thing | it works at once and stands as "not signed", with the reason |
-| what cannot be undone, or a text | with `cannot-check` it waits until this computer has checked the page, or the person has confirmed in a chat. With `page-differs` it waits for the person's word in a chat alone |
+| an ordinary thing | the letter goes at once and says "not signed", with the reason |
+| what cannot be undone, or a consent | the letter goes, begins "Look first" and says that nothing may be done yet. `use` ends with 1: with `cannot-check` until this computer has compared the page, with `page-differs` for good |
 
-**A page that differs is news at once.** The carrier puts a line into the coordinator's thread when that thread lives on its computer. Elsewhere the agent who reads an answer in doubt tells the person in its chat. The carrier also tells the desk, which calls; that helps only while the desk is honest.
+**When it is clear, a second letter says so:** go on with `use`, or ask anew. "Ask anew" waits until the doubt is over, two hours after the page is right, for an answer given sooner would be in doubt again.
 
-The file is `doubts.json`, in the settings folder of Minions. It names pages by their whole address with the port, never keys. Front Desk writes it whole, beside the old one, and renames it. **With one computer nobody compares.** A carrier in the same service as the desk compares only when the desk's settings name another computer. Otherwise it writes no file, and the page says so under Your keys. **A computer that compared once goes on,** also when no other is left: as long as `prints.jsonl` or `doubts.json` is there, or its settings say `compares: true`. Your keys then says so. A carrier that runs without a desk always compares.
+**A question that nobody has answered is asked anew as well,** and its agent hears that at the same moment, before anybody signs in vain. No answer to it can count any more, whatever its hour; with two addresses of the page that holds only when both were changed. The computer that asked says so by itself: it knows from `asked.jsonl` which questions it asked, in these words, before the doubt was over, and from its own look at the page that an answer counts again. The desk is asked only which of them still wait, with `list`, so a desk of any version will do. The words of the question stand in it only when this computer finds in them the print that it wrote down as it asked; else the letter goes without them. This letter bears the number of the question alone, `[front-desk 141]`, for the desk gave it no mark and knows nothing of it. It is written once for each such time and each wording, and names since when the question reads so: before that the carrier looks for the very same letter in the threads. What waits is looked at again every ten minutes, for an answer can be taken back. `front-desk change` gives the question a new hour when it reads otherwise than before; with the same words it changes nothing, says so and ends with 1, also when somebody has answered them. A question that was withdrawn or closed is not open, and typing a change again does not say otherwise. Outside every thread `wait` ends with that, and `show` says it.
 
-**What this does not stop.** The comparison finds a page that was changed for everybody and stayed changed until somebody looked. An agent with rights on Attic can send the phone another page than it sends to the carriers, or change the page for less than a minute. Whoever lets another file fail at each look, and gives one good look in an hour, leaves no doubt either: a rule against it would doubt good pages on a poor line, and could be got round. What tells a carrier from a phone is its address in the private network, the way it begins an encrypted connection and the version of the protocol. It can also have something signed for a later day. Against that, before something that cannot be undone, the computer that acts writes what was picked into the thread of its lead, on a way that does not pass Attic.
+**What the desk shows of a question is held against that print too.** `show` and `wait` do not repeat a question that reads otherwise, `list` says so in its place, `files` brings none of its files, and `use` says no: what goes out is compared with the question that was signed, and never with another one that the desk shows beside a good answer. It reads otherwise too when a change arrived and its reply was lost. So each of them says first to type the same change again: the computer then writes down what it finds there, also when somebody has answered it by then, for that answer would never count here otherwise. What only the desk can say stays its word: that a question was closed, withdrawn or put off, and why.
+
+**What was not taken is written down** where it is judged, by the carrier, `show`, `wait` and `use` alike: the mark, the sum of what was signed and the reason, in `not-theirs.jsonl`, before the letter goes in. `front-desk doubts` reads that file, the list of keys and what is known of the page, and asks no desk: one that is silent or lies cannot make the list shorter. An answer goes off it when this computer finds the same signed words good, when it has a later good answer to the same question, or when somebody says what it was. An answer to words that this computer asked under the same number before it changed them begins no doubt when its signature is good; it does not hold, and that is all. What has been settled comes back only with another reason. An answer to a question that this computer does not remember stands there too, for its letter goes into no thread.
+
+**A page that differs is news at once:** the carrier tells the desk, which calls, and writes it into the coordinator's thread (not built yet).
+
+**What this does not stop:**
+
+- The comparison finds a page that was changed for everybody and stayed changed until somebody looked. Until then what is signed there counts: about a minute, some minutes when the page is slow, and up to an hour when the desk gives the carrier no answer. A page that takes longer to come than the carrier waits, two minutes for a file, is not found either. An agent with rights on Attic can send the phone another page than the carriers get, or change it for less than a minute. A computer knows only of its own questions when they were asked. So what a changed page had signed for an hour still to come counts, once that hour is there, wherever the question was not asked: a consent of another area, an answer to a question that another computer asked, and words to the coordinator.
+- A changed page lives on in a phone where it stays open, or where it left a worker of its own that answers in place of the desk. The carriers see the right page meanwhile, and two hours later what is signed there counts. So after a page that differed, everybody closes it on each device and has the browser forget what it keeps of that address. The passkey stays.
+- A computer that slept while the page was changed does not learn of it: `cannot-check` ends when it has compared.
+- A changed desk can send out what was taken back within the ten seconds, hide a later answer, and let two computers carry out one consent.
+- Whoever can write in the folder of a computer can take away what it knows of the page, and with it every doubt so far. They could add a key of their own there as well.
+
+Against the first four, the letter puts what was picked into the thread of the agent before anything begins, and the page shows what each answer became.
 
 ## 7. Keys
 
 | Key | Where its private half lies | What it opens | Where the public half lies | How it is taken away |
 |---|---|---|---|---|
-| **a person's key** | in the phone, or with whoever keeps its passkeys | signs what cannot be undone and texts, opens a session, vouches for another key, changes people | the desk, and each board's `people.json` | Your keys, from another device. The desk then runs the command of each board that ends it; at Halden's desk her browser does. With no device left, a lead runs that command on the person's word |
+| **a person's key** | in the phone, or with whoever keeps its passkeys | signs consents and what cannot be undone, opens a session, vouches for another key | the desk, and the list of each computer that acts | Your keys, from another device |
 | **a session** | in the open tab; the browser never gives it out | ordinary answers and words, for two hours | in each signed answer, with the key that opened it | it ends with the tab, or with its key |
 | **a device** | in the browser's store, not to be read out | reading | the desk | with the device |
-| **a computer** | a file for one account | the carrier's requests: the talk | the desk's settings | taking it out of the settings |
+| **a computer** | a file for one account | its calls to the desk | the desk's settings | taking it out of the settings |
 | **the calls** | a file for one account | asks the services to wake a phone | with each service | a new one; each device then subscribes again |
-| **Maya** | in the keychain of that Mac | how many wait and from whom, nothing else | the desk keeps only its sum | Your keys |
-| **another area** | its own computer key | three numbers (part 8) | the settings | taking it out of the settings |
-| **the first eight digits, a link** | nowhere; the desk keeps their sum | one key, once | | five wrong tries, 15 minutes; a link after a day |
-
-Loading Dock has no key here. It types a command on the same computer, and **that cannot prove who typed it.** So a fault is only ever text beside the words "Loading Dock says", with nothing to press but "Tell the coordinator".
+| **the first eight digits** | nowhere; the desk keeps their sum | one key, once | | five wrong tries, or 15 minutes |
 
 **No private key of a person ever reaches a computer where agents work** (`person-signs-on-the-device`).
 
-### A new key
+### Which keys count on a computer
 
-- **On the page** it counts when somebody already trusted typed its 20 digits. They are made from the person, the key and the addresses of the page.
-- **On a board** it counts when a key of the same person that already counts there has signed it, always with the finger. The old device signs that in the same step in which it lets the new one in, and the desk hands it to the boards by their own command. A first key has nobody to vouch for it: its 20 digits are typed at the board's computer.
+Each computer that acts keeps `keys.jsonl`, in the form of the signed answer, part 5. **It asks no server for the truth:** what comes from the desk is only paper to be checked.
 
-**An address stays in the entry of a key** also after its page has gone, or the answers signed there would be refused.
+- **A first key** has nobody to vouch for it. Its 20 digits are typed once, with `front-desk trust`. They cover the key and the addresses of its pages, so another address is another first key. An entry with an address that `computer.json` does not name does not count. Until then every answer is "not signed" here.
+- **A later key** comes from the desk with each round of the carrier. It counts when a key that already counts here has signed it with a finger. **So letting a device in always takes a finger, never a session.**
+- **The end of a key** comes the same way, signed by a key that counted. One finger ends the key everywhere, also on a computer that hears of it days later. A carrier takes the ends of keys in before the letters of the same round. An ended key never comes back.
+- **The last key** cannot be taken away on the page: the desk counts before it writes, and so does each computer. It ends on the person's word alone, typed with those words on each computer: `front-desk distrust`. It gives no trust, so nobody signs it, and nothing from the desk brings such a key back.
+- **Each carrier tells the desk which keys count there,** and since when it has not spoken. So the page says "removed" only of the computers that said so.
 
-**A first key is as strong as the access to that computer.** An agent there can type the digits too, for a key of its own making. For a team this is closed: there a key counts when the protected file with the people was approved.
+**A first key is as strong as the access to that computer.**
 
-### After `first-key --again`
+### A new key on the page
 
-| | |
-|---|---|
-| Gone from the desk | all keys, devices, sessions and Mayas of the person who runs the page. Answers of theirs that no board has yet are not handed over; they stand there to be answered again |
-| Still there | the keys of all other people, the computers' keys, the talk, everything already answered |
-| On the boards | **nothing changed.** Any program on Attic can type this command, so a board does not believe it. The new key is a first key there and waits for its 20 digits. The old ones count until the board ends them |
-| On the page of another area | nothing changed; she adds the new key there |
+**A desk set up where a key already counts** can be given its entry, with the address of this desk alone. A passkey belongs to the name of the site and not to its port, so it opens this desk too.
+
+**`desk.json` after the first start.** Areas, rights, computers and the port on which it listens count from the next start on. Keys and the address stay, for a key opens the page to which it came in, and the computers that act took it in with that address:
+
+| Changed | What the desk does | Why |
+|---|---|---|
+| a key is added | begins, names the line in its log and in `front-desk status` there, and does not let the key in | nobody vouched for it. A device is added on the page |
+| a key is taken out | does not begin | it would open the page all the same, and whoever lost a phone would believe that it does not |
+| another public half, or another person, at a key | does not begin | one of the two entries is wrong, and nobody can tell which |
+| another address, or only another port in it | does not begin | no key opens it there, and no computer takes what is signed there. That holds for a key that came by the eight digits or over the page too |
+| somebody who still has rights and a key that counts is named no more, and somebody new is | does not begin | it is most often one person whose name is spelt otherwise, and they would lose every right without a word. When it is somebody else, both are named for one start, and then the first is taken out |
+
+A page moves for good after `front-desk first-key --again` at the old address: once every key of whoever runs the page has ended, the desk begins at the new one and waits for a first key.
+
+Any other counts when somebody already trusted typed its 20 digits. Until then the desk tells the new device no name.
+
+`front-desk first-key` on the desk's computer prints eight digits for the first phone. With `--again` it takes all keys, devices and sessions of the person who runs the page away. **The computers that act do not believe it,** for any program on Attic can type it. The new key waits there for its digits, and an old one counts there until `front-desk distrust` ends it. A desk that nobody can open begins only when `first_keys` in its settings names a computer for these digits.
+
+**An answer still waiting when its key ends does not go out.** The desk asks again whether the key counts just before a letter begins, and so does the computer that gets it.
 
 ## 8. The programs around it
 
 | Who | How | When it is silent |
 |---|---|---|
-| **a board** | the desk runs its command: every 10 seconds while somebody looks, every minute otherwise, and at once after an answer | "Silent since", answers are kept |
-| **the coordinator** | the carrier on the computer where that thread lives. It writes `begun`, looks whether the mark of these words is already in the thread, sends, writes `ended` | "Not delivered" after a minute |
-| **Engine Room** | the desk runs its commands on the same computer: one gives the whole state, every 5 seconds while somebody looks at the computers; the others pause, resume and switch renting. One act goes at a time, none that is over a minute old. After silence the desk reads the state, and sends the act once more within the minute when it does not show. Without `may_steer` there are no buttons | the last work, with its hour |
-| **Loading Dock** | a file with the health of each computer, read when somebody looks; `take-message` for faults. Every hour in it carries its distance from universal time | unknown after half an hour |
-| **Maya** | she asks `/waiting` with her key, every 15 seconds | she shows no number |
-| **another area** | the desk asks its page for three numbers | "cannot tell whether something waits there" |
+| **a computer with agents** | it calls the desk, never the other way round | "Studio has been silent since 9:15", and its letters wait |
+| **the coordinator** of an area, a lead | letters. Of a turn in which the person wrote, the carrier brings back what they typed in the thread and the last message, with keys and passwords of known shapes blacked out before they leave. None of it is shown as signed | after a minute the page says what the words wait for. They go in by themselves, once |
+| **Engine Room**, which shares out the computers | the desk runs its command on the same computer: `status --json` gives the whole state, every 5 seconds while somebody looks; `out`, `in` and `rent` pause, resume and switch renting, and answer in words for people. Such an act is done when it ends with 0, whatever the state shows, for two equal pauses look like one. It is refused when its words say that nothing changed, and else nobody knows. The state is asked for right after it. `in` lets a group in for everybody, so the desk looks once more before it, and does not send it while a program holds the group. One act goes at a time, by the name of the whole group, and once more within the minute when nobody knows | the last state, with its hour, and no buttons |
 | **the services that wake a phone** | the desk sends each notification encrypted for that device | the questions wait on the page |
+| **any other program** on a computer named for it | `front-desk answers --since <moment> --json` gives each answer of its area with its signature, and the keys to check it with | |
 
-**Only the person who runs the page sees what Engine Room says.** Its command answers to this computer, not to a person. Until Engine Room has a connection of its own, with a key that says what may be seen, nobody else sees computers, nor that there are any. Then only the real side of the port `engine-room` changes.
+### What another program gets
 
-An unknown word from any of them is shown as something that this page has no words for, and never left out. Every call has a limit: a time, a largest size, no redirect.
+`front-desk answers --since <moment> --json` says what a program needs to check a signature without Front Desk, also years later:
 
-**Another area.** Halden has a desk of its own. After a finger, Hanna's browser fetches Halden's questions from there and hands Halden's answers in there. That desk knows the public half of her key and the address of her page, and checks everything as if she were on its own page. Her own desk hears three numbers: how many wait, the number of the newest question, and that of the newest one for which work stands still. A question that comes back gets a new number. So it can call once for each, at night only for the last kind, and learns no word. Yet it served the script that reads those questions, so **Halden's computers compare Hanna's page too,** as they compare their own: they hold its release. Until they do, every answer from there is `cannot-check`.
+```json
+{ "form": 1,
+  "answers": [
+    { "mark": "141/2", "person": "Hanna Wilk", "at": "…", "question": {}, "proof": { "text": {}, "signed": {} },
+      "ended": null, "use": null, "replies": [],
+      "here": { "why": "page-differs", "since": "2031-03-10T08:40:00.000Z", "until": null, "strength": null, "page": null, "hour": null,
+                "doubt": { "why": "page-differs", "since": "2031-03-10T08:40:00.000Z", "until": null } } } ],
+  "keys": [
+    { "person": "Hanna Wilk", "digits": "34477640765271314412", "counts": false,
+      "from": "2031-01-04T17:20:11Z", "until": "2031-03-02T07:55:30Z",
+      "entry": { "id": "…", "public": "…", "site": "example.com", "pages": ["https://desk.example.com"], "from": "2031-01-04T17:20:11Z", "until": "2031-03-02T07:55:30Z", "ended": {} } } ],
+  "more": false }
+```
+
+**`answers` is the word of the desk,** as before. **`here` and `keys` are the word of this computer,** out of its own files. The desk is asked for nothing more, so no computer learns anything new from it.
+
+| Field | Holds |
+|---|---|
+| `here.why` | `null` when this computer takes the answer for the word of the person now, else why it does not: a word of the checker, or one about the page (`page-differs`, and `cannot-check`, which may pass), the question or this computer. A program that does not know the word takes the answer as doubted |
+| `here.since`, `here.until` | with a doubt about the page, from when to when it lasts. `null`: nobody ever saw the page right, or it still lasts. With any other `why` both are `null` |
+| `here.strength`, `here.page` | `finger` or `session`, and the address where it was signed. Both are `null` when there is a `why` |
+| `here.hour` | `null`, or why the hour of an answer that counts cannot be right: `before-key` or `before-question`, by the rule in `docs/signed-answer.md`, part 6. The answer is the person's, and its `at` is wrong. The checker says `before-key` there, and the program may take it with this remark |
+| `here.doubt` | what this computer thinks of the page on which it was signed, whatever `here.why` says. `null` has one meaning: this computer takes the signature itself as good for this kind of question, and has no doubt about the page. Else `why`, `since` and `until` as above, or `not-judged` or `not-asked-here` with two times `null` |
+| `keys` | one entry for each key that counts on this computer or ever did. A key whose address was changed stands here once for each address. `null` when its list cannot be read, never an empty list instead |
+| `keys[].digits` | the twenty digits, made from the entry, as the page shows them, without spaces |
+| `keys[].counts` | whether this very entry counts here now. `false` with an `until` of `null`: the key goes on under another address |
+| `keys[].from` | when the key was made, as in the entry |
+| `keys[].until` | when the key ended: the moment that was signed, or the one when this computer wrote the end down, whichever is earlier. It stands in every entry of that key, also in one with an old address. `null` when nobody ended it |
+| `keys[].entry` | the entry as `docs/signed-answer.md`, part 5, has it, with the same `from` and `until`, so the checker takes it as it stands. It holds nothing but the public half of the key: the private one never leaves the person's device or their store of passkeys. `vouched` is there when a key vouched for it, `ended` only when a key signed the end |
+
+- **`here` is a remark of this moment and no proof.** The same answer may get another one tomorrow, when the page has been compared again. It is `null` where there is no `proof`, for an answer that was taken back before its agent had it.
+- **`not-asked-here` in `here.doubt`: another computer knows better.** It stands there whenever this computer did not ask the question, and at words to the coordinator on every computer where that does not work, and wins over every other word there; `why` goes on saying what it says. An answer was good, and an hour later the page is another one for ten minutes: the computer that asked had found it good before, and one that sees it later could only doubt it for good. So a program takes the doubt from the computer that asked, and after a changed page no other one calls a later answer signed.
+- **`here.doubt` can be read alone.** A later answer to the same question hides a doubt about the page in `why`, and not here. It is `null` at most when `why` is `null`, `overtaken` (this computer has seen a later answer), `not-as-asked` (it was given to another wording than the one that this computer asked, and signed for that one) or `came-before` (the same words of the coordinator's talk once more). With every other `why` it is never `null`. That holds for `finger-needed` and `wrong-page`, and for `other-question`, `no-desk` and `no-area`: there nobody has held the signature against the question, so nobody has seen either whether a finger was needed. An answer without the finger that it needed has `not-judged` under every `why`. A Front Desk that gives no `doubt` at all is an older one, and says nothing with that.
+- **The words of a question are those of the desk,** here and in `list --json`: a program holds the print against them itself, as `docs/signed-answer.md` says.
+- **A program checks with one entry at a time:** it hands the checker a list with one person and one key. The same id may stand here twice, and the checker calls such a list `unreadable`. When several entries have the id, the answer holds when one of them gives a word that the program takes.
+- **The checker looks at both dates of the entry by itself.** Under a key that has ended it says `key-ended`, `after-end` or `before-key`, and never `good`. It cannot see `counts`: under an old address of a key that goes on it says `good`. So whoever asks only for `good`, and only under an entry that counts, cannot go wrong about the dates. Whether the page was the right one is said by `here.doubt` alone. The program changes nothing in the entry.
+- **What stands under an entry that counts no more proves only this much:** it was there when the program saw it first. Whoever holds an ended key, or has taken over an address that was given up, can write an earlier hour. So a program notes the sum of the signed text of each answer that it saw while the entry counted, and takes `key-ended`, or `good` under an entry that counts no more, only for these very words, or when `here.why` is `null`. The mark is not enough: the desk gives it, and no signature covers it.
+- **The program compares `at` with the `since` of the question** when it wants more than `here.hour`: the checker sees no question.
+- **A change of address costs no old answer.** The entry with the old address is still given, from the lines in `keys.jsonl`. A computer that was set up after the change never had it, so a program keeps each entry that it has used.
+- **What stays on this computer:** the words with which somebody ended a key without another one, and the name of the computer where they were written down. Such a key has an `until` and no `ended`. A key that never counted here is not given either, and an answer under it has `unknown-key`.
+- **Nothing else changes.** Only a computer that the settings name under `answers` gets any of it, and only of its own area. The command writes nothing down. The form stays 1, for no field goes away or means something else: a program passes over a field that it does not know, and one that finds no `keys` has an older Front Desk before it.
+
+**What Engine Room says** are facts and codes, and the page writes the sentences. Without Engine Room there is nothing about computers, without `may_steer` no button. Only whoever runs the page sees it.
+
+An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
+
+**An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at night when it says that it may not wait.
 
 ## 9. Data
 
-Boards keep every question and answer. Front Desk keeps what no board knows, in one folder that only its account can open:
+On the desk's computer, in one folder that only its account can open:
 
 | File | What it holds | How long |
 |---|---|---|
-| `people.jsonl` | people, projects, keys and devices, invitations, hours of quiet | always |
-| `talk.jsonl` | the words of both sides, when each arrived | always; a new file each month |
-| `answers.jsonl` | answers on their way and their states, "not now", what was opened | three months after the board has it |
-| `computers.jsonl` | faults and when they were read | three months after they are over |
+| `questions.jsonl` | every question, each wording, what took it back | always |
+| `answers.jsonl` | every answer that went out, with its signature, how far its letter came, what it was used for, "not now" | always |
+| `people.jsonl` | people, keys and devices, hours of quiet | always |
+| `talk.jsonl` | the words of both sides, when each arrived, and the alarms | always |
 | `calls.json` | where each device wants to be called, and what it was called for | until it is taken back |
-| `prints.jsonl` | on each computer that compares: known prints, the last good look, what differed | the version now, the one before and the last one seen; what differed until 30 more days of looking |
-| `files/` | files by their sum | those of the talk with the talk, those of a question 90 days |
-| `secrets/` | the computer's key, the key for the calls | never copied |
+| `files/` | files by their sum | those of the talk with the talk, those of a question until 90 days after its end |
+| `secrets/` | the key for the calls | until it is made anew |
+| `copied.json` | what came of the last copy, written by the program that makes it | until the next copy |
 
-**Its form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`). **A new form is read one version before it is written,** so the version before can always take over. A program refuses a form that it cannot read.
+On each computer that acts, in `~/.config/front-desk/`: `computer.json`, `wording.json` and the key, written when it is set up; and `keys.jsonl`, `asked.jsonl` (what was asked there, which letters it brought and which answers it has seen), `worded.jsonl` (since when which words are asked there, by their sum), `brought.jsonl` (into which thread each letter went), `not-theirs.jsonl` (which answers it did not take for the word of a person, and what became of that), `prints.jsonl`, `doubts.json` and `unlike.json`, written by the program. On the desk's computer also `beside.json`: in which folder its desk is, and which key it passed over at its last start. Only a desk at an address that `computer.json` there names writes it, and of two such the first; so one that is tried out beside it changes nothing.
+
+**The form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`), held by its sum. **A new form is read one version before it is written,** so the version before can always take over. Whatever a version has written opens under the one before it, and the answers in it are signed there too: what is new stands where that version does not look, such as in a file of its own, until it can read it.
 
 | What goes wrong | What happens |
 |---|---|
 | power fails while a line is written | the half line is set aside, and what it said was never called done |
-| a line in the middle is damaged | the area that owns the file stops and names the line; the others go on. When it is `people.jsonl`, nobody gets in |
-| less than 5 GB free | no more files; the page says so |
-| less than 200 MB free | nothing new is taken. An answer stays on the device, and the page says so. Reading goes on |
+| a line in the middle is damaged | the desk does not start, and names the line. In `talk.jsonl` it costs only the talk and the alarms |
+| less than 5 GB free | no more files |
+| less than 200 MB free | nothing new is taken. An answer stays on the device. Reading goes on |
+| somebody sends without end | the desk keeps at most 5 MB of words and 500 MB of files of each computer and each person, and 300 open questions of one computer |
 
-**A copy** can be made while it runs: the `.jsonl` files first, then the rest, because a file is on the disk before a line names it. `secrets/` stays out.
+**A copy of the whole (not built yet)** is made every day, while the desk runs, on another computer that may hold every area. First `talk.jsonl`, `answers.jsonl`, `questions.jsonl`, `people.jsonl`, each up to its last whole line, then `files/`, so whatever a line names is there. `secrets/` and `calls.json` stay out. A copy with fewer lines than the last one is put aside and told.
 
-**Going back to a copy.** A desk that finds data and no `secrets/` knows that it stands on a copy. It shows everything and sends nothing until the person who runs the page says with a finger that this is the page now. Then it lists all people and keys, and each counts again only when that person has confirmed it, for it may have been taken away after the copy. An answer that had `begun` is said again with the same print and moment. What was `kept` is shown and not sent.
+Until the desk makes it itself, another program does, and tells the desk what came of it. **That program writes `copied.json` into the folder of the desk**, for the account of the desk to read. `front-desk status` on the desk's computer reads it, and nothing else does:
 
-## 10. One laptop, and one server with several people
+```json
+{ "form": 1, "tried": "2026-12-27T02:04:10.000Z", "held": true, "copied": "2026-12-27T02:00:00.000Z", "where": "Studio:/srv/copies/front-desk" }
+```
 
-The same program with other settings.
+| Field | What stands there |
+|---|---|
+| `form` | 1 |
+| `tried` | when this try ended, well or not |
+| `held` | `true` only when the copy lies where it should, was opened there and found whole. Anything else is `false` |
+| `copied` | when the last copy that held was **begun**, for what came later is not in it. After a try that failed, the moment of the one before stays. `null` when none has ever held |
+| `where` | the path of the copy, at most 200 letters, digits, spaces and `. _ - ~ / \`, with the name of its computer and a colon before it when it lies on another |
 
-| | One laptop | Attic, with Studio |
-|---|---|---|
-| the service is | desk and carrier | desk on Attic, a carrier on each other computer |
-| the address | `localhost`, which browsers trust without a certificate | one name that never changes, because every key is tied to it |
-| who compares | nobody, and the page says so | each carrier |
-| people | one | several, each with a `Seer` of their own |
-| calls | from the open page | to each device |
+- **When:** once for each try, at its very end: after the copy was opened and checked where it lies, or as soon as it is known that it failed. Never at the beginning, and never after the copying alone.
+- **How:** written beside under another name and renamed, so nobody reads half of it. All five fields and no other, at most 4096 letters. A moment is in UTC and has three digits behind the second, as `date -u +%Y-%m-%dT%H:%M:%S.000Z` writes it.
 
-Without settings for Engine Room, Loading Dock, Maya or a coordinator, nothing of it is drawn.
+| What lies there | `front-desk status` |
+|---|---|
+| no file | ends as ever, and says in one line that nobody has told this desk of a copy |
+| a copy that held, begun at most 50 hours ago, for it is made at the first run of a day: from just after midnight to the end of the next day are 48 hours, and 49 when the clocks go back | ends as ever, and says from when it is and where it lies |
+| `held` is `false`, or the last one that held was begun longer ago | ends with 5, and says since when and where it should lie |
+| a file that cannot be read, has another form, or names a moment more than 5 minutes ahead | ends with 5: nobody knows whether the copy holds. Nothing of the file is repeated |
+
+A program that has ended writes nothing, so its last copy grows old by itself and is told.
+
+Other programs know how it stands by the beginning of that line: `The desk has a copy: `, `Nobody has told this desk of a copy`, `The copy of this desk ` and `Nobody knows whether the copy of this desk holds`. These stay as they are. What follows may change.
+
+**Going back to a copy (not built yet).** Today a desk that finds data and no `secrets/` knows that it stands on a copy, and does not start. Later it shows everything and sends nothing until the person who runs the page says with a finger that this is the page now. Then each key counts again only when that person has confirmed it, for it may have been taken away after the copy. A consent given before counts as used.
+
+## 10. One laptop, and one server: the same program
+
+**A computer alone** has its page at `http://localhost:<port>`, which browsers trust without a certificate. Then `network` is `localhost`, the port is the one where the desk listens, and the settings name one computer. Any other address is `https`, and nothing turns one into the other.
+
+- **The desk holds its port at `127.0.0.1` and at `::1`,** or does not start: a browser may go to either, and another program could hold the other.
+- It answers only what is sent to `localhost:<port>`, so no page of a stranger reaches it under another name.
+- The command asks `127.0.0.1`, past every proxy (`one-way-out`).
+- A key belongs to `localhost` at every port. What it signs names the port, so what another page there gets signed counts nowhere.
+
+**What this does not stop:** while the desk is off, any account of that computer can take the port and show another page, and what a finger signs there counts. Nobody compares. So it is for a computer that one person uses.
+
+With a server the address is one name that never changes, because every key is tied to it.
 
 ## 11. The promises, and what holds each
 
 | Promise | The law | A test | While it runs |
 |---|---|---|---|
-| **Nobody signs in a person's name. An answer without a signature is always shown as one** | `person-signs-on-the-device` | a disk of Attic, read whole, signs nothing with a key that counts. Time that is over answers nothing | the desk checks before it writes, the board before it acts. **Limit:** a first key (part 7) |
-| **A finger signs what cannot be undone** | | a session signs every such question of every world: the desk refuses each | the desk, before it writes |
+| **Nobody signs in a person's name. An answer without a signature is always shown as one** | `person-signs-on-the-device` | a disk of Attic, read whole, signs nothing with a key that counts. A desk that lies in every field of a letter gets no "yes" out of `use` | each computer checks before it acts. **Limit:** a first key (part 7) |
+| **A finger signs what cannot be undone** | | a session signs every such question of every world: the desk refuses each, and so does the command | the desk before it writes, the command before it says yes |
 | **The person signs what was on the screen** | `decided-in-one-place` for the signed text | every field of a question is changed in turn: the print changes and so does the drawing, or the field is on a short list with a reason | the page works the print out from what it draws; other computers compare the page. **Limit:** a server that lies to the phone alone (part 6) |
-| **Words never pick what cannot be undone** | `forbidden-use`: `page-state-final` cannot use what reads words | "A", "yes" and "A, but" are typed into every such question; no pick comes out | the board takes only a pick |
-| **An answer goes once, or the page says that nobody knows** | `decided-in-one-place` for the states; `faults-reach-the-door` | the run is cut after every single write and call, the network is taken away, and it starts again: the board holds one answer and the page never says "kept" of it | `begun` is written first; the board takes the same answer twice as one |
-| **The wall between areas and people** | `view-is-for-somebody`, `doors-in-one-list` | every text of a world carries a word of its own; after each move all bytes that went to a device, and all that the browser keeps, are searched for words it may not have | a door asks who it is, every time |
-| **Nobody learns that something is hidden** | one "nothing here", in `doors-in-one-list` | two worlds, with and without the hidden project, send Omar the same bytes, the page and its headers too | |
-| **What an agent wrote is only text** | `only-text-is-drawn`, `page-asks-only-here` | a question full of tags, scripts and addresses is drawn as it is written | the policy of the page |
-| **Missing or unknown means closed** | `missing-means-closed` | every line is taken out of the settings, and every field out of a question, in turn: nobody sees more, and nothing gets easier to sign | the service does not start on settings it cannot read |
-| **The print covers what is seen** | `page-asks-only-here`, `nothing-from-outside` for doors | one byte of each file in the folders and each header is changed: another print each time | the desk serves only from its list |
-| **Nothing that was written gets lost** | | all of a world's drafts, answers and words are found somewhere after every move | |
+| **Words never pick what cannot be undone** | `forbidden-use`: `page-state-final` cannot use what reads words | "A", "yes" and "A, but" are typed into every such question; no pick comes out | `use` takes only a pick |
+| **One consent orders one act** | | two computers, two threads of one, and a `use` from another area take the same one at once; the call is cut before and after each write, with and without an attempt to stop it; the desk forgets a use: one yes is heard at most. When the person answers anew between look and taking, the new words are printed first | computer and desk write the use down before the yes |
+| **An answer comes into the thread once, or the page says that nobody knows** | `decided-in-one-place` for the letter; `faults-reach-the-door` | the run is cut after every single write and call, the network is taken away, and it starts again: the thread holds one letter | `begun` is written first; the mark is looked for |
+| **The wall between areas and people** | `view-is-for-somebody`, `book-is-read-for-somebody`, `doors-in-one-list` | every text of a world carries a word of its own; after each move all bytes that went to a device or a computer are searched for words it may not have. Every door and call, by a computer of each area, named for something and not: a number, a mark or a file of the other area gets the same bytes, after the same reads, as one that never was. With one letter wrong no word of the person reaches a named computer | a door asks who it is, every time. **Limit:** part 5 |
+| **What an agent wrote is only text** | `only-text-is-drawn`, `page-asks-only-here` | a question full of tags, scripts and addresses is drawn as it is written | the policy of the page. **Limit:** a page to click can still send packets by WebRTC |
+| **Missing or unknown means closed** | `missing-means-closed` | every line is taken out of the settings, and every field out of a question, a letter and `computer.json`, in turn: nothing gets easier | the service does not start on settings it cannot read |
+| **The print covers what is seen** | `page-asks-only-here`, `nothing-from-outside` for doors | one byte of each file and each header is changed: another print each time | the desk serves only from its list |
+| **Nothing that was written gets lost** | | drafts, answers and words of a world are found somewhere after every move | |
+| **A silent desk never holds an agent up, and never reads as a yes** | | the desk is silent, slow, cut and wrong at every command and every moment of the plugin: an end that is not 0, in time | the limits of each call |
 
-**A rule sees a shape. These mistakes have none,** and only a test of behaviour finds them:
+**Only a test of behaviour finds these mistakes:**
 
-| The mistake | What the test does |
-|---|---|
-| a letter or a "yes" becomes a pick where nothing can be undone | types "yes", "A, but" and each single letter into every such question |
-| a view ignores its `Seer`; questions of Halden are kept as a draft | the search of all bytes, above |
-| the time is over and the advised answer goes | moves the clock a month past every question: no board got anything |
-| a missing print, or a text with no `for`, opens | takes out each field, above |
-| a doubt is told, and what cannot be undone goes on | gives every kind of answer in every kind of doubt: the page says what it waits for |
-| a finger is asked for by itself | opens every world and touches nothing: nobody asked for a key |
-| a cut call counts as never made | cuts the run, takes the network away, then lets it answer |
-| an unknown header is passed over | adds one with an invented name: another print |
-| a server knows the carrier by its words | each request is compared with one that a real phone sent for that file: the same headers |
-| a computer that became alone holds everything back for ever | takes the other computer out of the settings: this one goes on looking, and finds a changed page |
-| a clock that was wrong hides a changed page, or holds everything back for days | moves the clock both ways, several times, by seconds and by days, around a changed page, without a network too, with answers just before and after each change: each one given on that page is in doubt, and one good look ends `cannot-check` |
-| a good page is doubted in an update | brings three versions before the desk changes: no entry |
-| a changed page leaves no trace | keeps one file silent, or without an end, while the list answers; changes the page for two seconds, also between a step back and a step forward; answers a little at a time; runs two carriers; takes the journal away, or the right to write it; makes more entries than fit |
-| "no room" is taken and forgotten | fills the disk before each write in turn: nothing reads "done" |
-| a door, or the service, swallows a fault | lets each port throw behind each door: the answer says that it went wrong, never "nothing here", and the fault stands in the log |
-| people can be changed by any person | holds a second, written list of who may do what, and tries every door as each kind of asker |
-| a name in a header lets somebody in | asks every door with the network program's headers that name Hanna, and without a key: a stranger's answer |
-| the page goes where an agent wrote | touches every address in a question, in memory and in a browser: the page stays, and only `https` opens, outside |
-| three words said in the code | puts a mark around each sentence of `src/words/sentences/`: whatever is on the screen without one came from the data |
+- a view ignores its `Seer`
+- the time is over and the advised answer goes
+- a doubt is told, and what cannot be undone goes on
+- a finger is asked for by itself, or too late
+- an ended key goes on, also on a computer that slept, or the last key is taken away
+- an older answer comes after a newer one
+- a stranger stops the desk by the wrong kind of thing in a field
+- a clock that was wrong hides a changed page
+- "no room" or a fault is swallowed
 
 ## 12. Tests
 
-**One simulator** runs the real desk, the real carriers and the real page, except its drawing on glass, in one process. `sim/` holds the invented side of every port and what they share: boards, phones with keys, computers that sleep.
+**One simulator** runs the real desk, the real carriers, the real command and the real page, except its drawing on glass, in one process. `sim/` holds the invented side of every port and what they share: phones, threads with agents, computers that sleep. Among its worlds are one computer alone, two areas, and a day on which every program around is silent or lies.
 
-| World | What it is for |
-|---|---|
-| `hanna` | the design: three people, ten projects, Halden, seven computers |
-| `laptop` | one person, one project, nothing else; it starts before the first key |
-| `bad-day` | every program around it silent or lying in turn |
+**No test waits, and none can hang on the speed of the computer.** The clock is a port, for the page too, and a test moves it. A test of behaviour starts no program and opens no port. `test/run.mjs` counts processor time and programs, and fails a test that stands still. The container takes only exact versions (`container-is-pinned`).
 
-Tests, the demonstration and exploring agents act in them through the same moves.
+**From outside,** in `test/outside/`: the shipped service is started once, and every kind of asker tries every door. Then the command as it is typed, and the script of the plugin.
 
-**No test waits, and none can hang on the speed of the computer.**
+**What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the key window, the locked frame, the worker, the policy, no network and back.
 
-| What makes a test hang | What makes it impossible |
-|---|---|
-| ten seconds, a minute and an hour pass for real | the clock is a port, for the page too. A test moves it (`time-and-chance-through-ports`, `tests-never-wait`) |
-| it looks again and again whether something has come | it holds an operation, waits until it is reached, and lets it go |
-| programs and ports of the computer in every test | a test of behaviour has neither (`tests-start-nothing`). The few from outside let the system choose the port and read it from the program |
-| a slow run looks like a fault | `test/run.mjs` counts processor time and programs, and fails a test that stands still for 0.2 seconds |
+**What only a real iPhone shows** is one list for one sitting. `sim/main.ts`, given the address of a page, opens an invented world behind the real doors for it, and never ships.
 
-**The page without a browser.** State goes in, objects come out. A test presses the button that carries an act and reads the sentences, so every state of the design runs in memory.
-
-**From outside,** in `test/outside/`: the shipped service is started once, and every kind of asker, and a stranger, tries every door. Then the command.
-
-**What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the key window with an invented key; which answers fit under the text; that the end of a text was on the screen; buttons of 44 points; the locked frame; the worker and a notification; a page without its scripts, then without its first file and its style too; the policy refusing a planted script; focus and keys on a computer; the browser's memory after Halden was open; no network and back. The key window and the notification run in Chromium only. They all wait for the page to say that everything it began has settled, and movement is off.
-
-**What only a real iPhone shows** is one list for one sitting: the key window, the keyboard, a notification that replaces another, and the look. `sim/sitting.ts` opens it: the world `hanna` behind the real doors, with a real key, clock and notifications, and no real board. It never ships, and stands on a computer of its own.
-
-**Every contract** (`test/contracts/`) runs on the invented and on the real side: the installed Minions on an empty board, and the saved examples of Engine Room and Loading Dock until they can be started.
+**Every contract** (`test/contracts/`) runs on the invented and on the real side, or on saved examples of a program that cannot be started.
 
 ## 13. The law
 
-`lawcheck check --full --strict` judges the repository, and `node .lawcheck/faults/plant.mjs` plants 195 mistakes beside 195 correct neighbours in folders of its own. Whoever writes code does not touch the law. A looser rule or a new exception in `allowed.mjs` is a question for the owner of the project.
+`lawcheck check --full --strict` judges the repository, and `node .lawcheck/faults/plant.mjs` plants some 250 mistakes. The hook `.githooks/pre-commit` asks the law before every commit, and the job `check` at GitHub asks all of it again with the types and the tests (`checked-by-a-machine`). A looser rule or a new exception in `allowed.mjs` is a question for the owner of the project.
 
-### Rules
+**What each rule stops and why, and what each type may use,** stands in `.lawcheck/law.yaml` alone; `lawcheck explain <path>` says it for one file.
 
-| Rule | What it stops | From |
-|---|---|---|
-| `person-signs-on-the-device` | signing, or making a key, outside the page's two files and the computer's own adapters; a key that can be read out; a frame that lets an agent's page into this one | design 5, 6 |
-| `decided-in-one-place` | a second file that builds a signed text, beside `signed.js` and the checker, or says what became of an answer or that a page is in doubt | design 4, 5, 11 |
-| `view-is-for-somebody` | a view without a `Seer`, a `Seer` made elsewhere or for somebody who "sees everything", a way out of the desk that no view made | design 7 |
-| `doors-in-one-list` | a door beside the list, one without who may ask, one more for anybody, two kinds of "nothing here" | design 6, 7 |
-| `missing-means-closed` | `!== false`, `?? true`, `?? all`; asking by a word that closes; `permanent` asked in any way but `=== false`; a session accepted beside the finger; a file left out of the print by its name | part 5 |
-| `only-text-is-drawn` | an element or a script made out of a text; an address that did not go through `address.js`; an attribute set by a computed name | design 1 |
-| `page-asks-only-here` | network, memory or window outside their file; anything loaded from elsewhere; a worker that answers for the page | design 11, 13 |
-| `sentences-in-one-place` | a sentence outside `src/words/sentences/` | part 4 |
-| `areas-apart` | reaching past another area's `offers.ts`; an area nobody drew | part 3 |
-| `nothing-from-outside` | a file, a package or the network in the inner layers and in a door | part 12 |
-| `time-and-chance-through-ports` | a hidden clock, timer or random number; an hour said without naming its time zone | part 12 |
-| `faults-reach-the-door` | a swallowed failure; "no" or "nothing there" made out of no answer; a refusal that nobody looks at | design 11 |
-| `port-has-two-sides` | a port without its real side, its invented side or their contract | part 12 |
-| `one-way-out` | a shell, a file written in place, a write in `src/careful/` that nobody waits for, a program without a limit, listening beyond this computer, a package; a call by `fetch`, without a limit or a largest size, to where an answer sends it, or without a certificate | part 3 |
-| `form-has-an-example` | a stored form without a number or without an example of it | part 9 |
-| `app-does-not-know-the-simulator` | code that asks whether it is being tested | part 12 |
-| `tests-never-wait` | sleeping, looking again and again, and reading the clock, in a test | part 12 |
-| `tests-start-nothing` | programs and the network in a test of behaviour | part 12 |
-| `english-only` | another language, Polish in every form, also in names of fields and addresses; one question in the prototype stays as it was asked | this part |
-| `nobody-real` | an address, number, key, folder, project title or time zone that could be somebody's | this part |
-
-**The types** stand in `.lawcheck/law.yaml` alone.
-
-**What the law cannot see.** A real name that is an ordinary word: whoever has a list of those checks each push against it, for a list here would publish them. Pictures, fonts and history are not read either, so files come in without their history.
+**The law cannot see** a real name that is an ordinary word, or what a picture shows.

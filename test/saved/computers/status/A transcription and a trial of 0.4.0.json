@@ -1,0 +1,152 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:10:00Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Desk",
+      "cores": 10,
+      "given": 8,
+      "held": [
+        {
+          "by": "program",
+          "why": "transcription",
+          "until": "2027-04-14T12:11:00Z",
+          "on": null
+        }
+      ],
+      "limits": [],
+      "only_own_jobs": false,
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "works",
+          "since": null,
+          "load_percent": 12,
+          "disk_free_mb": 42222,
+          "memory_free_mb": 43333,
+          "gpu": "free"
+        },
+        {
+          "name": "Mill",
+          "state": "works",
+          "since": null,
+          "load_percent": 33,
+          "disk_free_mb": 45555,
+          "memory_free_mb": 46666,
+          "gpu": null
+        }
+      ],
+      "runs": [
+        {
+          "number": 71,
+          "on": "Mill",
+          "project": "brook/harbour",
+          "title": "Timetable import",
+          "since": "2027-04-14T11:53:26Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 2,
+          "given_at": "2027-04-14T11:53:25Z",
+          "began_at": "2027-04-14T11:53:26Z",
+          "typed_on": "Mill",
+          "typed_at": "2027-04-14T11:52:47Z",
+          "system": "linux",
+          "gpu": false,
+          "landing": false,
+          "stays": false,
+          "tree": "00000000000000000000000000000002925065c7",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 3,
+        "cores": 6,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    },
+    {
+      "name": "Anvil",
+      "cores": 1,
+      "given": 0,
+      "held": [
+        {
+          "by": "program",
+          "why": "a trial",
+          "until": "2027-04-14T13:59:40Z",
+          "on": null
+        }
+      ],
+      "limits": [],
+      "only_own_jobs": false,
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "free",
+          "since": null,
+          "load_percent": 61,
+          "disk_free_mb": 49999,
+          "memory_free_mb": 51110,
+          "gpu": null
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    }
+  ],
+  "waiting": [
+    {
+      "number": 74,
+      "project": "osprey/booking",
+      "title": "Prices",
+      "since": "2027-04-14T12:02:27Z",
+      "why": "nobody-takes-work",
+      "on": null,
+      "ahead": 2,
+      "not_rented": null,
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Heron",
+          "why": "system",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Mill",
+          "why": "out",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Anvil",
+          "why": "out",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        }
+      ],
+      "typed_on": "Mill",
+      "typed_at": "2027-04-14T12:02:27Z",
+      "system": "linux",
+      "gpu": false,
+      "landing": false,
+      "stays": false,
+      "tree": "000000000000000000000000000000040a7e56cb",
+      "command_sum": null
+    }
+  ],
+  "waiting_hidden": 3,
+  "rented": null,
+  "unusual": [],
+  "wrong_tuning": [],
+  "own": []
+}

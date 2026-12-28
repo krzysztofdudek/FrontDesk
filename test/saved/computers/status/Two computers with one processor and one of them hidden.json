@@ -1,0 +1,78 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:10:00Z",
+  "may_steer": false,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 8,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "free",
+          "since": null,
+          "load_percent": 9,
+          "disk_free_mb": 210000,
+          "memory_free_mb": 9200
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Desk",
+      "cores": 12,
+      "given": 8,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "works",
+          "since": null,
+          "load_percent": 14,
+          "disk_free_mb": 96000,
+          "memory_free_mb": 7400
+        }
+      ],
+      "runs": [
+        {
+          "number": 1,
+          "on": "Heron",
+          "project": "brook/harbour",
+          "title": "Harbour waves",
+          "since": "2027-04-14T12:02:05Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 5,
+          "given_at": "2027-04-14T12:02:00Z",
+          "began_at": "2027-04-14T12:02:05Z",
+          "typed_on": "Heron",
+          "typed_at": "2027-04-14T12:02:00Z",
+          "system": "macos",
+          "landing": false,
+          "stays": false,
+          "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 1,
+        "cores": 3,
+        "computers": 1
+      }
+    }
+  ],
+  "waiting": [],
+  "waiting_hidden": 0,
+  "rented": null,
+  "unusual": [],
+  "wrong_tuning": []
+}

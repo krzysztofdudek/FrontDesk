@@ -1,0 +1,41 @@
+import { own } from '../../shared/both/own.js';
+import { has, isMoment, isText, listOf, may } from './shape.js';
+import { put, toast, want } from './step.js';
+
+/** What the desk says of the computers has a way of its own, for it is asked only while somebody looks at them. */
+const isCount = (value) => Number.isInteger(value) && value >= 0;
+const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMoment), listOf(has({ project: may(isText), title: may(isText), on: may(isText), since: may(isMoment), usual: may(Number.isFinite), state: may(isText) }))];
+const IS = may((value) => typeof value === 'boolean');
+const STANDING = has({
+  at: isMoment, unseenWaiting: isCount,
+  groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT, load: NUMBER })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }) })),
+  waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER })) })),
+  rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }) })),
+  unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
+});
+const SAID = has({ said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, became: isText, code: TEXT })) });
+
+export const aboutOf = (group) => group === null ? 'renting' : `group ${group}`;
+/** The rooms that show something of the computers. */
+const SHOWN_IN = ['more', 'computers'];
+export const isWatched = ({ place, given, door }) => door === null && given?.computers === true && SHOWN_IN.includes(place);
+
+/** Where nothing knows how the computers stand there is no such room. */
+export const isThere = ({ given }, place) => place !== 'computers' || given?.computers === true;
+
+/** Asks the desk now, and not only in its next round. */
+export const asks = (state) => isWatched(state) ? want(state, { want: 'computers', what: {} }) : state;
+const order = (state, what, group = null) => own(state.steering, aboutOf(group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group } } });
+export const acts = {
+  pause: (state, group) => order(state, 'pause', group), resume: (state, group) => order(state, 'resume', group),
+  rent: (state, to) => ['on', 'off'].includes(to) ? order(state, `rent-${to}`) : state,
+  'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
+};
+/** Nothing here knows how the computers stand, so nothing of the page speaks of them. */
+export const gone = (state) => ({ ...state, computers: null, steering: {}, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
+const ended = (state, { do: what, group = null }) => what === undefined ? state : { ...state, steering: put(state.steering, aboutOf(group)) };
+export const events = {
+  /** The desk has answered. Whatever became of an order stands in what it says. */
+  computers: (state, { given, of }) => given === null ? gone(state) : { ...ended(state, of), computers: { ...SAID(given) ? given : { said: 'strange', code: null, standing: null, orders: [], silent: false }, heard: state.at } },
+  'computers-cut': (state, { of }) => of.do === undefined || of.do === 'seen' ? state : toast(ended(state, of), 'cannotTell'),
+};

@@ -42,3 +42,21 @@ export async function waitedForDisk(run: () => Promise<unknown>): Promise<readon
   }
   return waited;
 }
+
+/** Runs something and gives the folders whose names it waited to have on the disk. Without that a power failure takes a new file away, although every byte of it was written. */
+export async function keptNames(run: () => Promise<unknown>): Promise<readonly string[]> {
+  const { open } = files;
+  const kept: string[] = [];
+  files.open = async (path, ...more) => {
+    const file = await open(path, ...more);
+    const sync = file.sync.bind(file);
+    file.sync = async () => { await sync(); kept.push(String(path)); };
+    return file;
+  };
+  syncBuiltinESMExports();
+  try { await run(); } finally {
+    files.open = open;
+    syncBuiltinESMExports();
+  }
+  return kept;
+}

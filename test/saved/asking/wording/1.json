@@ -1,0 +1,7 @@
+{
+  "form": 1,
+  "refuses": [
+    { "pattern": "\\bsee the thread\\b", "in": ["context", "words"], "says": "sends them to a thread, {it}, which they cannot open. Write here what they need." }
+  ],
+  "asks": ["\\bwhat do you say$"]
+}

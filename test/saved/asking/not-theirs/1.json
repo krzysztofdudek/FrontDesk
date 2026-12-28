@@ -1,0 +1,6 @@
+[
+ {"form": 1, "kind": "doubted", "at": "2031-03-10T09:00:05.300Z", "desk": "private", "mark": "142/1", "signed": "646415a487f617a6e1af6f21f05e7d0dd645752577403df70b1f985ef39ee7d2", "why": "cannot-check"},
+ {"form": 1, "kind": "good", "at": "2031-03-10T10:12:41.000Z", "desk": "private", "mark": "142/1", "signed": "646415a487f617a6e1af6f21f05e7d0dd645752577403df70b1f985ef39ee7d2"},
+ {"form": 1, "kind": "doubted", "at": "2031-03-10T11:30:00.250Z", "desk": "private", "mark": "W9", "signed": "695d3ee454e2cf72f15c227bc16c2935d27e3c4a7fc360cc5a02c4f0b29adf15", "why": "unknown-key"},
+ {"form": 1, "kind": "settled", "at": "2031-03-11T08:15:09.100Z", "desk": "private", "mark": "W9", "signed": "695d3ee454e2cf72f15c227bc16c2935d27e3c4a7fc360cc5a02c4f0b29adf15", "words": "That key ended the evening before, with the old phone."}
+]

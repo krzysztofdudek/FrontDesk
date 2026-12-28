@@ -6,7 +6,7 @@ import { DOUBTS, PRINTS } from '../../../sim/world.ts';
 import { hanna } from '../../../sim/worlds/hanna.ts';
 
 const [SECOND, HOUR, DAY] = [1000, 3_600_000, 86_400_000];
-const [OWN, MINIONS] = ['front-desk', 'minions'];
+const [OWN, SETTINGS] = ['front-desk', 'settings'];
 
 /** Studio alone looks, and has written an entry that is over. */
 async function doubted() {
@@ -31,7 +31,7 @@ test('two programs never write at once, each with a folder of its own too: the s
   assert.deepEqual(await studio.start(), { ok: true, value: null }, 'one that ended holds nothing');
 });
 
-test('a journal that cannot be written or read stops the start, and the file for Minions stays as it was', async () => {
+test('a journal that cannot be written or read stops the start, and doubts.json stays as it was', async () => {
   for (const [hurt, refused] of [['shut', 'no-journal'], ['blind', 'no-journal'], ['full', 'no-room']] as const) {
     const { world, studio, before } = await doubted();
     if (hurt === 'shut') studio.disk.shut.add(OWN);
@@ -44,7 +44,7 @@ test('a journal that cannot be written or read stops the start, and the file for
   }
 });
 
-test('a journal that was taken away: the entries and the last good look come from the file for Minions, and the first start is unknown', async () => {
+test('a journal that was taken away: the entries and the last good look come from doubts.json, and the first start is unknown', async () => {
   const { world, desk, studio, before } = await doubted();
   plant(world, 'another');
   await world.pass(ROUND);
@@ -66,7 +66,7 @@ test('a journal that was taken away: the entries and the last good look come fro
   assert.equal(studio.doubts()?.[0]?.differed[0]?.since, '1970-01-01T00:00:00.000Z');
 });
 
-test('an hour ahead in the file for Minions vouches for nothing, and an entry whose print is known by now is not taken over', async () => {
+test('an hour ahead in doubts.json vouches for nothing, and an entry whose print is known by now is not taken over', async () => {
   const { world, desk, studio } = await doubted();
   const planted = { ...desk.installation, version: '1.1.0' };
   serve(world, planted);
@@ -83,7 +83,7 @@ test('an hour ahead in the file for Minions vouches for nothing, and an entry wh
   assert.equal(pageAt(studio).differed.length, 1, 'as after a cut between the two files');
 });
 
-test('a file for Minions that nobody can read stops the start only when there is no journal', async () => {
+test('a doubts.json that nobody can read stops the start only when there is no journal', async () => {
   const { studio, before } = await doubted();
   const text = studio.disk.files.get(DOUBTS) as string;
   const damaged = ['{', 'null', text.replace('"form": 1', '"form": 2'), text.replace('"since": "', '"since": "x'), text.replace('"pages"', '"page"'), text.replace(/"checked": "/, '"checked": "x')];
@@ -97,11 +97,11 @@ test('a file for Minions that nobody can read stops the start only when there is
     studio.disk.files.set(DOUBTS, bad);
     assert.deepEqual([await studio.start(), studio.disk.files.get(DOUBTS)], [{ ok: false, refused: 'damaged-doubts' }, bad]);
   }
-  studio.disk.blind.add(MINIONS);
+  studio.disk.blind.add(SETTINGS);
   assert.deepEqual(await studio.start(), { ok: false, refused: 'no-doubts' });
 });
 
-test('an entry that only the file for Minions could take is not lost at the next start', async () => {
+test('an entry that only doubts.json could take is not lost at the next start', async () => {
   const { world, studio, before } = await doubted();
   studio.disk.shut.add(OWN);
   plant(world, 'another');
@@ -118,7 +118,7 @@ test('an entry that only the file for Minions could take is not lost at the next
 
 test('after a start that was refused the status says why, until one goes well', async () => {
   const { studio } = await doubted();
-  for (const [folder, refused] of [[OWN, 'no-journal'], [MINIONS, 'no-lock']] as const) {
+  for (const [folder, refused] of [[OWN, 'no-journal'], [SETTINGS, 'no-lock']] as const) {
     studio.disk.shut.add(folder);
     assert.deepEqual(await studio.start(), { ok: false, refused });
     assert.deepEqual(studio.app.status(), { compares: true, trouble: refused, pages: [] });
@@ -129,7 +129,7 @@ test('after a start that was refused the status says why, until one goes well', 
 });
 
 test('trouble with either of the two files is told, each alone', async () => {
-  for (const folder of [OWN, MINIONS]) {
+  for (const folder of [OWN, SETTINGS]) {
     const { world, studio } = await doubted();
     studio.disk.shut.add(folder);
     await world.pass(ROUND);

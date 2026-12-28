@@ -10,6 +10,10 @@ function contract(side: string, make: () => { clock: Clock; pass(ms: number): Pr
     const now = make().clock.now();
     assert.equal(new Date(now).toISOString(), now);
   });
+  test(`${side} clock: says in which zone it stands, by a name that every program knows`, () => {
+    const zone = make().clock.zone();
+    assert.ok(zone.length > 0 && !Number.isNaN(Date.parse(new Date(0).toLocaleString('en-US', { timeZone: zone }))), zone);
+  });
   test(`${side} clock: says how long the computer has been running, in whole thousandths, and never less than before`, async () => {
     const { clock, pass } = make();
     const before = clock.passed();

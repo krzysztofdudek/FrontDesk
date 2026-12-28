@@ -21,6 +21,6 @@ export async function readAgain(ports: Notes & { pageFiles: PageFiles }, book: B
   if (!page.has(DOCUMENT)) return refuse('no-installation');
   const now = printOf(page);
   const before = versionIn(book.memory, installation.version, network)?.print ?? null;
-  const written = await writeOrRefuse(ports, book, pages, before === now ? [] : [versionLine(ports.clock.now(), installation, network, now)]);
+  const written = await writeOrRefuse(ports, { ...book, again: null }, pages, before === now ? [] : [versionLine(ports.clock.now(), installation, network, now)]);
   return written.ok ? done({ book: written.value, said: { version: installation.version, print: { before, now } } }) : written;
 }

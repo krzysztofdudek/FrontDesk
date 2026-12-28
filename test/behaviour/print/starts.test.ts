@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openedAfterARound, pageAt, pagePrintOf, plant, PLANTED, ROUND, serve, whyAt } from '../../../sim/comparing.ts';
+import { agentsComputer, SET_UP } from '../../../sim/command.ts';
 import { changedIn, installationOf } from '../../../sim/things/installation.ts';
 import { makeDesk } from '../../../sim/things/desk.ts';
 import { DOUBTS, openWorld, PRINTS, type Computer } from '../../../sim/world.ts';
 import { hanna } from '../../../sim/worlds/hanna.ts';
+import type { Installation } from '../../../src/print/domain/page.ts';
+import { compares as words } from '../../../src/words/typed/service.ts';
 
 const [MINUTE, HOUR] = [60_000, 3_600_000];
 
@@ -83,6 +86,40 @@ test('a file changed in the installation after the first start is found, on the 
   assert.deepEqual([whyAt(attic), whyAt(studio)], ['page-differs', 'page-differs']);
 });
 
+test('a version that was installed again with another page is told as that, by the carrier and by front-desk status, and one that was installed once never', async () => {
+  const { world, studio, desk } = await openedAfterARound(hanna);
+  const said = async () => {
+    const agents = agentsComputer({ settings: { ...SET_UP, pages: [hanna.page] } });
+    agents.disk.files.set('~/.config/front-desk/doubts.json', studio.disk.files.get(DOUBTS) ?? '');
+    const { compares, trouble, pages } = studio.app.status();
+    const { code, says } = await agents.types('status');
+    return { log: words(compares, trouble, pages[0]?.again), code, says };
+  };
+  const quiet = async (when: string) => { const { log, code, says } = await said(); assert.deepEqual([log, code, says.includes('under the same number')], [words(true, null), 0, false], when); };
+  const [first, second, third] = [desk.installation, ...['2', '3'].map((text) => changedIn(desk.installation, 'src/page/start.js', text))] as [Installation, Installation, Installation];
+  await studio.install(second);
+  await world.pass(ROUND);
+  await quiet('as long as the desk serves the page that this computer knows');
+  serve(world, second);
+  await world.pass(ROUND);
+  const same = await said();
+  assert.match(same.log, /^The page is not the one that this computer knows as version 1\.0\.0: this version was installed again with another page under the same number\. No consent counts here until/);
+  assert.deepEqual([same.code, same.says.includes(same.log), whyAt(studio)], [5, true, 'page-differs'], same.says);
+  serve(world, third);
+  await world.pass(ROUND);
+  assert.match((await said()).log, /the desk serves neither of the two, so somebody may have changed it\./, 'a page of somebody else is not called an update');
+  const numbered = installationOf('1.1.0', { 'src/page/start.js': '2' });
+  await studio.install(numbered);
+  serve(world, numbered);
+  await world.pass(ROUND);
+  await quiet('with a number of its own');
+  serve(world, second);
+  await world.pass(ROUND);
+  assert.equal(whyAt(studio), 'page-differs');
+  await quiet('a changed page beside a version that was installed once');
+  assert.notEqual(first, second);
+});
+
 test('a file changed under a version that ran here before is found after a step back', async () => {
   const { world, studio, desk } = await openedAfterARound(hanna);
   const first = desk.installation;
@@ -125,6 +162,17 @@ test('started in the middle of an installation it doubts the good page, until wh
     studio.installation = nothing;
     assert.deepEqual(await studio.app.readAgain(), { ok: false, refused: 'no-installation' });
   }
+});
+
+test('once the files were read again, a changed page is no version that was installed again', async () => {
+  const { world, studio, desk } = await openedAfterARound(hanna);
+  await studio.install(changedIn(desk.installation, 'src/page/start.js', '2'));
+  serve(world, changedIn(desk.installation, 'src/page/start.js', '3'));
+  await world.pass(ROUND);
+  assert.deepEqual(studio.app.status().pages[0]?.again, { version: '1.0.0', isServed: false });
+  assert.equal((await studio.app.readAgain()).ok, true);
+  await world.pass(ROUND);
+  assert.deepEqual([whyAt(studio), studio.app.status().pages[0]?.again], ['page-differs', null]);
 });
 
 test('a page that left the settings keeps what is known of it', async () => {

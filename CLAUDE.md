@@ -1,6 +1,7 @@
 # Working in Front Desk
 
-- Design: `docs/design.md`. Architecture: `docs/architecture.md`. Law: `.lawcheck/`. Changes start there, with the skill drawing-board. Whoever writes code does not touch the law, new types included.
-- Tests and the simulator follow the skill proving-ground.
+- Before you write code for a feature or a change, open the skill drawing-board. Say so in every order that hands such work on. Design: `docs/design.md`. Architecture: `docs/architecture.md`. Law: `.lawcheck/`. Whoever writes code does not touch the law, new types included.
+- Each new copy of this repository first runs `git config core.hooksPath .githooks`, so that every commit asks the law. The job `check` at GitHub asks the whole law, the types and the tests again.
+- Before you speed up, mend, move or take away a test, plant a fault or touch the simulator, open the skill proving-ground. Say so in every order that hands such work on.
 - This repository is public, and every push is seen at once. No real name of a computer, a client, a project or a person, no address, no key and no path of somebody's disk stands in a file, a test or a commit message. Examples are invented. The names of the owner's public projects may be written.
 - Everything in it is in English, the words of the page too. A question, an answer and a file stay in the language in which they were written.

@@ -1,0 +1,252 @@
+{
+ "form": 1,
+ "at": "2027-04-14T12:10:00.250Z",
+ "unusual": [],
+ "may_steer": true,
+ "groups": [
+  {
+   "name": "Heron",
+   "cores": 10,
+   "given": 0,
+   "held": [
+    {
+     "by": "person",
+     "why": null,
+     "until": null
+    }
+   ],
+   "limits": [],
+   "computers": [
+    {
+     "name": "Heron",
+     "state": "silent",
+     "since": "2027-04-13T18:40:00.500Z",
+     "load_percent": null,
+     "disk_free_mb": 410000,
+     "memory_free_mb": null
+    }
+   ],
+   "runs": [],
+   "hidden": {
+    "jobs": 0,
+    "cores": 0,
+    "computers": 0
+   }
+  },
+  {
+   "name": "Skiff",
+   "cores": 4,
+   "given": 0,
+   "held": [
+    {
+     "by": "person",
+     "why": null,
+     "until": null
+    }
+   ],
+   "limits": [],
+   "computers": [
+    {
+     "name": "Skiff",
+     "state": "silent",
+     "since": "2027-04-11T09:15:00.750Z",
+     "load_percent": null,
+     "disk_free_mb": 72000,
+     "memory_free_mb": null
+    }
+   ],
+   "runs": [],
+   "hidden": {
+    "jobs": 0,
+    "cores": 0,
+    "computers": 0
+   }
+  },
+  {
+   "name": "Anvil",
+   "cores": 8,
+   "given": 4,
+   "held": [],
+   "limits": [
+    "short-memory",
+    "one-at-a-time"
+   ],
+   "computers": [
+    {
+     "name": "Anvil",
+     "state": "free",
+     "since": null,
+     "load_percent": 80,
+     "disk_free_mb": 120000,
+     "memory_free_mb": null
+    },
+    {
+     "name": "Kettle",
+     "state": "works",
+     "since": null,
+     "load_percent": 60,
+     "disk_free_mb": 64000,
+     "memory_free_mb": null
+    }
+   ],
+   "runs": [
+    {
+     "number": 31,
+     "on": "Kettle",
+     "project": "brook/tidebook",
+     "title": "Tides page",
+     "since": "2027-04-14T12:04:00.100Z",
+     "usual_seconds": null,
+     "state": "runs",
+     "cores": 2,
+     "given_at": null,
+     "began_at": "2027-04-14T12:04:00.100Z",
+     "typed_on": "Kettle",
+     "typed_at": null,
+     "system": null,
+     "landing": null,
+     "stays": null,
+     "tree": null,
+     "command_sum": null
+    }
+   ],
+   "hidden": {
+    "jobs": 1,
+    "cores": 2,
+    "computers": 1
+   }
+  },
+  {
+   "name": "Gable",
+   "cores": 2,
+   "given": 0,
+   "held": [],
+   "limits": [],
+   "computers": [
+    {
+     "name": "Gable",
+     "state": "free",
+     "since": null,
+     "load_percent": 20,
+     "disk_free_mb": 51000,
+     "memory_free_mb": null
+    }
+   ],
+   "runs": [],
+   "hidden": {
+    "jobs": 0,
+    "cores": 0,
+    "computers": 0
+   }
+  }
+ ],
+ "waiting": [
+  {
+   "number": 32,
+   "project": "brook/harbour",
+   "title": null,
+   "since": "2027-04-14T12:05:00.200Z",
+   "why": "no-free-cores",
+   "on": null,
+   "ahead": 0,
+   "not_rented": null,
+   "starts_about": null,
+   "reasons": [
+    {
+     "on": "Heron",
+     "why": "out",
+     "program": null
+    },
+    {
+     "on": "Skiff",
+     "why": "system",
+     "program": null
+    },
+    {
+     "on": "Anvil",
+     "why": "takes-no-others",
+     "program": null
+    },
+    {
+     "on": "Kettle",
+     "why": "short-memory",
+     "program": null
+    },
+    {
+     "on": "Gable",
+     "why": "others-can",
+     "program": null
+    }
+   ],
+   "typed_on": "Gable",
+   "typed_at": "2027-04-14T12:05:00.200Z",
+   "system": "linux",
+   "landing": false,
+   "stays": null,
+   "tree": null,
+   "command_sum": null
+  },
+  {
+   "number": 33,
+   "project": "brook/lantern",
+   "title": "Lantern pictures",
+   "since": "2027-04-14T12:06:00.300Z",
+   "why": "no-free-cores",
+   "on": null,
+   "ahead": 1,
+   "not_rented": null,
+   "starts_about": null,
+   "reasons": [
+    {
+     "on": "Heron",
+     "why": "out",
+     "program": null
+    },
+    {
+     "on": "Skiff",
+     "why": "out",
+     "program": null
+    },
+    {
+     "on": "Anvil",
+     "why": "takes-no-others",
+     "program": null
+    },
+    {
+     "on": "Kettle",
+     "why": "short-memory",
+     "program": null
+    },
+    {
+     "on": "Gable",
+     "why": "others-can",
+     "program": null
+    }
+   ],
+   "typed_on": "Gable",
+   "typed_at": "2027-04-14T12:06:00.300Z",
+   "system": "any",
+   "landing": false,
+   "stays": null,
+   "tree": null,
+   "command_sum": null
+  }
+ ],
+ "waiting_hidden": 0,
+ "rented": {
+  "on": false,
+  "works": 0,
+  "spent_today": 0,
+  "limit_day": null,
+  "spent_month": 12.34567891,
+  "limit_month": 50,
+  "currency": "USD",
+  "ends_at": null,
+  "why_not_more": null,
+  "runs": [],
+  "hidden": {
+   "jobs": 0
+  }
+ },
+ "wrong_tuning": []
+}

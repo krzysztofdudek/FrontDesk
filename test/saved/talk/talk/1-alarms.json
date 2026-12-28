@@ -1,0 +1,4 @@
+[
+{"form":1,"kind":"alarm","at":"2026-12-23T07:52:40.000Z","on":"Attic","name":"nightly-copy","area":"Home","from":"Attic, the nightly copy","since":"2026-12-23T07:52:00.000Z","text":"The nightly copy stopped\nThe disk for the copies is full. The copy of yesterday is whole.","night":false},
+{"form":1,"kind":"over","at":"2026-12-23T09:36:00.000Z","on":"Attic","name":"nightly-copy"}
+]

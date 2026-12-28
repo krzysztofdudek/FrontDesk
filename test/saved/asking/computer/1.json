@@ -1,0 +1,10 @@
+{
+  "form": 1,
+  "server": { "address": "https://desk.example.com", "key_file": "~/.config/front-desk/key" },
+  "name": "Studio",
+  "network": "hanna.example",
+  "pages": ["https://desk.example.com", "https://desk.example.com:8443"],
+  "desk": "private",
+  "area": "Home",
+  "lasting": " • Lead"
+}

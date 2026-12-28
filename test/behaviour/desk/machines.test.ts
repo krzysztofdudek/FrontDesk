@@ -1,0 +1,513 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { InventedRoom, Written } from '../../../sim/things/engine-room.ts';
+import { byPerson, computers, today } from '../../../sim/worlds/hanna-computers.ts';
+import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
+import { request } from '../../../sim/house.ts';
+
+const PAUSE = { do: 'pause', group: 'Studio' };
+const [SOON, MINUTE] = [5_000, 60_000];
+/** By then a page that looks has asked once more, for it looks every two seconds. */
+const ROUND = 6_000;
+async function open(change: (written: Written) => void = () => {}, stays = false) {
+  const written = computers();
+  change(written);
+  const at = await house([], [], { ...HERE, engineRoom: written });
+  const [room, hanna] = [at.own.engineRoom as InventedRoom, await at.browser('Hanna Wilk')];
+  /** This page is gone, and its device goes on asking by itself. */
+  if (!stays) hanna.close();
+  /** What the person at this browser hears when they look, or ask for something. */
+  const says = async (what: object = {}) => (await hanna.asks('computers', what))!.said;
+  /** The next question, long enough after the last one that Engine Room is asked again. */
+  const later = async (ms = SOON, what: object = {}) => { await at.pass(ms); return says(what); };
+  const acts = () => room.heard.filter((one) => one !== 'ask');
+  /** Asks, and goes on as soon as the desk has the question, whether there is an answer yet or not. */
+  async function asks(what: object = {}) {
+    const { reached, go } = at.own.hold('computers');
+    const answer = says(what);
+    await reached;
+    go();
+    for (let step = 0; step < 50; step += 1) await null;
+    return { answer };
+  }
+  return { at, room, hanna, says, later, acts, asks };
+}
+const became = ({ orders }: { orders: { do: string; group: string | null; became: string; code: string | null }[] }) => orders.map((one) => [one.do, one.group, one.became, one.code]);
+const held = ({ standing }: any, name = 'Studio') => standing.groups.find((one: { name: string }) => one.name === name).held.map(({ by }: { by: string }) => by);
+
+test('only whoever runs the page hears that there are computers, and for nobody else is Engine Room even asked', async () => {
+  const { at, room, says } = await open();
+  const omar = await at.browser('Omar Lind');
+  room.heard.length = 0;
+  for (const what of [{}, PAUSE, { do: 'seen' }]) assert.deepEqual(await omar.asks('computers', what), await omar.asks('nothing-of-the-kind', what));
+  assert.deepEqual([room.heard, (await omar.asks('look', { sum: null }))!.said.look.computers], [[], false]);
+  assert.equal((await says()).standing.groups.length, 3);
+  for (const word of ['Porch', 'Garden planner', 'Engine Room']) for (const { reply } of at.own.heard.filter(({ to }) => to === omar.device)) assert.ok(!new TextDecoder().decode(reply.bytes).includes(word));
+});
+test('without settings for it nothing says that there could be computers', async () => {
+  const at = await house([]);
+  const hanna = await at.browser('Hanna Wilk');
+  assert.deepEqual([(await hanna.asks('look', { sum: null }))!.said.look.computers, (await hanna.asks('computers', PAUSE))!.status], [false, 404]);
+});
+test('it is asked only while somebody looks, once for all who look at the same time, and not again for five seconds', async () => {
+  const { at, room, says, asks } = await open(() => {}, true);
+  await at.pass(MINUTE);
+  assert.deepEqual(room.heard, []);
+  const { go } = room.hold();
+  const both = [await asks(), await asks()];
+  assert.equal(room.heard.length, 1);
+  go();
+  await Promise.all(both.map(({ answer }) => answer));
+  await at.pass(4_999);
+  await says();
+  assert.equal(room.heard.length, 1);
+  await at.pass(1);
+  await says();
+  assert.equal(room.heard.length, 2);
+});
+test('an answer says for which hour it held; after a minute of silence it is an old one, and one that never came is none', async () => {
+  const { at, room, says, later } = await open();
+  const { standing, silent, at: now } = await says();
+  assert.deepEqual([standing.at, silent], [`${now.slice(0, 19)}.000Z`, false]);
+  room.silent = true;
+  const soon = await later(MINUTE - 1000);
+  assert.deepEqual([soon.standing.at, soon.silent], [standing.at, false]);
+  const old = await later();
+  assert.deepEqual([old.standing.at, old.silent, old.said], [standing.at, true, 'standing']);
+  await at.own.start();
+  const none = await says();
+  assert.deepEqual([none.said, none.standing, none.silent], ['nothing', null, true]);
+  room.silent = false;
+  assert.equal((await later()).silent, false);
+});
+test('an Engine Room whose clock is ahead does not make an answer younger than it is, and an old one stays old', async () => {
+  const { at, room, says, later } = await open();
+  room.ahead = 2 * MINUTE;
+  const [asked, first] = [at.clock.now(), (await says()).standing.at];
+  assert.equal(first, asked);
+  room.silent = true;
+  assert.equal((await later(3 * MINUTE)).standing.at, first);
+});
+test('an answer that was a minute old when it came counts as silence from the start', async () => {
+  const { room, says, later } = await open();
+  room.ahead = 1000 - MINUTE;
+  assert.equal((await says()).silent, false);
+  room.ahead = -MINUTE;
+  assert.equal((await later()).silent, true);
+});
+test('a pause is under way until the computers show it, and then nothing is left of the asking', async () => {
+  const { room, says } = await open();
+  await says();
+  const { reached, go } = room.hold();
+  const asked = says(PAUSE);
+  await reached;
+  const meanwhile = await says();
+  assert.deepEqual([became(meanwhile), held(meanwhile)], [[['pause', 'Studio', 'under-way', null]], []]);
+  go();
+  const after = await asked;
+  assert.deepEqual([became(after), held(after)], [[], ['person']]);
+  const back = await says({ do: 'resume', group: 'Studio' });
+  assert.deepEqual([became(back), held(back)], [[], []]);
+});
+test('a refusal stands with its code, and nothing is asked again', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.refusesActs = 'may-not-steer';
+  assert.deepEqual(became(await says(PAUSE)), [['pause', 'Studio', 'turned-down', 'may-not-steer']]);
+  assert.deepEqual(became(await later(MINUTE)), [['pause', 'Studio', 'turned-down', 'may-not-steer']]);
+  assert.equal(acts().length, 1);
+  assert.deepEqual(became(await later(10 * MINUTE)), []);
+});
+test('when the answer to a pause is lost, how the computers stand says whether it worked, and it is not sent again', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.loses = 1;
+  assert.deepEqual(became(await says(PAUSE)), [['pause', 'Studio', 'nobody-knows', null]]);
+  const after = await later();
+  assert.deepEqual([became(after), held(after), acts().length], [[], ['person'], 1]);
+});
+test('when it did not get there, it is sent once more after the computers were read, never into silence, and ends after a minute', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.silent = true;
+  await says(PAUSE);
+  assert.deepEqual([became(await later()), acts().length], [[['pause', 'Studio', 'nobody-knows', null]], 1]);
+  room.silent = false;
+  const after = await later();
+  assert.deepEqual([became(after), held(after), acts().length], [[], ['person'], 2]);
+  room.silent = true;
+  await later(SOON, { do: 'resume', group: 'Studio' });
+  assert.deepEqual(became(await later(MINUTE)), [['resume', 'Studio', 'lapsed', null]]);
+  room.silent = false;
+  /** An hour later nothing of it happens by itself. */
+  const much = await later(SOON);
+  assert.deepEqual([held(much), acts().length], [['person'], 2]);
+});
+test('a pause that never gets there goes out twice at the most, however often the computers are read', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.deaf = true;
+  await says(PAUSE);
+  for (let n = 0; n < 4; n += 1) assert.deepEqual(became(await later()), [['pause', 'Studio', 'nobody-knows', null]]);
+  assert.equal(acts().length, 2);
+});
+test('a pause that Engine Room says it did is done, also when the computers look the same after it: that is told at once, and nothing is sent again', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.idle = true;
+  assert.deepEqual(became(await says(PAUSE)), [['pause', 'Studio', 'taken', null]]);
+  assert.deepEqual(became(await later(MINUTE)), [['pause', 'Studio', 'taken', null]]);
+  assert.equal(acts().length, 1);
+  assert.deepEqual(became(await later(10 * MINUTE)), []);
+});
+test('a "Resume" that ends well and changes nothing says that something still holds it, until nothing does', async () => {
+  const { room, says, later, acts } = await open((written) => { written.groups[0]!.held = byPerson(); });
+  await says();
+  room.idle = true;
+  const after = await says({ do: 'resume', group: 'Studio' });
+  assert.deepEqual([became(after), held(after)], [[['resume', 'Studio', 'still-held', null]], ['person']]);
+  room.written.groups[0]!.held = [];
+  assert.deepEqual([became(await later()), acts().length], [[], 1]);
+});
+test('a later wish about the same computers takes the place of the earlier one, and two wishes go one after the other', async () => {
+  const { room, says, acts, asks } = await open();
+  await says();
+  const { go } = room.hold();
+  const all = [await asks(PAUSE), await asks({ do: 'resume', group: 'Studio' }), await asks({ do: 'pause', group: 'Cellar' })];
+  assert.deepEqual(acts(), [PAUSE]);
+  go();
+  await Promise.all(all.map(({ answer }) => answer));
+  const now = await says();
+  assert.deepEqual([became(now), held(now), held(now, 'Cellar')], [[], [], ['person']]);
+  assert.deepEqual(acts(), [{ do: 'pause', group: 'Studio' }, { do: 'resume', group: 'Studio' }, { do: 'pause', group: 'Cellar' }]);
+});
+test('nothing is asked of Engine Room that it did not offer: a group it did not name, anything at all when nobody may steer, renting where there is none', async () => {
+  const { says, acts } = await open((written) => { written.rented = null; });
+  await says();
+  assert.deepEqual(became(await says({ do: 'pause', group: '--json' })), [['pause', '--json', 'turned-down', 'unknown-group']]);
+  assert.equal(became(await says({ do: 'rent-on' })).length, 2);
+  for (const what of [{ do: 'pause' }, { do: 'pause', group: 7 }, { do: 'steer', group: 'Studio' }, { do: 'toString', group: 'Studio' }]) assert.equal((await says(what)).standing.groups.length, 3);
+  assert.deepEqual(acts(), []);
+  const closed = await open((written) => { written.may_steer = false; });
+  await closed.says();
+  assert.deepEqual([became(await closed.says(PAUSE)), closed.acts()], [[['pause', 'Studio', 'turned-down', 'may-not-steer']], []]);
+});
+test('"Resume" is never sent while a program holds the computers, for it would end that too, and the pause of the person stays until they press again', async () => {
+  const { room, says, later, acts } = await open((written) => { Object.assign(written, today()); });
+  const [resume, turnedDown] = [{ do: 'resume', group: 'Studio' }, [['resume', 'Studio', 'turned-down', 'program-holds']]];
+  assert.deepEqual(held(await says()), ['person', 'program']);
+  const after = await says(resume);
+  assert.deepEqual([became(after), held(after), acts()], [turnedDown, ['person', 'program'], []]);
+  assert.deepEqual([became(await later(MINUTE)), acts()], [turnedDown, []]);
+  /** The program is done, so nothing speaks of it any more. */
+  const studio = room.written.groups[0]!;
+  studio.held = byPerson();
+  assert.deepEqual(became(await later()), []);
+  /** Another one begins after the last look and before the touch, and holds only one of them. */
+  studio.held = [...byPerson(), { by: 'program', why: 'a copy is being made', until: null, on: ['Studio'] }];
+  assert.deepEqual([became(await says(resume)), acts()], [turnedDown, []]);
+  studio.held = byPerson();
+  const done = await says(resume);
+  assert.deepEqual([became(done), held(done), acts()], [[], [], [resume]]);
+  /** The queue of today lets nobody switch renting from here. */
+  room.refusesActs = 'may-not-steer';
+  const { standing, orders } = await says({ do: 'rent-off' });
+  assert.deepEqual([standing.rented.on, became({ orders })], [true, [['rent-off', null, 'turned-down', 'may-not-steer']]]);
+});
+const RESUME = { do: 'resume', group: 'Studio' };
+const HALF_AN_HOUR = 30 * MINUTE;
+test('a pause that waited behind another one for more than a minute is not sent any more, and one that was replaced never is', async () => {
+  const { at, room, says, acts, asks } = await open();
+  await says();
+  const hung = room.hold();
+  const first = await asks({ do: 'pause', group: 'Cellar' });
+  const all = [first, await asks(PAUSE), await asks(RESUME)];
+  hung.go();
+  await Promise.all(all.map(({ answer }) => answer));
+  /** What came of the first one shows that nothing holds Studio, so there is nothing to resume. */
+  assert.deepEqual([acts(), became(await says())], [[{ do: 'pause', group: 'Cellar' }], []]);
+  const again = room.hold();
+  const late = [await asks({ do: 'resume', group: 'Cellar' }), await asks(PAUSE)];
+  await at.pass(5 * MINUTE);
+  again.go();
+  await Promise.all(late.map(({ answer }) => answer));
+  assert.deepEqual(acts().slice(1), [{ do: 'resume', group: 'Cellar' }]);
+  assert.deepEqual(became(await says()), [['pause', 'Studio', 'lapsed', null]]);
+});
+test('a pause that waited five minutes behind a question is not sent, although nobody looked in the meantime', async () => {
+  const { at, room, says, acts, asks } = await open();
+  await says();
+  await at.pass(SOON);
+  const { go } = room.hold();
+  const both = [await asks(), await asks(PAUSE)];
+  await at.pass(5 * MINUTE);
+  go();
+  await Promise.all(both.map(({ answer }) => answer));
+  assert.deepEqual([acts(), became(await says())], [[], [['pause', 'Studio', 'lapsed', null]]]);
+});
+test('a "Resume" that is under way when its computer falls silent ends without a word, and is not sent again', async () => {
+  const { room, says, later, acts, asks } = await open((written) => { written.groups[0]!.held = byPerson(); });
+  const studio = room.written.groups[0]!;
+  const turns = (state: string) => { for (const one of studio.computers) one.state = state; };
+  const names = ({ standing }: any) => standing.groups.map(({ name }: { name: string }) => name);
+  await says();
+  room.loses = 1;
+  room.idle = true;
+  assert.deepEqual(became(await says(RESUME)), [['resume', 'Studio', 'nobody-knows', null]]);
+  turns('silent');
+  const fell = await later();
+  assert.deepEqual([names(fell), became(fell), acts().length], [['Cellar', 'Porch'], [], 1]);
+  /** A page that still shows the button asks for what is not there any more. */
+  assert.deepEqual([became(await says(RESUME)), acts().length], [[], 1]);
+  assert.deepEqual(became(await later(2 * MINUTE)), []);
+  turns('free');
+  const back = await later();
+  assert.deepEqual([names(back), held(back), became(back)], [['Studio', 'Cellar', 'Porch'], ['person'], []]);
+  /** It falls silent while Engine Room has the order. */
+  const look = room.hold();
+  const { answer } = await asks(RESUME);
+  await look.reached;
+  const act = room.hold();
+  look.go();
+  await act.reached;
+  turns('silent');
+  act.go();
+  assert.deepEqual([became(await answer), became(await later()), acts().length], [[], [], 2]);
+});
+test('what became of a touch goes with the computer that it was about', async () => {
+  const { room, says, later } = await open((written) => { written.groups[0]!.held = byPerson(); });
+  await says();
+  room.refusesActs = 'some-day';
+  assert.deepEqual(became(await says(RESUME)), [['resume', 'Studio', 'turned-down', 'some-day']]);
+  for (const one of room.written.groups[0]!.computers) one.state = 'silent';
+  assert.deepEqual(became(await later()), []);
+});
+test('a pause that hangs is under way as long as it hangs, for it may still happen', async () => {
+  const { at, room, says, asks } = await open();
+  await says();
+  const { go } = room.hold();
+  const { answer } = await asks(PAUSE);
+  for (const ms of [MINUTE + 1000, 11 * MINUTE]) { await at.pass(ms); assert.deepEqual(became(await says()), [['pause', 'Studio', 'under-way', null]]); }
+  go();
+  const after = await answer;
+  assert.deepEqual([became(after), held(after)], [[], ['person']]);
+});
+test('when Engine Room falls silent right after an act, the act is done all the same, and nobody says that something still holds it', async () => {
+  const { room, says, later, acts, asks } = await open((written) => { written.groups[0]!.held = byPerson(); });
+  await says();
+  const before = room.hold();
+  const { answer } = await asks(RESUME);
+  await before.reached;
+  const act = room.hold();
+  before.go();
+  await act.reached;
+  const after = room.hold();
+  act.go();
+  await after.reached;
+  /** Until it has told how they stand the wish is under way. */
+  assert.deepEqual(became(await says()), [['resume', 'Studio', 'under-way', null]]);
+  room.silent = true;
+  after.go();
+  assert.deepEqual(became(await answer), [['resume', 'Studio', 'taken', null]]);
+  room.silent = false;
+  assert.deepEqual([became(await later()), acts().length], [[], 1]);
+});
+test('a clock that is set back does not make a silent Engine Room speak', async () => {
+  const { at, room, says } = await open();
+  await says();
+  room.silent = true;
+  at.clock.set(new Date(Date.parse(at.clock.now()) - 60 * MINUTE).toISOString());
+  await at.pass(HALF_AN_HOUR);
+  assert.equal((await says()).silent, true);
+});
+test('one thing at a time is asked of Engine Room: no look beside an act, and no act beside a look', async () => {
+  const { at, room, says, later, asks } = await open();
+  await says();
+  room.heard.length = 0;
+  const act = room.hold();
+  const pause = await asks(PAUSE);
+  await later();
+  assert.deepEqual(room.heard, [PAUSE]);
+  act.go();
+  await pause.answer;
+  await at.pass(SOON);
+  room.heard.length = 0;
+  const look = room.hold();
+  const both = [await asks(), await asks(RESUME)];
+  assert.deepEqual(room.heard, ['ask']);
+  look.go();
+  await Promise.all(both.map(({ answer }) => answer));
+  assert.deepEqual(room.heard, ['ask', 'ask', RESUME, 'ask']);
+});
+test('an answer that took long holds for the hour of its question, when the clock of Engine Room is ahead', async () => {
+  const { at, room, asks } = await open();
+  room.ahead = 2 * MINUTE;
+  const { go } = room.hold();
+  const asked = at.clock.now();
+  const { answer } = await asks();
+  await at.pass(30_000);
+  go();
+  assert.equal((await answer).standing.at, asked);
+});
+test('a pause that hears the end of the connection takes the computers off the page', async () => {
+  const { room, says } = await open();
+  await says();
+  room.refuses = 'connection-ended';
+  const { said, code, standing } = await says(PAUSE);
+  assert.deepEqual([said, code, standing], ['refused', 'connection-ended', null]);
+});
+test('the desk keeps fifty orders and no more, whatever names are asked for', async () => {
+  const { says } = await open();
+  await says();
+  for (let n = 0; n < 51; n += 1) await says({ do: 'pause', group: `Nowhere ${n}` });
+  const orders = became(await says());
+  assert.deepEqual([orders.length, orders[0]?.[1], orders.at(-1)?.[1]], [50, 'Nowhere 1', 'Nowhere 50']);
+});
+test('a pause is done when every group of that name shows it, and never by a group that is gone', async () => {
+  const twice = await open((written) => { written.groups.push(structuredClone(written.groups[0]!)); });
+  await twice.says();
+  assert.deepEqual(became(await twice.says(PAUSE)), [['pause', 'Studio', 'taken', null]]);
+  const { room, says, later } = await open();
+  await says();
+  room.deaf = true;
+  await says(PAUSE);
+  room.written.groups.shift();
+  assert.deepEqual(became(await later()), [['pause', 'Studio', 'nobody-knows', null]]);
+});
+test('a pause that was lost is not sent again when somebody looks five minutes later', async () => {
+  const { room, says, later, acts } = await open();
+  await says();
+  room.silent = true;
+  await says(PAUSE);
+  room.silent = false;
+  assert.deepEqual([became(await later(5 * MINUTE)), acts().length], [[['pause', 'Studio', 'lapsed', null]], 1]);
+});
+test('one of two that a person took out alone is no pause of both, and "Resume" is done once neither is out', async () => {
+  const { room, says, later, acts } = await open((written) => { written.groups[0]!.held = [{ by: 'person', why: null, until: null, on: ['Attic'] }]; });
+  room.idle = true;
+  await says(PAUSE);
+  assert.deepEqual([became(await later()), acts().length], [[['pause', 'Studio', 'taken', null]], 1]);
+  room.written.groups[0]!.held = byPerson();
+  assert.deepEqual(became(await later()), []);
+  await says(RESUME);
+  room.written.groups[0]!.held = [{ by: 'person', why: null, until: null, on: ['Attic'] }];
+  assert.deepEqual(became(await later()), [['resume', 'Studio', 'still-held', null]]);
+  room.written.groups[0]!.held = [];
+  assert.deepEqual(became(await later()), []);
+});
+test('a pause of both is done as well once each of the two is out by a pause of its own', async () => {
+  const { room, says, later } = await open((written) => { written.groups[0]!.held = [{ by: 'person', why: null, until: null, on: ['Attic'] }]; });
+  room.idle = true;
+  await says(PAUSE);
+  assert.deepEqual(became(await later()), [['pause', 'Studio', 'taken', null]]);
+  room.written.groups[0]!.held = [{ by: 'person', why: 'for a film', until: null, on: ['Attic'] }, { by: 'person', why: null, until: null, on: ['Studio'] }];
+  assert.deepEqual(became(await later()), []);
+});
+test('nothing is asked that rests on what Engine Room does not say, and nothing of it counts as done', async () => {
+  const { room, says, acts, later } = await open((written) => { written.groups[0]!.held = null; Object.assign(written.rented!, { on: null }); written.groups[1]!.name = '--all'; });
+  await says();
+  for (const what of [RESUME, { do: 'rent-off' }, { do: 'pause', group: '--all' }]) await says(what);
+  assert.deepEqual(became(await says()), [['resume', 'Studio', 'turned-down', 'not-offered'], ['rent-off', null, 'turned-down', 'not-offered'], ['pause', '--all', 'turned-down', 'not-offered']]);
+  assert.deepEqual(acts(), []);
+  /** What was asked before Engine Room stopped saying it is open too. */
+  const other = await open((written) => { written.groups[0]!.held = byPerson(); });
+  await other.says();
+  other.room.deaf = true;
+  await other.says(RESUME);
+  await other.says({ do: 'rent-off' });
+  other.room.written.groups[0]!.held = null;
+  Object.assign(other.room.written.rented!, { on: null });
+  assert.deepEqual(became(await other.later()).map(([, , how]) => how), ['nobody-knows', 'nobody-knows']);
+  room.written.groups[0]!.held = [];
+  assert.equal(held(await later()).length, 0);
+});
+test('behind the door stands a second wall: whoever does not run the page is told nothing of the computers', async () => {
+  const { at, says } = await open();
+  await says();
+  const omar = await at.browser('Omar Lind');
+  const { headers, body } = await request('computers', {}, at.clock.now(), omar.memory.get('device') as CryptoKeyPair);
+  const asked = { door: 'computers', who: 'person', device: headers['front-desk-device']!, at: headers['front-desk-at']!, signature: headers['front-desk-signature']!, body: body as Uint8Array };
+  assert.equal(await at.own.desk.machines(asked), null);
+});
+test('renting is switched off and on, and shows it', async () => {
+  const { says, acts } = await open();
+  await says();
+  assert.equal((await says({ do: 'rent-off' })).standing.rented.on, false);
+  const on = await says({ do: 'rent-on' });
+  assert.deepEqual([on.standing.rented.on, became(on), acts()], [true, [], [{ do: 'rent-off' }, { do: 'rent-on' }]]);
+});
+test('once Engine Room has ended the connection nothing of the computers stands here, and after the person has read it no trace', async () => {
+  const { room, hanna, says, later } = await open();
+  await says();
+  room.refuses = 'connection-ended';
+  const ended = await later();
+  assert.deepEqual([ended.said, ended.code, ended.standing], ['refused', 'connection-ended', null]);
+  assert.equal(await says({ do: 'seen' }), 'nothing here');
+  assert.deepEqual([(await hanna.asks('look', { sum: null }))!.said.look.computers, (await hanna.asks('computers', {}))!.status], [false, 404]);
+  /** Nobody can wave away computers that are there. */
+  const there = await open();
+  await there.says();
+  assert.equal((await there.says({ do: 'seen' })).standing.groups.length, 3);
+});
+test('a form that this version cannot read takes the place of what stood here, and an act before it is done all the same', async () => {
+  const { room, says, later } = await open();
+  await says();
+  room.newer = true;
+  const newer = await later();
+  assert.deepEqual([newer.said, newer.standing], ['newer', null]);
+  room.newer = false;
+  assert.equal((await later()).said, 'standing');
+  room.newer = true;
+  assert.deepEqual(became(await says(PAUSE)), [['pause', 'Studio', 'taken', null]]);
+});
+test('an Engine Room that fails in a way that nobody foresaw is a silent one, and whoever mends the desk hears of it', async () => {
+  const { at, room, says, later } = await open();
+  await says();
+  Object.defineProperty(room, 'silent', { get() { throw new Error('the pipe broke'); } });
+  assert.equal((await later()).said, 'standing');
+  assert.deepEqual(became(await says(PAUSE)), [['pause', 'Studio', 'nobody-knows', null]]);
+  assert.ok(at.own.failed.length >= 2);
+});
+
+test('the page asks for the computers only while it shows them, and what a pause does comes to it by itself', async () => {
+  const at = await house([], [], { ...HERE, engineRoom: computers() });
+  const [room, hanna] = [at.own.engineRoom as InventedRoom, await at.browser('Hanna Wilk')];
+  await at.pass(ROUND);
+  assert.deepEqual(room.heard, []);
+  await hanna.room('computers');
+  assert.ok(hanna.says('Working, 72% busy'));
+  assert.equal(room.heard.length, 1);
+  await at.pass(ROUND);
+  assert.ok(room.heard.length > 1);
+  await hanna.press('Pause both');
+  assert.ok(hanna.says('Paused. What is running will finish. Nothing new starts.'));
+  assert.equal(room.heard.filter((one) => one !== 'ask').length, 1);
+  /** Another hand resumes it, and nobody touches this page. */
+  room.written.groups[0]!.held = [];
+  await at.pass(ROUND);
+  assert.ok(hanna.has('Pause both'));
+  await hanna.sight(false);
+  room.heard.length = 0;
+  await at.pass(ROUND);
+  assert.deepEqual(room.heard, []);
+  await hanna.sight(true);
+  await hanna.room('home');
+  room.heard.length = 0;
+  await at.pass(ROUND);
+  assert.deepEqual(room.heard, []);
+});
+test('a computer that Engine Room lost since stands on the page with its hour, and its browser keeps nothing of the computers', async () => {
+  const at = await house([], [], { ...HERE, engineRoom: computers() });
+  const [room, hanna] = [at.own.engineRoom as InventedRoom, await at.browser('Hanna Wilk')];
+  await hanna.room('computers');
+  room.silent = true;
+  await hanna.sight(false);
+  await at.pass(MINUTE);
+  await hanna.sight(true);
+  await at.pass(ROUND);
+  assert.ok(hanna.lines().some((line) => line.startsWith('Engine Room has been silent since ')));
+  assert.ok(hanna.says('Studio and Attic'));
+  assert.ok(!JSON.stringify([...hanna.memory]).includes('Studio'));
+  await hanna.reload();
+  assert.ok(!hanna.says('Studio and Attic'));
+});

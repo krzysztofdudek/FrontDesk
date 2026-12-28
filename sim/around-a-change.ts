@@ -8,7 +8,7 @@ import type { Computer, Description } from './world.ts';
 type Change = { seen: boolean };
 /** `signed` is the hour of the phone, which is right; `arrived` the one that the computer had when the answer came. */
 type Answer = { on: Change; signed: string; arrived: string };
-/** Minions counts an answer as signed on a page that differed when one of its two hours says so. */
+/** An answer counts as signed on a page that differed when one of its two hours says so. */
 const isInDoubt = (studio: Computer, answer: Answer) => [answer.signed, answer.arrived].some((moment) => doubtOf(pageAt(studio), moment)?.why === 'page-differs');
 
 const [SECOND, MINUTE, HOUR, DAY] = [1000, 60_000, 3_600_000, 86_400_000];

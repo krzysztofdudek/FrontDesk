@@ -1,7 +1,7 @@
 {
   "name": "Front Desk",
-  "image": "node:24-bookworm",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "runArgs": ["--tmpfs", "/tmp:exec"],
   "remoteUser": "node",
-  "postCreateCommand": "npm ci && npm install --global --prefix ~/.local lawcheck@0.2.0",
-  "remoteEnv": { "PATH": "/home/node/.local/bin:${containerEnv:PATH}" }
+  "postCreateCommand": "npm ci"
 }

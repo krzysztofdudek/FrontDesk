@@ -21,7 +21,7 @@ export async function check({ files: [file] }) {
   });
   if (file.path !== DOORS) {
     const isAddress = (node) => ADDRESS.test(text(node?.type === 'member_expression' ? child(node, 'property') : node));
-    if (!LISTENS.includes(file.path)) for (const { line, name } of await sourcesOf(file)) if (/careful\/hears\.ts$/.test(name ?? '')) out.push({ line, message: `listens by itself; ${LISTENS.join(' and ')} do, and look into ${DOORS}` });
+    if (file.path !== LISTENS) for (const { line, name } of await sourcesOf(file)) if (/careful\/hears\.ts$/.test(name ?? '')) out.push({ line, message: `listens by itself; ${LISTENS} does, and looks into ${DOORS}` });
     for (const { node } of all) {
       if (['string', 'template_string'].includes(node.type) && /^.\/[\w-]/.test(text(node))) out.push(say(node, `names the address ${text(node)}; a door stands in ${DOORS}, with who may ask`));
       const asked = node.type === 'member_expression' ? child(node, 'object') : node.type === 'binary_expression' ? [child(node, 'left'), child(node, 'right')].find(isAddress) : node.type === 'switch_statement' ? child(node, 'value')?.children.find(({ named }) => named) : node.type === 'subscript_expression' ? child(node, 'object') : null;

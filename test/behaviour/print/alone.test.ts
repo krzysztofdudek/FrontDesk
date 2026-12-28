@@ -3,16 +3,51 @@ import test from 'node:test';
 import { plant, ROUND, whyAt } from '../../../sim/comparing.ts';
 import { DOUBTS, openWorld, PRINTS, type Computer } from '../../../sim/world.ts';
 import { laptop } from '../../../sim/worlds/laptop.ts';
+import { doubtsAt } from '../../../src/print/offers.ts';
 
 const HOUR = 3_600_000;
 const studioOf = async () => { const world = await openWorld(laptop); return { world, studio: world.computers['Studio'] as Computer }; };
 
-test('with one computer nobody compares: no file is written and nobody asks for the page', async () => {
+/** Whether a consent of this moment counts here: null says yes, and else it says why not. */
+async function whyNot({ disk, clock, settings }: Computer) {
+  const now = clock.now();
+  const store = { get: async () => { const text = disk.files.get(DOUBTS); return text === undefined ? 'nothing there' as const : { text, changed: now }; } };
+  return (await doubtsAt(store as Parameters<typeof doubtsAt>[0], now)).about(settings.pages[0]!, { moments: [now], asked: null, isBetween: false })?.why ?? null;
+}
+
+test('with one computer nobody compares: its carrier says that in so many words, again and again, and nobody asks for the page', async () => {
   const { world, studio } = await studioOf();
   assert.deepEqual(await studio.app.readAgain(), { ok: true, value: null });
+  assert.equal(await whyNot(studio), null, 'from the start on');
   await world.pass(3 * HOUR);
-  assert.deepEqual([studio.disk.steps(), studio.disk.files.size, world.desk.asked.length], [0, 0, 0]);
-  assert.equal(studio.app.status().compares, false);
+  assert.deepEqual([[...studio.disk.files.keys()], world.desk.asked.length, studio.app.status()], [[DOUBTS], 0, { compares: false, trouble: null, pages: [] }]);
+  assert.equal(await whyNot(studio), null);
+  await studio.start();
+  await world.pass(ROUND);
+  assert.deepEqual([studio.app.status().compares, world.desk.asked.length], [false, 0], 'after another start too');
+  studio.clock.forget();
+  await world.pass(HOUR + ROUND);
+  assert.equal(await whyNot(studio), 'cannot-check', 'the word of a carrier that no longer runs stops counting');
+});
+
+test('a carrier that cannot say that nobody compares is in trouble, and no consent counts there', async () => {
+  const { world, studio } = await studioOf();
+  studio.disk.files.delete(DOUBTS);
+  studio.disk.full = true;
+  await studio.start();
+  assert.deepEqual([studio.app.status().trouble, await whyNot(studio)], ['no-room', 'cannot-check']);
+  studio.disk.full = false;
+  await world.pass(ROUND);
+  assert.deepEqual([studio.app.status().trouble, await whyNot(studio)], [null, null]);
+});
+
+test('once the desk names another computer it is no longer enough that nobody compares', async () => {
+  const { world, studio } = await studioOf();
+  studio.settings = { ...studio.settings, desk: { computers: ['Attic'] } };
+  await studio.start();
+  assert.equal(await whyNot(studio), 'cannot-check');
+  await world.pass(ROUND);
+  assert.equal(await whyNot(studio), null);
 });
 
 test('it compares as soon as the settings of its desk name another computer, or there is no desk beside it', async () => {
@@ -60,7 +95,7 @@ test('with neither file left it compares again only when its settings say so', a
   await withOthers(['Attic']);
   for (const file of [PRINTS, DOUBTS]) studio.disk.files.delete(file);
   await withOthers([]);
-  assert.deepEqual([studio.app.status().compares, studio.doubts()], [false, null]);
+  assert.deepEqual([studio.app.status().compares, studio.doubts()], [false, []]);
   studio.settings = { ...studio.settings, compares: true };
   await withOthers([]);
   assert.deepEqual([studio.app.status().compares, whyAt(studio)], [true, null]);

@@ -1,0 +1,7 @@
+[
+{"form":1,"kind":"withdrawn","at":"2031-03-10T10:00:00.000Z","once":{"on":"Studio","id":"EXAMPLE-of-an-id-5","sum":"5555555555555555555555555555555555555555555555555555555555555555"},"item":"141","why":"He settled it in the thread.","quotes":"Make it 30 days.","cites":null,"tells":false,"crossing":false},
+{"form":1,"kind":"withdrawn","at":"2031-03-10T10:05:00.000Z","once":{"on":"Attic","id":"EXAMPLE-of-an-id-7","sum":"7777777777777777777777777777777777777777777777777777777777777777"},"item":"143","why":null,"quotes":"30 days","cites":"96/1","tells":true,"crossing":false},
+{"form":1,"kind":"withdrawn","at":"2031-03-10T10:05:30.000Z","once":{"on":"Attic","id":"EXAMPLE-of-an-id-8","sum":"8888888888888888888888888888888888888888888888888888888888888888"},"item":"142","why":"It moved to another desk.","quotes":null,"cites":null,"tells":false,"crossing":true},
+{"form":1,"kind":"closing","item":"143","became":"begun","at":"2031-03-10T10:06:00.000Z","on":"Studio","by":"carrier","thread":{"id":"thread-returns","title":"Returns portal • Lead"},"doubt":null},
+{"form":1,"kind":"closing","item":"143","became":"ended","at":"2031-03-10T10:07:00.000Z","on":"Studio","by":"carrier","thread":{"id":"thread-returns","title":"Returns portal • Lead"},"doubt":null}
+]

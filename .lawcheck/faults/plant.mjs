@@ -30,7 +30,7 @@ const judged = (place) => new Promise((resolve, reject) => {
   });
 });
 
-const put = (place, path, text) => { mkdirSync(dirname(join(place, path)), { recursive: true }); writeFileSync(join(place, path), `${text.trimStart()}\n`); };
+const put = (place, path, text) => { mkdirSync(dirname(join(place, path)), { recursive: true }); writeFileSync(join(place, path), typeof text === 'string' ? `${text.trimStart()}\n` : text); };
 const original = (path) => SOUND[path] ?? (path === 'docs/architecture.md' || path.startsWith('.lawcheck/') ? readFileSync(join(root, path), 'utf8') : undefined);
 
 /** An empty folder with the law, the architecture and the small correct files. */

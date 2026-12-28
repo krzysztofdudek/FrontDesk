@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BRING, CALL, CALL_MOST, PIECE, REFUSED, REPLIES, type Call } from '../../../src/questions/forms/wire.ts';
+import type { Form, Wrong } from '../../../src/shared/domain/closed.ts';
+import older from '../../saved/questions/wire/1.json' with { type: 'json' };
+import saved from '../../saved/questions/wire/1-stays.json' with { type: 'json' };
+
+type Tree = Record<string, unknown>;
+const isTree = (one: unknown): one is Tree | unknown[] => typeof one === 'object' && one !== null;
+/** Whoever checks a signature reads these by a form of its own. */
+const OPEN = ['text', 'signed', 'entry'];
+const whole: { name: string; form: Form<unknown>; one: unknown }[] = [
+  ...saved.calls.map((one) => ({ name: `the call ${one.do}`, form: CALL, one })),
+  ...saved.replies.map(({ of, reply }) => ({ name: `the reply to ${of}`, form: REPLIES[of as Call['do']], one: reply })),
+  ...saved.refused.map((one) => ({ name: 'a refusal', form: REFUSED, one })),
+  { name: 'a piece that is brought', form: BRING, one: saved.bring }, { name: 'a piece that is asked for', form: PIECE, one: saved.piece },
+];
+/** Every object inside, with the way to it. */
+function objectsIn(one: unknown, way: (string | number)[] = []): (string | number)[][] {
+  if (!isTree(one)) return [];
+  const own = Array.isArray(one) ? [] : [way];
+  return [...own, ...Object.entries(one).flatMap(([name, inner]) => isTree(inner) && !Array.isArray(inner) && OPEN.includes(name) ? [] : objectsIn(inner, [...way, Array.isArray(one) ? Number(name) : name]))];
+}
+const spelled = (way: (string | number)[]) => way.reduce<string>((at, name) => typeof name === 'number' ? `${at}[${name}]` : at === '' ? name : `${at}.${name}`, '');
+function changed(one: unknown, way: (string | number)[], change: (inner: Tree) => void): unknown {
+  const copy = structuredClone(one);
+  change(way.reduce<unknown>((inner, name) => (inner as Tree)[name], copy) as Tree);
+  return copy;
+}
+
+test('every call and every reply has an example that fits, and one field more or less in any place of it is refused by the name of that place', () => {
+  assert.deepEqual([...new Set(saved.calls.map((one) => one.do))].toSorted(), Object.keys(REPLIES).toSorted());
+  assert.deepEqual([...new Set(saved.replies.map(({ of }) => of))].toSorted(), Object.keys(REPLIES).toSorted());
+  for (const { name, form, one } of whole) {
+    assert.equal(form(one), null, name);
+    for (const way of objectsIn(one)) {
+      const at = spelled(way);
+      const inner = way.reduce<unknown>((tree, step) => (tree as Tree)[step], one) as Tree;
+      const wrong: [unknown, Wrong][] = [
+        [changed(one, way, (tree) => { tree['extra'] = 1; }), { at: at === '' ? 'extra' : `${at}.extra`, why: 'unknown' }],
+        ...Object.keys(inner).map((field): [unknown, Wrong] => [changed(one, way, (tree) => { delete tree[field]; }), { at: at === '' ? field : `${at}.${field}`, why: 'missing' }]),
+      ];
+      for (const [made, says] of wrong) assert.deepEqual(form(made), says, name);
+    }
+  }
+});
+
+test('what a computer or a desk of an earlier version says still fits, and only what moved a question to another desk is refused', () => {
+  const refused = older.calls.flatMap((one) => { const wrong = CALL(one); return wrong ? [[one.do, wrong.at]] : []; });
+  assert.deepEqual(refused, [['ask', 'put_off'], ['withdraw', 'crossing'], ['left', 'do']]);
+  for (const { of, reply } of older.replies) if (of !== 'left') assert.equal(REPLIES[of as Call['do']](reply), null, of);
+  for (const field of ['put_off', 'crossing']) for (const one of saved.calls.filter((call) => field in call)) assert.deepEqual(CALL(changed(one, [], (call) => { delete call[field]; })), { at: field, why: 'missing' });
+});
+
+const question = (kind: string) => saved.calls.find((one) => one.do === 'ask' && one.question?.kind === kind)!;
+const asks = (kind: string, change: (question: Tree) => void) => CALL(changed(question(kind), ['question'], change));
+
+test('a question without its answers, its text or its steps, or with those of another kind, is refused', () => {
+  const { agree } = question('consent').question!, { steps } = question('steps').question!, { options } = question('decision').question!;
+  const cases: [string, (one: Tree) => void, string][] = [
+    ['decision', (one) => { one['options'] = []; }, 'options'], ['decision', (one) => { one['options'] = options.slice(1); }, 'options'],
+    ['decision', (one) => { one['agree'] = agree; }, 'agree'], ['decision', (one) => { one['steps'] = steps; }, 'steps'], ['decision', (one) => { one['does'] = 'It goes out.'; }, 'does'],
+    ['decision', (one) => { (one['files'] as Tree[])[0]!['goes_out'] = true; }, 'files'],
+    ['consent', (one) => { one['agree'] = null; }, 'agree'], ['consent', (one) => { one['options'] = options; }, 'options'], ['consent', (one) => { one['permanent'] = false; }, 'permanent'],
+    ['steps', (one) => { one['steps'] = []; }, 'steps'], ['steps', (one) => { one['permanent'] = true; }, 'permanent'],
+    ['decision', (one) => { one['weight'] = 0; }, 'stands'], ['steps', (one) => { one['weight'] = 2; }, 'stands'], ['steps', (one) => { one['stands_short'] = 'the form'; }, 'stands_short'],
+  ];
+  for (const [kind, change, at] of cases) assert.deepEqual(asks(kind, change), { at: `question.${at}`, why: 'kind' }, `${kind}, ${at}`);
+});
+
+test('a question as long as the old desk took it fits, and one character more does not', () => {
+  const [effect, sent] = ['a'.repeat(400), '\u0142'.repeat(200_000)];
+  const long = (one: Tree) => { Object.assign(one, { stands: effect, without: effect }); for (const option of one['options'] as Tree[]) Object.assign(option, { leads: effect, recommended: effect }); };
+  assert.equal(asks('decision', long), null);
+  assert.equal(asks('consent', (one) => { (one['agree'] as Tree)['text'] = sent; }), null);
+  assert.ok(new TextEncoder().encode(JSON.stringify(changed(question('consent'), ['question', 'agree'], (one) => { one['text'] = sent; }))).length < CALL_MOST);
+  const more = [['stands', (one: Tree) => { one['stands'] = `${effect}a`; }], ['without', (one: Tree) => { one['without'] = `${effect}a`; }], ['options[0].leads', (one: Tree) => { (one['options'] as Tree[])[0]!['leads'] = `${effect}a`; }], ['options[0].recommended', (one: Tree) => { (one['options'] as Tree[])[0]!['recommended'] = `${effect}a`; }]] as const;
+  for (const [at, change] of more) assert.deepEqual(asks('decision', change), { at: `question.${at}`, why: 'long' });
+  assert.deepEqual(asks('consent', (one) => { (one['agree'] as Tree)['text'] = `${sent}a`; }), { at: 'question.agree.text', why: 'long' });
+});
+
+test('no text, list, number or address goes over its size or out of its spelling, and nothing that is no call is taken for one', () => {
+  const cases: [(one: Tree) => void, string, string][] = [
+    [(one) => { one['short'] = 'a'.repeat(46); }, 'short', 'long'], [(one) => { one['context'] = 'a'.repeat(20_001); }, 'context', 'long'], [(one) => { one['text'] = ' \n'; }, 'text', 'short'], [(one) => { one['text'] = 'half \ud800'; }, 'text', 'kind'],
+    [(one) => { one['options'] = Array(5).fill((one['options'] as unknown[])[0]); }, 'options', 'long'], [(one) => { one['weight'] = 4; }, 'weight', 'kind'], [(one) => { one['weight'] = 1.5; }, 'weight', 'kind'],
+    [(one) => { one['links'] = ['http://example.com/']; }, 'links[0]', 'kind'], [(one) => { one['links'] = ['https://somebody@example.com/']; }, 'links[0]', 'kind'], [(one) => { one['by'] = '10 March'; }, 'by', 'kind'],
+    [(one) => { (one['files'] as Tree[])[0]!['sha256'] = 'A'.repeat(64); }, 'files[0].sha256', 'kind'], [(one) => { (one['files'] as Tree[])[0]!['bytes'] = 500_000_001; }, 'files[0].bytes', 'kind'], [(one) => { one['permanent'] = 'false'; }, 'permanent', 'kind'],
+  ];
+  for (const [change, at, why] of cases) assert.deepEqual(asks('decision', change), { at: `question.${at}`, why });
+  for (const [one, wrong] of [[null, { at: 'do', why: 'missing' }], [[], { at: 'do', why: 'missing' }], ['ask', { at: 'do', why: 'missing' }], [{ do: 'erase' }, { at: 'do', why: 'unknown' }], [{ do: 'toString' }, { at: 'do', why: 'unknown' }], [{ do: 'status', form: 2 }, { at: 'form', why: 'kind' }]] as const) assert.deepEqual(CALL(one), wrong);
+  for (const mark of ['141', '141/', '/2', 'X1', '141/2 ', 'W']) assert.deepEqual(CALL({ do: 'letter', form: 1, mark, became: 'ended', by: 'carrier', thread: null, doubt: null }), { at: 'mark', why: 'kind' }, mark);
+  for (const id of ['short', 'a'.repeat(65), 'with a space in it']) assert.deepEqual(CALL({ do: 'release', form: 1, id, mark: '141/2' }), { at: 'id', why: 'kind' }, id);
+});

@@ -5,6 +5,8 @@
 export type Disk = {
   files: Map<string, string>;
   full: boolean;
+  /** So many bytes are free on it while it is not full. */
+  free: number;
   /** Folders that this program has no right to any more. */
   shut: Set<string>;
   isShut(path: string): boolean;
@@ -16,10 +18,12 @@ export type Disk = {
   /** How many steps were asked for since the computer was last mended. */
   steps(): number;
   cutAt(step: number): void;
-  /** Resolves when the computer is cut. */
-  cut(): Promise<'cut'>;
+  /** The end of this work, or that the computer was cut meanwhile. */
+  orCut<T>(work: Promise<T>): Promise<T | 'cut'>;
   isCut(): boolean;
   mend(): void;
+  /** Takes a file away, which needs no room. */
+  drop(path: string): Promise<'gone' | 'could not ask'>;
   change(path: string, whole: () => void, half?: () => void): Promise<'written' | 'no room' | 'could not ask'>;
 };
 
@@ -28,10 +32,12 @@ const liesIn = (places: ReadonlySet<string>, path: string) => [...places].some((
 export function makeDisk(): Disk {
   const never = new Promise<never>(() => {});
   let [steps, cutAt, dead] = [0, Infinity, false];
-  let gate = Promise.withResolvers<'cut'>();
+  /** Whoever works now. Work that has ended is not kept here, however long the computer runs. */
+  const working = new Set<() => void>();
   const disk: Disk = {
     files: new Map(),
     full: false,
+    free: 100_000_000_000,
     shut: new Set(),
     blind: new Set(),
     held: new Map(),
@@ -39,16 +45,22 @@ export function makeDisk(): Disk {
     isBlind: (path) => liesIn(disk.blind, path),
     steps: () => steps,
     cutAt: (step) => { cutAt = steps + step; },
-    cut: () => gate.promise,
+    orCut: (work) => dead ? Promise.resolve('cut') : new Promise((resolve, reject) => {
+      const isCut = () => { resolve('cut'); };
+      working.add(isCut);
+      work.then(resolve, reject).finally(() => { working.delete(isCut); });
+    }),
     isCut: () => dead,
-    mend() { [steps, cutAt, dead] = [0, Infinity, false]; gate = Promise.withResolvers(); },
+    mend() { [steps, cutAt, dead] = [0, Infinity, false]; },
+    async drop(path) { if (dead) return never; if (disk.isShut(path)) return 'could not ask'; disk.files.delete(path); return 'gone'; },
     async change(path, whole, half) {
       if (dead) return never;
       steps += 1;
       if (steps === cutAt) {
         dead = true;
         half?.();
-        gate.resolve('cut');
+        for (const isCut of working) isCut();
+        working.clear();
         return never;
       }
       if (disk.isShut(path)) return 'could not ask';

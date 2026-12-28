@@ -11,7 +11,7 @@ export type Line =
   | { kind: 'version'; at: string; version: string; network: string; print: string }
   | ({ kind: 'right'; page: string; print: string } & Hour)
   | ({ kind: 'unsure'; page: string } & Unsure & Hour)
-  | ({ kind: 'differs'; page: string; print: string; silent: boolean } & Hour)
+  | ({ kind: 'differs'; page: string; print: string; silent: boolean; held?: boolean } & Hour)
   | ({ kind: 'page'; at: string; page: string } & Known);
 
 type Version = Extract<Line, { kind: 'version' }>;
@@ -52,7 +52,7 @@ function told(before: Memory, line: Line): Memory {
     case 'version': return cleared({ ...memory, versions: [...memory.versions.filter((one) => !isSame(one, line)), line] }, line.print);
     case 'right': return withPage(memory, line.page, right(ofPage(memory, line.page, line.at), line.at, line.print, isNewerIn(memory)));
     case 'unsure': return withPage(memory, line.page, { ...ofPage(memory, line.page, line.at), unsure: { print: line.print, whole: line.whole } });
-    case 'differs': return withPage(memory, line.page, differs(ofPage(memory, line.page, line.at), line.at, line.print, line.silent));
+    case 'differs': return withPage(memory, line.page, differs(ofPage(memory, line.page, line.at), line));
     case 'page': { const { kind: _, at: __, page, ...one } = line; return withPage(memory, page, one); }
   }
 }
@@ -66,9 +66,11 @@ const isSame = (one: { version: string; network: string }, other: { version: str
 export const versionIn = (memory: Memory, version: string, network: string) => memory.versions.find((one) => isSame(one, { version, network })) ?? null;
 const isNewerIn = ({ versions }: Memory): IsNewer => { const all = versions.map(({ print }) => print); return (print, than) => all.indexOf(print) > all.indexOf(than); };
 export const isKnown = (memory: Memory, print: string) => memory.versions.some((one) => one.print === print);
+/** The print that this page showed when it was right last, or null. */
+export const lastGood = (memory: Memory, page: string): string | null => ofPage(memory, page).shown.at(-1) ?? null;
 export const unsureOf = (memory: Memory, page: string): Unsure | null => ofPage(memory, page).unsure;
 
-/** What the file for Minions says and the journal does not. It is made from the journal, so the journal was taken away, or could not be written. */
+/** What `doubts.json` says and the journal does not. It is made from the journal, so the journal was taken away, or could not be written. */
 export const takenOver = (memory: Memory, compared: readonly Compared[], at: string): readonly Line[] => compared.flatMap(({ page, checked, differed }): Line[] => {
   const known = memory.pages.get(page);
   const one = known ?? (checked === null ? ofPage(memory, page, at) : shown({ ...unseen({ low: checked, high: checked }), checked }, { low: at, high: at }, at));
@@ -76,10 +78,10 @@ export const takenOver = (memory: Memory, compared: readonly Compared[], at: str
   return known && !lost.length ? [] : [{ kind: 'page', at, page, ...one, differed: [...one.differed, ...lost] }];
 });
 
-/** What stands in the file for Minions: the pages of the settings, and any other that something is known of. */
+/** What stands in `doubts.json`: the pages of the settings, and any other that something is known of. There `silent` makes an entry count for less, so it takes both. */
 export const comparedIn = (memory: Memory, pages: readonly string[]): readonly Compared[] => [...new Set([...pages, ...memory.pages.keys()])].map((page) => {
   const { checked, differed } = ofPage(memory, page);
-  return { page, checked, differed: differed.map(({ print, since, until }) => ({ print, since, until })) };
+  return { page, checked, differed: differed.map(({ print, since, until, silent, held }) => ({ print, since, until, ...silent && held === true && { silent } })) };
 });
 
 /** The fewest lines that say the same. */
