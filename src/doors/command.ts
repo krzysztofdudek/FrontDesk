@@ -46,9 +46,11 @@ function endOf({ where, key, desk }: Status): number {
   return desk?.answers === true ? ENDS.yes : ENDS.chat;
 }
 type Names = Awaited<ReturnType<Command['names']>>;
-const told = ({ file, led }: Names, { where, key }: Pick<Status, 'where' | 'key'>) => lines(
-  says.placeOf(file, where),
-  where.is === 'desk' && key !== null && says.keyOf(key, led(where.computer.server.keyFile)),
+/** Settings at both places read as a file that cannot be opened, and the right of nobody would mend that. */
+const placeIs = (names: Names, where: Parameters<typeof says.placeOf>[1]) => where.is === 'closed-file' && names.both ? says.bothPlaces(names.both) : says.placeOf(names.file, where);
+const told = (names: Names, { where, key }: Pick<Status, 'where' | 'key'>) => lines(
+  placeIs(names, where),
+  where.is === 'desk' && key !== null && says.keyOf(key, names.led(where.computer.server.keyFile)),
 );
 const warnings = ({ file }: Names, { where }: Pick<Status, 'where'>) => lines(
   where.is === 'desk' && says.lacking(file, where.computer),
@@ -57,7 +59,7 @@ const warnings = ({ file }: Names, { where }: Pick<Status, 'where'>) => lines(
 );
 const deskSays = ({ file }: Names, { where, desk }: Status) => where.is !== 'desk' || desk === null ? null : !desk.answers ? says.unheard(file, where.computer.server.address, desk.why) : desk.apart > APART_MOST ? says.clocksApart(desk.apart) : says.answers;
 /** Only what is in the way, for a call that did not go out. */
-const inTheWay = (names: Names, look: Status) => look.where.is !== 'desk' ? says.placeOf(names.file, look.where) : look.key === null || typeof look.key === 'string' ? told(names, look) : deskSays(names, look) ?? '';
+const inTheWay = (names: Names, look: Status) => look.where.is !== 'desk' ? placeIs(names, look.where) : look.key === null || typeof look.key === 'string' ? told(names, look) : deskSays(names, look) ?? '';
 
 /** What the desk said no with, as an end for a script. Whatever only the chat can help with ends as a silent desk does. */
 const REFUSED_WITH: Partial<Record<keyof typeof asks.REFUSED, number>> = { 'bad-call': ENDS.mend, 'no-room': ENDS.chat, full: ENDS.chat, closed: ENDS.chat, 'no-disk': ENDS.chat, 'other-call': ENDS.broken, 'no-file': ENDS.unsure };
@@ -129,7 +131,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     if (where.is === 'no-file' || where.is === 'no-server') return yes('');
     if (isChild) return yes(CHILD);
     if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : AGENTS);
-    return { code: ENDS.broken, says: says.placeOf(names.file, where) };
+    return { code: ENDS.broken, says: placeIs(names, where) };
   }
   async function atTheEnd(last: ReturnType<typeof lastWords>): Promise<string> { return last !== 'say nothing' && await command.asksInTheWrongPlace(last) ? TO_THE_PAGE : ''; }
 
@@ -139,7 +141,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     if (came.is === 'odd') return wrong(setup.oddSetup(came.field));
     if (came.is !== 'set') return { code: came.is === 'there already' ? ENDS.no : ENDS.broken, says: came.is === 'there already' ? setup.thereAlready(file) : came.is === 'no room' ? setup.noRoom(file) : setup.notThere(file) };
     const { made, key, where } = await command.makeKey();
-    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: says.placeOf(names.file, where) };
+    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: placeIs(names, where) };
     const { name, area, desk, server } = where.computer;
     const at = names.led(server.keyFile);
     if (typeof key === 'string') return { code: ENDS.broken, says: made === 'no room' ? says.noRoom(at) : made === 'could not ask' ? says.notWritten(at) : says.keyOf(key, at) };
@@ -280,6 +282,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     } },
     /** For whoever installs Front Desk. The same line changes nothing, and only the settings of a desk that is there take what another one adds. */
     setup: { given: 1, values: ['--desk', '--name', '--area', '--called', '--network', '--person', '--port'], words: ['--exactly'], many: ['--computer'], async does({ given: [folder], words, values, many }) {
+      if (names.both) return { code: ENDS.broken, says: says.bothPlaces(names.both) };
       const [desk, name, person] = [values.get('--desk'), values.get('--name'), values.get('--person')];
       const isTyped = (...names: readonly string[]) => names.some((one) => values.has(one));
       if (folder === undefined && desk !== undefined && name !== undefined && !isTyped('--person', '--port') && !words.has('--exactly') && many.length === 0) return setsComputer({ address: desk, name, area: values.get('--area') ?? 'Home', called: values.get('--called') ?? null, network: values.get('--network') ?? null });

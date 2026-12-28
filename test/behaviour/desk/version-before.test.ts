@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { request, type OpenHouse } from '../../../sim/house.ts';
-import { moment, pageOfBefore } from '../../../sim/past-the-page.ts';
 import { ring } from '../../../sim/things/computer-keys.ts';
 import { comparingText, deskText, digitsFrom, endText } from '../../../sim/things/old-texts.ts';
 import { ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { house, PAGE } from '../../../sim/worlds/hanna-house.ts';
 import type { Program } from '../../../sim/command.ts';
-import { GONE_OUT, SOON as LATER, studioIn } from '../../../sim/studio.ts';
+import { answers as presses, GONE_OUT, SOON as LATER, studioIn } from '../../../sim/studio.ts';
 import { consent } from '../../../sim/worlds/agents-ask.ts';
 import { agreesTo, answerText } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
+import { answerTo, hand, moment, pageOfBefore, unsigned, waiting } from '../../../sim/past-the-page.ts';
 import * as before from '../../saved/programs/0.1.8.mjs';
+import * as last from '../../saved/programs/0.1.9.mjs';
 
 const [SOON, MINUTE] = [4_000, 60_000];
 const says = async (at: OpenHouse, door: string, what: unknown) => {
   const came = (await at.ask(`${PAGE}/${door}`, await request(door, what, at.clock.now())))!;
   return came.status === 200 ? JSON.parse(new TextDecoder().decode(came.bytes)) : { status: came.status };
 };
-const runs = async (at: OpenHouse, program?: unknown) => { at.own.runs(program as never); await at.own.start(); };
+const runs = async (at: OpenHouse, program?: unknown) => { at.own.runs(program as never, program === last.desk); await at.own.start(); };
 const then = async (at: OpenHouse) => runs(at, before.desk);
 
 /** An answer as the page of that version hands it in, signed by a finger. */
@@ -145,3 +146,44 @@ test('a computer beside the desk of 0.1.8 tells it that every key counts there a
   await at.pass(MINUTE);
   assert.deepEqual(rounds.at(-1), { counts: at.own.keys.map(({ made }) => ({ key: made.id, why: null })), doubt: null });
 });
+
+test('the desk and a computer of 0.1.9 go on with what this version wrote, and a used answer stays used', async () => {
+  const at = await house([]);
+  const its = await studioIn(at);
+  const page = await at.browser('Hanna Wilk');
+  const item = await its.asks(consent());
+  await presses(at, page, item, 'Agree and send');
+  await at.pass(GONE_OUT);
+  const use = () => its.types('use', item, '--for', 'the mail', '--text', 'mail.txt');
+  const first = await use();
+  assert.equal(first.code, 0, first.says);
+  const brought = its.thread.got.length;
+  await runs(at, last.desk);
+  its.studio.runs(last as unknown as Program);
+  await its.studio.carries();
+  await at.pass(5 * MINUTE);
+  const again = await use();
+  assert.deepEqual([again.code, its.thread.got.length, at.own.failed], [1, brought, []], again.says);
+  assert.match(again.says, /was used/);
+  assert.equal((await says(at, 'look', {})).look.you.name, 'Hanna Wilk');
+});
+
+/** A page hands a question back with what it showed beside it. */
+for (const [desk, took] of [['this desk', null], ['0.1.9, and was read by this one', last.desk]] as const) {
+  test(`an answer whose question came back with \`now\` is shown on the computer that asked, when it was taken by ${desk}`, async () => {
+    const at = await house([]);
+    if (took) await runs(at, took);
+    const its = await studioIn(at);
+    const page = await at.browser('Hanna Wilk');
+    const item = await its.asks(consent());
+    await at.pass(LATER);
+    await page.sight(true);
+    const question = { ...waiting(page, item), now: { later: null } };
+    assert.deepEqual(await hand(page, { do: 'answer', id: 'one', about: null, instead: null, question, proof: { text: answerTo(at, page, item), signed: unsigned() } }), { done: null });
+    await at.pass(GONE_OUT);
+    if (took) await runs(at);
+    const shown = await its.types('show', item);
+    assert.equal(shown.code, 0, shown.says);
+    assert.match(shown.says, new RegExp(`Answer ${item}/1`));
+  });
+}

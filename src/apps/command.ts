@@ -8,7 +8,7 @@ import { CALL, isWhole, type Heard, isFinal, PIECE_MOST, printOf, type Asked, ty
 import { dayOf, momentAt, wallOf } from '../shared/both/hours.js';
 import { canonical } from '../shared/both/text.js';
 import { MINUTE, SECOND } from '../shared/domain/moment.ts';
-import { namedIn, pathIn, type Place } from '../shared/domain/place.ts';
+import { HOMES, namedIn, pathIn, type Place } from '../shared/domain/place.ts';
 import { ALONE, isAlone } from '../shared/domain/spelled.ts';
 import { sumOf } from '../shared/domain/sum.ts';
 import type { WentBack } from '../shared/domain/went-back.ts';
@@ -372,9 +372,9 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     /** Where questions go, without a look at the network. */
     where: () => whereTo(settings),
     /** How a sentence names the files of this computer now, and where a written path leads. */
-    async names(): Promise<{ file: (name: string) => string; led: (written: string) => string }> {
+    async names(): Promise<{ file: (name: string) => string; led: (written: string) => string; /** Both places hold settings, so nothing can be read. */ both: { old: string; new: string } | null }> {
       const now = await place();
-      return { file: (name) => namedIn(now, name), led: (written) => pathIn(now, written, home) };
+      return { file: (name) => namedIn(now, name), led: (written) => pathIn(now, written, home), both: now === 'both' ? HOMES : null };
     },
     /** The desk of this computer does not answer. */
     async isSilent(): Promise<boolean> { const there = await reach(way); return 'not' in there && there.not.desk?.answers === false; },

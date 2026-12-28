@@ -45,7 +45,8 @@ test('the shipped service opens its desk, brings what was said to the coordinato
   for (const name of ['moves', 'answers_from']) assert.match(service.said(), new RegExp(`desk/desk\\.json, line 1: "${name}" is of an earlier version, and this one passes over it\\. It can go\\.`));
 
   /** Here is no T3, and whoever asks hears it before any answer is on its way. */
-  await written('.config/front-desk/letters.json', 'closed-threads');
+  await written('.oma/front-desk/data/computer/letters.json', 'closed-threads');
+  assert.match(service.said(), /The files of this computer lie in ~\/\.oma\/front-desk\/config and ~\/\.oma\/front-desk\/data\/computer now\./);
   const status = await starts('front-desk', ['status']);
   assert.deepEqual([await status.ended, /The desk answers\.\nSince .* no answer comes into a thread of this computer: the service finds no program t3 on its path/.test(status.said())], [5, true], status.said());
   /** What became of the copy of this desk is said here too. */

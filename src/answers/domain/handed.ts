@@ -9,6 +9,8 @@ export type HandedIn = { id: string; about: number | null; instead: string | nul
 const isWords: Fits = (one) => isText(one) && (one as string).isWellFormed();
 /** Every name that comes with an answer stays here after the answer has left. */
 const isName: Fits = (one) => isWords(one) && (one as string).length <= 500;
+/** A waiting question as a page holds it. `now` is what its view adds to the question. */
+const OF_A_QUESTION = ['desk', 'area', 'item', 'project', 'kind', 'print', 'since', 'asks', 'for', 'shown', 'now'];
 const SHOWN = isOf({ kind: isName, text: isText, options: listOf(isOf({ choice: isText })), agree: orNull(isOf({ text: isText })), steps: listOf(anObject), files: listOf(anObject) });
 const QUESTION = isOf({ desk: isName, area: isName, item: isName, project: isName, kind: isName, print: isName, since: isText, asks: orNull(isText), for: orNull(isText), shown: SHOWN });
 const orAbsent = (fits: Fits): Fits => (one) => one === undefined || fits(one);
@@ -20,15 +22,22 @@ const FIELDS = ['do', 'id', 'about', 'instead', 'question', 'pick', 'words', 'fi
 const SIGNED = isOf({ proof: isOf({ text: isOf({ print: isName }) }) });
 const OF_THE_ANSWER = ['pick', 'words', 'files'];
 
+/** `now` is what a page adds to a question it shows. No program takes a question that carries it, so it goes no further than here. */
+export function asAsked(question: Asked): Asked {
+  const { now: _, ...asked } = question as Asked & { now?: unknown };
+  return asked;
+}
+
 /** The answer in what came, or null when it has not the form of one. */
 export function handedInOf(one: unknown): HandedIn | null {
-  if (!COMMON(one)) return null;
+  if (!COMMON(one) || Object.keys((one as HandedIn).question).some((name) => !OF_A_QUESTION.includes(name))) return null;
   const came = one as Record<string, unknown> & Pick<HandedIn, 'id' | 'about' | 'instead' | 'question'>;
   const isSigned = came['proof'] !== undefined;
   if (isSigned ? !SIGNED(came) || OF_THE_ANSWER.some((name) => came[name] !== undefined) : Object.keys(came).some((name) => !FIELDS.includes(name))) return null;
   const said = isSigned ? (came['proof'] as { text: Record<string, unknown> }).text : came;
   if (!SAID(said)) return null;
   const { pick, words, files } = said as unknown as Pick<HandedIn, 'pick' | 'words' | 'files'>;
-  const { id, about, instead, question } = came;
+  const { id, about, instead } = came;
+  const question = asAsked(came.question);
   return { id, about, instead, question, print: isSigned ? String(said['print']) : question.print, pick, words, files };
 }

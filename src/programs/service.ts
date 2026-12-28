@@ -11,6 +11,7 @@ import { pageFrom } from '../apps/page.ts';
 import { deskAt } from '../asking/adapters/desk/https.ts';
 import { t3Threads } from '../asking/adapters/threads/t3.ts';
 import { COMPUTER, readComputer } from '../asking/forms/computer.ts';
+import { CARRIES } from '../asking/forms/letters.ts';
 import { callKeyIn } from '../calls/adapters/push/key.ts';
 import { pushServices } from '../calls/adapters/push/services.ts';
 import { run } from '../careful/programs.ts';
@@ -28,7 +29,7 @@ import { randomChance } from '../shared/adapters/chance/random.ts';
 import { systemClock } from '../shared/adapters/clock/system.ts';
 import { ownKey } from '../shared/adapters/computer-key/own.ts';
 import { folderStore } from '../shared/adapters/file-store/folder.ts';
-import { led, ownPath, ownStore, placeNow, sentenceFiles } from '../shared/adapters/file-store/own.ts';
+import { bothPlaces, led, moveHome, ownPath, ownStore, placeNow, sentenceFiles } from '../shared/adapters/file-store/own.ts';
 import { fileJournal } from '../shared/adapters/journal/file.ts';
 import { ownJournal } from '../shared/adapters/journal/own.ts';
 import { common } from '../words/sentences/common.js';
@@ -109,7 +110,11 @@ async function fetches(way: Omit<Parameters<typeof copier>[0], 'foldersAt' | 've
 async function carries(beside: DeskSettings | null): Promise<boolean> {
   const [settings, file] = [ownStore(home), await ownPath(home, COMPUTER)];
   const came = await settings.get(COMPUTER);
-  if (came === 'could not ask') { says(log.badFile(file, null)); return false; }
+  if (came === 'could not ask') {
+    const places = bothPlaces();
+    says(await placeNow(home) === 'both' ? log.bothPlaces({ old: places.old, new: places.whole }) : log.badFile(file, null));
+    return false;
+  }
   const read = came === 'nothing there' ? null : readComputer(came.text);
   if (read?.ok === false) { says(log.badFile(file, read.field)); return false; }
   if (!read?.value.server) { says(log.noFile(file)); return false; }
@@ -140,6 +145,9 @@ async function carries(beside: DeskSettings | null): Promise<boolean> {
 const ends: (() => Promise<void>)[] = [];
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, async () => { await Promise.all(ends.map((one) => one())); says(log.ended); process.exit(0); });
 try {
+  const places = bothPlaces();
+  const moved = await moveHome(home, { hold: CARRIES, note: log.movedNote(places) });
+  if (moved !== 'nothing to move') says(log.MOVE[moved](places));
   const folder = process.argv[2];
   const beside = folder === undefined ? null : await opensDesk(await led(home, resolve(folder)));
   if (beside === null) await tells(null, null);

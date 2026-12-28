@@ -127,6 +127,19 @@ test('the computer that keeps the copies becomes the desk once its old files are
   assert.equal(one.page.state.given?.you.name, 'Hanna Wilk', 'the desk runs');
 });
 
+test('go-back makes the folder of the desk in the new place on a computer that has nothing yet, and no other folder above it', async () => {
+  const one = await used();
+  const goes = (folder: string) => {
+    const attic = one.dies();
+    /** A real key lies in `data/computer` there, so making it makes `data/`. Here it lies at the old name. */
+    const { change } = attic.disk;
+    attic.disk.change = (path, ...more) => { if (path.endsWith('computer.json')) attic.disk.folders.add('~/.oma/front-desk/data'); return change(path, ...more); };
+    return attic.types('go-back', ROOT, folder, '--name', 'Attic');
+  };
+  const [made, other] = [await goes('~/.oma/front-desk/data/desk'), await goes('~/.oma/front-desk/elsewhere/desk')];
+  assert.deepEqual([made.code, other.code], [0, 1], `${made.says}\n${other.says}`);
+});
+
 test('no desk is made whose new questions would have numbers that no desk takes', async () => {
   const one = await copiedHouse();
   const { files } = one.at.own.disk;

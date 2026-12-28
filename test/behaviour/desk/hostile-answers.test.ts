@@ -80,3 +80,11 @@ test('an answer with a name that is too long is not taken, for names stay when t
     assert.deepEqual(await hand(page, { do: 'answer', id: `of ${length}`, about: null, instead: null, question, proof: { text, signed: unsigned() } }), said);
   }
 });
+
+test('an answer whose question carries a field that no page adds is not taken', async () => {
+  const at = await house(['returns']);
+  const page = await at.browser('Hanna Wilk');
+  const question = { ...waiting(page, ROW.returns), more: 'of somebody' };
+  const text = answerTo(at, page, ROW.returns);
+  assert.deepEqual(await hand(page, { do: 'answer', id: 'one', about: null, instead: null, question, proof: { text, signed: unsigned() } }), { refused: 'bad-call' });
+});

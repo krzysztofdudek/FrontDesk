@@ -84,11 +84,12 @@ export async function insideOf(folder: string): Promise<readonly { name: string;
   const all = await orNothing(readdir(folder, { withFileTypes: true }));
   return all && all.map((one) => ({ name: one.name, isFolder: one.isDirectory() }));
 }
-/** Both names are in the same folder. One that is taken stays as it is. */
+/** One that is taken stays as it is. */
 export async function renameFolder(from: string, to: string): Promise<'renamed' | 'taken'> {
   if (await orNothing(stat(to)) !== null) return 'taken';
   await rename(from, to);
   await keepName(to);
+  if (dirname(from) !== dirname(to)) await keepName(from);
   return 'renamed';
 }
 /** Takes a folder away with everything in it. */

@@ -365,7 +365,7 @@ export const PAIRS = [
   // Who asks without being told to.
   pair('checked-by-a-machine',
     ['the job no longer plants the faults of the law', { at: JOB, swap: ['      - run: node .lawcheck/faults/plant.mjs\n', ''] }],
-    ['the job does one thing more', { at: JOB, swap: ['      - run: npm test', '      - run: npm test\n      - run: npm run planted'] }]),
+    ['the job does one thing more', { at: JOB, swap: ['      - run: npm test', '      - run: npm test\n      - run: npm run test:browser'] }]),
   pair('checked-by-a-machine',
     ['the hook asks the law no more', { at: HOOK, swap: ['lawcheck check --base "$base"', '# lawcheck check --base "$base"'] }],
     ['the hook says that it is done', { at: HOOK, add: 'echo "the law holds"' }]),

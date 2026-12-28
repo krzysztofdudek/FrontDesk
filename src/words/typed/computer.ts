@@ -21,6 +21,7 @@ const WRONG: Readonly<Record<Bad['why'], (field: string) => string>> = {
   'no-title': (field) => `"${field}" has to be the whole title of the thread that coordinates the area, on one line, in at most 120 characters`,
   'no-folder': (field) => `"${field}" has to be the whole path of a folder, from / or from ~/, in letters, digits, spaces and . _ - ~ ' ( ) [ ] & + ,`,
 };
+export const bothPlaces = (places: { old: string; new: string }) => `${places.old} and ${places.new} both hold the settings of this computer, and nobody knows which are newer. Nothing is asked, brought or used here until somebody has moved one of them away.`;
 /** Where the questions of this computer go. */
 export const placeOf = (file: Files, where: Where) => {
   const FILE = file('computer.json');

@@ -773,7 +773,7 @@ It makes a new key for this computer and one for calls, writes `computer.json` o
 
 **In no copy** are the web server with its certificate, the start of the service, and Attic's own `lasting` and `wording.json`. With Caddy's `tls internal` every device and computer has to trust the new root first.
 
-It takes the newest copy that is whole, says so when a newer one is not, and gives the folder its name last. Of the folders above it, it makes only those of `~/.oma/front-desk` (not built yet). Typed again after a cut, it goes on with the key and the `computer.json` that it wrote; a cut one ends with 5. It writes nothing and ends with 1 when the folder holds something, this computer belongs to another desk or has the key of another computer of this one, new questions would begin above 1,000,000,000, the copy is of a newer version or does not know the name, the clock stands before the copy, or a desk still answers at that address.
+It takes the newest copy that is whole, says so when a newer one is not, and gives the folder its name last. Of the folders above it, it makes only those of `~/.oma/front-desk`. Typed again after a cut, it goes on with the key and the `computer.json` that it wrote; a cut one ends with 5. It writes nothing and ends with 1 when the folder holds something, this computer belongs to another desk or has the key of another computer of this one, new questions would begin above 1,000,000,000, the copy is of a newer version or does not know the name, the clock stands before the copy, or a desk still answers at that address.
 
 ### What came after the copy
 
@@ -819,9 +819,9 @@ What waits for later:
 - Handing back the answers that the desk has lost.
 - Words to the coordinator whose number never comes twice.
 
-## 13. One folder for everything (not built yet)
+## 13. One folder for everything
 
-Until this part is built, the files of a computer lie in `~/.config/front-desk`, and the paths in the other parts are those after it. Everything of Front Desk lies in one folder, the same on macOS and Linux:
+Everything of Front Desk lies in one folder, the same on macOS and Linux:
 
 ```
 ~/.oma/front-desk/
@@ -829,7 +829,7 @@ Until this part is built, the files of a computer lie in `~/.config/front-desk`,
   data/computer/    its key, and what it remembers
   data/desk/        the desk, on the one computer where it runs
   cache/            empty
-  program/          the program, one folder for each version, such as program/0.1.9
+  program/          the program, one folder for each version, such as program/0.1.10
 ```
 
 **`cache/` is empty.** Some small files could be made anew, but `status` goes by them. Without them an old copy would go unnoticed until the service writes them again.
@@ -837,8 +837,6 @@ Until this part is built, the files of a computer lie in `~/.config/front-desk`,
 **`program/` is filled by whoever installs.** Front Desk runs from wherever it lies, so an installation elsewhere goes on. The version before stays beside the new one, for the way back.
 
 **To take Front Desk away,** end its service and delete the folder, `data` only after a word of its own. After a move the one file at the old place goes too.
-
-**Without keys of persons this part gets smaller,** once it is drawn anew. Six files of a computer have no reader any more, and only come along for the way back (part 14). Of the journals that an older program could still write to during the move only `asked.jsonl` and `brought.jsonl` are left, and the one order in them that decides anything is that a used answer stays used. A computer that comes back out of a backup brings no removed key with it. And where all files of a computer are lost, a new key of its own is enough.
 
 ### What is lost with each file
 
@@ -853,7 +851,7 @@ Of a computer:
 | `brought.jsonl` | `data/computer` | Into which thread each letter went |
 | `went-back.json` | `data/computer` | That the desk went back to a copy, until the desk says it again |
 | `letters.json`, `beside.json`, `copies.json` | `data/computer` | Nothing for good. The service writes them anew, and `status` knows less until then |
-| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | `data/computer` | Nothing, but for the way back to 0.1.8 (part 14) |
+| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | `data/computer` | Nothing. Only 0.1.8 read them |
 
 Of the desk, all in `data/desk`:
 
@@ -870,13 +868,13 @@ Of the desk, all in `data/desk`:
 
 ### The move
 
-The service moves the old folder when it starts, before anything else. A typed command moves nothing.
+The service moves the old folder when it starts, before anything else. A typed command moves nothing, and nobody has to type one.
 
-1. It makes sure that no other service moves, and that no older one still runs on `~/.config/front-desk`.
-2. It makes the folders, and writes `computer.json` and `wording.json` into `config/`.
+1. It makes sure that no other service of this computer runs.
+2. It writes `computer.json` and `wording.json` into `config/`.
 3. It gives `~/.config/front-desk` the new name `~/.oma/front-desk/data/computer`. For the system that is one step, and no line is copied.
-4. At once it lays a file under the old name. No older program can write there any more, and whoever opens it reads where everything is and how it goes back.
-5. It takes the two settings out of `data/computer`, where they came along. As long as they lie there, the next start does steps 4 and 5.
+4. It lays a file under the old name, which says where everything is. An installer or an older program that wants to write there fails, and makes no second place.
+5. It takes out of `data/computer` the two settings that came along. `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json` and `unlike.json`, which only 0.1.8 read, are not deleted: they move along with the folder, and nobody reads them.
 
 **The old place counts as long as it is a folder and `data/computer` is not there.** After that the new one counts. So everything is always at one of the two, and the old place is never written again.
 
@@ -885,44 +883,44 @@ The service moves the old folder when it starts, before anything else. A typed c
 | it is cut before step 3 | The old place counts, whole. The next start begins again |
 | it is cut after step 3 | The new place counts, whole. The next start does the rest |
 | a command runs meanwhile, such as a long `wait` | It asks for the place anew with each file. What it no longer finds at the old one it looks for at the new one |
-| two services start | The second waits until the first has moved, and then hears that another one runs, as today |
-| an older service still runs | Nothing moves. Both use the old place until the older one has ended and this one starts again |
-| a command of the version before writes after the move | It cannot, says that `computer.json` "is there and cannot be opened", and ends with 5. The same typed again runs in this version |
-| such a command writes between steps 3 and 4 | It makes a new folder at the old place. The service takes that away, lays the file, and puts each line of it where its hour belongs in the journals, so a used answer stays used. Until then nothing is read out of these journals |
-| a line that came that way cannot be read | It is not taken in. Nothing that hangs on that journal counts here, and `status` names the folder |
-| the disk is full | Step 2 fails, and nothing has changed. Step 3 needs no room |
-| the old folder is a link or lies on another disk, or nobody may write in this home | Nothing moves, and the old place goes on |
-| `computer.json` lies at the old place, and `data/computer` is there too | Nobody can tell which is newer. The service does not start, and every command ends with 5 |
+| another service runs | This one waits up to ten seconds for its end. Then nothing moves, both go on at the old place, and a later start tries again |
+| the old folder is a link or lies on another disk, nobody may write in this home, the disk is full, or it is Windows | Nothing moves, and the old place goes on for as long as it has to |
+| a program of 0.1.8 still runs, and writes between steps 3 and 4 | It makes the old folder again. Nothing in it is read, and the log names it |
+| `computer.json` lies at the old place, and `data/computer` is there too | Nobody can tell which is newer. No letter is brought, and every command ends with 5 |
+
+**A line that such an old program wrote there lets nobody act.** That an answer was used stands at the desk too, and the desk gives it out once. At worst a question is asked twice, or a yes that got lost does not come again.
 
 A desk in `data/desk` or a program in `program/` is not in the way.
 
-`front-desk status` says it before the rest. All but the first end with 5:
+The service says in its log when it starts what came of it:
 
 ```
-The files of this computer still lie in ~/.config/front-desk, and all works as before. The service moves them to ~/.oma/front-desk when it starts. If it has started since the update, its log says why it could not.
+The files of this computer lie in ~/.oma/front-desk/config and ~/.oma/front-desk/data/computer now.
 
-~/.config/front-desk is a folder again: a program of an older version wrote there. End it, and start the service again, which takes its lines in.
+The files of this computer lie in ~/.oma/front-desk/config and ~/.oma/front-desk/data/computer now. Only the note under ~/.config/front-desk is missing, for it could not be written. The next start lays it.
 
-~/.oma/front-desk/data/late holds lines that a program of an older version wrote, and they cannot be taken in: asked.jsonl cannot be read. Until that is mended, nothing that hangs on it counts here. Mend the line, and start the service again.
+The files of this computer stay in ~/.config/front-desk, and all works as before: another service of this computer runs. End it and start this one again, and they move to ~/.oma/front-desk.
 
+The files of this computer stay in ~/.config/front-desk, and all works as before: that is a link, or the folder could not get its new name. They need not move.
+
+~/.config/front-desk is a folder again: a program of an older version wrote there. Nothing in it is read. End that program, and move the folder away.
+```
+
+`front-desk status` speaks of it only when nothing works:
+
+```
 ~/.config/front-desk and ~/.oma/front-desk both hold the settings of this computer, and nobody knows which are newer. Nothing is asked, brought or used here until somebody has moved one of them away.
 ```
 
 ### The way back
 
-```
-$ front-desk move-back
-Everything of this computer lies in ~/.config/front-desk again, with all that came since.
-Install the version before now. When the service of this version starts, it moves everything to ~/.oma/front-desk again.
-```
-
-It takes the same steps backwards, and also works on a computer that never had the old place. A path in `computer.json` that leads into the new place leads into the old one again, or the version before would not find its key. When a folder lies there it moves nothing, names it and ends with 1. So it does while a service runs: "The service of this computer runs, so nothing was moved. End it and type the same again." The version before goes on with every answer that came meanwhile, and a later update moves all of it again. The desk stays where it is, for the version before opens it in any folder.
+**It needs no step.** 0.1.9 looks in both places already: install it, start its service, and it goes on in the new one with all that came since. No version before it does, so after the move nobody goes back to 0.1.8.
 
 ### A path that somebody wrote by hand
 
-- **In `computer.json`** a path that leads into the old folder, such as `key_file`, leads into the new one after the move, whether it begins with `~/` or is written out whole. Every other path stays, and what lies there too. The folder that the start of the service names is read the same way.
-- **The folder of the desk** is the one that the start of the service names: `front-desk-service ~/desk`. That is the setting for data that lies elsewhere, so no program ever moves it. Only one that lies inside the old folder comes along with that, and the same start still finds it. As long as it lies outside, `status` there says: "The desk of this computer lies in ~/desk, outside ~/.oma/front-desk. A backup needs it too."
-- **To bring a desk in,** end the service, type the line below, name the new folder in the start of the service, and start it. The version before runs there too.
+- **In `computer.json`** a path that leads into the old folder, such as `key_file`, leads into the new one after the move, whether it begins with `~/` or is written out whole. The file stays as it was written. Every other path stays too, and what lies there. The folder that the start of the service names is read the same way.
+- **The folder of the desk** is the one that the start of the service names: `front-desk-service ~/desk`. That is the setting for data that lies elsewhere, so no program ever moves it. Only one that lies inside the old folder comes along with that, and the same start still finds it.
+- **To bring a desk in,** once the files of its computer have moved, end the service, type the line below, name the new folder in the start of the service, and start it. 0.1.9 runs there too.
 
 ```
 mv ~/desk ~/.oma/front-desk/data/desk
@@ -932,9 +930,9 @@ mv ~/desk ~/.oma/front-desk/data/desk
 
 ### Who can open it
 
-The service and `setup` keep `~/.oma/front-desk` for this account alone, also when another program made it open to others. Nobody else reaches anything in it, whatever stands inside. A key that others can read is not used, as today. `~/.oma` belongs to other programs too and stays as it is.
+Every folder and every file that Front Desk makes there is for this account alone. A key that others can read is not used, as today. `~/.oma` belongs to other programs too and stays as it is.
 
-**Windows is not covered.** A folder cannot be renamed there while a program has a file in it open. **In a home where nobody may write,** an old place goes on as far as it did, and `setup` ends with 5.
+**In a home where nobody may write,** an old place goes on as far as it did, and `setup` ends with 5.
 
 ### The backup, and the copy of the desk
 
@@ -953,7 +951,7 @@ What waits for later:
 
 ## 14. From 0.1.8 to this version
 
-**First every computer without the desk, in any order. The one with the desk and its page comes last.** On each: the new version, and a start of its service. Nobody types a command, and no old answer has to be given anew.
+**First every computer without the desk, in any order. The one with the desk and its page comes last.** On each: the new version, and a start of its service. Nobody types a command, and no old answer has to be given anew. From 0.1.9 on, any order will do.
 
 One file changes by hand, where a desk has several areas: `desk.json` needs `"no_page_for"` (part 6). It cannot stand there earlier, for 0.1.8 does not start with it. Until it is there the page stays closed, and the agents go on asking.
 
@@ -974,7 +972,7 @@ One file changes by hand, where a desk has several areas: `desk.json` needs `"no
 | an answer that a computer of 0.1.8 did not take | It counts now, for the desk had taken it |
 | an answer, or words to a coordinator, that a removed key had signed and that had not gone out | It stays back, and its question waits. So the desk goes on reading which keys were ended |
 
-**What is stored** stays as it is. No old line is changed or taken out.
+**What is stored** stays as it is, also the six files of a computer that only 0.1.8 read. No old line is changed.
 
 | File | What this version reads | What it no longer writes |
 |---|---|---|
@@ -982,18 +980,10 @@ One file changes by hand, where a desk has several areas: `desk.json` needs `"no
 | `answers.jsonl`, `talk.jsonl` | all, and looks at no signature | a signature. "none" stands in its place |
 | `people.jsonl` | what the person has read, and which keys were ended | people, keys, devices, digits |
 | `desk.json` | all but `network`, `first_keys`, every key, and the people who do not run the page | `setup` leaves these out of a new one |
-| `asked.jsonl` | the words that were asked, the letters, the uses | that an answer was found good. For 0.1.8 such a line is a check of its own, and it would call an answer signed that is not |
+| `asked.jsonl` | the words that were asked, the letters, the uses | that an answer was found good, for nobody checks one any more |
 | `key`, `brought.jsonl`, `went-back.json`, `letters.json`, `beside.json`, `copies.json` | all | |
-| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | nothing | anything |
+| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | nothing | anything. They move along with the folder (part 13) |
 
-**The way back to 0.1.8** goes the other way round: first the desk, without `"no_page_for"` in its file, then the computers. All journals open, the page asks for the passkey again, and whatever was signed counts as before. Of an answer without a signature it says:
+**Nobody goes back to 0.1.8.** Once the files of a computer have moved, that version finds none of them there. The way back leads to 0.1.9 (part 13).
 
-```
-$ front-desk show 145
-Question 145, Returns portal: How long, this month?
-Answer 145/1: This is NOT to be taken for the word of a person: the signature does not hold (unreadable). Do not act on it.
-```
-
-`use` says NO to it, and `front-desk doubts` lists it. The page shows it as given when its agent had fetched it. An answer that nobody had fetched yet the desk of 0.1.8 takes back, as one of a removed key, and its question waits again. Words to a coordinator without a signature stay lying there until the next update. What is still needed is asked anew. After the next update an answer that was not taken back counts again, unless it was used. When a person changed an answer that is stored under another name, so that it now stands under theirs, 0.1.8 does not see that it replaces the old one. A device whose notifications were turned on in this version is called again once the page was opened there.
-
-**So the old keys stay where they are:** in `desk.json`, in `people.jsonl`, and in `keys.jsonl` on the computers. 0.1.8 starts only with exactly the keys that it once took. When nobody will go back any more, `network`, `first_keys` and the keys may go out of `desk.json`, and the six files of the last row from each computer. The journals of the desk stay whole.
+**So `network`, `first_keys` and every key of a person may go out of `desk.json`.** The desk starts with them and without. The journals of the desk stay whole: `people.jsonl` still says which keys were ended, and what such a key had signed stays back.

@@ -1,3 +1,4 @@
+import { asAsked } from './handed.ts';
 import type { Signed, Text } from '../../people/offers.ts';
 import type { Asked } from '../../questions/offers.ts';
 import { moved, posted, type Became, type Post } from '../../shared/domain/letter.ts';
@@ -132,7 +133,7 @@ function onWay(book: Book, name: { person: string; id: string }, move: (way: Way
 function placed(book: Book, line: Line & { answer: Given }, way: Way): Book {
   const { person, instead, text: { item } } = line.answer;
   const before = instead === null ? null : answerIn(book, person, instead) ?? book.answers.find((one) => one.id === instead) ?? null;
-  return { ...book, answers: [...book.answers.filter((one) => one !== before), { ...line.answer, at: line.at, way, before, opened: false }], later: book.later.filter((one) => !isSame(one, { person, item })) };
+  return { ...book, answers: [...book.answers.filter((one) => one !== before), { ...line.answer, question: asAsked(line.answer.question), at: line.at, way, before, opened: false }], later: book.later.filter((one) => !isSame(one, { person, item })) };
 }
 function standsAgain(book: Book, line: { person: string; id: string }, next: Book): Book {
   const before = answerIn(book, line.person, line.id)?.before;

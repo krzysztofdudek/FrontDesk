@@ -1,4 +1,4 @@
-/** What this computer was told about its desk: `~/.config/front-desk/computer.json`. */
+/** What this computer was told about its desk, in its `computer.json`. */
 export type Computer = {
   /** Where questions go. Null: this computer has no desk, and they stay in the chat. */
   server: { address: string; keyFile: string } | null;

@@ -1,8 +1,8 @@
 import { syncBuiltinESMExports } from 'node:module';
 import files from 'node:fs/promises';
 
-type Changing = 'appendFile' | 'writeFile' | 'rename' | 'truncate';
-const CHANGING: readonly Changing[] = ['appendFile', 'writeFile', 'rename', 'truncate'];
+type Changing = 'appendFile' | 'writeFile' | 'rename' | 'truncate' | 'rm';
+const CHANGING: readonly Changing[] = ['appendFile', 'writeFile', 'rename', 'truncate', 'rm'];
 
 /**
  * Runs something while the disk of this computer is cut, or full, at the change with this number. A text that was being
@@ -15,7 +15,8 @@ export async function hurt(at: number, how: 'cut' | 'full', run: () => Promise<u
   for (const name of CHANGING) {
     (files as Record<string, unknown>)[name] = async (path: string, what: string, more: unknown) => {
       asked += 1;
-      if (asked < at || (how === 'full' && (asked > at || name === 'rename' || name === 'truncate'))) return (real[name] as (...all: unknown[]) => Promise<void>)(path, what, more);
+      /** A full disk still takes things away. */
+      if (asked < at || (how === 'full' && name === 'rm') || (how === 'full' && (asked > at || name === 'rename' || name === 'truncate'))) return (real[name] as (...all: unknown[]) => Promise<void>)(path, what, more);
       if (asked === at && (name === 'appendFile' || name === 'writeFile')) await real[name](path, what.slice(0, what.length / 2));
       throw Object.assign(new Error(how), { code });
     };

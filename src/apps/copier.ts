@@ -1,6 +1,6 @@
 import { afterAnswers, answersReturned, everyAnswer, isDecided, lackedBy, NO_ANSWERS, readAnswers, wentByRule, writeAnswers, type AnswerBook } from '../answers/offers.ts';
 import { callDesk, KEY_FILE, maySetUp, reach, setUp, whereTo, type Around, type Reached, type Unheard, type Wanted } from '../asking/offers.ts';
-import { namedIn, pathIn, type Place } from '../shared/domain/place.ts';
+import { isMadeByTheKey, namedIn, pathIn, type Place } from '../shared/domain/place.ts';
 import { aboutPart, cameWhole, clearsAway, COMING, COPIES, copiesIn, COPY, counts, fetchAll, fetchFile, folderOf, isDue, layOut, letsGo, noCopy, noDisk, partsBack, readCopies, readCopy, writeCopies, wrongFiles, type About, type Came, type Copies as Noted, type CopyJson, type FoldersAt, type Folders, type Gives, type Listed, type Missing, type NoCopy, type NotLaid, type Store, type Texts, type Why } from '../copies/offers.ts';
 import { afterPeople, computerSeer, NO_PEOPLE, opensWith, readDesk, readPeople, writeMoved, writePeople, type Seer } from '../people/offers.ts';
 import { lastIn, isFinal, openQuestions, questionFor, questionsReturned, readQuestions, stepOf, writeQuestions, type Questions } from '../questions/offers.ts';
@@ -226,7 +226,7 @@ export function copier(ports: Ports) {
 }
 
 /** `makesCallKey`: makes the key with which a desk calls the devices, in this folder of its secrets. No copy holds one. */
-export type BackPorts = Pick<Around, 'settings' | 'keyIn' | 'deskAt'> & { clock: Pick<Clock, 'now'>; foldersAt: FoldersAt; version: string; place(): Promise<Place>; makesCallKey(secrets: Store): Promise<boolean> };
+export type BackPorts = Pick<Around, 'settings' | 'keyIn' | 'deskAt'> & { clock: Pick<Clock, 'now'>; foldersAt: FoldersAt; version: string; place(): Promise<Place>; home: string | null; makesCallKey(secrets: Store): Promise<boolean> };
 /** `root`: the folder of all copies. `folder`: where the new desk goes. `name`: what the settings of the desk call this computer. */
 export type Wish = { root: string; folder: string; name: string };
 type Back = { copy: string; desk: string; begins: readonly { area: string; first: number }[]; back: readonly string[]; closed: readonly string[]; unused: readonly string[]; alone: readonly string[] };
@@ -244,7 +244,7 @@ const textOf = (lines: readonly string[]) => lines.map((line) => `${line}\n`).jo
 type Checked = { ok: true; copy: Copy; line: WentBackLine; /** So much higher do the numbers of each area begin. */ step: number; newer: string | null; whos: readonly Seer[]; books: Books; opens: ReturnType<typeof opensWith>; address: string; wanted: Wanted; place: { root: string; name: string } } | { ok: false; not: WentBackTo };
 
 /** Makes the desk of this computer out of the newest copy that is whole. It does nothing to the copy, and all that can stand in the way is asked before the first byte is written. */
-export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, place: placed, makesCallKey }: BackPorts) {
+export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, place: placed, home, makesCallKey }: BackPorts) {
   async function checks({ root, folder, name }: Wish): Promise<Checked> {
     const no = (not: WentBackTo): Checked => ({ ok: false, not });
     const copy = await copies(foldersAt).newestCopy(root);
@@ -260,7 +260,7 @@ export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, p
     if (between(at, now) >= OLDEST) return no({ is: 'too-old', copy: at });
     const place = partedPath(folder);
     const [parent, there] = [await foldersAt(place.root).stands(), await foldersAt(folder).stands()];
-    if (/^\.{0,2}$/.test(place.name) || parent === 'nothing there') return no({ is: 'no-place' });
+    if (/^\.{0,2}$/.test(place.name) || (parent === 'nothing there' && !isMadeByTheKey(place.root, home))) return no({ is: 'no-place' });
     if (parent === 'could not ask' || there === 'could not ask') return no({ is: 'closed' });
     if (there === 'filled') return no({ is: 'filled' });
     const wanted = { address, name, area: itself.area, called, network: null };

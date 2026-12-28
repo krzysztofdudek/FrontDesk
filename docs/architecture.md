@@ -253,7 +253,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 
 ### `computer.json`
 
-`~/.oma/front-desk/config/computer.json` says where the questions of this computer go (before the move of part 9 it lies in `~/.config/front-desk`). `front-desk setup` writes it where there is none, from what somebody types there, and `desk.json` of a new desk from it. After that only `setup` changes `desk.json`, and the program reads both.
+`~/.oma/front-desk/config/computer.json` says where the questions of this computer go. `front-desk setup` writes it where there is none, from what somebody types there, and `desk.json` of a new desk from it. After that only `setup` changes `desk.json`, and the program reads both.
 
 ```json
 { "form": 1,
@@ -335,7 +335,7 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
 
 **What is left of the keys of persons** in the files of a version up to 0.1.8:
 
-- **`network`, `first_keys` and the keys in `desk.json`** are known fields that nobody reads. They stay, for 0.1.8 starts only with exactly the keys that it once took. A new `desk.json` has none of them.
+- **`network`, `first_keys` and the keys in `desk.json`** are known fields that nobody reads. They may go once the files of the desk's computer have moved (part 9), for then nobody goes back to 0.1.8. A new `desk.json` has none of them.
 - **`people.jsonl` is read for two things:** what was read, and which keys were ended, by a line `end` or as `taken` by new digits. Every other old kind of line is passed over, and none counts as damaged.
 - **What an ended key had signed and what has not gone out stays back,** an answer as well as words to the coordinator. The desk of 0.1.8 leaves such words lying without a line that says so, so the reason has to be worked out again from the ended keys. `"none"` is never one of them.
 
@@ -419,7 +419,7 @@ On the desk's computer, in one folder that only its account can open:
 | `secrets/` | the key for the calls | until it is made anew |
 | `copied.json` | what came of the last copy, written by the program that makes it, or by the desk when its settings name `copies` | until the next copy |
 
-On each computer that acts: `computer.json`, `wording.json` and the key, written when it is set up; and `asked.jsonl` (what was asked there, which letters it brought and what was used), `brought.jsonl` (into which thread each letter went) and `letters.json`, written by the program. On the desk's computer also `beside.json`: in which folder its desk is. Only a desk at an address that `computer.json` there names writes it, and of two such the first; so one that is tried out beside it changes nothing. Where copies are kept there is also `copies.json`, and after a return of the desk `went-back.json`. `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json` and `unlike.json` lie there from 0.1.8. Nobody reads or writes them, and they stay for the way back.
+On each computer that acts: `computer.json`, `wording.json` and the key, written when it is set up; and `asked.jsonl` (what was asked there, which letters it brought and what was used), `brought.jsonl` (into which thread each letter went) and `letters.json`, written by the program. On the desk's computer also `beside.json`: in which folder its desk is. Only a desk at an address that `computer.json` there names writes it, and of two such the first; so one that is tried out beside it changes nothing. Where copies are kept there is also `copies.json`, and after a return of the desk `went-back.json`. `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json` and `unlike.json` may lie there from 0.1.8. Nobody reads or writes them, and the move takes them along with the rest and deletes none.
 
 **The form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`), held by its sum. **A new form is read one version before it is written,** so the version before can always take over. Whatever a version has written opens under the one before it: what is new stands where that version does not look, such as in a file of its own, until it can read it. One form breaks this on purpose: after a return no version before 0.1.8 starts (below).
 
@@ -443,55 +443,48 @@ The command and the carrier write to the same journals. Up to 0.1.8 the first li
 
 It protects only programs that take it. A command of 0.1.8 that is still running can do the old harm until the move, and after it no more.
 
-### Where the files of a computer lie (not built yet)
+### Where the files of a computer lie
 
 ```
 ~/.oma/front-desk/
   config/          computer.json, wording.json
   data/computer/   the key, the journals and everything else that the program writes for this computer
   data/desk/       the desk, where the start of the service names this folder
-  data/late/1/     what a version before wrote beside the move, until it is taken in
-  data/service.lock
 ```
-
-Until the move is built, the files of a computer that already has them stay in `~/.config/front-desk`, the old place, and only a new computer begins here.
 
 | File | What it does |
 |---|---|
 | `src/shared/domain/place.ts` | names both places, says which file belongs to `config/`, which place counts, and where a written path leads. The only file that knows either name (`place-in-one-file`) |
-| `src/shared/ports/place.ts`, with its two sides | what lies at each name, the holds, and each step of the move as one call |
-| `src/shared/acts/move.ts` | the order of the steps, there and back, and the lines that came late |
-| `src/shared/adapters/file-store/own.ts`, `src/shared/adapters/journal/own.ts` | the ports of today for the files of this computer. They take a name and look for the place with each call |
+| `src/shared/adapters/file-store/own.ts`, `src/shared/adapters/journal/own.ts` | the ports of today for the files of this computer. They take a name and look for the place with each call. The first one has the move too, for it is nothing but steps on real files |
 
 **Which place counts:** the old one as long as it is a folder and `data/computer` is not there. Else the new one. Is `computer.json` at the old place and `data/computer` there too, neither does. A link to a folder is as good as one, and never moves. Only "nothing of this name" means that something is not there. A link that leads nowhere, a missing right or a disk that does not answer is "could not ask", and closes: an empty memory in its stead would forget a used answer.
 
 - **What is missing at the old place is looked for once more,** with the place asked anew, before anybody hears "nothing there". The move may have come between. A file where the folder was counts as missing.
-- **Reading and writing never make `data/computer` or the old folder.** Only the move, `setup` and `go-back` do. Else a command that runs during the way back would make an empty new place, and that one would count.
+- **Reading and writing never make `data/computer` or the old folder.** Only the move, `setup` and `go-back` do. So no command that runs beside the move makes a second place.
 - **A path in `computer.json`, and the folder at the start of the service,** lead to the place that counts, whichever of the two they name. Every other path stays as it is.
-- **`~/.oma/front-desk` belongs to this account alone,** 0700. The service and `setup` see to it with each start.
 
-**`data/service.lock`** lies outside `data/computer`, so no move takes it along. Every service shares it as long as it runs, so a second desk can be tried out beside the first. `setup` and `go-back` share it while they work. Who moves needs it alone.
+**The move** comes before anything else in `src/programs/service.ts`, before the folder of the desk is looked up:
 
-**The move** comes before anything else in `src/programs/service.ts`:
+1. It takes the hold of the carrier, `letters.lock` in the old folder, as `alone` takes any other. Is it still taken after ten seconds, nothing moves. Nor does anything behind a link.
+2. Under that hold it writes the two settings into `config/`, each on the disk before the next step.
+3. It renames the old folder to `data/computer`, and both parents are flushed. The hold goes along and ends, for the carrier takes the same one by its new path.
+4. It lays a file under the old name, in the way that fails when something lies there.
+5. It takes the two settings out of `data/computer`, `computer.json` last. The files that only 0.1.8 read are not deleted: they are in the folder, and nobody reads them.
 
-1. It takes `data/service.lock` alone. Of the old folder it takes each hold that is there, `letters.lock`, `doubts.json.lock`, `copies.json.lock` and `beside.lock`, and makes none that is missing. Is one taken, nothing moves, and the old place goes on. So it does behind a link, on another disk and on Windows.
-2. It makes the folders and writes the two settings into `config/`, each on the disk before the next step.
-3. It renames the old folder to `data/computer`.
-4. **At once, before anything is flushed,** it lays the file under the old name, in the way that fails when something lies there. Is it a folder, a command of a version before has made it: it goes to `data/late/` under the next free number, and the file is laid again. With a `computer.json` in it the folder stays, and neither place counts. Then both parents are flushed.
-5. It takes the two settings out of `data/computer`, and lets go.
+**As long as `computer.json` lies in `data/computer`,** steps 4 and 5 are not done, and each start does them. Any failure before step 3 leaves the old place as it was, and it goes on: another disk, no room, no right, Windows, which renames no folder with an open file in it.
 
-Each start does steps 4 and 5 when they are missing. The desk, the carrier and the copier begin only then.
+**What a program of the version before does meanwhile:** 0.1.9 asks for the place with every call, so it goes on in the middle of the move, and it can be installed again after it. That is the whole way back. Beside three programs of 0.1.9 that wrote without a pause, 20 moves on macOS and 20 on Linux lost none of 23,592 lines; two were refused, and whoever wrote them heard so.
 
-**Lines that came late.** Between steps 3 and 4 a command of a version before can make the old folder again. On Linux that happened in 7 of 40 moves beside three programs that wrote without a pause, and each time a line that had been called written lay there. It may be the use of an answer. So:
+**What a line can do that a program of 0.1.8 writes into a new old folder,** between steps 3 and 4: nothing that lets somebody act. So nobody reads it, no journal is held back for it, and the service names the folder in its log.
 
-- **As long as a journal lies in `data/late/` or in a folder at the old place, nobody reads the one of the same name.** Whoever wants to waits for it as for the hold, and then hears "could not ask". So nothing is a yes meanwhile.
-- **The service takes them in** when nothing has come to that folder for a second. Under the hold of the journal each late line gets its place by its own hour, before the first line with a later one, and the whole is written with `keep`. A line that is there word for word is not written twice, so a cut costs nothing. Then the late journal goes.
-- **A use is for good,** wherever its line stands, so no late line frees an answer. A taken back answer stands at the desk, which no move touches.
-- **A line that cannot be read, or has no hour,** leaves its journal where it is, unread, and `status` ends with 5 and names the folder. So does anything in it that is no journal.
+| The lost line | Who still knows it |
+|---|---|
+| an answer was used | the desk, which lets one use through and says to the second who has it. After a return it refuses by the number |
+| the name of a call | nobody, so a question typed again gets a second number, and a yes that was lost does not come again |
+| what was asked, and that words were printed | the desk has the question. The words are printed once more |
+| which letter went into which thread | the thread: its first line is looked for there |
 
-**`front-desk move-back`** needs `data/service.lock` alone, and takes in first what came late. Then it writes the settings into `data/computer`, with each path into the new place turned into one of the old, since the version before knows no other. It takes the file away, renames `data/computer` to the old name and takes the settings out of `config/`. Cut before the rename, the new place counts and the next start tidies up. Cut after it, the old one counts. A folder at the old name ends it with 1.
-
-**What this does not stop:** a backup of `config` and `data` that is brought back knows nothing of an answer that was used after it. The design says what a person does then.
+**What this does not stop:** a backup of `config` and `data` that is brought back knows nothing of an answer that was used after it. The desk does.
 
 ### What came of the last copy
 
@@ -625,7 +618,7 @@ A desk that finds data and no `secrets/` stands on a bare copy and does not star
 
 **The order of the writing:**
 
-1. All that is checked, before anything is written: the target folder is missing or empty; this computer has no `computer.json`, or the one that an earlier try of the same return wrote; the newest copy is whole, by the same reading as when it was made; its `version` is not above this one; it names `--name`; the clock stands behind the copy; nobody answers as a desk at the address; `readDesk` takes the new `desk.json`, so no key stands there twice, as on the computer that kept the copies, and no `first` is too high.
+1. All that is checked, before anything is written: the target folder is missing or empty, and the one above it is there or is the `data/` of the new place, which the key makes in step 2; this computer has no `computer.json`, or the one that an earlier try of the same return wrote; the newest copy is whole, by the same reading as when it was made; its `version` is not above this one; it names `--name`; the clock stands behind the copy; nobody answers as a desk at the address; `readDesk` takes the new `desk.json`, so no key stands there twice, as on the computer that kept the copies, and no `first` is too high.
 2. The key of this computer and `computer.json`. A try that was cut finds them and takes them again.
 3. `~/desk.coming/`, anew each time: the journals with their lines, the files of this copy, `desk.json`, `secrets/`.
 4. The folder gets its name.
@@ -669,7 +662,7 @@ A closed form refuses a new field, so the order counts. **Every computer without
 
 **Studio cannot read a `desk.json` with `no_page_for` before step 1,** so its copies fail until then. A computer that was asleep gets this version when it wakes, before anything that it says about an answer is believed.
 
-**Between a new computer and a desk of 0.1.8, and between this desk and an open page of 0.1.8,** the forms on the wire stay. The next version drops what stands here:
+**Between a new computer and a desk of 0.1.8, and between this desk and an open page of 0.1.8,** the forms on the wire stay. A later version drops what stands here, once no computer has 0.1.8 any more:
 
 | Where | What goes over |
 |---|---|
@@ -683,22 +676,16 @@ A closed form refuses a new field, so the order counts. **Every computer without
 
 **"You can go on"** goes out once by itself for each letter that still waits because of a page in doubt, whatever anybody says of a doubt. Where desk and computer are one, nothing else would send it.
 
-**Back to 0.1.8** the other way round: `no_page_for` out of `desk.json`, then the version on the desk's computer, then on the others. No line has to go:
+**Nobody goes back to 0.1.8** once the files of a computer have moved, for that version looks only at the old place. **`asked.jsonl` gets no line `good`** from this version: nobody checks an answer here, so no line says that somebody did (`decided-in-one-place`).
 
-- Every kind of line that this version writes, 0.1.8 reads. **`asked.jsonl` never gets a line `good`:** for 0.1.8 that is its own check of a signature (`decided-in-one-place`).
-- An answer without a signature is no yes there. One that no agent had fetched the desk of 0.1.8 takes back, as one of a removed key.
-- **After a `go-back` with this version nobody goes back to 0.1.8.** Nothing stops it, but this version writes down no end of a key, so one that was ended after the copy would count there again. A fault is mended forward.
-- A desk or a computer that was set up new with this version has no keys of persons and no `network`, and 0.1.8 cannot work with that.
-
-**With the move** (not built yet) no form changes, on the disk or on the wire. So each computer moves by itself, in any order, and the desk's comes last only because the most hangs on it:
+**From 0.1.9** no form changes, on the disk or on the wire. So each computer is updated by itself, in any order:
 
 | Step | Why there |
 |---|---|
 | 1. every program from outside that reads the old place looks at both, and none writes there any more | after the move it finds a file where a folder was |
-| 2. the command and the service of a computer together, then a new start of the service | a command of the version before writes nothing after the move |
-| 3. when nobody goes back any more, the programs from outside forget the old place | |
+| 2. the command and the service of a computer together, then a new start of the service | the service moves the files |
 
-**Back to the version before:** end the service, `front-desk move-back`, install that version, start it. A desk in `data/desk` opens there too, in the same folder. `setup` may have added an area meanwhile; the version before knows areas, but not the look at the next number.
+**Back to 0.1.9:** install it and start its service. It looks at both places, and a desk in `data/desk` opens there too.
 
 ## 10. One laptop, and one server: the same program
 
@@ -728,8 +715,8 @@ With a server the address is one name. Another one is a new page for every devic
 | **What an agent wrote is only text** | `only-text-is-drawn`, `page-asks-only-here` | a question full of tags, scripts and addresses is drawn as it is written | the policy of the page. **Limit:** a page to click can still send packets by WebRTC |
 | **Missing or unknown means closed** | `missing-means-closed` | every line is taken out of the settings, and every field out of a question, a letter and `computer.json`, in turn: nothing gets easier | the service does not start on settings it cannot read |
 | **The page loads nothing from elsewhere** | `page-asks-only-here`, `pictures-and-fonts`, `nothing-from-outside` for doors | every file of `src/page/` is in the list, and nothing that is not in it is there for anybody | the desk serves only from its list, and the policy of the page |
-| **An old answer keeps its worth, and no more** | | the journals that 0.1.8 wrote are opened, on the desk and on a computer: what was used stays used, what was not is used once, what an ended key had signed and had not gone out never goes out. 0.1.8 opens what this version wrote, and calls none of its answers signed | |
-| **Nothing that was written gets lost** | `place-in-one-file` | drafts, answers and words of a world are found somewhere after every move. The files of a computer move there and back, cut at every step, beside a command of the version before (not built yet): every line that was called written is read afterwards | one writer at a time, and what came late is closed until it is taken in. **Limit:** a backup knows nothing that came after it |
+| **An old answer keeps its worth, and no more** | | the journals that 0.1.8 wrote are opened, on the desk and on a computer: what was used stays used, what was not is used once, what an ended key had signed and had not gone out never goes out. The version before opens what this one wrote, and a used answer stays used there | |
+| **Nothing that was written gets lost** | `place-in-one-file` | drafts, answers and words of a world are found somewhere after every move. The files of a computer move, cut at every step and begun again: every line is read afterwards | one writer at a time, and one rename for all files of a computer. **Limit:** a backup knows nothing that came after it |
 | **A silent desk never holds an agent up, and never reads as a yes** | | the desk is silent, slow, cut and wrong at every command and every moment of the plugin: an end that is not 0, in time | the limits of each call |
 
 **Only a test of behaviour finds these mistakes:**
@@ -761,22 +748,15 @@ With a server the address is one name. Another one is a new page for every devic
 - a question whose asker never heard the number is asked again after the return;
 - Mill hears of the return nothing that tells how much Home has asked.
 
-**The move of the files** (not built yet) is played on the invented disk, which learns to rename a folder and to hold a file under a folder's name. One world has the move and a command of the version before at once, held after each step; another has the way back. Each is cut at every step and begun again, and what is asked afterwards is the same as without a cut. Beside that:
-
-- the late lines hold a used answer, a letter that was brought, a question; one of them cannot be read;
-- a path into the old folder, into the new one, written out whole, and into neither, before and after the move and the way back;
-- a second area comes with `setup`, and every door is asked from both sides, as in the world of two areas. Its row begins too low, and it gets no question;
-- each line of `setup` is typed twice.
-
 **On real files,** in `test/contracts/`, on Linux with every run and on macOS before a release:
 
 - A journal is held with half a line in it, and another program adds one. The rest between two tries is handed in, so the test finishes the first line and lets go right there, and waits for nothing. Both lines are whole. Without the hold no rest comes, and the test is red.
 - Four programs add to one journal at once, and every line that was called written is there.
-- The program of 0.1.8, saved with its own way to the files, asks and uses an answer; the move runs; that program is refused; the way back runs, and it reads everything that came meanwhile.
+- The files of a computer move: cut at each change of the disk and begun again, beside another service, behind a link, and with a folder that somebody makes again under the old name.
 
-**From outside,** in `test/outside/`: the shipped service is started once, and every kind of asker tries every door: the page, a refused address, another origin, a computer, nobody in particular. Then the command as it is typed, and the script of the plugin.
+**From outside,** in `test/outside/`: the shipped service is started once, on a computer whose files lie at the old place, and every kind of asker tries every door: the page, a refused address, another origin, a computer, nobody in particular. Then the command as it is typed, and the script of the plugin.
 
-**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, an open page of 0.1.8 answers, and then all of it goes back.
+**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.9 goes on, on the desk and on a computer, with what this version wrote.
 
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the `Origin` that each sends, for the page itself, for another page and for a name turned to the desk; the locked frame, the worker, the policy, no network and back.
 

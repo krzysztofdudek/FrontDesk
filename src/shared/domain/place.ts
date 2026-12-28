@@ -2,8 +2,13 @@
 const OLD = '~/.config/front-desk';
 const NEW = '~/.oma/front-desk';
 /** These two are what somebody set, and everything else is what the program wrote. */
-const SETTINGS: readonly string[] = ['computer.json', 'wording.json'];
+export const SETTINGS: readonly string[] = ['computer.json', 'wording.json'];
 const [CONFIG, DATA] = [`${NEW}/config`, `${NEW}/data/computer`];
+
+/** The two places as a sentence names each as a whole. */
+export const HOMES = { old: OLD, new: NEW };
+/** Whether this is the one folder that may be missing before this computer has a key, for making the key makes it. */
+export const isMadeByTheKey = (folder: string, home: string | null): boolean => [`${NEW}/data`, ...home === null ? [] : [`${home}${NEW.slice(1)}/data`]].includes(folder);
 
 /** What lies under a name. `link` leads to a folder. Only `nothing` says that something is not there. */
 export type Lies = 'nothing' | 'folder' | 'link' | 'file' | 'could not ask';

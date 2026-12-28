@@ -102,6 +102,15 @@ test('a file that cannot be opened is neither missing nor bad', async () => {
   assert.match(says, /is there and cannot be opened/);
 });
 
+test('settings at both places are said as that, by every command that would say that the file cannot be opened', async () => {
+  const computer = agentsComputer({ stands: 'both' });
+  computer.disk.blind.add('~/.config/front-desk/computer.json');
+  for (const words of [['status'], ['help', 'agents'], ['setup', '--desk', server.address, '--name', 'Studio']]) {
+    const { code, says } = await computer.types(...words);
+    assert.deepEqual([code, says.split('\n')[0]], [5, '~/.config/front-desk and ~/.oma/front-desk both hold the settings of this computer, and nobody knows which are newer. Nothing is asked, brought or used here until somebody has moved one of them away.'], says);
+  }
+});
+
 test('a key that is missing, no key, open to others or shut is said by name, and what to do', async () => {
   const file = server.key_file;
   const says = async (change: (computer: ReturnType<typeof agentsComputer>) => void) => { const computer = agentsComputer(); change(computer); const came = await computer.types('status'); assert.equal(came.code, 5); return came.says; };

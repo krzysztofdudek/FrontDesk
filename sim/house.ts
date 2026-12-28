@@ -87,6 +87,7 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
   let callKey = CALL_KEY;
   let starts = 0;
   let program = desk;
+  let named = false;
   let [running, doors]: [Desk, ReturnType<typeof answering>] = [undefined, undefined] as never;
   const house = {
     page, site, projects, coordinator, counted, engineRoom, hurry,
@@ -137,7 +138,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     /** The computer sleeps. */
     silent: false,
     /** From the next start on this program serves the desk, such as that of the version before. */
-    runs(other = desk) { program = other; },
+    /** `takesPeople`: that version takes the person of the page from the settings, as this one does. 0.1.8 reads them from its own files. */
+    runs(other = desk, takesPeople = false) { program = other; named = takesPeople; },
     /** Starts the program, also after it was cut. */
     async start() {
       const mine = starts += 1;
@@ -149,8 +151,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
       /** What an earlier start had waiting is gone with it. */
       const time: Clock = { ...own, after: (ms, what) => own.after(ms, async () => { if (mine === starts) await disk.orCut(what()); }) };
       running = program({ clock: time, chance: chance(7), people: journal(disk, `${folder}/people.jsonl`), questions: journal(disk, `${folder}/questions.jsonl`), answers: journal(disk, `${folder}/answers.jsonl`), talk: journal(disk, `${folder}/talk.jsonl`), files: fileStore(disk, on.files), calls: fileStore(disk, folder) },
-        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, copies: { says: { ...common, ...trouble }, here: house.here }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, taken: (area) => { house.taken.push(area); }, pageIs: (why) => { house.shut.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled ?? people, noPageFor: house.noPageFor, ...written && opensWith(written.value), ...program === desk ? {} : { site, people: undefined } } as unknown as Settings);
-      doors = answering({ desk: program === desk ? running : asBefore(running), page: { at: () => null } });
+        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, copies: { says: { ...common, ...trouble }, here: house.here }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, taken: (area) => { house.taken.push(area); }, pageIs: (why) => { house.shut.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled ?? people, noPageFor: house.noPageFor, ...written && opensWith(written.value), ...program === desk || named ? {} : { site, people: undefined } } as unknown as Settings);
+      doors = answering({ desk: program === desk || named ? running : asBefore(running), page: { at: () => null } });
       await running.start();
       hurry();
       await own.pass(0);

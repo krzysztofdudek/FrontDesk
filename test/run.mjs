@@ -28,8 +28,8 @@ const PROGRAMS_MOST = { commit: 0, all: 41 };
 
 /** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
 const ZONE = 'Pacific/Auckland';
-/** One test that takes longer hangs. It is far above any test, for a busy computer makes one ten times slower, and a container that is frozen for 20 s stands still as long. Under a planted fault it stays short, for there a hang is what is looked for, and nobody should wait two minutes for it. The tests themselves hold no deadlines. */
-const TEST_HANGS_MS = process.env.PLANTED ? 20_000 : 120_000;
+/** One test that takes longer hangs. It is far above any test, for a busy computer makes one ten times slower, and a container that is frozen for 20 s stands still as long. The tests themselves hold no deadlines. */
+const TEST_HANGS_MS = 120_000;
 const RUN_HANGS_MS = 300_000;
 /** With nothing real behind them the tests of a file have nothing to wait for. When they stand still this long together, something waits for time, also when the pause is in the code they run. A test that starts a program may wait for its work, so it is named and not judged. */
 const WAITS_FROM_MS = 200;

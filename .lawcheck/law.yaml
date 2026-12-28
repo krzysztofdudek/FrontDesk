@@ -252,7 +252,7 @@ types:
     paths: ["test/saved/**"]
     rules: [english-only, nobody-real]
   tool:
-    about: What a person or a machine runs over this repository - the tests, their planted faults, the icons, the hook before a commit and the job at GitHub (architecture 12, 13).
+    about: What a person or a machine runs over this repository - the tests, the icons, the hook before a commit and the job at GitHub (architecture 12, 13).
     paths: ["test/*.mjs", ".githooks/*", ".github/workflows/*.yml"]
     rules: [english-only, nobody-real]
 

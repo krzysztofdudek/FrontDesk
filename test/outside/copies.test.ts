@@ -22,7 +22,7 @@ test('the shipped service of another computer fetches the whole desk over the ne
   await starts('service', [home.path('desk')], { until: /is open at/ });
   /** It says its first line only later, so nobody waits for that one. */
   void starts('service', [], { on: 'studio' });
-  await written('studio/.config/front-desk/copies.json', '"told": true');
+  await written('studio/.oma/front-desk/data/computer/copies.json', '"told": true');
   const [name, ...others] = (await readdir(root)).filter((one) => !['files', 'whose.txt'].includes(one));
   assert.deepEqual([others, /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z$/.test(name ?? '')], [[], true], name);
   assert.deepEqual((await readdir(`${root}/${name}`)).toSorted(), ['answers.jsonl', 'copy.json', 'desk.json', 'people.jsonl', 'questions.jsonl', 'talk.jsonl']);

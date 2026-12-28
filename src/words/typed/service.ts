@@ -1,5 +1,6 @@
 
 export { logged as copies } from './copies.ts';
+export { bothPlaces } from './computer.ts';
 
 type BadDesk = { why: string; field: string | null; line: number | null };
 
@@ -84,6 +85,19 @@ export const CALLED = {
   silent: 'Did not reach a device: its service gives no answer. It is tried again until it does.',
 } as const;
 export const ended = 'Ended.';
+
+type Places = { old: string; whole: string; config: string; data: string };
+const stay = ({ old }: Places) => `The files of this computer stay in ${old}, and all works as before:`;
+/** What the service says when it starts of the move of the files of this computer. */
+export const MOVE = {
+  moved: ({ config, data }: Places) => `The files of this computer lie in ${config} and ${data} now.`,
+  'no note': ({ old, config, data }: Places) => `The files of this computer lie in ${config} and ${data} now. Only the note under ${old} is missing, for it could not be written. The next start lays it.`,
+  'held by another': (places: Places) => `${stay(places)} another service of this computer runs. End it and start this one again, and they move to ${places.whole}.`,
+  'could not ask': (places: Places) => `${stay(places)} that is a link, or the folder could not get its new name. They need not move.`,
+  'folder again': ({ old }: Places) => `${old} is a folder again: a program of an older version wrote there. Nothing in it is read. End that program, and move the folder away.`,
+} as const;
+/** What lies under the old name after the move. */
+export const movedNote = ({ config, data }: Places) => `The files of Front Desk on this computer lie in ${config} and ${data} now. Nothing is written here. Version 0.1.9 finds them there too.\n`;
 
 /** Why the page opens for nobody, or did not for a call. The command says the same as the log of the service. */
 export const PAGE = {

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.10 (2026-12-28)
+
+### Before you upgrade
+- The files of Front Desk on a computer move from `~/.config/front-desk` to `~/.oma/front-desk`. The service moves them when it starts. A script of yours that reads the old place has to look at both places.
+- After the move nobody goes back to 0.1.8. The way back leads to 0.1.9.
+
+### For the agent that updates
+- **Why:** the files of a computer move from `~/.config/front-desk` to `~/.oma/front-desk`.
+- **Do:** before the update, let every script of your own that reads the old place look at both, and none write there. Update the command and the service together, in any order of the computers. To go back, install 0.1.9: it finds everything.
+- **Only when:** Front Desk 0.1.9 or older runs there.
+- **Restarts:** the service on each computer. It moves the files.
+- **Check:** the log of the service says that the files lie in `~/.oma/front-desk`, and `front-desk status` ends with 0.
+
+### Changed
+- `computer.json` and `wording.json` lie in `~/.oma/front-desk/config`, and all else that a computer keeps in `~/.oma/front-desk/data/computer`. A file at the old place says where they are. The folder of the desk stays where the start of the service names it.
+
+### Fixed
+- `front-desk go-back` into `~/.oma/front-desk/data/desk` made no desk on a new computer, for the folder above it was not there.
+- After some answers `front-desk show` said that the desk and the program are of different versions. Such an answer is shown now, also when the desk took it before the update.
+
 ## 0.1.9 (2026-12-28)
 
 ### Before you upgrade

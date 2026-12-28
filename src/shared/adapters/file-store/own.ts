@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { liesAt } from '../../../careful/files.ts';
-import { folderOf, namedIn, pathIn, placeOf, type Place } from '../../domain/place.ts';
+import { alone, bytesOf, dropFile, folderOf as makeAbove, liesAt, renameFolder, replaceFile } from '../../../careful/files.ts';
+import { folderOf, HOMES, namedIn, pathIn, placeOf, SETTINGS, type Place } from '../../domain/place.ts';
 import type { FileStore } from '../../ports/file-store.ts';
 import { folderStore } from './folder.ts';
 
@@ -67,4 +67,41 @@ export function ownStore(home: string): FileStore {
       return read.length < all.length ? 'could not ask' : read.flat();
     }),
   };
+}
+
+/** The folders of both places, for the sentences about the move. */
+export const bothPlaces = () => ({ old: HOMES.old, whole: HOMES.new, config: folderOf('new', 'computer.json'), data: folderOf('new', '') });
+
+/** `no note`: the files have moved, and only the file under the old name is not written yet. `folder again`: a program of an older version made the old folder anew, and nobody reads it. */
+export type Moved = 'moved' | 'no note' | 'nothing to move' | 'held by another' | 'folder again' | 'could not ask';
+/** Moves the files of this computer to the new place, all with one new name for their folder. `hold`: what a service holds as long as it runs. `note`: what whoever opens the old name reads. */
+export async function moveHome(home: string, { hold, note, rest }: { hold: string; note: string; rest?: () => Promise<void> }): Promise<Moved> {
+  const [old, config, data] = [folderOf('old', ''), folderOf('new', 'computer.json'), folderOf('new', '')].map((path) => atHome(home, path)) as [string, string, string];
+  const left = join(data, 'computer.json');
+  let came: Moved = 'nothing to move';
+  try {
+    if (await placeNow(home) === 'old') {
+      if (await liesAt(old) !== 'folder') return 'could not ask';
+      const done = await alone(join(old, hold), async () => {
+        for (const name of SETTINGS) {
+          const what = await bytesOf(join(old, name));
+          if (what !== null && await replaceFile(join(config, name), what) !== 'written') return 'could not ask' as const;
+        }
+        await makeAbove(data);
+        return renameFolder(old, data);
+      }, rest);
+      if (done !== 'renamed') return done === 'could not ask' ? done : 'held by another';
+      came = 'moved';
+    }
+    if (await liesAt(left) === 'file') {
+      /** Written over whatever file is there, for an earlier start may have left half of it. */
+      if (await liesAt(old) !== 'folder' && await replaceFile(old, note) !== 'written') return 'no note';
+      await dropFile(join(data, 'wording.json'));
+      await dropFile(left);
+    }
+    return await placeNow(home) === 'new' && await liesAt(old) === 'folder' ? 'folder again' : came;
+  } catch {
+    if (await placeNow(home) !== 'new') return 'could not ask';
+    return await liesAt(old) === 'nothing' ? 'no note' : came;
+  }
 }
