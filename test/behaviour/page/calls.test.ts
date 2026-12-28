@@ -52,6 +52,16 @@ test('in Safari on the computer of the desk the switch says that a notification 
   for (const [address, service] of [['localhost:4710', another!], ['localhost:4710', null], ['attic.hanna.example:8443', apple!], ['localhost.hanna.example', apple!]] as const) assert.deepEqual(seen(address, service).stands, [false, true], `${address} ${service}`);
   assert.deepEqual(seen('localhost:4710', apple!, false).stands, [false, false]);
 });
+test('#first-open: an iPhone or iPad in the browser is first shown the way to the Home Screen, and can go on without it', () => {
+  const FIRST = 'Put this page on your Home Screen first';
+  for (const device of ['phone', 'tablet'] as const) {
+    const page = reach('first-open', device);
+    assert.ok(page.says(FIRST));
+    page.press('Go on in the browser');
+    assert.ok(!page.says(FIRST));
+  }
+  assert.ok(!reach('first-open', 'computer').says(FIRST));
+});
 test('#first-open-in: a device that calls nobody yet says so under the card until the person has decided, and then never again', () => {
   const OFFER = 'This device does not call you yet when something waits.';
   for (const device of EACH) {

@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Browser, HouseOf } from '../../../sim/house.ts';
 import type { InventedComputer, Question } from '../../../sim/things/computer.ts';
-import { byFinger, hand, meIn, moment, sessionOf, waiting } from '../../../sim/past-the-page.ts';
+import { unsigned, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
 import { GONE_OUT, SOON, studioIn } from '../../../sim/studio.ts';
 import { consent, decision, steps } from '../../../sim/worlds/agents-ask.ts';
 import { NOW } from '../../../sim/worlds/hanna-asks.ts';
 import { twoAreas } from '../../../sim/worlds/two-areas.ts';
 import { opensWith, readDesk } from '../../../src/people/forms/desk.ts';
-import { agreesTo, answerText } from '../../../src/shared/both/signed.js';
+import { agreesTo, answerText } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 import saved from '../../saved/people/desk/1.json' with { type: 'json' };
 
@@ -19,10 +19,10 @@ const MINUTE = 60_000;
 const FILES = { 'one.txt': 'one', 'two.txt': 'two', 'seen.txt': 'seen' };
 
 /** Studio belongs to Home and asks. Mill belongs to Halden and may carry out the consents of Home. */
-async function both({ confirms = [{ computer: 'Mill', area: 'Home' }], rights, trusts = true }: Pick<HouseOf, 'confirms' | 'rights'> & { trusts?: boolean } = {}) {
+async function both({ confirms = [{ computer: 'Mill', area: 'Home' }], rights }: Pick<HouseOf, 'confirms' | 'rights'> = {}) {
   const { at, attic } = await twoAreas(rights, NOW, ['Home', 'Halden'], confirms);
   const studio = await studioIn(at);
-  const mill = await studioIn(at, { called: 'Mill', area: 'Halden', trusts });
+  const mill = await studioIn(at, { called: 'Mill', area: 'Halden' });
   const page = await at.browser('Hanna Wilk');
   for (const { studio: one } of [studio, mill]) { one.disk.files.set('~/work/mail.txt', `${TEXT}\n`); for (const [name, content] of Object.entries(FILES)) one.disk.files.set(`~/work/${name}`, content); }
   let answered = 0;
@@ -38,7 +38,7 @@ async function both({ confirms = [{ computer: 'Mill', area: 'Home' }], rights, t
       const { print, kind, area } = question;
       const text = answerText({ ...meIn(page), desk: 'attic', area, item, kind, print, pick, agreed: sent === null ? null : sumOf(sent), words, files: beside, at: moment(at) });
       const id = `answer ${answered += 1}`;
-      const { refused } = await hand(page, { do: 'answer', id, about: null, instead, question: (({ now: _, ...rest }) => rest)(question), proof: { text, signed: await byFinger(at, page, text) } });
+      const { refused } = await hand(page, { do: 'answer', id, about: null, instead, question: (({ now: _, ...rest }) => rest)(question), proof: { text, signed: unsigned() } });
       return { id, refused, stops: () => hand(page, { do: 'take-back', id }) };
     },
     /** Mill carries it out. A name whose value is null is not typed. */
@@ -249,7 +249,7 @@ test('wherever a use is cut, on the computer or at the desk, one yes is heard at
     if (!stops && !(place === 'computer' && again[0] === 4)) assert.equal(yes.length, 1, `${place}, step ${step}`);
     return wasCut;
   };
-  const runs = [['computer', [1, 2, 3, 4, 5]], ['desk', [1, 2]]] as const;
+  const runs = [['computer', [1, 2, 3, 4]], ['desk', [1, 2]]] as const;
   const cuts = await Promise.all(runs.flatMap(([place, steps_]) => steps_.flatMap((step) => [true, false].map(async (stops) => [place, step, await cutAt(place, step, stops)] as const))));
   /** Each write was cut, and the last step of each lies behind the last write. */
   for (const [place, steps_] of runs) assert.deepEqual(steps_.map((step) => cuts.some((one) => one[0] === place && one[1] === step && one[2])), steps_.map((_, n) => n < steps_.length - 1), place);
@@ -264,7 +264,7 @@ test('of all who take one consent at once, from both areas, one hears a yes', as
   assert.deepEqual(ends.map(([code]) => code).toSorted(), [0, 1, 1, 1], ends.map(([, told]) => told).join('\n'));
 });
 
-test('a desk that forgets a use, or shows something else, gets no yes out of the computer that acts', async () => {
+test('a desk that forgets a use gets no second yes out of the computer that acts', async () => {
   const { asks, says, takes, at, mill } = await both();
   const item = await asks();
   const { disk } = at.own;
@@ -275,27 +275,9 @@ test('a desk that forgets a use, or shows something else, gets no yes out of the
   disk.files.set('desk/answers.jsonl', before);
   await at.own.start();
   assert.match((await takes(item))[1], /^NO\. It was used .*, for "the mail"/);
-  /** Whatever of it is changed on the way, the signature does not cover it, or it covers something else. */
-  const other = await asks(consent({ short: 'Another mail', text: 'Can this go out too?' }));
-  await says(other);
-  await at.pass(GONE_OUT);
-  const behind = mill.studio.desk.takes;
-  const lies = async (change: (answer: any) => void) => {
-    mill.studio.desk.takes = behind;
-    mill.lies((what, said) => { if (what === 'look') change(said.answer); });
-    return takes(other);
-  };
-  for (const change of [(one: any) => { one.proof.text.words = 'Yes.'; }, (one: any) => { one.proof.text.item = item; }, (one: any) => { one.proof.text.area = 'Halden'; }, (one: any) => { one.proof.signed.proof.signature = 'AAAA'; }]) assert.match((await lies(change))[1], /^NO\. This is NOT to be taken for the word of a person/);
-  /** The consent to the first mail, for the very same text, is signed and still none for the second. */
-  const first = JSON.parse(before.split('\n').find((line) => line.includes('"given"'))!).answer;
-  assert.match((await lies((one) => { one.proof = { text: first.text, signed: first.signed }; }))[1], /another question or another text/);
-  /** One of its own area has to be looked at with its question. */
-  mill.studio.writes({ ...JSON.parse(mill.studio.disk.files.get('~/.config/front-desk/computer.json')!), area: 'Home' });
-  assert.match((await lies(() => {}))[1], /another question or another text/);
-  assert.equal(at.own.heard.filter(({ asked }) => new TextDecoder().decode(asked).includes('"do":"use"')).length, 1);
 });
 
-test('a changed desk gets no yes with an older answer, one for another text, one without a finger or a refusal', async () => {
+test('a changed desk gets no yes with an older answer, one for another text, or a refusal', async () => {
   const { asks, says, takes, at, mill, page } = await both();
   const item = await asks();
   const old = await says(item, { words: 'One.' });
@@ -318,36 +300,11 @@ test('a changed desk gets no yes with an older answer, one for another text, one
   mill.studio.disk.files.set('~/work/other.txt', 'Pay them all.');
   hears(second);
   assert.match((await takes(item, { text: 'other.txt' }))[1], /another question or another text/);
-  const { text } = second['answer'].proof;
-  const signs = await sessionOf(at, page);
-  hears({ ...second, answer: { ...second['answer'], proof: await signs({ ...text, at: moment(at) }) } });
-  assert.match((await takes(item))[1], /it needs a finger/);
-  const no = { ...text, pick: 2, agreed: null, at: moment(at) };
-  hears({ ...second, answer: { ...second['answer'], proof: { text: no, signed: await byFinger(at, page, no) } } });
-  assert.match((await takes(item))[1], /another question or another text/);
   /** A computer that does not know its desk or its area takes nothing for signed. */
   const set = JSON.parse(mill.studio.disk.files.get('~/.config/front-desk/computer.json')!);
   hears(second);
   for (const field of ['desk', 'area']) { mill.studio.writes({ ...set, [field]: undefined }); assert.match((await takes(item))[1], new RegExp(`names no "${field}"`)); }
   assert.equal(at.own.heard.filter(({ asked }) => new TextDecoder().decode(asked).includes('"do":"use"')).length, 0);
-});
-
-test('a consent whose page is in doubt, or whose key does not count there, is not taken, and no letter is promised', async () => {
-  const { asks, says, takes, at, mill } = await both({ trusts: false });
-  const item = await asks();
-  await says(item);
-  await at.pass(GONE_OUT);
-  assert.match((await takes(item))[1], /^NO\. This is NOT to be taken for the word of a person: no key of a person counts/);
-  await mill.trust();
-  const lies = (one: object) => mill.studio.disk.files.set('~/.config/front-desk/doubts.json', JSON.stringify({ form: 1, pages: [{ page: at.own.page, checked: null, differed: [], ...one }] }));
-  const since = new Date(Date.parse(at.clock.now()) - MINUTE).toISOString();
-  lies({ checked: at.clock.now(), differed: [{ print: '1:x', since, until: null }] });
-  const [code, told] = await takes(item);
-  assert.deepEqual([code, /^NOT YET\. Since .* UTC the page is not the one this computer knows\. No letter comes here when that is clear, so type the same again later\.$/.test(told)], [1, true], told);
-  lies({ checked: at.clock.now(), differed: [{ print: '1:x', since, until: at.clock.now() }] });
-  assert.match((await takes(item))[1], /^NO\. From .* to .* the page was not the real one\. Nobody can tell .* on the right page\. It has to be asked anew from .* UTC on, where it was asked\.$/);
-  lies({ checked: at.clock.now() });
-  assert.equal((await takes(item))[0], 0);
 });
 
 test('at home the place and the recipient may be left out, and are held against the question when they are named', async () => {
@@ -367,7 +324,7 @@ test('at home the place and the recipient may be left out, and are held against 
   assert.deepEqual((await studio.types('use', other, '--for', 'the form', '--pick', 'A', '--place', PLACE)), { code: 2, says: 'Nothing was sent. "--place" does not belong to a question of this kind.' });
 });
 
-test('what the file of the desk names a computer for reaches the desk: a consent of another area, all answers, alarms and the digits for a first key', async () => {
+test('what the file of the desk names a computer for reaches the desk: a consent of another area, all answers and alarms', async () => {
   const computers = saved.computers.map((one) => one.name === 'Depot' ? { ...one, name: 'Mill' } : one);
   /** A desk that opens with this file, and how each of its computers fares there. */
   const fares = async (more: object) => {
@@ -382,20 +339,8 @@ test('what the file of the desk names a computer for reaches the desk: a consent
     return {
       takes: (await takes(item))[0], answers: await may((one) => one.call('answers', { since: NOW, after: null })),
       alarms: await may((one) => one.call('alarm', { name: 'copy', from: 'Copies', since: NOW, text: 'The copy failed.', night: false })),
-      digits: await may((one) => one.call('first-key', { digits: sumOf('48219035'), again: false })),
     };
   };
-  assert.deepEqual(await fares({ confirms: [{ computer: 'Mill', area: 'Home' }], answers: ['Attic'], alarms: ['Studio'], first_keys: ['Attic'] }), { takes: 0, answers: ['Attic'], alarms: ['Studio'], digits: ['Attic'] });
-  assert.deepEqual(await fares({}), { takes: 1, answers: [], alarms: [], digits: [] });
-});
-
-test('a computer that carries out a consent of another area says that its hour cannot be right by the key alone, and never by a question that it does not know', async () => {
-  const { asks, says, takes, at, mill } = await both();
-  const item = await asks();
-  await says(item);
-  await at.pass(GONE_OUT);
-  const file = '~/.config/front-desk/keys.jsonl';
-  mill.studio.disk.files.set(file, mill.studio.disk.files.get(file)!.replaceAll(/"from":"[^"]*"/g, `"from":"${new Date(Date.parse(at.clock.now()) + 3_600_000).toISOString().slice(0, 19)}Z"`));
-  const [code, told] = await takes(item);
-  assert.deepEqual([code, /^YES\./.test(told), told.includes('That hour cannot be right: the key that signed it was made later.')], [0, true, true], told);
+  assert.deepEqual(await fares({ confirms: [{ computer: 'Mill', area: 'Home' }], answers: ['Attic'], alarms: ['Studio'], first_keys: ['Attic'] }), { takes: 0, answers: ['Attic'], alarms: ['Studio'] });
+  assert.deepEqual(await fares({}), { takes: 1, answers: [], alarms: [] });
 });

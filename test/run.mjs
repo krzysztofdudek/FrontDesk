@@ -11,20 +11,20 @@ import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lostIn } from './places.mjs';
 
 // Fit these to the project. Limits and exceptions of the tests alone are decided by the lead with the architect, with a reason beside each.
 // No limit counts seconds, not even those of the processor: a busy computer stretches both. Every run prints them, so that everybody sees them grow.
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{outside,browser}/**/*.test.ts' };
-/** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. The whole run has 27.
- * 5 for how Engine Room is asked, as its limit of time and of size, its end and its silence show only on a program that runs.
- * 6 of the shipped programs from outside: the service and three commands against it, and two services that cannot begin. Nothing else checks their doors and how they start.
- * 8 for the guide, whose lines are typed as they stand: four commands and a service for a server, and two commands and a service for one computer alone.
+/** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. The whole run has 41.
+ * 8 for the real side of the contracts, among them how Engine Room is asked, as its limit of time and of size, its end and its silence show only on a program that runs.
+ * 5 of the shipped programs from outside: the service, the commands against it, and a service that cannot begin. Nothing else checks their doors and how they start.
+ * 9 for the guide, whose lines are typed as they stand, for a server and for one computer alone.
+ * 9 for the page that stays shut, and 3 for the copy of the desk: both show only between the shipped programs.
  * 3 browsers: Chromium and WebKit for the page, and a Chromium for the page of the shipped service, whose tests run in a process of their own.
- * 5 of the shipped programs behind that page: the service, once more after its end, and the three commands with which a question is asked, a key trusted and an answer checked.
+ * 4 of the shipped programs behind that page: the service, once more after its end, and the two commands with which a question is asked and its answer read.
  */
-const PROGRAMS_MOST = { commit: 0, all: 27 };
+const PROGRAMS_MOST = { commit: 0, all: 41 };
 
 /** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
 const ZONE = 'Pacific/Auckland';
@@ -187,9 +187,6 @@ for (const { file, first, last } of looked) console.log(`looked again: the tests
 if (wall > IDLE_COUNTS_FROM_MS) console.log(`idle: ${Math.round(Math.max(0, 1 - busy / (wall * Math.min(jobs, done.length))) * 100)}% of the ${Math.min(jobs, done.length)} places it took`);
 
 const files = groups.flatMap((group) => group.files);
-const list = new URL('planted-faults.mjs', import.meta.url);
-/** In a copy that holds a planted fault, test/planted.mjs sets PLANTED. */
-const planted = existsSync(list) && !process.env.PLANTED ? Object.values(await import(list)).flat() : [];
 const programsMost = PROGRAMS_MOST[quick ? 'commit' : 'all'];
 const faults = [
   tests.length === 0 && 'no test ran',
@@ -202,7 +199,6 @@ const faults = [
     .map(({ file, ms, longest }) => `the tests of ${file} stood still for ${seconds(ms)}, "${longest}" the longest; a limit or a pause in the code they run is handed in, like the clock`),
   ...redAlone,
   ...done.flatMap(({ left, files: those }) => left.map((one) => `a program was left running by ${those.join(', ')}: ${one}`)),
-  ...planted.map((fault) => [fault.what, lostIn(root, fault)]).filter(([, lost]) => lost).map(([what, lost]) => `the planted fault "${what}" plants nothing: ${lost}`),
 ].filter(Boolean);
 for (const fault of faults) console.log(`FAULT ${fault}`);
 process.exitCode = failed.length || broken.length || unhappy.length || faults.length ? 1 : 0;

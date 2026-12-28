@@ -31,7 +31,7 @@ test('a computer whose settings name no thread is right without T3, and says how
 test('a computer that is set up says where its questions go and which key the desk has to know', async () => {
   const { code, says } = await agentsComputer().types('status');
   assert.equal(code, 0);
-  assert.match(says, /^Studio: questions go to https:\/\/desk\.example\.com\.\nThe key of this computer, as the desk has to know it: [\w-]{87}\nThe desk answers\.\nNo key of a person counts here yet, .*front-desk trust$/);
+  assert.match(says, /^Studio: questions go to https:\/\/desk\.example\.com\.\nThe key of this computer, as the desk has to know it: [\w-]{87}\nThe desk answers\.$/);
 });
 
 test('no file, and a file without a server, are both a computer without a desk, and each says which it is', async () => {
@@ -140,16 +140,15 @@ test('the thread with which the page talks is told on its own computer, and nowh
   }
 });
 
-test('without the addresses of the page or its network a question can still leave, and what does not work is told', async () => {
+test('the addresses of the page and its network are asked of nobody, and what else is missing is told', async () => {
   const [pages, network] = [await agentsComputer({ settings: without('pages') }).types('status'), await agentsComputer({ settings: without('network') }).types('status')];
   assert.deepEqual([pages.code, network.code], [0, 0]);
-  assert.match(pages.says, /\nWarning: .* names no "pages", so this computer can check no signature/);
-  for (const [name, says] of [['desk', /names no "desk", so this computer can check no signature/], ['area', /names no "area", so this computer can check no signature/], ['lasting', /names no "lasting", so no thread here is the lead/]] as const) { const came = await agentsComputer({ settings: without(name) }).types('status'); assert.deepEqual([came.code, says.test(came.says)], [0, true], came.says); }
+  assert.doesNotMatch(pages.says + network.says, /Warning/);
+  for (const [name, says] of [['desk', /names no "desk", so no answer counts on this computer/], ['area', /names no "area", so no answer counts on this computer/], ['lasting', /names no "lasting", so no thread here is the lead/]] as const) { const came = await agentsComputer({ settings: without(name) }).types('status'); assert.deepEqual([came.code, says.test(came.says)], [0, true], came.says); }
   const other = await agentsComputer({ settings: { ...SET_UP, desk: 'mill' } }).types('status');
   assert.deepEqual([other.code, /names the desk "mill", and the desk there calls itself "attic"/.test(other.says)], [5, true], other.says);
   const moved = await agentsComputer({ settings: { ...SET_UP, area: 'Halden' } }).types('status');
   assert.deepEqual([moved.code, /names the area "Halden", and the desk there counts this computer to the area "Home"/.test(moved.says)], [5, true], moved.says);
-  assert.match(network.says, /\nWarning: .* names no "network", so this computer cannot compare the page/);
 });
 
 test('a computer whose questions reach the desk ends with 0, however much that stops nothing is wrong at once, and all of it is told', async () => {
@@ -157,7 +156,7 @@ test('a computer whose questions reach the desk ends with 0, however much that s
   const computer = agentsComputer({ settings: { form, server: { ...at, port: 1 }, name, nmae: 'Studio' } });
   computer.disk.files.set('~/.config/front-desk/wording.json', '{');
   const { code, says } = await computer.types('status');
-  const told = [/The desk answers/, /holds "nmae", "server\.port"/, /names no "pages"/, /names no "network"/, /names no "lasting"/, /wording\.json/, /No key of a person counts here yet/].filter((one) => !one.test(says));
+  const told = [/The desk answers/, /holds "nmae", "server\.port"/, /names no "lasting"/, /wording\.json/].filter((one) => !one.test(says));
   assert.deepEqual([code, told], [0, []], says);
 });
 
@@ -167,7 +166,7 @@ test('a silent desk is said aloud, with its address, and never passes for no des
     Object.assign(computer.desk, change);
     const { code, says } = await computer.types('status');
     assert.equal(code, 3);
-    assert.match(says, /^Studio: questions go to .*\nThe desk at https:\/\/desk\.example\.com does not answer\. Ask in the chat until it does\.\n/s);
+    assert.match(says, /^Studio: questions go to .*\nThe desk at https:\/\/desk\.example\.com does not answer\. Ask in the chat until it does\.$/s);
   }
 });
 

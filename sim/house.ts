@@ -5,7 +5,7 @@ import { DOORS } from '../src/doors/list.ts';
 import { join } from '../src/page/start.js';
 import { opensWith, readDesk, writePeople, type Person } from '../src/people/offers.ts';
 import { textOf } from '../src/shared/both/bytes.js';
-import { readingText } from '../src/shared/both/signed.js';
+import { readingText } from '../src/shared/both/text.js';
 import { later } from '../src/shared/domain/moment.ts';
 import { sumOf } from '../src/shared/domain/sum.ts';
 import { common } from '../src/words/sentences/common.js';
@@ -24,11 +24,11 @@ import { makeDisk, type Disk } from './things/disk.ts';
 import { makeRoom, type InventedRoom, type Written } from './things/engine-room.ts';
 import type { Item } from './things/given.ts';
 import { printOf, QUESTION, writeQuestions } from '../src/questions/offers.ts';
-import { keyWindow, pairFor, publicOf, ring, signedWith, type Ring } from './things/key-window.ts';
+import { keyWindow, pairFor, publicOf, ring, signedWith, type Ring } from './things/computer-keys.ts';
 
 export { DOORS, keyWindow, pairFor };
 export type HouseOf = {
-  /** The whole address of the page, and the name to which its keys belong. */
+  /** The whole address of the page, and the name to which the keys of a version before belong. */
   page: string; site: string;
   /** The name of the desk. */
   name?: string;
@@ -46,6 +46,12 @@ export type HouseOf = {
 };
 type Heard = Parameters<ReturnType<typeof answering>>[0];
 type Reply = { status: number; bytes: Uint8Array; headers: Record<string, string> };
+
+/** A version up to 0.1.8 knows its doors of the page by other words than the doors of this one. */
+function asBefore(one: Desk): Desk {
+  const saying = <Says>(who: string, does: (asked: Parameters<Desk['look']>[0]) => Says) => (asked: Parameters<Desk['look']>[0]) => does({ ...asked, who });
+  return { ...one, /** It asked who calls by the key of the device, and nothing at the head of a call. */ opens: () => true, look: saying('person', one.look), handIn: saying('person', one.handIn), bring: saying('person', one.bring), piece: saying('person', one.piece), ticket: saying('person', one.ticket), machines: saying('runs-the-page', one.machines) };
+}
 
 /** One desk with everything behind it invented: the disk, the projects, the coordinator. The desk and its doors are the real ones. */
 const HOME: Settings['areas'] = [{ name: 'Home', first: 141, coordinator: null }];
@@ -108,6 +114,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     room: [] as string[],
     /** Why nobody could read the talk, once for each start. */
     noTalk: [] as string[],
+    /** The place of each area of which the desk said that its next number is taken, once for each start. */
+    taken: [] as number[],
     /** What came of each call to a device, in the words that go into the log. */
     called: [] as string[],
     /** The answers of this door are lost on the way, though the desk does its work. */
@@ -118,10 +126,14 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     words: undefined as number | undefined,
     /** And so many bytes of their files. */
     ownFiles: undefined as number | undefined,
-    /** From the next start on the settings name these people. */
-    settled: undefined as Settings['people'],
+    /** From the next start on the settings name these people, in place of those of the house. */
+    settled: undefined as Settings['people'] | undefined,
     /** The name of the computer on which the desk runs, as far as it knows one. */
     here: 'Attic' as string | null,
+    /** The addresses of the devices that find no page, or null where the settings hold no such list. */
+    /** Each change of why the page stays shut. */
+    shut: [] as (string | null)[],
+    noPageFor: [] as readonly string[] | null,
     /** The computer sleeps. */
     silent: false,
     /** From the next start on this program serves the desk, such as that of the version before. */
@@ -137,8 +149,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
       /** What an earlier start had waiting is gone with it. */
       const time: Clock = { ...own, after: (ms, what) => own.after(ms, async () => { if (mine === starts) await disk.orCut(what()); }) };
       running = program({ clock: time, chance: chance(7), people: journal(disk, `${folder}/people.jsonl`), questions: journal(disk, `${folder}/questions.jsonl`), answers: journal(disk, `${folder}/answers.jsonl`), talk: journal(disk, `${folder}/talk.jsonl`), files: fileStore(disk, on.files), calls: fileStore(disk, folder) },
-        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, copies: { says: { ...common, ...trouble }, here: house.here }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled, ...written && opensWith(written.value) });
-      doors = answering({ desk: running, page: { at: () => null } });
+        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, copies: { says: { ...common, ...trouble }, here: house.here }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, taken: (area) => { house.taken.push(area); }, pageIs: (why) => { house.shut.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled ?? people, noPageFor: house.noPageFor, ...written && opensWith(written.value), ...program === desk ? {} : { site, people: undefined } } as unknown as Settings);
+      doors = answering({ desk: program === desk ? running : asBefore(running), page: { at: () => null } });
       await running.start();
       hurry();
       await own.pass(0);
@@ -148,7 +160,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
       const held = house.holds.get(door);
       if (held) { house.holds.delete(door); held.reached(); await held.go; }
       if (house.silent || on.disk.isCut() || starts === 0) return null;
-      const came = await on.disk.orCut(doors(heard));
+      /** A browser writes where it comes from; a call that says nothing else comes from the page of this house. */
+      const came = await on.disk.orCut(doors({ ...heard, headers: { origin: page, ...heard.headers } }));
       if (came === 'cut') return null;
       const change = house.changed.get(door);
       if (change && came.status === 200) { const said = JSON.parse(new TextDecoder().decode(came.body)); change(said); came.body = new TextEncoder().encode(JSON.stringify(said)); }
@@ -177,7 +190,7 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
   async function writeSettings(copies: string | null): Promise<void> {
     const known = await Promise.all([...computers.keys()].map(async (one) => ({ name: one, key: (await keyFrom(await pairFor(`the computer ${one}`))).public, area: areaOf(one) })));
     disk.files.set('desk/desk.json', JSON.stringify({
-      form: 1, desk: name, address: page, network: site, port: 4600, areas: apart, computers: known, confirms, answers: rights?.answers, alarms: rights?.alarms, first_keys: rights?.['first-keys'], ...copies === null ? {} : { copies },
+      form: 1, desk: name, address: page, network: site, port: 4600, areas: apart, ...apart.length > 1 ? { no_page_for: [] } : {}, computers: known, confirms, answers: rights?.answers, alarms: rights?.alarms, ...copies === null ? {} : { copies },
       people: people.map((one) => ({ name: one.name, runs_the_page: one.runsThePage, projects: one.projects, areas: one.areas, keys: keys.filter(({ person }) => person === one.name).map(({ made, kind, copies: goes, keeper }) => ({ id: made.id, public: made.public, from: SINCE, device: kind, keeper, copies: goes })) })),
     }, null, 2));
   }
@@ -228,7 +241,7 @@ const CALL_KEY = textOf(new Uint8Array(65).fill(4));
 /** A person needs longer than this between two touches. */
 const TOUCH_MS = 800;
 
-/** The key of a browser, as `src/page/device/session.js` makes it. That one runs on glass. */
+/** The key of a computer, or of a browser of a version before. */
 export async function keyFrom(pair: CryptoKeyPair) {
   return { public: publicOf(pair), signatureOf: async (said: string) => textOf(signedWith(pair, new TextEncoder().encode(said))) };
 }
@@ -244,7 +257,7 @@ export async function request(door: string, what: unknown, at: string, pair?: Cr
 const SERVICE = ['web', 'push', 'apple', 'com'].join('.');
 
 /** One browser with the real page in it. What it keeps lasts longer than the page. */
-function makeBrowser({ name, device, zone, held, origin, clock: own, ask, services }: { services: Services; name: string; device: Device; zone: string; held: Ring; origin: string; clock: HeldClock; ask: (address: string, heard: Omit<Heard, 'address'>) => Promise<Reply | null> }) {
+function makeBrowser({ person, name, device, zone, held, origin, clock: own, ask, services }: { person: string | null; services: Services; name: string; device: Device; zone: string; held: Ring; origin: string; clock: HeldClock; ask: (address: string, heard: Omit<Heard, 'address'>) => Promise<Reply | null> }) {
   const memory = new Map<string, unknown>();
   let [there, seen, running]: [boolean, boolean, Awaited<ReturnType<typeof join>> | null] = [true, true, null];
   /** The clock of this device is so far ahead. */
@@ -252,8 +265,6 @@ function makeBrowser({ name, device, zone, held, origin, clock: own, ask, servic
   let here = zone;
   let [drawn, title, tell, onNetwork, onSight]: [Drawn, string, (event: object) => boolean, (there: boolean) => void, () => void] = [{ tag: 'div', look: '', children: [] }, '', () => false, () => {}, () => {}];
   let opening = 0;
-  let deviceKey = '';
-  let pairs = 0;
   let copied: string | null = null;
   const picked: Blob[][] = [];
   const opened: { name: string; blob: Blob }[] = [];
@@ -289,7 +300,6 @@ function makeBrowser({ name, device, zone, held, origin, clock: own, ask, servic
         pick: () => { const next = picked.shift(); return next ? Promise.resolve(next) : new Promise(() => {}); },
         async copy(text: string) { copied = text; }, addressOf: () => 'blob:here', open: (blob: Blob, name: string) => { opened.push({ blob, name }); },
       },
-      keys: window,
       notices: {
         standing: () => notices.can,
         async placeOf(key: string) { return notices.can !== 'ready' || !notices.place ? null : notices.place.key === key ? notices.place : givesOut(key); },
@@ -299,10 +309,8 @@ function makeBrowser({ name, device, zone, held, origin, clock: own, ask, servic
         openedBy() { const item = address; address = null; return item; },
         onTouched: (tells: typeof touches) => { touches = tells; },
       },
-      pairs: { makePair: () => pairFor(`${name}, pair ${pairs += 1}`), keyFrom },
     } as never);
     await page.settled();
-    deviceKey = (await keyFrom(memory.get('device') as CryptoKeyPair)).public;
   }
   const page = {
     ...reading(() => drawn), window, memory, held, opened, notices,
@@ -339,11 +347,11 @@ function makeBrowser({ name, device, zone, held, origin, clock: own, ask, servic
       if (!found) throw new Error(`${row} stands in no list`);
       await page.press(found);
     },
-    /** The public half of the key of this browser. */
-    get device(): string { return deviceKey; },
-    /** Hands something to a door past the page, with the key of this browser. */
+    /** Whose browser a test says this is. The desk never hears it. */
+    person,
+    /** Hands something to a door past the page. */
     async asks(door: string, what: unknown, { at = own.now(), of = origin }: { at?: string; of?: string } = {}): Promise<{ status: number; said: any } | null> {
-      const reply = await ask(`${of}/${door}`, await request(door, what, at, memory.get('device') as CryptoKeyPair));
+      const reply = await ask(`${of}/${door}`, await request(door, what, at));
       if (!reply) return null;
       const text = new TextDecoder().decode(reply.bytes);
       return { status: reply.status, said: reply.headers['content-type'] === 'application/json' ? JSON.parse(text) : text };
@@ -383,12 +391,11 @@ export async function openHouse(description: HouseOf, { start, zone }: { start: 
     /** Every browser and the desk go on. */
     async pass(ms: number) { await own.pass(ms); await house.settled(); },
     async settled() { for (const one of browsers) await one.settled(); },
-    /** A device of a person whose key has counted for long, with the page open and the person in. The page can stand at another address, and ask by another way. */
+    /** A browser of a person with the page open. The page can stand at another address, and ask by another way. */
     async browser(person: string | null, device: Device = 'phone', { keys = rings.get(person ?? '') ?? ring(`browser ${browsers.length + 1}`), at = origin, by = ask }: { keys?: Ring; at?: string; by?: typeof ask } = {}) {
-      const browser = makeBrowser({ name: `browser ${browsers.length + 1}`, device, zone, held: keys, origin: at, clock: own, ask: by, services });
+      const browser = makeBrowser({ person, name: `browser ${browsers.length + 1}`, device, zone, held: keys, origin: at, clock: own, ask: by, services });
       browsers.push(browser);
       await browser.open();
-      if (person) { await browser.press('sign-in'); await browser.settled(); }
       return browser;
     },
     ask, rings,

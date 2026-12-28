@@ -127,9 +127,9 @@ test('#answer-unknown: nobody can tell whether it arrived, so it goes out again 
   assert.ok(page.says('In the thread of Returns portal since 10:42'));
 });
 
-test('#answer-bad-signature, #answer-wrong-hour, #answer-older, #answer-older-ahead, #answer-page-fault: what did not get in can be answered again', () => {
+test('#answer-page-fault: what did not get in can be answered again', () => {
   for (const device of EACH) {
-    for (const state of ['answer-bad-signature', 'answer-wrong-hour', 'answer-older', 'answer-older-ahead', 'answer-page-fault']) {
+    for (const state of ['answer-page-fault']) {
       const page = reach(state, device);
       assert.ok(!page.says('has no words'), `${state}: a reason that the page knows is said as itself`);
       page.desk.ask(ASKS.returns());
@@ -164,14 +164,6 @@ test('an answer that cannot be undone and that its agent has says the same after
     assert.ok(page.says(says), says);
     page.after(5 * 60 * 60 * SECOND);
     assert.deepEqual(stands(page), soon);
-  }
-});
-
-test('#answer-not-checked, #page-differs: an ordinary answer works without its signature, and the page says why it has none', () => {
-  for (const device of EACH) {
-    const unchecked = reach('answer-not-checked', device);
-    assert.ok(unchecked.says('Not signed') && unchecked.says('From 9:36 Studio could not check whether this page was still the real one.'));
-    assert.ok(reach('page-differs', device).says('From 10:38 this page differed from the one Studio knows. Your answer works all the same.'));
   }
 });
 
@@ -221,44 +213,21 @@ test('a refusal for a reason that is newer than the page says that the answer do
   }
 });
 
-test('an answer that does not say it is signed is shown as not signed, also for a reason that the page does not know', () => {
-  for (const change of [
-    (page: Page) => { const one = page.desk.answer(ROW.returns); one.signed = false; one.not_signed = { why: 'moon', on: null, since: null, at: NOW }; },
-    (page: Page) => { delete (page.desk.answer(ROW.returns) as { signed?: boolean }).signed; },
-    (page: Page) => { const one = page.desk.answer(ROW.returns); one.signed = false; one.not_signed = null; },
-  ]) assert.ok(answered(change).says('Not signed'));
-});
-
-test('as long as a computer knows no key of the person, or not this one, no answer is said to work: it waits for the digits', () => {
-  for (const why of ['no-keys', 'unknown-key']) {
-    const page = answered((one) => { const its = one.desk.answer(ROW.returns); its.signed = false; its.not_signed = { why, on: 'Attic', since: null, at: NOW }; });
-    assert.ok(page.says('This waits for the digits of your key') && page.says('Attic does not know this key yet. Type its 20 digits there once.') && !page.says('works all the same') && !page.says('Nobody knows why'), why);
-    page.press('Your keys');
-    assert.equal(page.state.place, 'keys');
-  }
-});
-
 test('hours stand by the clock of the device, and another day is named', () => {
   const page = answered((one) => one.desk.says(ROW.returns, { at: clock('23:58', -1) }));
   assert.ok(page.says('yesterday, 23:58'));
 });
 
-test('#answer-key-ended, #question-key-ended, #consent-key-ended: an answer whose key ended on its way shows at its question what it was, and its words can be taken over', () => {
+test('an answer that a desk of the version before refused because its key had ended says that it did not go out, and the question can be answered', () => {
   for (const device of EACH) {
-    const page = go(reach('answer-key-ended', device), ROW.returns);
-    assert.deepEqual(page.lines(), go(reach('question-key-ended', device), ROW.returns).lines());
-    assert.ok(page.says('This answer did not go out') && page.says('A · 30 days') && page.says('before the answer reached Returns portal. If you did not write it, look at your other answers too.'));
-    assert.equal(page.state.drafts[ROW.returns], undefined, 'nothing goes into the field by itself');
-    page.press('Take the words over');
-    assert.equal(page.state.drafts[ROW.returns], 'A, but show the last day as a date too.');
-    assert.ok(!page.has('take-over') && page.says('This answer did not go out'));
+    const page = open({ who: 'hanna', device }, (given) => { given.waits = [ASKS.returns()]; given.areas = []; });
+    page.desk.cutOff(ROW.returns, { pick: 1, at: NOW, removed: clock('10:41'), device: 'computer' });
+    page.give();
+    assert.ok(page.says('This did not go out.') && !page.says('has no words'), page.lines().join('\n'));
+    /** On a computer the question stands open beside the talk already. */
+    if (page.state.open?.id !== ROW.returns) { assert.ok(page.says('The question waits for you again.')); page.press('Open the question'); }
     page.press('60 days');
-    page.pass(10 * SECOND);
     assert.deepEqual([did(page), last(page)?.pick], [['answer'], 3]);
-    assert.ok(page.says('This did not go out.') && !page.says('The question waits for you again') && !page.says('This answer did not go out'));
-    const consent = reach('consent-key-ended', device);
-    assert.ok(consent.says('This consent did not go out, and neither did the text') && consent.says('before the consent reached Carrier rates. If you did not give it, look at your other answers too.'));
-    assert.ok(!consent.has('take-over'), 'a consent is signed anew');
   }
 });
 

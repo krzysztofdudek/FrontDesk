@@ -3,8 +3,8 @@ import test from 'node:test';
 import { type Browser } from '../../../sim/house.ts';
 import { ASKS, ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { house, PAGE } from '../../../sim/worlds/hanna-house.ts';
-import { answers, answerTo, byFinger, hand, knocks, madeOn, meIn, moment, waiting, waitsForDevice } from '../../../sim/past-the-page.ts';
-import { deskText, endText, vouchText } from '../../../src/shared/both/signed.js';
+import { answers, answerTo, unsigned, hand, knocks, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
+import { deskText } from '../../../sim/things/old-texts.ts';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 const [SOON, MINUTE] = [2_000, 60_000];
@@ -23,18 +23,16 @@ function* oddOnes(good: object): Generator<[string, object]> {
 test('whatever stands in any place of anything that is handed in, no door breaks, and the desk goes on for everybody', async () => {
   const at = await house(['returns']);
   const [hanna, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
-  await waitsForDevice(hanna);
   const text = answerTo(at, omar, ROW.returns);
-  const signed = { key: meIn(omar).key, proof: { authenticatorData: 'AAAA', clientDataJSON: 'e30', signature: 'AAAA' }, session: { public: 'AAAA', from: moment(at), until: moment(at, 60), signature: 'AAAA' } };
   const file = { sha256: '0'.repeat(64), bytes: 1, type: 'text/plain', name: 'a.txt', says: null };
-  const vouched = { ...vouchText({ person: 'Omar Lind', key: 'AAAA', sum: '0'.repeat(64), site: at.site, pages: [PAGE], by: meIn(omar).key, at: moment(at) }), signed };
-  const own = await madeOn(at, 'a stranger');
+  const question = { desk: 'attic', item: ROW.returns, project: 'Returns portal', kind: 'decision', since: at.clock.now(), print: 'p', shown: { options: [] } };
   const handed: Record<string, readonly object[]> = {
     'hand-in': [
-      { do: 'answer', id: 'i', about: 1, instead: 'j', question: { desk: 'attic', item: ROW.returns, project: 'Returns portal', kind: 'decision', since: at.clock.now(), print: 'p', shown: { options: [] } }, proof: { text: { ...text, files: [file] }, signed } },
-      { do: 'say', id: 'i', proof: { text, signed } }, { do: 'compare', digits: '1' }, { do: 'let-in', id: 'k', vouched }, { do: 'vouch', ...own, vouched },
-      { do: 'end-key', end: { ...endText({ ...meIn(omar), by: meIn(omar).key, at: moment(at) }), signed } }, { do: 'call-me', device: { endpoint: 'https://push.example/a', keys: { p256dh: 'AAAA', auth: 'AAAA' } }, zone: 'Asia/Kathmandu' },
-      { do: 'put-off', item: '999', until: 'computer' }, { do: 'bring-back', item: '999' }, { do: 'opened', id: 'x' }, { do: 'take-back', id: 'x' },
+      { do: 'answer', id: 'i', about: 1, instead: 'j', question, pick: 1, words: 'x', files: [file] },
+      { do: 'answer', id: 'i', about: 1, instead: 'j', question, proof: { text: { ...text, files: [file] }, signed: unsigned() } },
+      { do: 'say', id: 'i', words: 'x', files: [file] }, { do: 'say', id: 'i', proof: { text, signed: unsigned() } },
+      { do: 'call-me', device: { endpoint: 'https://push.example/a', keys: { p256dh: 'AAAA', auth: 'AAAA' } }, zone: 'Asia/Kathmandu' },
+      { do: 'do-not-call', place: 'x' }, { do: 'put-off', item: '999', until: 'computer' }, { do: 'bring-back', item: '999' }, { do: 'opened', id: 'x' }, { do: 'take-back', id: 'x' },
     ],
     look: [{ sum: 'x' }], piece: [{ sha256: '0'.repeat(64), from: 0, bytes: 10 }], ticket: [{ sha256: '0'.repeat(64) }],
   };
@@ -47,17 +45,14 @@ test('whatever stands in any place of anything that is handed in, no door breaks
     tried += 1;
   });
   await atOnce({ sha256: '0'.repeat(64), part: 0 }, async (what, odd) => { assert.ok('refused' in (await omar.asks('bring', `${JSON.stringify(odd)}\nhello`))!.said, what); });
-  for (const [door, good] of [['ask-to-join', own], ['enter', { proof: { text, signed } }], ['enter', { key: 'k' }]] as const) await atOnce(good, async (what, odd) => { assert.equal(await knocks(at, door, odd, 'a stranger'), 404, `${door}: ${what}`); });
   /** Deeper than any program can follow by calling itself. */
   const deep = `{"do":${'['.repeat(100_000)}${']'.repeat(100_000)}}`;
-  assert.equal(await knocks(at, 'ask-to-join', deep, 'a stranger'), 404);
+  assert.equal(await knocks(at, 'computer', deep, 'a stranger'), 404);
   for (const door of ['hand-in', 'look', 'piece', 'ticket']) assert.ok([200, 404].includes((await omar.asks(door, deep))!.status), door);
   assert.ok(tried > 300);
   assert.deepEqual([at.own.failed, at.projects['returns']!.answers], [[], []]);
-  const { person } = meIn(hanna);
-  assert.deepEqual([await hand(hanna, { do: 'stop-waiting' }), await waitsForDevice(hanna), person], [{ done: null }, { done: null }, 'Hanna Wilk']);
-  assert.equal(await knocks(at, 'ask-to-join', own, 'a stranger'), 200);
   assert.deepEqual(await answers(at, omar, 'good', text), { done: null });
+  assert.ok(await hand(hanna, { do: 'take-back', id: 'good' }));
 });
 
 test('a write that fails in a way nobody foresaw is one failure, and the next one goes on, in every book of the desk', async () => {
@@ -65,9 +60,10 @@ test('a write that fails in a way nobody foresaw is one failure, and the next on
   const hanna = await at.browser('Hanna Wilk');
   await hanna.room('more');
   await hanna.press('Notifications on this device');
+  const [{ to, zone }] = JSON.parse(at.disk.files.get('desk/calls.json')!).devices;
   const words = deskText({ what: 'say', words: 'Hello.', ...meIn(hanna), at: moment(at) });
-  const proof = { text: words, signed: await byFinger(at, hanna, words) };
-  for (const what of [{ do: 'wait-for-device' }, { do: 'put-off', item: ROW.returns, until: 'computer' }, { do: 'say', id: 'one', proof }, { do: 'do-not-call' }]) {
+  const proof = { text: words, signed: unsigned() };
+  for (const what of [{ do: 'put-off', item: ROW.returns, until: 'computer' }, { do: 'say', id: 'one', proof }, { do: 'do-not-call', place: sumOf(`${to.endpoint}\n${zone}`) }]) {
     const { files } = at.disk;
     const put = files.set;
     let broke = 0;
@@ -119,41 +115,38 @@ test('a service for the calls that fails in a way of its own is asked again, and
 
 test('nobody is taken off the list of calls by somebody who knows the address of their browser', async () => {
   const at = await house(['returns']);
-  const [hanna, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
+  const [hanna, other] = [await at.browser('Hanna Wilk'), await at.browser('Hanna Wilk')];
   await hanna.room('more');
   await hanna.press('Notifications on this device');
   const { endpoint, keys } = hanna.notices.place!;
   const list = () => at.disk.files.get('desk/calls.json');
   const before = list();
-  assert.deepEqual(await hand(omar, { do: 'call-me', device: { endpoint, keys: { ...keys, auth: 'BBBBBBBBBBBBBBBBBBBBBA' } }, zone: 'Asia/Kathmandu' }), { refused: 'bad-call' });
+  assert.deepEqual(await hand(other, { do: 'call-me', device: { endpoint, keys: { ...keys, auth: 'BBBBBBBBBBBBBBBBBBBBBA' } }, zone: 'Asia/Kathmandu' }), { refused: 'bad-call' });
   assert.equal(list(), before);
 });
 
 test('nobody puts other bytes in the place of a file that an answer names, and a piece has its size and its number', async () => {
   const at = await house(['returns']);
-  const [hanna, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
+  const [hanna, other] = [await at.browser('Hanna Wilk'), await at.browser('Hanna Wilk')];
   const sha256 = sumOf('the file');
   const brings = async (page: Browser, text: string, part: unknown = 0, sum = sha256) => (await page.asks('bring', `${JSON.stringify({ sha256: sum, part })}\n${text}`))!.said;
   assert.deepEqual(await brings(hanna, 'the file'), { done: null });
   const file = { sha256, bytes: 8, type: 'text/plain', name: 'a.txt', says: null };
   assert.deepEqual(await answers(at, hanna, 'one', answerTo(at, hanna, ROW.returns, { files: [file] })), { done: null });
-  await brings(omar, 'other bytes');
+  await brings(other, 'other bytes');
   assert.equal(at.disk.files.get(`files/${sha256}.0`), 'the file');
-  for (const [text, part] of [['x', 1000], ['x', -1], ['x', 0.5], ['x'.repeat(8_000_001), 0]] as const) assert.ok('refused' in await brings(omar, text, part, sumOf('another')), `${text.length} bytes as piece ${part}`);
-  assert.equal(await knocks(at, 'bring', `${JSON.stringify({ sha256: sumOf('another'), part: 0 })}\nx`, 'a stranger'), 404);
-  /** What Omar brought lies apart, where only he can name it. */
-  assert.deepEqual([...at.disk.files].filter(([name]) => name.startsWith('files/')).map(([name, text]) => [name.replace(/(\.0)\.[\da-f]{16}$/, '$1 apart'), text]), [[`files/${sha256}.0`, 'the file'], [`files/${sha256}.0 apart`, 'other bytes']]);
+  for (const [text, part] of [['x', 1000], ['x', -1], ['x', 0.5], ['x'.repeat(8_000_001), 0]] as const) assert.ok('refused' in await brings(other, text, part, sumOf('another')), `${text.length} bytes as piece ${part}`);
+  assert.deepEqual([...at.disk.files].filter(([name]) => name.startsWith('files/')), [[`files/${sha256}.0`, 'the file']]);
 });
 
-test('one name stands for one answer: the same text again hears the same, and another one is refused', async () => {
-  const at = await house(['returns']);
+test('one name stands for one answer: the same question once more hears the same, and another one is refused', async () => {
+  const at = await house(['returns', 'mail']);
   const hanna = await at.browser('Hanna Wilk');
-  const [question, one, other] = [waiting(hanna, ROW.returns), answerTo(at, hanna, ROW.returns), answerTo(at, hanna, ROW.returns, { pick: 2 })];
-  assert.deepEqual([await answers(at, hanna, 'i', one), await answers(at, hanna, 'i', one), await answers(at, hanna, 'i', other)], [{ done: null }, { done: null }, { refused: 'bad-call' }]);
-  /** A second later it is another answer, and the name is taken all the same. */
-  const next = { ...other, at: moment(at, 1) };
-  const under = async (id: string) => hand(hanna, { do: 'answer', id, about: null, instead: null, question, proof: { text: next, signed: await byFinger(at, hanna, next) } });
-  assert.deepEqual([await under('i'), await under('x'.repeat(501)), await under('x'.repeat(500))], [{ refused: 'bad-call' }, { refused: 'bad-call' }, { done: null }]);
+  const [question, other] = [waiting(hanna, ROW.returns), waiting(hanna, ROW.mail)];
+  const under = async (id: string, of = question, pick = 1) => hand(hanna, { do: 'answer', id, about: null, instead: null, question: of, pick, words: null, files: [] });
+  assert.deepEqual([await under('i'), await under('i'), await under('i', question, 2), await under('i', other)], [{ done: null }, { done: null }, { done: null }, { refused: 'bad-call' }]);
+  assert.equal(at.disk.files.get('desk/answers.jsonl')!.trimEnd().split('\n').length, 1, 'it stands there once');
+  assert.deepEqual([await under('x'.repeat(501), other), await under('x'.repeat(500), other)], [{ refused: 'bad-call' }, { done: null }]);
 });
 
 test('a file is given in pieces of one size at most, from its beginning on, and no door reads more than a page would say', async () => {
@@ -162,8 +155,8 @@ test('a file is given in pieces of one size at most, from its beginning on, and 
   const [{ sha256 }] = waiting(hanna, ROW.mail).shown.files;
   const piece = async (from: unknown, bytes: unknown) => (await hanna.asks('piece', { sha256, from, bytes }))!.status;
   assert.deepEqual([await piece(0, 8_000_000), await piece(0, 8_000_001), await piece(-5, 10), await piece(0, 0), await piece(0, -1)], [200, 404, 404, 404, 404]);
-  const { key } = meIn(hanna);
-  assert.deepEqual([await knocks(at, 'enter', { key }, null), await knocks(at, 'enter', { key, more: 'x'.repeat(64_000) }, null)], [200, 404]);
+  const read = async (more: object) => (await hanna.asks('piece', { sha256, from: 0, bytes: 10, ...more }))!.status;
+  assert.deepEqual([await read({}), await read({ more: 'x'.repeat(64_000) })], [200, 404]);
 });
 
 test('what nobody has said cannot be opened, and nothing of it is written down', async () => {

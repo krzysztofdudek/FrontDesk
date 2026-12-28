@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { take, writeAsked, writeKey } from '../../../src/asking/offers.ts';
-import { canonical, comparingText, digitsFrom } from '../../../src/shared/both/signed.js';
+import { take, writeAsked } from '../../../src/asking/offers.ts';
+import { canonical } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 import { printed } from '../../../src/questions/domain/question.ts';
 import { agentsComputer, chance, SET_UP } from '../../../sim/command.ts';
@@ -10,19 +10,16 @@ import { signer, type Signer } from '../../../sim/things/signer.ts';
 import { consent, decision, steps } from '../../../sim/worlds/agents-ask.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
 
-const [KEYS, ASKED, DOUBTS] = ['~/.config/front-desk/keys.jsonl', '~/.config/front-desk/asked.jsonl', '~/.config/front-desk/doubts.json'];
+const ASKED = '~/.config/front-desk/asked.jsonl';
 const TEXT = 'Good morning,\n\nplease send your price per parcel by 15 January.';
-const digitsOf = ({ entry }: Signer) => digitsFrom(sumOf(comparingText({ key: entry.id, sum: sumOf(Buffer.from(entry.public, 'base64url')), site: entry.site, pages: entry.pages })));
 
-/** The computer Studio with a key of Hanna that counts there, and three questions: 141 a decision, 142 a consent, 143 steps. */
-async function studio({ keys = true, permanent = false, asks = true, settings = SET_UP as object } = {}) {
+/** The computer Studio, and three questions: 141 a decision, 142 a consent, 143 steps. */
+async function studio({ permanent = false, asks = true, settings = SET_UP as object } = {}) {
   const at = await house();
   const desk = makeAnsweredDesk(at.own.ask, at.clock.now);
   const computer = agentsComputer({ desk: { ask: desk.takes, clock: at.clock }, settings });
   const hanna = await signer('Hanna Wilk');
   const now = () => at.clock.now();
-  const knows = (...lines: Parameters<typeof writeKey>[0][]) => { computer.disk.files.set(KEYS, `${lines.map(writeKey).join('\n')}\n`); };
-  if (keys) knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry });
   for (const one of [decision({ permanent }), consent(), steps()]) await at.own.computer('Studio').ask(one, { thread: { id: '11111111-1111-4111-8111-111111111111', title: 'Returns portal • Lead' } });
   /** What stays on the computer that asked. */
   const remembers = (...lines: Parameters<typeof writeAsked>[0][]) => { computer.disk.files.set(ASKED, `${computer.disk.files.get(ASKED) ?? ''}${lines.map((one) => `${writeAsked(one)}\n`).join('')}`); };
@@ -30,7 +27,7 @@ async function studio({ keys = true, permanent = false, asks = true, settings = 
   if (asks) for (const item of [141, 142, 143]) { const { desk: name, print } = await question(item); remembers({ kind: 'asked', at: now(), desk: name, item: String(item), print, thread: null }); }
   computer.lays('mail.txt', `${TEXT}\n`);
   return {
-    at, desk, computer, hanna, now, knows, question, remembers,
+    at, desk, computer, hanna, now, question, remembers,
     /** Hanna answers this question, with a finger. */
     async says(item: number, says: Omit<Parameters<Signer['answers']>[1], 'at'>, by = hanna) { const asked = await question(item); return desk.answers(asked, await by.answers(asked, { ...says, at: now() })); },
     types: async (...words: string[]) => { const { code, says } = await computer.types(...words); return [code, says] as const; },
@@ -45,7 +42,7 @@ test('an answer is shown in the words that were signed, and what was checked and
   await says(141, { pick: 1, words: 'But not for sale items.' });
   const [code, told] = await types('show', '141');
   assert.equal(code, 0);
-  for (const part of [/^Question 141, Returns portal: How long/, /They chose: A, 30 days, with a condition/, /But not for sale items\./, /The signature is that of Hanna Wilk, with a finger, checked on this computer\./, /What nobody can check here: whether the desk holds back a later answer/]) assert.match(told, part);
+  for (const part of [/^Question 141, Returns portal: How long/, /They chose: A, 30 days, with a condition/, /But not for sale items\./, /This computer held it against what was asked\. That a person gave it is the word of the desk\./, /What nobody can check here: whether the desk holds back a later answer/]) assert.match(told, part);
   await says(142, { pick: 1 });
   assert.deepEqual([(await types('show', '142'))[0], /They agreed to the text\./.test((await types('show', '142/1'))[1])], [0, true]);
   await says(143, { pick: 1 });
@@ -68,22 +65,19 @@ test('a refusal, and words alone where a yes is needed, are no yes for a script'
 
 test('nothing that the desk changes, invents or moves passes for the word of a person', async () => {
   const { desk, computer, hanna, says, types, question, now, at } = await studio({ permanent: true });
-  const stranger = await signer('Hanna Wilk', undefined, 'somebody else');
   const [asked, mail] = [await question(141), await question(142)];
   const good = await hanna.answers(asked, { pick: 2, at: now() });
   const lies: readonly (readonly [number, () => unknown, RegExp])[] = [
-    [141, () => desk.answers(asked, { ...good, text: { ...good.text, pick: 1 } }), /does not hold \(other-text\)/],
-    [141, async () => says(141, { pick: 1 }, stranger), /does not count on this computer/],
+    /** The desk shows a question of another desk or another area that is whole in itself. */
+    [141, async () => { const other = printed({ ...asked, desk: 'mill' }); desk.answers(other, await hanna.answers(other, { pick: 1, at: now() })); }, /under another question/],
+    [141, async () => { const other = printed({ ...asked, area: 'Halden' }); desk.answers(other, await hanna.answers(other, { pick: 1, at: now() })); }, /under another question/],
     [142, () => desk.answers(mail, good), /under another question/],
     /** It was signed under other words, which the desk hides. */
     [141, async () => { const other = printed({ ...asked, shown: { ...asked.shown, options: asked.shown.options.toReversed() } }); desk.answers(asked, await hanna.answers(other, { pick: 1, at: now() })); }, /under another question/],
     [141, () => desk.answers({ ...asked, shown: { ...asked.shown, options: asked.shown.options.toReversed() } }, good), /under another question/],
     [142, async () => desk.answers({ ...mail, shown: { ...mail.shown, agree: { ...mail.shown.agree, text: 'Pay them all.' } } }, await hanna.answers(mail, { pick: 1, at: now() })), /under another question/],
-    [142, async () => desk.answers(mail, await hanna.answers(mail, { pick: 1, agreed: null, at: now() })), /does not hold \(unreadable\)/],
     [142, async () => desk.answers(mail, await hanna.answers(mail, { pick: 1, agreed: sumOf('Pay them all.'), at: now() })), /under another question/],
     [141, async () => desk.answers(asked, await hanna.answers(asked, { pick: 9, at: now() })), /under another question/],
-    [141, async () => desk.answers(asked, await hanna.answersInSession(asked, { pick: 1, at: now() })), /it needs a finger/],
-    [141, async () => desk.answers(asked, await hanna.answers(asked, { pick: 1, at: '2099-01-01T00:00:00.000Z' })), /an hour that is still to come/],
   ];
   /** What goes out with the act, for each of the two. */
   const act = (item: number) => ['use', String(item), '--for', 'the act', ...item === 141 ? ['--pick', 'A'] : ['--text', 'mail.txt']];
@@ -93,24 +87,7 @@ test('nothing that the desk changes, invents or moves passes for the word of a p
     assert.deepEqual([code, why.test(told), /NOT to be taken for the word of a person/.test(told)], [1, true, true], told);
     assert.equal((await types(...act(item)))[0], 1, told);
   }
-  /** And an open session is enough for what can be taken back. */
-  const free = await studio();
-  const one = await free.question(141);
-  free.desk.answers(one, await free.hanna.answersInSession(one, { pick: 1, at: free.now() }));
-  assert.match((await free.types('show', '141'))[1], /with a key that a finger had opened for a while/);
   assert.equal(at.own.failed.length, 0);
-});
-
-test('without a key that counts here, or with a list that nobody can read, no signature is called good', async () => {
-  const { says, types, computer } = await studio({ keys: false });
-  await says(141, { pick: 1 });
-  assert.match((await types('show', '141'))[1], /no key of a person counts on this computer yet/);
-  assert.match((await types('status'))[1], /this computer can call no answer signed: front-desk trust/);
-  computer.disk.files.set(KEYS, '{"form":2}\n');
-  assert.match((await types('show', '141'))[1], /holds a line that nobody can read/);
-  computer.disk.blind.add(KEYS);
-  const [code, told] = await types('show', '141');
-  assert.deepEqual([code, /cannot be read/.test(told)], [1, true]);
 });
 
 test('a consent orders one act: with exactly its text, once, and only while it holds', async () => {
@@ -205,8 +182,8 @@ test('a use that is cut at any step says yes once at most, and when it may have 
     seen.push(whole ? 'whole' : code === 4 ? 'nobody knows' : yes.length === 1 ? 'one yes' : last);
     if (code === 4) assert.match(last, /^Nobody knows\. A run of this program used it .* for "the mail" and was cut, perhaps after its YES\. It never says a second one\./);
   }
-  /** What was found good, that it goes out, that it was used, and that it was heard: only a cut after the third leaves a doubt. */
-  assert.deepEqual(seen, ['one yes', 'one yes', 'one yes', 'nobody knows', 'whole']);
+  /** That it goes out, that it was used, and that it was heard: only a cut after the second leaves a doubt. */
+  assert.deepEqual(seen, ['one yes', 'one yes', 'nobody knows', 'whole']);
 });
 
 test('a use for which there is no room to write says no yes, and does once there is', async () => {
@@ -267,13 +244,18 @@ test('a choice that cannot be undone is used up for the very answer that was tak
 });
 
 test('an answer is held against the question as this computer asked it, and an older one is known as such', async () => {
-  const { desk, hanna, says, types, question, now, at } = await studio();
+  const { desk, hanna, says, types, question, now, at, remembers } = await studio();
   const asked = await question(142);
   const [first, use] = [await says(142, { pick: 1 }), () => types('use', '142', '--for', 'the mail', '--text', 'mail.txt')];
   assert.equal((await types('show', '142'))[0], 0);
   await at.clock.pass(5000);
   await says(142, { pick: 2 });
   assert.equal((await types('show', '142'))[0], 1);
+  /** A high number of another question makes no answer of this one old. */
+  remembers({ kind: 'brought', at: now(), desk: asked.desk, mark: '141/9', signed: '3'.repeat(64), letter: '4'.repeat(64) });
+  assert.doesNotMatch((await types('show', '142'))[1], /has seen a later answer/);
+  /** A letter came here with one of a higher number than the desk shows from now on. */
+  remembers({ kind: 'brought', at: now(), desk: asked.desk, mark: '142/9', signed: '1'.repeat(64), letter: '2'.repeat(64) });
   /** The desk hands out the first one again, and hides the later one. */
   desk.answers(asked, first.proof);
   for (const told of [(await types('show', '142'))[1], (await use())[1]]) assert.match(told, /has seen a later answer/);
@@ -354,61 +336,6 @@ test('an answer to a question that another computer asked is shown with that wor
   };
   const [ends, other] = await types('show', '142');
   assert.deepEqual([ends, other.includes('other mail'), /reads otherwise at the desk/.test(other)], [1, false, true], other);
-});
-
-test('what was found good here stays good when its key ends, and what comes only then is none', async () => {
-  const { computer, hanna, says, types, now, knows } = await studio();
-  await says(142, { pick: 1 });
-  await says(141, { pick: 1 });
-  assert.equal((await types('show', '142'))[0], 0);
-  knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry }, { kind: 'ended', at: now(), key: hanna.entry.id, ended: { words: 'I lost it.', at: now(), on: 'Studio' } });
-  assert.deepEqual([(await types('show', '142'))[0], (await types('show', '141'))[0]], [0, 1]);
-  assert.equal((await types('use', '142', '--for', 'the mail', '--text', 'mail.txt'))[0], 0);
-  computer.disk.files.set(ASKED, 'x\n');
-  assert.match((await types('show', '142'))[1], /what this computer remembers of its questions.*cannot be read/);
-});
-
-test('nobody acts by an answer from a page that was not right, or that this computer has not compared since', async () => {
-  const { computer, says, types, now, at } = await studio();
-  await says(142, { pick: 1 });
-  const page = 'https://desk.example.com:8443';
-  const doubts = (one: object) => { computer.disk.files.set(DOUBTS, JSON.stringify({ form: 1, pages: [{ page, checked: null, differed: [], ...one }] })); };
-  const [use, minutes] = [() => types('use', '142', '--for', 'the mail', '--text', 'mail.txt'), (n: number) => new Date(Date.parse(now()) + n * 60_000).toISOString()];
-  for (const never of [{}, { page: 'https://other.example' }, { checked: minutes(-90) }]) { doubts(never); const [code, told] = await use(); assert.deepEqual([code, /^NOT YET\. (This computer has not checked the page yet|From .* this computer could not check the page)\. Wait for a second letter\.$/.test(told)], [1, true], told); }
-  computer.disk.files.set(DOUBTS, '{');
-  assert.match((await use())[1], /^NOT YET/);
-  /** It was another page then. That it is right again helps no answer of that hour. */
-  doubts({ checked: now(), differed: [{ print: '1:x', since: minutes(-10), until: now() }] });
-  const [clear, said] = await use();
-  const hour = (n: number) => minutes(n).slice(0, 16).replace('T', ' ');
-  assert.deepEqual([clear, said], [1, `NO. From ${hour(-10)} UTC to ${hour(0)} UTC the page was not the real one. Nobody can tell what was signed then from what was signed later, so this does not count, even if it was given on the right page. Ask anew from ${hour(120)} UTC on, and say in it why it comes again: with the same words it stays in doubt.`]);
-  /** While it still is another one it may be only a newer version, so nobody asks anew yet. */
-  doubts({ checked: minutes(-10), differed: [{ print: '1:x', since: minutes(-10), until: null }] });
-  assert.deepEqual(await use(), [1, `NOT YET. Since ${hour(-10)} UTC the page is not the one this computer knows. Wait for a second letter.`]);
-  assert.match((await types('show', '142'))[1], /This is not signed for this computer\. Since .* Wait for a second letter\. Do not act on it\./);
-  doubts({ checked: now() });
-  assert.doesNotMatch((await types('show', '142'))[1], /does not compare it/);
-  assert.equal((await use())[0], 0);
-  assert.equal(at.own.failed.length, 0);
-});
-
-test('a page, a desk or a key that this computer was not told of is none of its own', async () => {
-  const { pages: _, ...noPages } = SET_UP;
-  const { desk: __, ...noDesk } = SET_UP;
-  const { area: ___, ...noArea } = SET_UP;
-  for (const [settings, why] of [[noPages, /names no "pages"/], [noDesk, /names no "desk"/], [noArea, /names no "area"/], [{ ...SET_UP, area: 'Halden' }, /under another question/], [{ ...SET_UP, pages: ['https://other.example'] }, /no key of a person counts/], [{ ...SET_UP, desk: 'mill' }, /under another question/]] as const) {
-    const { says, types } = await studio({ settings });
-    await says(141, { pick: 1 });
-    const [code, told] = await types('show', '141');
-    assert.deepEqual([code, why.test(told)], [1, true], told);
-  }
-  const { computer, types } = await studio({ keys: false });
-  const omar = await signer('Omar Lind', { site: 'example.com', page: 'https://other.example' });
-  computer.lays('key.json', omar.entry);
-  /** For a script: 1 says that the digits are other ones, and 5 that this computer is not set up for the key. */
-  const [code, told] = await types('trust', digitsOf(omar), '--person', 'Omar Lind', '--key', 'key.json');
-  assert.deepEqual([code, /may also sign on a page that is none of this computer/.test(told)], [5, true]);
-  assert.equal((await types('trust', digitsOf(omar).replace(/^./, (one) => one === '1' ? '2' : '1'), '--person', 'Omar Lind', '--key', 'key.json'))[0], 1);
 });
 
 test('words from the conversation are never a consent, whatever they say', async () => {
@@ -508,117 +435,10 @@ test('the files of a question and of its answer are brought whole, under names t
   assert.equal((await types('files', '141'))[0], 2);
 });
 
-test('the signed answer alone is printed for a program that checks it by itself, and one that does not count here is no yes', async () => {
-  const { says, types, knows, now, hanna } = await studio();
+test('the text of an answer alone is printed for another program', async () => {
+  const { says, types } = await studio();
   const { proof } = await says(142, { pick: 1, words: 'But not Tern Post.' });
   assert.deepEqual(await types('show', '142', '--proof').then(([code, told]) => [code, JSON.parse(told)]), [0, proof]);
-  knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry }, { kind: 'ended', at: now(), key: hanna.entry.id, ended: { words: 'I lost it.', at: now(), on: 'Studio' } });
-  await says(141, { pick: 1 });
-  assert.equal((await types('show', '141', '--proof'))[0], 1);
   /** There is no command that only looks at a consent: a word that sounds like one must not take it. */
   assert.deepEqual(await types('check', 'proof.json'), [2, 'There is no "front-desk check". What there is: front-desk help']);
-});
-
-test('a first key counts once its digits are typed here, and later ones by the word of a key that counts', async () => {
-  const { computer, hanna, says, types, knows, now } = await studio({ keys: false });
-  const second = await signer('Hanna Wilk', undefined, 'her laptop');
-  const vouched = await hanna.vouches(second.entry, now());
-  knows({ kind: 'came', at: now(), person: 'Hanna Wilk', entry: vouched }, { kind: 'came', at: now(), person: 'Hanna Wilk', entry: hanna.entry });
-  await says(141, { pick: 1 }, second);
-  const shows = async () => (await types('show', '141'))[0];
-  assert.equal(await shows(), 1);
-  const digits = digitsOf(hanna).match(/.{4}/g)!;
-  assert.equal((await types('trust', ...digits.toReversed(), '--person', 'Hanna Wilk'))[0], 1);
-  assert.equal((await types('trust', ...digits, '--person', 'Omar Lind'))[0], 1);
-  assert.equal(await shows(), 1);
-  assert.deepEqual(await types('trust', ...digits, '--person', 'Hanna Wilk'), [0, 'This key of Hanna Wilk counts on this computer from now on.']);
-  assert.equal(await shows(), 0);
-  /** One that nobody told this computer of is handed in beside its digits. */
-  const omar = await signer('Omar Lind');
-  computer.lays('key.json', omar.entry);
-  assert.equal((await types('trust', digitsOf(omar), '--person', 'Omar Lind'))[0], 1);
-  assert.equal((await types('trust', digitsOf(omar), '--person', 'Omar Lind', '--key', 'key.json'))[0], 0);
-  /** What has ended never comes back, by whatever way. Here nobody has seen the answer before. */
-  computer.disk.files.delete(ASKED);
-  computer.disk.files.set(KEYS, `${computer.disk.files.get(KEYS)}${writeKey({ kind: 'ended', at: now(), key: second.entry.id, ended: { words: 'I lost it.', at: now(), on: 'Studio' } })}\n${writeKey({ kind: 'came', at: now(), person: 'Hanna Wilk', entry: vouched })}\n`);
-  assert.equal(await shows(), 1);
-  computer.lays('key.json', second.entry);
-  assert.equal((await types('trust', digitsOf(second), '--person', 'Hanna Wilk', '--key', 'key.json'))[0], 1);
-  /** Also when its end was heard of before the key itself. */
-  knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry }, { kind: 'ended', at: now(), key: second.entry.id, ended: { words: 'I lost it.', at: now(), on: 'Studio' } }, { kind: 'came', at: now(), person: 'Hanna Wilk', entry: vouched });
-  assert.equal(await shows(), 1);
-  for (const words of [['trust', '123', '--person', 'Hanna Wilk'], ['trust', digitsOf(hanna)]]) assert.equal((await types(...words))[0], 2);
-});
-
-test('a key ends on this computer by the words of its person alone, the last one too, and never comes back, whatever the desk says', async () => {
-  const { computer, hanna, says, types, knows, now } = await studio({ keys: false });
-  const second = await signer('Hanna Wilk', undefined, 'her laptop');
-  const vouched = await hanna.vouches(second.entry, now());
-  knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry }, { kind: 'came', at: now(), person: 'Hanna Wilk', entry: vouched });
-  await says(141, { pick: 1 });
-  const [shows, lies] = [async () => (await types('show', '141'))[0], () => computer.disk.files.get(KEYS)!];
-  const digits = digitsOf(hanna).match(/.{4}/g)!;
-  /** First it says whose key that is, and ends nothing. */
-  const before = lies();
-  const [code, shown] = await types('distrust', ...digits);
-  assert.equal(code, 1);
-  assert.match(shown, new RegExp(`^This is the key of Hanna Wilk from .* UTC\\. It has not ended\\. .*front-desk distrust ${digits.join(' ')} --quotes "\\.\\.\\."$`));
-  for (const words of [['distrust', '123'], ['distrust', ...digits, '--quotes', ' ']]) assert.equal((await types(...words))[0], 2);
-  assert.equal((await types('distrust', ...digits.toReversed(), '--quotes', 'Take it away.'))[0], 1);
-  assert.deepEqual([lies(), await shows()], [before, 0]);
-  /** With the words it is over, and the desk may tell of the key as often as it likes. */
-  const [ended, says_] = await types('distrust', ...digits, '--quotes', 'My phone was stolen.');
-  assert.equal(ended, 0);
-  assert.match(says_, /has ended on this computer and never counts here again, whatever the desk says of it\. Another key of Hanna Wilk still counts here\.$/);
-  const last = JSON.parse(lies().trim().split('\n').at(-1)!);
-  assert.deepEqual([last.kind, last.key, last.ended.words], ['ended', hanna.entry.id, 'My phone was stolen.']);
-  computer.disk.files.delete(ASKED);
-  assert.equal(await shows(), 1);
-  computer.disk.files.set(KEYS, `${lies()}${writeKey({ kind: 'came', at: now(), person: 'Hanna Wilk', entry: hanna.entry })}\n`);
-  assert.equal((await types('trust', ...digits, '--person', 'Hanna Wilk'))[0], 1);
-  assert.equal(await shows(), 1);
-  assert.match((await types('distrust', ...digits, '--quotes', 'Again.'))[1], /had ended on this computer before\./);
-  /** The last one goes the same way, though no other could end it. */
-  const [, alone] = await types('distrust', digitsOf(second), '--quotes', 'That one too.');
-  assert.match(alone, /No other key of Hanna Wilk counts here, .*front-desk trust\.$/);
-});
-
-test('a key that a stranger vouches for, or that vouches for itself, does not count', async () => {
-  const { hanna, says, types, knows, now } = await studio();
-  const [second, stranger] = [await signer('Hanna Wilk', undefined, 'her laptop'), await signer('Hanna Wilk', undefined, 'somebody else')];
-  const first = { kind: 'compared', at: now(), person: 'Hanna Wilk', entry: hanna.entry } as const;
-  const good = await hanna.vouches(second.entry, now());
-  await says(141, { pick: 1 }, second);
-  const forged = await stranger.vouches(second.entry, now());
-  for (const entry of [forged, { ...forged, vouched: { ...forged.vouched, by: hanna.entry.id } }, await second.vouches(second.entry, now()), { ...good, pages: ['https://other.example'] }, second.entry]) {
-    knows(first, { kind: 'came', at: now(), person: 'Hanna Wilk', entry });
-    assert.equal((await types('show', '141'))[0], 1);
-  }
-  knows(first, { kind: 'came', at: now(), person: 'Hanna Wilk', entry: good });
-  assert.equal((await types('show', '141'))[0], 0);
-});
-
-test('an answer whose hour lies before its key or its question counts here all the same, and the command says that its hour cannot be right', async () => {
-  const later = (moment: string, ms: number) => new Date(Date.parse(moment) + ms).toISOString();
-  for (const [name, apart, from, why] of [['before the question', -90_000, null, 'the question was asked later'], ['before the key', 0, 90_000, 'the key that signed it was made later']] as const) {
-    const { desk, hanna, now, knows, question, types } = await studio();
-    if (from !== null) knows({ kind: 'compared', at: now(), person: 'Hanna Wilk', entry: { ...hanna.entry, from: `${later(now(), from).slice(0, 19)}Z` } });
-    for (const item of [141, 142]) { const one = await question(item); desk.answers(one, await hanna.answers(one, { pick: 1, at: later(one.since, apart) })); }
-    for (const words of [['show', '141'], ['show', '142'], ['use', '142', '--for', 'the mail', '--text', 'mail.txt']]) {
-      const [code, told] = await types(...words);
-      assert.deepEqual([code, told?.includes(`That hour cannot be right: ${why}.`)], [0, true], `${name}: ${words.join(' ')}: ${told}`);
-    }
-  }
-  const { says, types } = await studio();
-  await says(141, { pick: 1 });
-  assert.doesNotMatch((await types('show', '141'))[1] ?? '', /That hour cannot be right/);
-});
-
-test('an answer from a desk whose clock is ahead by as much as one may be counts, and one from later does not', async () => {
-  for (const [minutes, code] of [[5.9, 0], [6.1, 1]] as const) {
-    const { desk, hanna, now, question, types } = await studio();
-    const one = await question(141);
-    desk.answers(one, await hanna.answers(one, { pick: 1, at: new Date(Date.parse(now()) + minutes * 60_000).toISOString() }));
-    assert.equal((await types('show', '141'))[0], code, `${minutes} minutes`);
-  }
 });

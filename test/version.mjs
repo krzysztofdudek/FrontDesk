@@ -5,15 +5,14 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pageFolders } from '../src/print/adapters/page-files/folders.ts';
-import { pageOf, printOf } from '../src/print/domain/page.ts';
+import { pageFolders } from '../src/served/adapters/page-files/folders.ts';
+import { pageOf, printOf } from '../src/served/domain/page.ts';
 import { sumOf } from '../src/shared/domain/sum.ts';
 import { keepProgram, lacksIn, PROGRAMS } from './program.mjs';
 
 const root = new URL('../', import.meta.url);
 const [version, ...more] = process.argv.slice(2);
 const MANIFESTS = ['package.json', 'package-lock.json', 'plugin/.claude-plugin/plugin.json', 'plugin/.codex-plugin/plugin.json', 'plugin/.plugin/plugin.json'];
-const NETWORK = 'example.com';
 const stops = (why) => { console.error(why); process.exit(1); };
 
 if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) stops('Type the number of the new version, such as: node test/version.mjs 0.2.0');
@@ -31,7 +30,7 @@ if (page === 'could not ask') stops('The files of the page cannot be read.');
 const examples = new URL('test/saved/', root);
 const saved = Object.fromEntries(readdirSync(examples, { recursive: true }).map((path) => path.replaceAll('\\', '/')).filter((path) => /\.\w+$/.test(path) && !/^(?:versions|programs)\//.test(path)).toSorted().map((path) => [path, sumOf(readFileSync(new URL(path, examples)))]));
 mkdirSync(dirname(fileURLToPath(kept)), { recursive: true });
-writeFileSync(kept, `${JSON.stringify({ network: NETWORK, print: printOf(pageOf(page, NETWORK)), saved }, null, 2)}\n`);
+writeFileSync(kept, `${JSON.stringify({ print: printOf(pageOf(page)), saved }, null, 2)}\n`);
 console.log(`This is version ${version}, and test/saved/versions/${version}.json holds the print of its page and the sums of the saved examples.`);
 keepProgram(fileURLToPath(root), version);
 const lacks = await lacksIn(fileURLToPath(root), version);

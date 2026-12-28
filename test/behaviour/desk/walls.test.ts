@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Browser } from '../../../sim/house.ts';
-import { answerTo, byFinger, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
+import { answerTo, unsigned, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
 import { contentOf } from '../../../sim/things/computer.ts';
 import { consent, decision, file } from '../../../sim/worlds/agents-ask.ts';
 import { NOW } from '../../../sim/worlds/hanna-asks.ts';
 import { LEAD, twoAreas } from '../../../sim/worlds/two-areas.ts';
-import { deskText } from '../../../src/shared/both/signed.js';
+import { deskText } from '../../../sim/things/old-texts.ts';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 type Areas = Awaited<ReturnType<typeof twoAreas>>;
@@ -23,7 +23,7 @@ const without = (said: unknown, name: string) => JSON.parse(JSON.stringify(said)
 const brings = async (page: Browser, name: string) => { await page.asks('bring', pieceOf(name, textOf(name))); };
 const answered = async (at: Areas['at'], page: Browser, item: string, area: string, name: string, id: string) => {
   const text = answerTo(at, page, item, { area, files: [beside(name)] });
-  return hand(page, { do: 'answer', id, about: null, instead: null, question: waiting(page, item), proof: { text, signed: await byFinger(at, page, text) } });
+  return hand(page, { do: 'answer', id, about: null, instead: null, question: waiting(page, item), proof: { text, signed: unsigned() } });
 };
 
 /** Each area has a file beside a question, one beside an answer and one that a computer has brought and nobody has named yet, and one lies beside the talk of Home. */
@@ -42,7 +42,7 @@ async function filled() {
   }
   await brings(hanna, 'Said in Home.txt');
   const text = deskText({ what: 'say', words: 'look', files: [beside('Said in Home.txt')], ...meIn(hanna), at: moment(at) });
-  assert.deepEqual(await hand(hanna, { do: 'say', id: 'words', proof: { text, signed: await byFinger(at, hanna, text) } }), { done: null });
+  assert.deepEqual(await hand(hanna, { do: 'say', id: 'words', proof: { text, signed: unsigned() } }), { done: null });
   await hanna.sight(false);
   await at.pass(20 * SECOND);
   return { at, studio, attic, mill, hanna, items: items as { Home: { item: number; print: string }; Halden: { item: number; print: string } } };
@@ -94,34 +94,6 @@ test('a computer cannot tell a file of the other area from one that never was, a
   }
 });
 
-test('a person cannot tell a file that is not theirs to see from one that never was, at whichever door they name the sum', async () => {
-  const { at, hanna, items } = await filled();
-  const [omar, lena] = [await at.browser('Omar Lind'), await at.browser('Lena Falk')];
-  let tried = 0;
-  const hears = async (page: Browser, name: string, area: 'Home' | 'Halden') => {
-    const { sha256 } = named(name);
-    const asks = async () => [await answered(at, page, `${items[area].item}`, area, name, `try ${tried += 1}`), (await page.asks('piece', { sha256, from: 0, bytes: 10 })), await page.asks('ticket', { sha256 })];
-    const [before, came] = [await asks(), await page.asks('bring', pieceOf(name, 'x'.repeat(named(name).bytes)))];
-    return without([before, came, await asks()], name);
-  };
-  for (const free of [at.own.disk.free, SHORT]) {
-    at.own.disk.free = free;
-    await at.pass(20 * SECOND);
-    for (const [page, own, others] of [[omar, 'Home', [...OF.Halden, 'Answered in Home.txt', 'Said in Home.txt']], [lena, 'Halden', [...OF.Home, 'Answered in Halden.txt']]] as const) {
-      const tries = (name: string) => onDisk(at, name, () => hears(page, name, own));
-      const [never, did] = await tries(NEVER);
-      assert.deepEqual([never[0][0], never[0][2].said, never[1].said], [{ refused: 'no-file' }, { refused: 'gone' }, free === SHORT ? { refused: 'no-room' } : { done: null }]);
-      for (const name of others) assert.deepEqual(await tries(name), [never, did], name);
-    }
-  }
-  /** What a person has sent once is theirs, also while the disk takes no more. */
-  assert.deepEqual((await hanna.asks('bring', pieceOf('Said in Home.txt', textOf('Said in Home.txt'))))!.said, { done: null });
-  at.own.disk.free = 100_000_000_000;
-  await at.pass(20 * SECOND);
-  await brings(omar, 'Asked in Halden.txt');
-  assert.deepEqual(await answered(at, omar, `${items.Home.item}`, 'Home', 'Asked in Halden.txt', 'the last one'), { done: null });
-});
-
 test('a file whose time is over does not come back when somebody of the other area names its sum, and nothing false lies in its place', async () => {
   const { at, studio, mill, hanna } = await filled();
   const [name, { sha256, bytes }] = ['Asked in Home.txt', named('Asked in Home.txt')];
@@ -140,24 +112,6 @@ test('a file whose time is over does not come back when somebody of the other ar
   assert.deepEqual([await gone(), await studio.piece(sha256)], [false, textOf(name)]);
 });
 
-/** The names that a computer hears when it comes for its letters. */
-const hearsOf = async (computer: Computer, counts: readonly { key: string; why: string | null }[] = []) => ((await computer.call('round', { counts, doubt: null, working: null }))!['keys'] as { person: string }[]).map(({ person }) => person).toSorted();
-
-test('a computer hears the names and the keys of the people of its own area alone, and of another one only where the settings let it carry out what they agree to', async () => {
-  const { at, studio, attic, mill } = await twoAreas();
-  for (const name of ['Hanna Wilk', 'Omar Lind', 'Lena Falk', 'Nils Berg']) await at.browser(name);
-  assert.deepEqual([await hearsOf(studio), await hearsOf(attic), await hearsOf(mill)], [['Hanna Wilk', 'Omar Lind'], ['Hanna Wilk', 'Omar Lind'], ['Hanna Wilk', 'Lena Falk']]);
-  const across = await twoAreas(undefined, NOW, ['Home', 'Halden'], [{ computer: 'Mill', area: 'Home' }]);
-  assert.deepEqual([await hearsOf(across.studio), await hearsOf(across.mill)], [['Hanna Wilk', 'Omar Lind'], ['Hanna Wilk', 'Lena Falk', 'Omar Lind']]);
-});
-
-test('a computer where a key of somebody counts who has left its area goes on hearing of their keys, or it would never hear that one of them ended', async () => {
-  const { at, mill } = await twoAreas();
-  const { key } = meIn(await at.browser('Omar Lind'));
-  assert.deepEqual(await hearsOf(mill, [{ key, why: null }]), ['Hanna Wilk', 'Lena Falk', 'Omar Lind']);
-  assert.deepEqual(await hearsOf(mill, [{ key, why: 'unknown-key' }]), ['Hanna Wilk', 'Lena Falk']);
-});
-
 test('whoever asks somebody of the other area by name hears what they hear of a name that nobody has', async () => {
   const { studio, mill } = await twoAreas();
   for (const [computer, own, other] of [[studio, 'Omar Lind', 'Lena Falk'], [mill, 'Lena Falk', 'Omar Lind']] as const) {
@@ -168,10 +122,9 @@ test('whoever asks somebody of the other area by name hears what they hear of a 
   }
 });
 
-test('whoever runs the page and has one area alone is not named in the other, and hears nothing of its computers', async () => {
+test('whoever runs the page and has one area alone is not named in the other, and nothing of its computers reaches the page', async () => {
   const { at, studio, mill } = await twoAreas(undefined, NOW, ['Home']);
   const hanna = await at.browser('Hanna Wilk');
-  assert.deepEqual(await hearsOf(mill), ['Lena Falk']);
   const came = await mill.ask(consent());
   assert.deepEqual([came!.refused, came!.at], ['bad-call', 'for']);
   assert.ok((await studio.ask(consent()))!.ok);
@@ -179,6 +132,5 @@ test('whoever runs the page and has one area alone is not named in the other, an
   await at.pass(90 * SECOND);
   await hanna.sight(false);
   await hanna.sight(true);
-  assert.equal(hanna.state.given.unknownKey, null);
   assert.ok(!JSON.stringify(hanna.state.given).includes('Mill'));
 });

@@ -29,10 +29,9 @@ const own = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'u
 export const SOUND = {
   '.githooks/pre-commit': own('.githooks/pre-commit'),
   '.github/workflows/check.yml': own('.github/workflows/check.yml'),
-  'src/shared/both/signed.js': `
-/** The text that a person's key signs for one answer. Every field stands there, null where there is nothing. */
-export const answerText = (answer) => ({ form: 'front-desk says 1', desk: answer.desk, item: answer.item, kind: answer.kind, print: answer.print, pick: answer.pick, words: answer.words, files: answer.files, person: answer.person, key: answer.key, at: answer.at });
-export const sessionText = (session) => ({ form: 'front-desk opens 1', ...session });`,
+  'src/shared/both/text.js': `
+/** The text of one answer. Every field stands there, null where there is nothing. */
+export const answerText = (answer) => ({ form: 'front-desk says 1', desk: answer.desk, item: answer.item, kind: answer.kind, print: answer.print, pick: answer.pick, words: answer.words, files: answer.files, person: answer.person, key: 'none', at: answer.at });`,
   'src/shared/both/same.js': `
 export const sameText = (one, other) => one === other;`,
   'src/shared/both/address.js': `
@@ -120,13 +119,28 @@ export type Seer = { readonly person: string; readonly projects: ReadonlySet<str
 export const seerOf = (person: Person): Seer => ({ person: person.name, projects: new Set(person.projects), all: person.runsThePage === true }) as Seer;
 export const sees = (seer: Seer, project: string) => seer.all || seer.projects.has(project);`,
   'src/people/offers.ts': `
-export { seerOf, sees, type Person, type Seer } from './domain/may.ts';`,
+export { seerOf, sees, type Person, type Seer } from './domain/may.ts';
+export type { Call, Wall } from './domain/opens.ts';`,
+  'src/people/views/opens.ts': `
+import type { Seer } from '../domain/may.ts';
+import { opens, type Call, type Wall } from '../domain/opens.ts';
+/** Whether whoever runs the page is shown it at this call. Why not, a door never hears. */
+export const opensFor = (_seer: Seer, wall: Wall, call: Call) => opens(wall, call) === 'open';`,
 
-  'src/print/domain/doubt.ts': `
-export type Doubt = 'cannot-check' | 'page-differs';
-export const doubtOf = (known: ReadonlySet<string>, served: string | null): Doubt | null => (served === null ? 'cannot-check' : known.has(served) ? null : 'page-differs');`,
-  'src/print/offers.ts': `
-export { doubtOf, type Doubt } from './domain/doubt.ts';`,
+  'src/people/domain/opens.ts': `
+/** For whom the page opens. \`noPageFor\` is null where the settings hold no such list, and \`areas\` says how many areas ask this desk. */
+export type Wall = { address: string; noPageFor: readonly string[] | null; areas: number };
+export type Call = { method: string; forwarded: string | null; origin: string | null };
+export type Opens = 'open' | 'refused' | 'no-list' | 'no-address';
+/** The program in front writes the last entry; every other one came from the device. */
+const fromOf = (forwarded: string | null) => forwarded?.split(',').at(-1)?.trim() || null;
+export function opens({ address, noPageFor, areas }: Wall, { method, forwarded, origin }: Call): Opens {
+  const from = fromOf(forwarded);
+  if (noPageFor === null && areas > 1) return 'no-list';
+  if (noPageFor !== null && noPageFor.length > 0 && from === null) return 'no-address';
+  if (from !== null && noPageFor?.includes(from)) return 'refused';
+  return method === 'GET' || method === 'HEAD' || origin === address ? 'open' : 'refused';
+}`,
 
   'src/questions/domain/codes.ts': `
 export const CODES = ['said', 'answered', 'changed', 'gone', 'used', 'bad-signature', 'unknown-form', 'no-network', 'unsure', 'stopped', 'bad-call'] as const;
@@ -212,22 +226,26 @@ export async function ask(address: string, headers: Readonly<Record<string, stri
 }`,
   'src/careful/hears.ts': `
 import { createServer } from 'node:http';
-export const hear = (answer: (address: string) => Promise<string>, port = 0) => createServer(async (request, response) => { response.end(await answer(request.url ?? '')); }).listen(port, '127.0.0.1');`,
+type Answer = (address: string, method: string, headers: Readonly<Record<string, string>>) => Promise<string>;
+export const hear = (answer: Answer, port = 0) => createServer(async (request, response) => { response.end(await answer(request.url ?? '', request.method ?? '', Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name, String(value)])))); }).listen(port, '127.0.0.1');`,
 
   'src/apps/desk.ts': `
 import { handOver } from '../answers/offers.ts';
 import { outcomeFor } from '../answers/views/outcome.ts';
 import type { Source, Waiting } from '../questions/offers.ts';
 import { listFor } from '../questions/views/list.ts';
-import { seerOf, type Person } from '../people/offers.ts';
+import { seerOf, type Call, type Person, type Wall } from '../people/offers.ts';
+import { opensFor } from '../people/views/opens.ts';
 import type { Journal } from '../shared/offers.ts';
-export const desk = (ports: { source: Source; journal: Journal }) => ({
+export const desk = (ports: { source: Source; journal: Journal; wall: Wall; runs: Person }) => ({
+  opens: (call: Call) => opensFor(seerOf(ports.runs), ports.wall, call),
   answer: async (person: Person, item: string, signed: string) => outcomeFor(seerOf(person), await handOver(ports, item, signed, { cut: false, same: false })),
   list: (person: Person, all: readonly Waiting[]) => listFor(seerOf(person), all),
 });`,
   'src/apps/carrier.ts': `
-import { doubtOf } from '../print/offers.ts';
-export const carrier = (known: ReadonlySet<string>) => ({ compare: (served: string | null) => doubtOf(known, served) });`,
+import { codeOf } from '../questions/offers.ts';
+/** Hands on what the desk said, and shows nothing by itself. */
+export const carrier = () => ({ said: (word: string) => codeOf(word) });`,
   'src/apps/page.ts': `
 import { filled } from '../words/offers.ts';
 /** The files of the page, and what puts values into its sentences. */
@@ -236,22 +254,29 @@ export const page = (files: ReadonlyMap<string, string>) => ({ fileAt: (address:
 export { filled } from './domain/filled.ts';`,
   'src/doors/list.ts': `
 export const DOORS = [
-  { name: 'page', path: '/', who: 'anybody' },
-  { name: 'questions', path: '/questions', who: 'person' },
-  { name: 'waiting', path: '/waiting', who: 'counter' },
+  { name: 'page', path: '/', who: 'page' },
+  { name: 'health', path: '/health', who: 'anybody' },
+  { name: 'questions', path: '/questions', who: 'page' },
+  { name: 'waiting', path: '/waiting', who: 'computer' },
 ] as const;
 export const doorOf = (address: string) => DOORS.find(({ path }) => path === address) ?? null;`,
   'src/doors/http.ts': `
+import type { desk } from '../apps/desk.ts';
 import { hear } from '../careful/hears.ts';
 import { doorOf } from './list.ts';
-export const open = (port: number) => hear(async (address) => doorOf(address)?.name ?? 'nothing-here', port);`,
+export const open = (front: ReturnType<typeof desk>, port: number) => hear(async (address, method, headers) => {
+  const door = doorOf(address);
+  const shown = door?.who !== 'page' || front.opens({ method, forwarded: headers['x-forwarded-for'] ?? null, origin: headers['origin'] ?? null });
+  return door !== null && shown ? door.name : 'nothing-here';
+}, port);`,
   'src/programs/service.ts': `
 import { desk } from '../apps/desk.ts';
 import { real } from '../questions/adapters/source/real.ts';
 import { open } from '../doors/http.ts';
 import { fileJournal } from '../shared/adapters/journal/file.ts';
-desk({ source: real(), journal: fileJournal(process.argv[2]) });
-open(Number(process.argv[3]));`,
+const wall = { address: 'https://ask.hannawilk.example', noPageFor: null, areas: 1 };
+const runs = { name: 'Hanna Wilk', runsThePage: false, projects: [] };
+open(desk({ source: real(), journal: fileJournal(process.argv[2]), wall, runs }), Number(process.argv[3]));`,
 
   'src/page/state/screen.js': `
 import { answerTo } from './question.js';
@@ -267,7 +292,7 @@ export const answerOrdinary = ({ touched, words }) => ({ pick: touched ?? pickFr
   'src/page/state/ordinary/read-words.js': `
 export const pickFromWords = (words) => { const letter = /^([A-D])(?=$|[,.])/.exec(words ?? '')?.[1]; return letter ? 'ABCD'.indexOf(letter) : null; };`,
   'src/page/state/final/answer.js': `
-import { answerText } from '../../../shared/both/signed.js';
+import { answerText } from '../../../shared/both/text.js';
 /** Only a touch picks here. Words beside it hold it up. */
 export const answerFinal = (question, { touched = null, words = null }) => answerText({ ...question, pick: touched, words });`,
   'src/page/draw/question.js': `
@@ -289,10 +314,8 @@ export const show = (described) => {
 export const ask = (address, options) => fetch(address, { ...options, redirect: 'error' });`,
   'src/page/device/storage.js': `
 export const keepDraft = (item, words) => localStorage.setItem(\`draft \${item}\`, words);`,
-  'src/page/device/passkey.js': `
-export const signWithFinger = (challenge) => navigator.credentials.get({ publicKey: { challenge, userVerification: 'required' } });`,
-  'src/page/device/session.js': `
-export const openSession = () => crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);`,
+  'src/page/device/notifications.js': `
+export const subscribe = (worker, applicationServerKey) => worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });`,
   'src/page/start.js': `
 import { question } from './draw/question.js';
 import { show } from './device/screen.js';
@@ -321,14 +344,14 @@ Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/
 This license is also available with a FAQ at: https://openfontlicense.org`,
 
   'sim/things/phone.ts': `
-export const phoneOf = (person: string) => ({ person, signs: (text: string) => \`\${person} signed \${text.length}\` });`,
+export const phoneOf = (person: string) => ({ person, says: (pick: number) => ({ pick, words: null }) });`,
   'sim/world.ts': `
 import { desk } from '../src/apps/desk.ts';
 import { invented as source } from './ports/questions/source.ts';
 import { invented as clock } from './ports/shared/clock.ts';
 import { invented as journal } from './ports/shared/journal.ts';
 export type Description = { name: string; people: readonly { name: string; projects: readonly string[] }[] };
-export const openWorld = (description: Description) => ({ description, clock: clock(), app: desk({ source: source(), journal: journal() }) });`,
+export const openWorld = (description: Description) => ({ description, clock: clock(), app: desk({ source: source(), journal: journal(), wall: { address: 'https://ask.hannawilk.example', noPageFor: null, areas: 1 }, runs: { name: 'Hanna Wilk', runsThePage: false, projects: [] } }) });`,
   'sim/worlds/hanna.ts': `
 import type { Description } from '../world.ts';
 export const hanna: Description = { name: 'Hanna and Omar', people: [{ name: 'Hanna Wilk', projects: ['Returns portal', 'Carrier rates', 'Depots'] }, { name: 'Omar Lind', projects: ['Returns portal'] }] };`,
@@ -350,10 +373,10 @@ export const startService = (folder: string) => spawn(process.execPath, ['src/pr
 import test from 'node:test';
 import { startService } from '../driver/service.ts';
 test('a stranger learns nothing', (t) => { const service = startService('here'); t.after(() => service.kill()); });`,
-  'test/browser/key-window.test.ts': `
+  'test/browser/drawer.test.ts': `
 import test from 'node:test';
 import { startService } from '../driver/service.ts';
-test('the key window opens', (t) => { const service = startService('here'); t.after(() => service.kill()); });`,
+test('the drawer opens', (t) => { const service = startService('here'); t.after(() => service.kill()); });`,
   'test/run.mjs': `
 import { run } from 'node:test';
 run({ files: process.argv.slice(2) });`,

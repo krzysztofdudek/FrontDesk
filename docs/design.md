@@ -2,6 +2,8 @@
 
 Agents work on several projects. Sometimes one needs a person: to choose, to agree to a text, to do what no agent can. Such questions come to Front Desk. The person answers on a phone, and the agent goes on.
 
+**It is for one person in a private network, and never for the open internet.** Whoever is in that network can open the page, read everything and answer. Nobody logs in, and nothing is signed (part 6).
+
 `prototype.html` shows all this on invented data. A word like `#question` is an address in it: `prototype.html#question/phone/dark` opens one state on one device, in one look.
 
 **(not built yet)** marks what is still to come, a whole point or row when it stands first. In the tables bold words are buttons.
@@ -10,7 +12,7 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 
 **Left for later:**
 
-- Several people on one page, each with their own projects.
+- Several people, each with a login and projects of their own. That is another design, and nothing here prepares it.
 - Whether a computer is healthy, which Loading Dock knows.
 - A small program on the computer shows how many questions wait.
 - The words of the page in another language.
@@ -19,15 +21,15 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 
 ## 1. What a person does every day
 
-- **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all projects. Above it one card says how many questions wait, and shows the first. `#home` `#home-loading` `#home-empty` `#home-first` `#home-full` Without a coordinator "Your answers" stands there, newest on top. After each answer it is back at the top, with **Take back** in sight. `#home-answers` `#home-answers-undo` `#home-answers-first` `#home-answers-none`
+- **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all projects. Above it one card says how many questions wait, and shows the first. `#home` `#home-loading` `#home-empty` `#home-first` `#home-full` Without a coordinator "Your answers" stands there, newest on top. After each answer it is back at the top, with **Take back** in sight. `#home-answers` `#home-answers-undo` `#home-answers-none`
 - **Answer with one touch.** A question takes the whole screen of a phone. It has two to four answers, each with what it leads to. The advised one is gold and says why. `#question`
 - **Answer in words.** "A, but show the last day as a date too" goes out as A with those words. Only a comma, colon or bracket after the letter makes it a choice: "a.m. is better" is words. `#question-words`
 - **Take it back** for ten seconds. Until then no agent sees it.
 - **See where the answer is:** in the thread of the project, or why it is not there yet (part 4).
 - **Change it later,** or leave it as it was. The old answer stays, struck through. `#answer-change` `#answer-changed`
-- **Put it off:** an hour, this evening, tomorrow morning. On a phone also until they sit at a computer with their key. A trace with "Bring it back" stays in the talk. `#question-later` `#put-off`
+- **Put it off:** an hour, this evening, tomorrow morning. On a phone also until they sit at a computer. A trace with "Bring it back" stays in the talk. `#question-later` `#put-off`
 - **Read a long question.** It says how many screens are left. The answers wait in a drawer below. `#question-long` `#question-long-answers`
-- **Agree to a text** letter for letter, with a face or a finger. A tap on a paragraph writes about that paragraph. `#consent` `#consent-remark`
+- **Agree to a text** letter for letter, with one touch. A tap on a paragraph writes about that paragraph. `#consent` `#consent-remark`
 - **Do the steps** that no agent can. `#steps`
 - **Find an old answer** under Your answers, by any word in it. `#answers` `#answers-none`
 - **Write to the coordinator,** with files. The words say when they arrived, or after a minute what they wait for: "Studio has been silent since 9:15. It goes in once Studio is awake." `#talk-arrived` `#talk-computer-silent` `#talk-no-thread` What they type to the coordinator in T3 stands in the talk too, with keys and passwords blacked out. What the coordinator writes stands with its headings, lists, tables and code, as in a question, and what the person wrote exactly as typed. `#talk-marks`
@@ -38,13 +40,12 @@ Everywhere:
 - An open question changes only after "Show the new one". `#question-changed`
 - For half a second after a question appears no touch counts, and a quick second touch is never an answer.
 - What somebody began to write is never lost. When its question closes, the words can go to the coordinator, or be copied. `#question-withdrawn`
-- A device that is in may read. After two hours the page asks who is there before the next answer or words to the coordinator. `#question-confirm`
 - What an agent writes is only text, never a button of the page.
 - Questions, answers and files stay in the language they were written in. `#question-other-language`
 
 **On a computer** arrows move between questions and Escape goes back. A to D marks an answer, and "Enter sends it" stands beside it. Any further character carries the whole text into the field. A consent is under no key. `#question-key`
 
-The rest is under **More**: Your answers, Messages, Computers, Your keys, Notifications. `#more`
+The rest is under **More**: Your answers, Messages, Computers, Notifications. `#more`
 
 ## 2. The look
 
@@ -69,7 +70,7 @@ Type is Inter. Short labels, commands and digits are JetBrains Mono.
 | ring with a number | seconds left to take it back |
 | open grey circle | on its way, or waiting |
 | dashed amber circle | nobody can tell |
-| green tick | arrived, checked, healthy |
+| green tick | arrived, done, healthy |
 | red triangle | broken, stopped, or cannot be undone |
 
 A thin gold line on the left marks text that is given letter for letter.
@@ -93,7 +94,7 @@ It comes from an agent in a thread, most often a project's lead. One that hangs 
 | Kind | What a person can press |
 |---|---|
 | a decision | one of its answers |
-| a text to agree to | Sign with your face and send; Do not send it |
+| a text to agree to | Agree and send; Do not send it |
 | steps | a tick on each, then Done `#steps-ticked` |
 
 Every kind takes words and files, and "Not now". Words beside steps go out without "Done". `#steps-trouble`
@@ -150,16 +151,14 @@ The last four begin with "Nobody has read your answer yet." The green tick stand
 
 An answer that comes too late does not count, and a line above the talk says so. `#answer-old-wording` `#answer-not-needed`
 
-**An answer whose key ended** before it went out does not go out. The question waits again and shows it, with its key and the hour. **Take the words over** puts them into the field. A consent is signed anew. `#answer-key-ended` `#question-key-ended` `#consent-key-ended`
-
 ## 5. What cannot be undone, and texts to agree to
 
 An answer marked so by the agent, and every consent, have rules of their own. `#irreversible`
 
-- **Only a touched answer counts,** and each asks for a face or a finger. `#irreversible-finger`
+- **Only a touched answer counts.**
 - **Words choose nothing,** not even "A, but later": "Words alone decide nothing here. The agent reads them, and asks you again." `#irreversible-only-words`
 - **Words beside a touched answer hold it up:** "Nothing is done until the agent has read them, and it may ask you again." `#irreversible-words` `#irreversible-unread`
-- **Until it has begun, the person can answer again or stop it.** "Change" asks for the face or the finger, taking back does not. Both answers stand with their hours. `#irreversible-changed` `#consent-change`
+- **Until it has begun, the person can answer again or stop it.** Both answers stand with their hours. `#irreversible-changed` `#consent-change`
 - **The agent asks the desk just before it begins,** and may begin once.
 - **Taken back too late:** if the agent never heard the yes, it gets none any more.
 
@@ -168,7 +167,7 @@ An answer marked so by the agent, and every consent, have rules of their own. `#
 | given | Returns portal has your answer. Nothing has been done yet. **Change** **Take the answer back** `#irreversible-given` | Carrier rates has your consent. Nothing has gone out yet. **Change** **Take the consent back** `#consent-given` |
 | taken back | Nothing was done. Returns portal hears that you took it back. `#irreversible-taken-back` | Nothing went out. Carrier rates hears that you took it back. `#consent-taken-back` |
 | begun | Begun at 10:33. No word since. `#irreversible-going` | the same `#consent-going` When another area took it: Halden began at 10:33. No word since. `#area-took-consent` |
-| done | Returns portal says it was done at 10:36. `#irreversible-done` | Carrier rates says it went out at 10:36. **See what you signed** `#consent-went` |
+| done | Returns portal says it was done at 10:36. `#irreversible-done` | Carrier rates says it went out at 10:36. **See what you agreed to** `#consent-went` |
 | taken back too late | with the hour it was done `#irreversible-too-late` | with the hour it went out `#consent-too-late` |
 | the agent does not know | Nobody knows whether it was done. `#irreversible-unknown` | Nobody knows whether it went out. `#consent-unknown` |
 
@@ -176,34 +175,65 @@ An answer marked so by the agent, and every consent, have rules of their own. `#
 
 Files: **Goes out with the text** in amber, **Only for you to look at** in grey. `#consent-files`
 
-Above the button: "Your consent covers the recipients, the way, the text, Volumes 2026.xlsx and Depots.pdf, exactly as they are." `#consent-signing`
+Above the button: "Your consent covers the recipients, the way, the text, Volumes 2026.xlsx and Depots.pdf, exactly as they are."
 
 **Unseen characters, and those that turn the writing around,** stand as amber marks, and the page counts them. `#consent-unseen`
 
-**Reading comes before signing.** Until the end of the text and of its files has been on the screen, the gold button is "Read on", one screen further. The signing button stands quiet, and works. A short text has it gold at once. `#consent-short`
+**Reading comes before agreeing.** Until the end of the text and of its files has been on the screen, the gold button is "Read on", one screen further. "Agree and send" stands quiet, and works. A short text has it gold at once. `#consent-short`
 
-**"Do not send it"** refuses the text, also with a face or a finger, and the project drops it. `#consent-refusing` `#consent-refused`
+**"Do not send it"** refuses the text, and the project drops it. `#consent-refused`
 
-While somebody writes a remark, the signing button is gone. When the text comes back, the page marks every difference, also in the recipients, the way and the files. `#consent-remark` `#consent-again`
+While somebody writes a remark, "Agree and send" is gone. When the text comes back, the page marks every difference, also in the recipients, the way and the files. `#consent-remark` `#consent-again`
 
-## 6. How the page knows you
+## 6. Who can open the page
 
-**Only a key lets a person in.** The address of a phone in a network never counts. A key is made once on a device, and a face, a finger or the lock of the device opens it.
+**Whoever is in the network of Front Desk.** The page opens at its address at once, with the questions of every area. What anybody answers there stands as the word of Hanna Wilk, who runs the page, and no computer checks it. That holds for programs too: an agent in this network could click yes in her place. So nobody may be in it who must not answer, but for the computers that the desk refuses (below).
 
-| Who comes | Who vouches | How |
-|---|---|---|
-| the first device, a phone or a laptop | the computer where Front Desk was set up | it shows 8 digits, typed on the device |
-| a device that already has the key, from the same account | the key | a face or a finger |
-| another device | the person's first device | it opens the address and shows 20 digits, typed on the first |
-| a second key on one device | the present key | a face or a finger |
+**One person runs the page.** `desk.json` may still name others, from before. They open the same page as she does, and nothing is kept apart for them. Their names stay on what they answered, and a question that waited for one of them waits for her.
 
 ### The first opening on a device
 
 1. **An iPhone or iPad** calls only from the Home Screen, so the page first shows the way there. "Go on in the browser" does without. `#first-open`
-2. **One button:** "Open with my key". Below it "Add this device", for one without. `#first-open-key`
-3. **The page is open.** Under the card stands: "This device does not call you yet." **Turn on notifications** **Not now** `#first-open-in`
+2. **The page is open.** Under the card stands: "This device does not call you yet." **Turn on notifications** **Not now** `#first-open-in`
 
-When a browser cannot make a key, the page offers another browser or a device lock. `#first-open-no-key` When the browser refuses keys for the name in the address, as it does for a name that whole networks share, the page says that Front Desk needs an address under a name of its own. `#first-open-no-site` A name of one word is refused before that, when the desk starts.
+### What the desk refuses
+
+Hanna sees nothing of either.
+
+**Another web page.** A page of the internet that is open in the same browser could send a yes to the desk. So a call counts only when its `Origin` is the desk's own address. The browser writes there under which name the page was opened, and no page can change it. A foreign name that somebody turns to the desk stays a foreign name. Only what stands at the same name and the same port, under another path, the browser takes for the desk's own page: so nothing else may be served there. No other page can show this one in a frame, and a page to click (part 4) can send nothing.
+
+**A computer that must not see the page,** such as one on which a client's work is done. `desk.json` names it by its address in the network:
+
+```json
+"no_page_for": ["192.0.2.31", "2001:db8::31"]
+```
+
+There the browser finds nothing, as if no desk had ever been at that address. The agents there ask and get their answers as before, for the command has the key of its computer (part 7). One thing answers a refused computer too: `/health`, with the hour and nothing else.
+
+- **How the desk knows the address.** It listens on its own computer alone, so only the web server beside it speaks to it. That one writes the address of the device at the end of `X-Forwarded-For`, and only this last one counts, never what the device wrote there itself. Caddy does so by itself. Another web server has to be told.
+- **When a desk with several areas has no list, the page opens for nobody.** `[]` says that every computer may see it. With an entry that is no address the desk does not start, and names its line.
+- **When the desk cannot tell from where a call comes, that call finds no page:** one without an address, or with that of the desk's own computer in itself, `127.0.0.1`, as from a second web server in between. Every other call goes on as before. This holds as soon as a computer stands in the list.
+- **For a computer alone** there is no web server and no list. Only that computer reaches the page.
+
+`front-desk status` on the computer of the desk then ends with 5, and the log of the service has the same, only that `status` says "several areas" where the log has their number. The second one goes away with the next call that has an address:
+
+```
+The page opens for nobody: this desk has 2 areas, and ~/.oma/front-desk/data/desk/desk.json does not say which computers must not see it. Write "no_page_for" with their addresses in the network, or [] when all may. Then start the desk again.
+
+The page did not open: the last call came without the address of its device, so nobody knows whether "no_page_for" names it. The web server in front of the desk has to write that address into X-Forwarded-For.
+```
+
+**When the list may have forgotten a computer.** The desk sees from where each computer calls for its agents. When one of another area than the page's own calls from an address that the list does not name, `front-desk status` on the computer of the desk says so. It still ends with 0, for somebody may want it so, and with `[]` it says nothing. The desk keeps these addresses nowhere, and no other computer hears of them:
+
+```
+The page opens on "Mill" (area "Halden") too: it calls from 192.0.2.40, and "no_page_for" does not name that address. Add it, unless Mill may see the page.
+```
+
+**Where the list does not help:**
+
+- **A container or a virtual machine without an address of its own** comes under that of the computer on which it runs. What must not see the page needs its own address there, or a place from which nobody reaches the desk.
+- **A computer often has several addresses,** one of each kind, or one in each network. Each has to stand in the list, and the network has to leave them as they are.
+- **A program on the computer of the desk** can name any address. It could read the files there too.
 
 ### Setting it up
 
@@ -211,9 +241,8 @@ Two files say who asks whom, and `front-desk setup` writes both. On each compute
 
 ```
 $ front-desk setup --desk https://ask.hannawilk.example --name Laptop
-Made a key in ~/.config/front-desk/key, for this account alone.
-~/.config/front-desk/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to https://ask.hannawilk.example, the desk "ask".
-Every key of a person belongs to the name hannawilk.example, so that one has to stay for good.
+Made a key in ~/.oma/front-desk/data/computer/key, for this account alone.
+~/.oma/front-desk/config/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to https://ask.hannawilk.example, the desk "ask".
 
 Next, the same on every other computer where agents work, that of the desk too. Then, on that of the desk, with one --computer for each other one:
   front-desk setup <folder> --person <name> --computer "Laptop=BMicdnEYt...@Home"
@@ -223,77 +252,58 @@ On that of the desk itself leave its own out.
 Then on the computer of the desk, with what the others printed:
 
 ```
-$ front-desk setup ~/desk --person "Hanna Wilk" --computer "Laptop=BMicdnEYt...@Home"
-~/desk/desk.json says now: the desk "ask" at https://ask.hannawilk.example listens on port 4600 of this computer and takes questions from Attic, Laptop. Hanna Wilk runs the page.
+$ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Laptop=BMicdnEYt...@Home"
+~/.oma/front-desk/data/desk/desk.json says now: the desk "ask" at https://ask.hannawilk.example listens on port 4600 of this computer and takes questions from Attic, Laptop. Hanna Wilk runs the page.
 ```
 
-It goes on with what is left to do, in order: the web server with its certificate, the start, the first key, the other computers, and the copy (part 12). What somebody typed wrong is named, and then nothing is written. So is a computer of another area than that of the desk: a new desk has one area, and what is kept apart never comes into it without a word. **A file that is there is never changed:** it ends with 1, and the same line typed again says the same as before. More areas, a coordinator and leads are written into the files by hand.
+It goes on with what is left to do, in order: the web server with its certificate, the start, the page on each device, the other computers, and the copy (part 12). What somebody typed wrong is named, and then nothing is written. So is a computer without an area, for nobody guesses to which one it belongs. The folder may be any other, and the start of the desk names the same one (part 13).
+
+**The same line typed again** changes nothing and ends with 0, also when somebody has added more to the file by hand:
+
+```
+$ front-desk setup --desk https://ask.hannawilk.example --name Laptop
+~/.oma/front-desk/config/computer.json says that already, and nothing was changed.
+For the computer of the desk: --computer "Laptop=BMicdnEYt...@Home"
+```
+
+On such a computer nothing is left for a person to do.
+
+**A new computer comes in by its line**, with its key and its area. The computers that this line does not name stay:
+
+```
+$ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Mill=BGf20sLqe...@Halden"
+~/.oma/front-desk/data/desk/desk.json has "Mill" now, in the area "Halden". Nothing else in it was changed.
+This desk has 2 areas now, "Home" and "Halden", and the computers of one learn nothing of the other. The questions of "Halden" begin at 100001.
+The page opens for nobody until "no_page_for" stands there: the addresses of "Mill" in the network, or [] when it may see the page.
+Start the desk again, for it reads this file only then.
+```
+
+**A line that says something else than the file** changes nothing and ends with 1:
+
+```
+$ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Laptop=BTq81xWz0...@Home"
+~/.oma/front-desk/data/desk/desk.json says something else, and nothing was changed:
+- "Laptop" has another key there.
+With --exactly the file says what this line says: "Laptop" gets this key, and "Mill" goes, for the line does not name it.
+```
+
+- **`--exactly`** changes a key and the port, takes out each computer that the line does not name, but never that of the desk itself, and says each change on a line of its own. What somebody wrote by hand stays, and an area stays without computers too, for its questions are there.
+- **It never changes** who runs the page or to which area a computer belongs, and it takes out no computer that stands elsewhere in the file, such as under `"copies"`. Then nothing is written, and it names the place for somebody to change by hand.
+- **`computer.json` has no such word.** Whoever wants another desk there moves the file away and types the line. The key stays.
+- **A second folder** for a desk that lies on this computer already is refused. It names the first one and says how to bring it here (part 13). Otherwise an empty desk would stand at the address of the one in use.
 
 **For a computer alone** nobody needs a name in a network or a certificate. The page stands at `http://localhost` and a port, on a computer that one person uses, and no phone and no other computer reaches it:
 
 ```
 $ front-desk setup --desk http://localhost:4710 --name Laptop
-~/.config/front-desk/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to http://localhost:4710, the desk "Laptop", which serves this computer alone.
-That is for a computer that one person uses: whoever else has an account on it could show another page there while the desk is off.
+~/.oma/front-desk/config/computer.json says now: this computer is "Laptop" in the area "Home", and its questions go to http://localhost:4710, the desk "Laptop", which serves this computer alone.
+That is for a computer that one person uses: whoever else has an account on it can open the page and answer.
 
 Next, on this computer:
   front-desk setup <folder> --person <name>
 ```
 
-Such a desk takes one computer, the port in its address and no other page, and does not start with anything else. It calls the browser of that computer, but Safari may refuse the call, for a desk there has no address to give as its contact. In Safari the switch under More says so, and names another browser as the way out. Whoever moves to a server later makes a new first key: a key belongs to its name.
-
-### The very first device
-
-Whoever sets Front Desk up types there:
-
-```
-$ front-desk first-key
-ask.hannawilk.example  4821 9035  10:57
-```
-
-Hanna types the digits on her phone. When they are right, she touches **Make my key**. `#first-phone` `#first-phone-right` They work once, for 15 minutes, and five wrong tries end them. `#first-phone-wrong` `#first-phone-ended` **I have a key already** is for anybody else with a key. `#first-phone-own-key`
-
-When somebody else was faster, the computer says:
-
-```
-$ front-desk first-key
-Somebody has run this page since 10:44, with 1 key. Nothing was changed.
-To take away all keys and begin again: front-desk first-key --again
-
-$ front-desk first-key --again
-The key made at 10:44 is taken away. It had answered nothing.
-ask.hannawilk.example  7310 2284  11:02
-
-On each computer that acts by their answers that key counts until it is ended there, with their own words:
-front-desk distrust 4471 0926 3380 5512 7043 --quotes "..."
-```
-
-Every device that lost its key says when. One types the new digits and lets the others in. `#keys-taken-away`
-
-### Another device
-
-**The 20 digits are typed, never confirmed.** The side that lets in does not show them. After five wrong tries that device cannot let the new key in; another still can. `#keys-compare` `#keys-compare-wrong` `#keys-compare-ended` "Not my device" takes it off this screen alone.
-
-Adding begins on a device that is already in. No other request appears, and the new device says where to begin. `#keys-add` `#keys-add-new` `#first-open-early` The other devices hear of every new key: "If it was not you, remove it." `#key-added`
-
-### The computers check for themselves
-
-**Each computer where agents work keeps its own list of keys.** A new key counts there when a key in that list has signed it, as the person lets the device in. The 20 digits of the first key are typed once on each computer. Until then every answer waits there: "Studio does not know this key yet." `#answer-new-key` `#consent-new-key` Your keys shows the digits and which computer lacks them. `#key-not-known`
-
-### Your keys
-
-Every device that opens the page, its last use, and who keeps its key. `#keys` `#keys-full` **Removing** asks once. Answers a project already has still count. `#keys-remove`
-
-- **One key can be on many devices.** The page says before: "This key is on every device with your Apple account."
-- **The page says "removed" when every computer that it hears from has confirmed it,** and names them. Until then: "Studio has not confirmed it yet. There the key still works." `#key-ended` After ten minutes, in amber: "Somebody has to look there. Tell the coordinator." `#key-end-late`
-- **The keys that it let in:** "It let in Tablet on 12 December, and that key stays. If it was not you, remove it." Afterwards that key says it too. `#keys-let-in`
-- **The last key has no Remove.** A key that waits for its digits is no second one. `#keys-last`
-
-**A lost key.** With no key left, `front-desk first-key --again` helps. A second key helps when another keeper has it, such as a password app. The page offers it once, after the first answer, `#second-key` and in Your keys as long as one keeper has them all. `#keys-one`
-
-### What stops a stranger
-
-With the address they read "This page opens with a key", and nothing else. With an unlocked phone and the page open they can read, and for two hours at most answer ordinary questions and write to the coordinator. Part 5 and keys still ask for the face or the finger.
+Such a desk takes one computer, the port in its address and no other page, and does not start with anything else. It calls the browser of that computer, but Safari may refuse the call, for a desk there has no address to give as its contact. In Safari the switch under More says so, and names another browser as the way out.
 
 ## 7. Several areas on one list
 
@@ -305,7 +315,25 @@ Halden is an area: work kept apart, on computers of its own.
 
 **The computers of one area learn nothing of the other.** A computer asks, reads, finds and gets letters for its own area alone, which the settings of the desk name. Any other number is "not here", and each area has its own numbers. Only a consent reaches across (part 10). The one computer that keeps the copies of the desk can read every area (part 12).
 
-**This page opens the questions of every area.** Somebody who changed it for minutes could have read them, and the comparison finds that only afterwards.
+**An area begins with its first computer**, when somebody types it beside that computer's key (part 6). A misspelt one opens nothing: it is an area of its own, and `setup` prints it. When `computer.json` of that computer names another area, no answer counts there, and `front-desk status` says so, as today. Its row of numbers begins 100,000 above that of the last area.
+
+The rest is written by hand, and until then:
+
+| What is missing | What holds |
+|---|---|
+| `"coordinator"` of the area in `desk.json` | Where others have "Tell the coordinator", the page has **Copy for an agent**. No agent closes a question there with an earlier answer |
+| `"lasting"` in `computer.json` of its computers | No thread counts as a lead, so each question names its project |
+| `"no_page_for"` | The page opens for nobody (part 6) |
+| `"confirms"`, `"answers"`, `"alarms"` | No consent crosses, no program fetches its answers, and no alarm comes from there |
+
+**In two cases somebody has to write first**. `setup` writes nothing then, ends with 1 and shows the line that is missing:
+
+- `desk.json` names `"copies"`, and the area is new: `"Studio" keeps the copies of this desk and would read "Halden" too. When it may, write { "name": "Halden", "first": 100001 } into "areas" and type the same again.`
+- `desk.json` lists the areas of whoever runs the page, and this one is not among them: `Hanna Wilk would not see the questions of "Halden". Write it into "areas" of Hanna Wilk and type the same again.` Whoever has no list there sees all.
+
+**No number is given out twice across areas**. When the next number of an area was given out in another one, because its row was written too low by hand, the desk takes no question there. It says so at its start, with the line in `desk.json`, and all else goes on.
+
+**This wall holds between the computers, and not on the page.** The page opens the questions of every area, on each computer that `"no_page_for"` does not name.
 
 ## 8. Computers
 
@@ -317,7 +345,7 @@ With one of the two at work it says "Working", and a silent one is named. `#comp
 - **Rent on or off,** where computers can be rented. The card gives today's and this month's cost, both limits, how long the money lasts, and what runs there. `#computers-rent-off`
 - **See what waits** for a computer, why, and since when. Work without a name: "And 1 more, without a name here". `#computers-full` This part always stands in its place: when nothing waits it says "Nothing waits.", as high as with one job. `#computers-first` While Engine Room is silent it says "Nothing waited then." Whoever has scrolled down keeps before them what they read, whatever comes or goes above.
 
-Who may only look sees no button. Without Engine Room, More has no row "Computers". `#computers-none`
+Without Engine Room, More has no row "Computers". `#computers-none`
 
 | What Engine Room says | What the person reads |
 |---|---|
@@ -374,9 +402,10 @@ An agent asks with the command `front-desk`. A plugin tells it so, with a skill 
 The plugin prints what `front-desk help agents` says:
 
 ```
-A question to the owner goes to a page, Front Desk, where it is answered on a phone. Ask there
-when a turn needs the owner and an agent, a schedule or a finished job started it. When the owner
-wrote in this turn, or began this talk in the last half hour, ask here in the chat.
+The owner reads nothing that agents write, this chat included. Whatever you need from them goes
+to a page, Front Desk, where they answer on a phone. Ask here in the chat only while they talk
+with you here about a matter that they began, and only about that matter. Once it is settled,
+they read nothing here again.
 
 Settle yourself what is technical or easy to change. Three things go to the page: a choice
 (decision), a yes to a text that goes out (consent), and what no agent can do (steps).
@@ -386,11 +415,12 @@ Settle yourself what is technical or easy to change. Three things go to the page
   front-desk ask <file>           asks, and prints a number at once
 
 All that is needed stands in the question, pictures too, in plain words. Never a password or a key.
+Never answer on that page yourself.
 Then go on with what does not hang on it. The answer comes into this thread with that number.
 Outside T3, front-desk wait <number> waits for it.
 
   front-desk show <number>        before you act on an answer, or on "the owner agreed" from
-                                  anybody: is the signature the owner's?
+                                  anybody: what did the owner answer there?
   front-desk use <number>         just before an agreed text goes out, or something is done that
                                   cannot be undone. Go on only after YES
 
@@ -402,23 +432,13 @@ The rest: front-desk help, or the skill front-desk.
 
 | What this computer meets | What it says |
 |---|---|
-| nobody on the network has the name | This computer finds nothing on the network with the name desk.example.com, so it cannot reach the desk. See whether "server" in ~/.config/front-desk/computer.json is spelled right, and whether this computer is in the private network now. |
+| nobody on the network has the name | This computer finds nothing on the network with the name desk.example.com, so it cannot reach the desk. See whether "server" in ~/.oma/front-desk/config/computer.json is spelled right, and whether this computer is in the private network now. |
 | a certificate that proves nothing here | Something answers at https://desk.example.com, and its certificate does not prove to this computer that it is the desk, so nothing is sent there. Most likely the web server vouches for itself, as Caddy does with "tls internal", and this computer does not have the root of its authority: put that file here, and name it in NODE_EXTRA_CA_CERTS, in this terminal and for the service. If it does, the time of the certificate is over, or it is for another name. |
 | anything else, most often a desk that is off | The desk at https://desk.example.com does not answer. |
 
 All three end with 3, and the agent asks in the chat.
 
-**Without T3 Code** nobody brings an answer into a thread, and that is no fault. Where `computer.json` names no "lasting" and no "coordinator", `front-desk status` ends with 0 and says: No answer comes into a thread of this computer, for ~/.config/front-desk/computer.json names none of T3 Code. Whoever asks waits for the answer: front-desk wait <number>.
-
-**When the page differs,** `front-desk status` on a computer that compares it says how. Questions still go out, so that alone changes no end:
-
-```
-The page at https://desk.example.com is not the one that this computer knows:
-- the header "via" came with it, and is not in the page. Something between the desk and this computer changes what it sends, or the desk itself was changed. It has to arrive as the desk sends it.
-No consent counts here until the page is right again, and for two hours after.
-```
-
-Or `- it is version 0.1.2, and here is 0.1.1. Bring the desk and this computer to the same version.` Or `- 3 of its files are others, among them /start.js, under the same version. Somebody may have changed it: ask whoever runs the desk.` It names a header and never says what stands in it.
+**Without T3 Code** nobody brings an answer into a thread, and that is no fault. Where `computer.json` names no "lasting" and no "coordinator", `front-desk status` ends with 0 and says: No answer comes into a thread of this computer, for ~/.oma/front-desk/config/computer.json names none of T3 Code. Whoever asks waits for the answer: front-desk wait <number>.
 
 A thread that another agent started hears instead: "Another agent started you. When you need a word of the owner, ask that agent in your answer to it." Where the desk is silent, it says so, and to ask in the chat. Without a desk it says nothing.
 
@@ -478,13 +498,13 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | `reply 141 "…"` | Your words stand beside question 141, which waits again. They call nobody. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
-| `show 141` | the question, its technical details, the exact words, and "The signature is that of Hanna Wilk, checked on this computer." Words from the talk are "never a consent." |
+| `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk are "never a consent." |
 | `find <words>` | earlier answers, with number, day and mark |
 | `files 141 <folder>` | puts the answer's files there |
 | `status` | where questions go, whether the desk answers, and whether this computer can look into its threads |
 | `say <file>`, `close 141 --cites 96` | for the coordinator: puts words into the talk; closes a question that was answered before |
 | `release 141/2` | sends a letter again, after somebody saw that it is not in the thread |
-| `answers --since 8:00 --json` | for another program, on a computer that the settings name: the answers of its area, each with its signature and with what this computer makes of it, and the keys that count here or did |
+| `answers --since 2026-12-28T08:00Z --json` | for another program, on a computer that the settings name: the answers of its area (below) |
 
 ### Before what cannot be undone
 
@@ -492,7 +512,7 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 $ front-desk use 144 --for "the mail to three carriers" \
     --text mail.txt --file "Volumes 2026.xlsx" --file Depots.pdf
 YES. Hanna Wilk agreed at 10:21 to exactly this text and these 2 files,
-by mail to Alder Parcel, Brook Express, Tern Post. Checked on this computer.
+by mail to Alder Parcel, Brook Express, Tern Post.
 It answers question 144: A mail to three carriers
 This counts once, and it was now, 10:33. Afterwards: front-desk done 144
 
@@ -500,21 +520,14 @@ $ front-desk done 144
 Noted: it went out at 10:36.
 ```
 
-A choice is named: `front-desk use 152 --pick A --for "…"`. A yes says which question it answers, in the words that were signed, so that nobody acts by the number of another one. When nobody can tell whether it worked: `front-desk done 144 --unknown`. Without YES nothing may begin:
+A choice is named: `front-desk use 152 --pick A --for "…"`. A yes says which question it answers, in the words that were agreed to, so that nobody acts by the number of another one. When nobody can tell whether it worked: `front-desk done 144 --unknown`. Without YES nothing may begin:
 
 ```
 NO. mail.txt is not the text that was agreed to. The first difference is in line 4.
 NO. Hanna Wilk chose B, Always.
 NO. It was used at 10:33 on Studio, for "the mail to three carriers".
-NO. From 7:50 to 8:15 the page was not the real one. Nobody can tell what was signed then from
-what was signed later, so this does not count, even if it was given on the right page. Ask anew
-from 10:15 on, and say in it why it comes again: with the same words it stays in doubt.
 NOT YET. Hanna Wilk wrote beside it: "but only for this week." If that changes nothing,
 add --words-read. If it does, change the question.
-NOT YET. From 9:36 this computer could not check the page. Wait for a second letter.
-NOT YET. Since 10:38 the page is not the one this computer knows. Wait for a second letter.
-NOT YET. Since 10:38 a file of the page stays away, so this computer cannot check all of it.
-Wait for a second letter.
 ```
 
 **A consent of another area** takes the same command, with `--place "…"` and `--to "…"` too, on a computer that the settings name. When anything does not fit: "not here". Words beside the pick are shown first, as at home. With a file beside them: "Terms.pdf is with it. Ask Halden's thread what it says." After a refusal: "NO. It was refused."
@@ -540,20 +553,39 @@ To check it: front-desk show 141
 | "Do not send it" | Act on it. | The text is refused. Nothing goes out. |
 | another answer than before | Act on this one. | It replaces the answer of 10:36. If you have begun, say what is done. |
 | a consent, or a choice that cannot be undone | Look first. | Just before it goes out: front-desk use 144. |
-| the same, and the page is in doubt | Look first. | Nothing may be done yet. Wait for a second letter. |
-| the doubt is over: the page was right | Look first. | You can go on, with front-desk use 144. |
-| the doubt is over: it was another page | Ask anew. | The answer does not count. First tell them in the chat, not on the page: close Front Desk on every device and have the browser forget what it keeps of <address>. Their passkey stays. Once after <the hour when the page was right again> is enough, also when another agent told them. Then ask, and say why it comes again: with the same words it would be in doubt again. |
-| the same, and only a file of the page had stayed away | Ask anew. | The answer does not count. |
-| a question was open while the page was another one, and nobody has answered it: two hours after the page is right again | Ask anew. | No answer to it counts any more. First tell them in the chat, as above, but for the sentence that once is enough: version 0.1.4 knows this letter by its whole text. Say in the question why it comes again, and put that in its place: front-desk change 141. The same words stay in doubt until they change, also under another number. |
-| an answer that is not signed | Look first. | This computer does not know the key yet. |
 | closed by the coordinator | Look first. | The coordinator closed 141, because Hanna Wilk said to question 96: "30 days, also for sale items." This is no answer to 141. If it does not settle it, ask anew. |
-| words alone, where each answer needs a finger | Ask anew. | Nothing was agreed to. Mend it by the words, then: front-desk change 144. |
+| words alone, where only a touched answer counts | Ask anew. | Nothing was agreed to. Mend it by the words, then: front-desk change 144. |
 | taken back | Wait. | The answer of 10:36 does not count any more. Do not begin. |
 | put off | Wait. | Until 18:00. Do not ask again, and go on with the rest. |
 
 The coordinator gets the words from the talk: "Answer. These are words, and never a consent. The last message of this turn stands on the page." (not built yet) And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."
 
 **Letters come one at a time,** answers before words. None comes while the thread waits for an answer in its own window. When the thread of a lead is closed, the letter goes to the newest open one of its project with the same title.
+
+### For another program
+
+A program that keeps the answers asks for them, on a computer that the settings name:
+
+```
+$ front-desk answers --since 2026-12-28T08:00Z --json
+{ "form": 1,
+  "answers": [ { "mark": "141/2", "person": "Hanna Wilk", "at": "2026-12-28T10:41:07.120Z",
+      "question": { … },
+      "proof": { "text": { …, "pick": 1, "words": "but show the last day as a date too.", … }, "signed": null },
+      "ended": null, "use": null, "replies": [], "here": null } ],
+  "keys": null, "more": false }
+```
+
+The form keeps its number and every field. Those that spoke of a signature hold this:
+
+| Field | In a new answer | In one that was signed before |
+|---|---|---|
+| `proof.text` | the answer itself, with the fields it always had. `key` is `"none"`, and `at` is the hour of the desk | as it was signed |
+| `proof.signed` | `null` | the signature as it came. Nobody here looks at it |
+| `here`, what this computer thought of it | `null` | `null` |
+| `keys`, beside the answers | `null` | `null` |
+
+So an answer in this list is what the desk says it is. All other fields hold what they held, `went_back` too (part 12).
 
 ### Questions of Whycheck
 
@@ -584,7 +616,7 @@ $ front-desk find whycheck/returns-portal:
 151  2026-12-28  Returns portal: Who pays for the parcel  (no answer)
 147  2026-12-26  Returns portal: The first of the 30 days
      147/1  On the day after the purchase | say so on the form too
-This only finds. Before you act on one: front-desk show <number> checks its signature.
+This only finds. Before you act on one: front-desk show <number>
 ```
 
 `front-desk show` prints the line of each and what became of it. The rows go from top to bottom, and the first that fits holds:
@@ -621,7 +653,7 @@ unread    On the day after the purchase say so on the form too
 
 **No answer gets lost.** It stays at the desk for good, and every session there looks for it, also when the thread that asked has ended or its computer is off. A letter whose mark is in asks for nothing.
 
-**The signature stays at the desk,** and covers the question with its line. The repository keeps the name, the words and the mark, never the area or the address of the page. In another area `find` and `show` know nothing of it (part 7).
+**The repository keeps the name, the words and the mark,** never the area or the address of the page. In another area `find` and `show` know nothing of it (part 7).
 
 What waits for later:
 
@@ -639,75 +671,29 @@ The page says what it does not know, with the hour of what it knew last.
 | What happened | What the person reads | What the page does by itself |
 |---|---|---|
 | the device has no network | You see the state of 10:38. You can read and write. | gives the buttons back `#no-network` `#no-network-question` |
-| an answer or words wait for the network | It goes out when you open this page with a network. **Take back** | sends it then `#answer-no-network` |
+| words, to the coordinator or as an answer, wait for the network | It goes out when you open this page with a network. **Take back** | sends it then. It counts if the question still waits in the same words, and bears the hour at which it came `#answer-no-network` |
 | a part of the page did not arrive | The page did not load. **Try again** | tries three times first `#not-loaded` |
 | Front Desk does not answer | No answer since 10:38. Its computer may be asleep. | asks again `#page-silent` |
 | nobody knows whether an answer reached the thread | Cannot tell whether it arrived. Nothing can happen twice. | the computer looks in the thread, and sends it again only when it is not there `#answer-unknown` |
-| the signature is wrong | Nothing was done with it. **Answer again** | `#answer-bad-signature` |
-| the hour of the answer cannot be right | The hour on your answer cannot be right, so the answer was not taken. Nothing was done with it. **Answer again** | reckons from the hour of Front Desk again `#answer-wrong-hour` |
-| another answer to the question bears a later hour, as when it was given and taken back on another device meanwhile | Another answer to this question bears a later hour, so this one was not taken. Nothing was done with it. **Answer again** | dates the next one after it `#answer-older` |
-| the same, and that later hour is still to come, for Front Desk had a wrong clock | The clock of Front Desk was wrong, so you can answer again only from 10:52 on. **Answer again** | `#answer-older-ahead` |
 | an answer was refused for a reason that is newer than this page, which stood open while Front Desk got a new version | Your answer does not count, and this page has no words for the reason. Front Desk may be newer than this page. Close the page, open it once more, and answer again. **Answer again** **Copy for an agent** | |
 | the page asked wrongly | This page made a mistake and the answer did not go out. **Answer again** **Copy for an agent** | `#answer-page-fault` |
 | the desk cannot read the talk | The talk cannot be read, and no alarm either. **Copy for an agent** | `#talk-cannot-read` |
-| a computer cannot check the page | Not signed. From 9:36 Studio could not check whether this page was still the real one. | `#answer-not-checked` |
-| the page differs from the one it knows | Since 10:38 this page differs from the one Studio knows. Most often that is a newer version. | calls at once, and says it until that is clear `#page-differs` `#page-differs-calls` |
-| the key of this device was removed | when, and from which device. **Add this device** | forgets what it kept `#device-removed` |
 
-**Without a network, or when Front Desk is silent,** a button that needs it rests, with the reason. `#no-network-keys` Taking back what cannot be undone says that it is not sent yet. `#back-no-network` An answer that had arrived shows also after "Take back". `#answer-back-late`
+**Without a network, or when Front Desk is silent,** a button that needs it rests, with the reason. Taking back what cannot be undone says that it is not sent yet. `#back-no-network` An answer that had arrived shows also after "Take back". `#answer-back-late`
 
-**A page that nobody can vouch for.** Every computer compares the page with the one it knows. One that differs is in doubt at once, one that could not be compared after an hour.
-
-- **An ordinary answer works at once,** and stands as "Not signed", with the reason.
-- **What cannot be undone, and a consent, wait:** "This waits, but not for a signature." They go on when that computer has checked the page, or when it was only a newer version. `#irreversible-not-checked` `#consent-not-checked`
-- **If the page was another one,** no answer counts to a question that was open then, nor to one from the next two hours, also when it was given on the right page: nobody can tell the two apart. The agent hears that as soon as the two hours are over and asks anew, so that nobody signs in vain. `#irreversible-page-differed` The question says so before the answer. `#page-differs-question`
-
-**What a computer does not take for theirs, and nobody looked at.** `front-desk doubts` says it, for a guard that asks every computer. It ends with 0 and one sentence when there is nothing:
+**Where letters stay lying,** `front-desk status` ends with 5, before the first one waits too: a file in which each letter is written down first cannot be read, or the disk is full.
 
 ```
-Studio takes every answer that came here for theirs, and the page is the one that it knows.
+Since 2026-12-27 17:38 UTC no answer comes into a thread of this computer: ~/.oma/front-desk/data/computer/brought.jsonl cannot be read, and what comes has to be written down there first. Whoever set this computer up has to look at it: take the damaged line out and leave the others, or give this account the right to read and write there. What was answered: front-desk show <number>
 ```
 
-Else it ends with 1 and says one thing on each line: what, since when, on which computer, and what to do. Never a word of a question or an answer, for whoever reads it may sit elsewhere:
-
-```
-On Studio, since 2026-12-27 17:38 UTC, answer 141/2 is not taken for theirs: the key that signed it does not count on this computer: it has ended, or nobody has let it in here. Ask them whether they gave it. Then: front-desk doubts --settled 141/2 --why "..."
-On Studio, since 2026-12-27 16:20 UTC, no answer is taken for theirs that is signed on https://desk.example.com: this computer could not check the page. See that its service runs, that ~/.config/front-desk/computer.json names the "network", and that the page answers.
-```
-
-Once a page that differed is right again, it says for two hours what the person does before they sign there again, in the words of the letter:
-
-```
-On Studio, since 2026-12-27 07:50 UTC, no answer is taken for theirs that is signed on https://desk.example.com: the page was not the one that this computer knows until 2026-12-27 08:15 UTC, and for two hours after that nothing signed there counts. Find out who changed it. First tell them in the chat, not on the page: close Front Desk on every device and have the browser forget what it keeps of <address>. Their passkey stays. Once after 2026-12-27 08:15 UTC is enough, also when another agent told them. Then ask.
-```
-
-Where only a file stayed away and all else was right, nobody is sent to look for whoever changed it:
-
-```
-On Studio, since 2026-12-27 07:50 UTC, no answer is taken for theirs that is signed on https://desk.example.com: a file of the page stayed away until 2026-12-27 08:15 UTC, so this computer could not check all of it, and for two hours after that nothing signed there counts. All that came was right.
-```
-
-A good answer to the words before a change does not hold any more, and it never stands on this list. An answer leaves the list by itself when this computer finds it good later, and else when somebody says what it was: `front-desk doubts --settled 141/2 --why "They ended that key on Monday, and answered anew."` That answer counts as little as before. A page, a list of keys and a file that cannot be read leave it only when they are right again.
-
-**Where letters stay lying,** `front-desk status` ends with 5 and `front-desk doubts` with 1, before the first one waits too: a file in which each letter is written down first cannot be read, or the disk is full.
-
-```
-Since 2026-12-27 17:38 UTC no answer comes into a thread of this computer: ~/.config/front-desk/brought.jsonl cannot be read, and what comes has to be written down there first. Whoever set this computer up has to look at it: take the damaged line out and leave the others, or give this account the right to read and write there. What was answered: front-desk show <number>
-```
-
-The same two say it when the service that brings the letters has ended. What it said last counts no more then, and whoever mends a file while it runs reads that it looks again every half minute:
+It says so too when the service that brings the letters has ended. Whoever mends a file while it runs reads that it looks again every half minute:
 
 ```
 No answer comes into a thread of this computer: the service of Front Desk that brings them does not run. Whoever set this computer up has to start it, and they come by themselves. What was answered: front-desk show <number>
 ```
 
-**On the desk's computer** `front-desk status` ends with 5 as well when the copy of the desk is too old, when the last one failed, or when nobody can tell (part 12).
-
-A key that was added to the settings after the first start stands there too, with its line, and changes no end.
-
-The rest of `doubts` is no part of `front-desk status`: that one ends by whether questions and answers go through and the desk is safe, and a script that asks before it types would take an old doubt for a silent desk.
-
-A page that differs cannot be trusted to say so, so an agent says it in its chat first (not built yet). A computer that slept meanwhile does not notice. With one computer nobody compares. One that did so before goes on, and Your keys says "Only Attic compares this page, and Attic also serves it." (not built yet)
+**On the desk's computer** `front-desk status` ends with 5 as well when the copy of the desk is too old, when the last one failed, or when nobody can tell (part 12), and when the page opens for nobody (part 6).
 
 ## 12. The copy of the desk
 
@@ -719,15 +705,15 @@ Both say yes in their own file, by hand. In `desk.json` on Attic, where the desk
 
 ### What a finder can do with it
 
-In it are the questions, the signed answers, the talk, the people with the public halves of their keys, the files, and `desk.json`. No key that signs or calls is in it, and no address of a device. On a disk that knows no accounts, such as most sticks, everybody on Studio can read it.
+In it are the questions, the answers, the talk, the files, and `desk.json`. The key for calls is not in it, and no address of a device. On a disk that knows no accounts, such as most sticks, everybody on Studio can read it.
 
-**It is not locked: whoever finds it can read every question of every area, and can answer none.** So every area must be allowed on Studio, and the system there locks the disk. A lock would need a key that a person keeps for years, and nobody would notice its loss in time.
+**It is not locked: whoever finds it can read every question of every area.** So every area must be allowed on Studio, and the system there locks the disk. A lock would need a key that somebody keeps for years, and nobody would notice its loss in time.
 
 ### How it is made
 
 - **Once a day,** as soon after midnight as Studio is awake and the desk answers. After a failure it tries again every hour.
 - **Whole, while the desk goes on working.** The desk first says of what the copy consists, up to the last whole line, with the sum of each piece. When a piece changed on the way, Studio begins again with a new list.
-- **Tried every time.** Studio reads the copy back from its disk and holds every sum against it. It counts only when all four journals read whole, `desk.json` reads and fits their people and keys, and no line is missing against the one before, or the one from which the desk went on.
+- **Tried every time.** Studio reads the copy back from its disk and holds every sum against it. It counts only when all four journals read whole, `desk.json` reads, and no line is missing against the one before, or the one from which the desk went on.
 - **Fourteen stay,** with each file once, also what the desk throws away meanwhile. An older one goes only when a new one has held. When less than 5 GB would stay free, there is no new one.
 - **When a line is missing that the last copy has, no copy holds any more,** and `status` on Studio says so. After somebody took a line out on purpose, they move the older copies to another place, and the next try begins anew.
 
@@ -770,17 +756,8 @@ When there never was a good copy, it says so, and since when the desk waits for 
 Attic is dead. A new computer gets its address, the copies, and Front Desk in the version of Studio. One command does the rest:
 
 ```
-$ front-desk go-back /srv/copies/front-desk ~/desk --name Attic
-The copy of 2026-12-28 00:03 UTC is whole: 152 questions, 148 answers, 31 files. Nothing is written yet.
-Here it is 2026-12-28 16:40 UTC. If not, set the clock first.
-These keys opened the page then:
-  4471  Hanna Wilk, Phone, last used 2026-12-27
-  8385  Hanna Wilk, Laptop, last used 2026-12-20
-  2206  Omar Lind, Phone, last used 2026-12-22
-One that was removed since would open it again. Ask who still has which, and type the same with --keys 4471,2206, or --keys none. Any other ends.
-
-$ front-desk go-back /srv/copies/front-desk ~/desk --name Attic --keys 4471,2206
-~/desk is the desk "ask" as it was 2026-12-28 00:03 UTC, and this computer is "Attic". New questions begin at 2150.
+$ front-desk go-back /srv/copies/front-desk ~/.oma/front-desk/data/desk --name Attic
+~/.oma/front-desk/data/desk is the desk "ask" as it was 2026-12-28 00:03 UTC, and this computer is "Attic". New questions begin at 2150.
 2 answers had not reached their agent, and are taken back: 140, 149.
 2 open questions would order an act, and are closed: 144, 147.
 2 answers order an act and were not used: 146, 150. Nobody can use them now.
@@ -788,26 +765,24 @@ $ front-desk go-back /srv/copies/front-desk ~/desk --name Attic --keys 4471,2206
 
 Next:
 1. The old Attic never starts the desk with its disk again: end its service, or empty that disk.
-2. Start the desk: front-desk-service ~/desk
-3. Let each key count on this computer: front-desk trust, with the 20 digits that the page shows.
-4. On every other computer: front-desk distrust 8385 1174 6620 3391 5048 --quotes "..."
-5. Turn on notifications on each device.
+2. Start the desk: front-desk-service ~/.oma/front-desk/data/desk
+3. Turn on notifications on each device.
 ```
 
-It makes new keys, writes `computer.json` out of the copied `desk.json`, and puts the new public key there. After `--keys none` the third step is "Let the first key of Hanna Wilk in: front-desk first-key --again". With several areas it says for each where new questions begin.
+It makes a new key for this computer and one for calls, writes `computer.json` out of the copied `desk.json`, and puts the public half there. With several areas it says for each where new questions begin.
 
 **In no copy** are the web server with its certificate, the start of the service, and Attic's own `lasting` and `wording.json`. With Caddy's `tls internal` every device and computer has to trust the new root first.
 
-It takes the newest copy that is whole, says so when a newer one is not, and gives the folder its name last. Typed again after a cut, it goes on with the key and the `computer.json` that it wrote; a cut one ends with 5. It writes nothing and ends with 1 without `--keys`, and when the folder holds something, this computer belongs to another desk or has the key of another computer of this one, new questions would begin above 1,000,000,000, the copy is of a newer version or does not know the name, the clock stands before the copy, a desk still answers at that address, or nobody who runs the page could open it with the keys that stay.
+It takes the newest copy that is whole, says so when a newer one is not, and gives the folder its name last. Of the folders above it, it makes only those of `~/.oma/front-desk` (not built yet). Typed again after a cut, it goes on with the key and the `computer.json` that it wrote; a cut one ends with 5. It writes nothing and ends with 1 when the folder holds something, this computer belongs to another desk or has the key of another computer of this one, new questions would begin above 1,000,000,000, the copy is of a newer version or does not know the name, the clock stands before the copy, or a desk still answers at that address.
 
 ### What came after the copy
 
 **No answer that the copy held is an order any more, on any computer.** It may have been used, changed or taken back since, and nobody can tell.
 
 - **`use` says NO** to every answer that the copy held, for good, and to every question of it that would order an act, whatever was answered since: "The desk went back to a copy, and nobody knows whether this was used or taken back. Look whether it was done already, then ask anew." When the copy knows for what it was used, it says that, as ever.
-- **`show` and `wait` end with 1.** They print the question, the words and the signature as before, and add: "This is of the copy of 2026-12-28 00:03 UTC. A later answer may be lost. To act on it, ask anew." `close --cites` takes no such answer.
+- **`show` and `wait` end with 1.** They print the question and the words as before, and add: "This is of the copy of 2026-12-28 00:03 UTC. A later answer may be lost. To act on it, ask anew." `close --cites` takes no such answer.
 - **An open question whose answer would order an act is closed,** such as a consent, and its thread hears so. A yes that was not used counts as used, and the page says "Nobody knows whether it went out."
-- **An answer whose letter had not arrived, or had come in doubt, is taken back.**
+- **An answer whose letter had not arrived is taken back.**
 - **The desk takes no new answer to a question of the copy that would order an act,** such as a no that somebody turns into a yes. The page says: "Front Desk went back to a copy, and nobody knows whether this was already done. Nothing was done with your answer. Have it asked anew." `#consent-refused-went-back`
 - **Any other open question waits on,** and an answer given now counts, also for `use`. `change` cannot make a consent of it.
 - **The same words asked anew get a new number,** unless their question still waits.
@@ -826,7 +801,7 @@ The answers still stand in this thread. Before you do what cannot be undone, loo
 
 **A computer that has heard of a return believes no desk that does not know it.** Most often the old computer runs again. Nothing is brought, nothing is a yes, no copy is made of it, and every command that needs an answer ends with 5, as `status` does: "The desk that answers now is older than the one that went back at 2026-12-28 16:40 UTC. Nothing it says counts here. Most likely the old computer runs again: end the desk there. Whoever wants that one after all goes back to a copy of it."
 
-**The person reads above the talk,** until opened: "This page went back to 28 December, 0:03. What you answered, changed, wrote or removed after that is not here. See whether your last answers stand as you gave them." `#home-went-back` Beside each question of the copy that waits, in amber: "If you have answered this already, please answer again." `#question-went-back` At one that was closed: "Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew." `#consent-went-back`
+**The person reads above the talk,** until opened: "This page went back to 28 December, 0:03. What you answered, changed or wrote after that is not here. See whether your last answers stand as you gave them." `#home-went-back` Beside each question of the copy that waits, in amber: "If you have answered this already, please answer again." `#question-went-back` At one that was closed: "Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew." `#consent-went-back`
 
 ### From a program of your own to this one
 
@@ -841,5 +816,184 @@ What waits for later:
 - A copy every hour.
 - A lock, for a folder that a cloud keeps.
 - A second computer that keeps copies.
-- Handing back the signed answers that the desk has lost.
+- Handing back the answers that the desk has lost.
 - Words to the coordinator whose number never comes twice.
+
+## 13. One folder for everything (not built yet)
+
+Until this part is built, the files of a computer lie in `~/.config/front-desk`, and the paths in the other parts are those after it. Everything of Front Desk lies in one folder, the same on macOS and Linux:
+
+```
+~/.oma/front-desk/
+  config/           the settings of this computer
+  data/computer/    its key, and what it remembers
+  data/desk/        the desk, on the one computer where it runs
+  cache/            empty
+  program/          the program, one folder for each version, such as program/0.1.9
+```
+
+**`cache/` is empty.** Some small files could be made anew, but `status` goes by them. Without them an old copy would go unnoticed until the service writes them again.
+
+**`program/` is filled by whoever installs.** Front Desk runs from wherever it lies, so an installation elsewhere goes on. The version before stays beside the new one, for the way back.
+
+**To take Front Desk away,** end its service and delete the folder, `data` only after a word of its own. After a move the one file at the old place goes too.
+
+**Without keys of persons this part gets smaller,** once it is drawn anew. Six files of a computer have no reader any more, and only come along for the way back (part 14). Of the journals that an older program could still write to during the move only `asked.jsonl` and `brought.jsonl` are left, and the one order in them that decides anything is that a used answer stays used. A computer that comes back out of a backup brings no removed key with it. And where all files of a computer are lost, a new key of its own is enough.
+
+### What is lost with each file
+
+Of a computer:
+
+| File | Folder | When it is gone |
+|---|---|---|
+| `computer.json` | `config` | This computer has no desk, and its agents ask in the chat. `setup` writes it again, without what somebody added by hand |
+| `wording.json` | `config` | The rules of this computer for words hold no more |
+| `key` | `data/computer` | The desk does not know this computer until `setup` has made a new key and the desk has it |
+| `asked.jsonl` | `data/computer` | In which words was asked here, and which answers came and were used. The desk knows the uses too |
+| `brought.jsonl` | `data/computer` | Into which thread each letter went |
+| `went-back.json` | `data/computer` | That the desk went back to a copy, until the desk says it again |
+| `letters.json`, `beside.json`, `copies.json` | `data/computer` | Nothing for good. The service writes them anew, and `status` knows less until then |
+| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | `data/computer` | Nothing, but for the way back to 0.1.8 (part 14) |
+
+Of the desk, all in `data/desk`:
+
+| File | When it is gone |
+|---|---|
+| `desk.json` | The desk does not start: nobody knows who may ask and whose page it is |
+| `questions.jsonl`, `answers.jsonl`, `people.jsonl`, `talk.jsonl` | Every question, every answer, what the person has read, the talk |
+| `files/` | The pictures and files of questions, answers and the talk |
+| `secrets/` | The key for calls. A desk in use does not start without it |
+| `calls.json` | No device is called until each has turned its notifications on again |
+| `copied.json` | From when the last copy is, until the next one |
+
+`desk.json` holds settings and stays with the desk all the same. The desk opens only when the two fit each other, so they are copied and moved as one.
+
+### The move
+
+The service moves the old folder when it starts, before anything else. A typed command moves nothing.
+
+1. It makes sure that no other service moves, and that no older one still runs on `~/.config/front-desk`.
+2. It makes the folders, and writes `computer.json` and `wording.json` into `config/`.
+3. It gives `~/.config/front-desk` the new name `~/.oma/front-desk/data/computer`. For the system that is one step, and no line is copied.
+4. At once it lays a file under the old name. No older program can write there any more, and whoever opens it reads where everything is and how it goes back.
+5. It takes the two settings out of `data/computer`, where they came along. As long as they lie there, the next start does steps 4 and 5.
+
+**The old place counts as long as it is a folder and `data/computer` is not there.** After that the new one counts. So everything is always at one of the two, and the old place is never written again.
+
+| What happens | What comes of it |
+|---|---|
+| it is cut before step 3 | The old place counts, whole. The next start begins again |
+| it is cut after step 3 | The new place counts, whole. The next start does the rest |
+| a command runs meanwhile, such as a long `wait` | It asks for the place anew with each file. What it no longer finds at the old one it looks for at the new one |
+| two services start | The second waits until the first has moved, and then hears that another one runs, as today |
+| an older service still runs | Nothing moves. Both use the old place until the older one has ended and this one starts again |
+| a command of the version before writes after the move | It cannot, says that `computer.json` "is there and cannot be opened", and ends with 5. The same typed again runs in this version |
+| such a command writes between steps 3 and 4 | It makes a new folder at the old place. The service takes that away, lays the file, and puts each line of it where its hour belongs in the journals, so a used answer stays used. Until then nothing is read out of these journals |
+| a line that came that way cannot be read | It is not taken in. Nothing that hangs on that journal counts here, and `status` names the folder |
+| the disk is full | Step 2 fails, and nothing has changed. Step 3 needs no room |
+| the old folder is a link or lies on another disk, or nobody may write in this home | Nothing moves, and the old place goes on |
+| `computer.json` lies at the old place, and `data/computer` is there too | Nobody can tell which is newer. The service does not start, and every command ends with 5 |
+
+A desk in `data/desk` or a program in `program/` is not in the way.
+
+`front-desk status` says it before the rest. All but the first end with 5:
+
+```
+The files of this computer still lie in ~/.config/front-desk, and all works as before. The service moves them to ~/.oma/front-desk when it starts. If it has started since the update, its log says why it could not.
+
+~/.config/front-desk is a folder again: a program of an older version wrote there. End it, and start the service again, which takes its lines in.
+
+~/.oma/front-desk/data/late holds lines that a program of an older version wrote, and they cannot be taken in: asked.jsonl cannot be read. Until that is mended, nothing that hangs on it counts here. Mend the line, and start the service again.
+
+~/.config/front-desk and ~/.oma/front-desk both hold the settings of this computer, and nobody knows which are newer. Nothing is asked, brought or used here until somebody has moved one of them away.
+```
+
+### The way back
+
+```
+$ front-desk move-back
+Everything of this computer lies in ~/.config/front-desk again, with all that came since.
+Install the version before now. When the service of this version starts, it moves everything to ~/.oma/front-desk again.
+```
+
+It takes the same steps backwards, and also works on a computer that never had the old place. A path in `computer.json` that leads into the new place leads into the old one again, or the version before would not find its key. When a folder lies there it moves nothing, names it and ends with 1. So it does while a service runs: "The service of this computer runs, so nothing was moved. End it and type the same again." The version before goes on with every answer that came meanwhile, and a later update moves all of it again. The desk stays where it is, for the version before opens it in any folder.
+
+### A path that somebody wrote by hand
+
+- **In `computer.json`** a path that leads into the old folder, such as `key_file`, leads into the new one after the move, whether it begins with `~/` or is written out whole. Every other path stays, and what lies there too. The folder that the start of the service names is read the same way.
+- **The folder of the desk** is the one that the start of the service names: `front-desk-service ~/desk`. That is the setting for data that lies elsewhere, so no program ever moves it. Only one that lies inside the old folder comes along with that, and the same start still finds it. As long as it lies outside, `status` there says: "The desk of this computer lies in ~/desk, outside ~/.oma/front-desk. A backup needs it too."
+- **To bring a desk in,** end the service, type the line below, name the new folder in the start of the service, and start it. The version before runs there too.
+
+```
+mv ~/desk ~/.oma/front-desk/data/desk
+```
+
+- **A program from outside** that reads the old place finds a file where a folder was. So it fails at once and never reads what is old. It has to look in `config` and `data/computer`. `copied.json` stays in the folder of the desk.
+
+### Who can open it
+
+The service and `setup` keep `~/.oma/front-desk` for this account alone, also when another program made it open to others. Nobody else reaches anything in it, whatever stands inside. A key that others can read is not used, as today. `~/.oma` belongs to other programs too and stays as it is.
+
+**Windows is not covered.** A folder cannot be renamed there while a program has a file in it open. **In a home where nobody may write,** an old place goes on as far as it did, and `setup` ends with 5.
+
+### The backup, and the copy of the desk
+
+A backup is `config` and `data`, and the desk where it lies outside. It holds the key of the computer, so it has to be kept as closed as the computer itself.
+
+**It brings a computer back, and not a desk in use.** A desk out of a backup does not know that it is old: an answer that was used since could order its act once more. `front-desk go-back` takes care of that, and only the copy of part 12 leads there.
+
+**So the copy holds what it held before, and that is enough.** It has all that the desk keeps. The files of the computers are not in it, and no answer is lost with them: each makes a new key, and the desk gets it.
+
+**With one computer alone** nobody makes that copy, so the backup is all there is. It is taken while the service is off. After a desk came back out of it, whatever cannot be undone is asked anew.
+
+What waits for later:
+
+- A version that knows nothing of the old place, once every computer has moved.
+- A desk that notices by itself that it came out of an old backup.
+
+## 14. From 0.1.8 to this version
+
+**First every computer without the desk, in any order. The one with the desk and its page comes last.** On each: the new version, and a start of its service. Nobody types a command, and no old answer has to be given anew.
+
+One file changes by hand, where a desk has several areas: `desk.json` needs `"no_page_for"` (part 6). It cannot stand there earlier, for 0.1.8 does not start with it. Until it is there the page stays closed, and the agents go on asking.
+
+| In between | What holds |
+|---|---|
+| a new computer, and the desk of 0.1.8 | All goes on. The computer takes an answer with a signature and one without. It tells the desk that every key counts there and that the page is right, for 0.1.8 waits for both. Otherwise the old page would ask for digits that nobody can type any more. An agent that waited because of a page in doubt hears "You can go on" |
+| a computer of 0.1.8, and the new desk | Only after another order. It asks and brings letters, but says of each new answer: "This is NOT to be taken for the word of a person." Nothing is lost, and after its update the same answer counts |
+
+**What is on its way** meanwhile:
+
+| What | What becomes of it |
+|---|---|
+| an answer in its ten seconds, or one whose computer sleeps | The new desk goes on with it |
+| an answer or words that wait on a phone for the network | They go out when the page is opened there, and nobody signs anew |
+| a page that stands open | It works until somebody opens it anew, and asks for the face until then. The desk takes the answer and looks at no signature |
+| a consent that was given and not used | It counts, still once |
+| an answer that was used | It stays used |
+| an answer that a computer of 0.1.8 did not take | It counts now, for the desk had taken it |
+| an answer, or words to a coordinator, that a removed key had signed and that had not gone out | It stays back, and its question waits. So the desk goes on reading which keys were ended |
+
+**What is stored** stays as it is. No old line is changed or taken out.
+
+| File | What this version reads | What it no longer writes |
+|---|---|---|
+| `questions.jsonl`, `calls.json`, `files/` | all | |
+| `answers.jsonl`, `talk.jsonl` | all, and looks at no signature | a signature. "none" stands in its place |
+| `people.jsonl` | what the person has read, and which keys were ended | people, keys, devices, digits |
+| `desk.json` | all but `network`, `first_keys`, every key, and the people who do not run the page | `setup` leaves these out of a new one |
+| `asked.jsonl` | the words that were asked, the letters, the uses | that an answer was found good. For 0.1.8 such a line is a check of its own, and it would call an answer signed that is not |
+| `key`, `brought.jsonl`, `went-back.json`, `letters.json`, `beside.json`, `copies.json` | all | |
+| `keys.jsonl`, `worded.jsonl`, `not-theirs.jsonl`, `prints.jsonl`, `doubts.json`, `unlike.json` | nothing | anything |
+
+**The way back to 0.1.8** goes the other way round: first the desk, without `"no_page_for"` in its file, then the computers. All journals open, the page asks for the passkey again, and whatever was signed counts as before. Of an answer without a signature it says:
+
+```
+$ front-desk show 145
+Question 145, Returns portal: How long, this month?
+Answer 145/1: This is NOT to be taken for the word of a person: the signature does not hold (unreadable). Do not act on it.
+```
+
+`use` says NO to it, and `front-desk doubts` lists it. The page shows it as given when its agent had fetched it. An answer that nobody had fetched yet the desk of 0.1.8 takes back, as one of a removed key, and its question waits again. Words to a coordinator without a signature stay lying there until the next update. What is still needed is asked anew. After the next update an answer that was not taken back counts again, unless it was used. When a person changed an answer that is stored under another name, so that it now stands under theirs, 0.1.8 does not see that it replaces the old one. A device whose notifications were turned on in this version is called again once the page was opened there.
+
+**So the old keys stay where they are:** in `desk.json`, in `people.jsonl`, and in `keys.jsonl` on the computers. 0.1.8 starts only with exactly the keys that it once took. When nobody will go back any more, `network`, `first_keys` and the keys may go out of `desk.json`, and the six files of the last row from each computer. The journals of the desk stay whole.

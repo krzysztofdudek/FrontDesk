@@ -1,4 +1,4 @@
-import { maySee, type Seer } from '../../people/offers.ts';
+import { isOwn, maySee, whoseOf, type Seer } from '../../people/offers.ts';
 import type { Asked } from '../../questions/offers.ts';
 import { unwritten } from '../../shared/domain/letter.ts';
 import { HOUR, later as after } from '../../shared/domain/moment.ts';
@@ -51,9 +51,9 @@ function entryOf(who: Seer, one: Answer, askedOn: AskedOn, isGone: IsGone, count
 
 /** The part of the talk that is about answers, and what must not be missed of it. */
 export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news: string) => boolean, isFileGone: IsGone, counts: Counts, now: string) {
-  const own = book.answers.filter((one) => one.person === who.name && !isGone(one.way) && !hasLeft(one));
+  const own = book.answers.filter((one) => isOwn(who, one.person) && !isGone(one.way) && !hasLeft(one));
   const shown = own.map((one) => entryOf(who, one, askedOn, isFileGone, counts, now));
-  const later = book.later.filter(({ person, until }) => person === who.name && (until > now || until === 'computer'));
+  const later = book.later.filter(({ person, until }) => isOwn(who, person) && (until > now || until === 'computer'));
   const isUnfetched = ({ way: { state, post }, at }: Answer) => state === 'sent' && post?.state === 'waits' && after(at, UNFETCHED_MS) <= now;
   const back = wentBack(book);
   const news = [
@@ -65,21 +65,21 @@ export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news:
     log: [...shown, ...later.map(({ item, title: of, at, until }) => ({ kind: 'put-off', id: `later ${item} ${at}`, at, item, title: of, until } as const))],
     news,
     /** How the questions ended that somebody has answered. Whoever gave the answer hears from which device. */
-    ended: book.answers.filter((one) => hasAnswered(one.way) && maySee(who, one.question) && (one.person === who.name || one.way.state === 'sent')).map(({ person, text, at }) => ({ item: text.item, print: text.print, why: 'answered', person, ...person === who.name ? { key: text.key } : {}, pick: text.pick, at })),
+    ended: book.answers.filter((one) => hasAnswered(one.way) && maySee(who, one.question) && (isOwn(who, one.person) || one.way.state === 'sent')).map(({ person, text, at }) => ({ item: text.item, print: text.print, why: 'answered', person, ...isOwn(who, person) ? { key: text.key } : {}, pick: text.pick, at })),
   };
 }
 
 /** Which questions stand out of sight for this person, and until when others were put off. */
 export function ownFor(who: Seer, book: Book, now: string) {
-  const mine = book.answers.filter((one) => one.person === who.name);
+  const mine = book.answers.filter((one) => isOwn(who, one.person));
   return {
     /** One that did not count stays away until the person has seen why. One that never left the desk hides nothing: its question waits again, unless the answer stands there whose place it was to take. Another print is another question. */
     hides({ item, print }: Asked) {
       const by = endedBy(book, { item, print });
       return (by !== null && !isAskedBack(by.way)) || mine.some((one) => one.text.item === item && one.text.print === print && !isAskedBack(one.way) && (hasAnswered(one.way) || (one.way.state === 'refused' && !isUnsaid(one.way) && !one.opened)));
     },
-    gave: (mark: string) => { const one = byMark(book, mark)?.one; return one?.person === who.name ? one.at : null; },
-    later: ({ item }: Asked) => book.later.find((one) => one.person === who.name && one.item === item && (one.until > now || one.until === 'computer'))?.until ?? null,
+    gave: (mark: string) => { const one = byMark(book, mark)?.one; return one && isOwn(who, one.person) ? one.at : null; },
+    later: (asked: Asked) => book.later.find((one) => one.person === whoseOf(who, asked) && one.item === asked.item && (one.until > now || one.until === 'computer'))?.until ?? null,
   };
 }
 

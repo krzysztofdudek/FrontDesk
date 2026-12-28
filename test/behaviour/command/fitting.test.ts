@@ -87,7 +87,4 @@ test('what an earlier version wrote on this computer is read as it was meant', a
   computer.disk.files.set(`${FOLDER}/keys.jsonl`, own.map((one) => `${JSON.stringify(one)}\n`).join(''));
   computer.disk.files.set(`${FOLDER}/asked.jsonl`, asked.map((one) => `${JSON.stringify(one)}\n`).join(''));
   assert.doesNotMatch((await computer.types('status')).says, /no answer signed/);
-  /** Of the two keys the second one still counts, for the first had vouched for it before it ended. */
-  computer.disk.files.set(`${FOLDER}/keys.jsonl`, [own[0], own[2], own[1]].map((one) => `${JSON.stringify(one)}\n`).join(''));
-  assert.match((await computer.types('status')).says, /No key of a person counts here yet/);
 });

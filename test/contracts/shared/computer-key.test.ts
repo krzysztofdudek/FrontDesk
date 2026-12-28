@@ -4,6 +4,7 @@ import test, { type TestContext } from 'node:test';
 import { invented } from '../../../sim/ports/shared/computer-key.ts';
 import { makeDisk } from '../../../sim/things/disk.ts';
 import { keyFile } from '../../../src/shared/adapters/computer-key/file.ts';
+import { ownKey } from '../../../src/shared/adapters/computer-key/own.ts';
 import type { ComputerKey, OpenKey } from '../../../src/shared/ports/computer-key.ts';
 import { hurt } from '../../driver/cut.ts';
 import { folderFor } from '../../driver/folder.ts';
@@ -58,6 +59,13 @@ contract('real', async (t) => {
   const folder = await folderFor(t);
   const path = folder.path('settings/key');
   return { key: keyFile(path), again: () => keyFile(path), async lay(text) { await folder.put('settings/key', text); await chmod(path, 0o600); }, letOthersRead: () => chmod(path, 0o640), async full(run) { await hurt(1, 'full', run); } };
+});
+
+contract('real own', async (t) => {
+  const folder = await folderFor(t);
+  const key = () => ownKey(folder.path('home'), '~/.config/front-desk/key');
+  const path = folder.path('home/.oma/front-desk/data/computer/key');
+  return { key: key(), again: key, async lay(text) { await folder.put('home/.oma/front-desk/data/computer/key', text); await chmod(path, 0o600); }, letOthersRead: () => chmod(path, 0o640), async full(run) { await hurt(1, 'full', run); } };
 });
 
 test('real computer-key: one account alone may read the file', { skip: process.platform === 'win32' }, async (t) => {

@@ -28,7 +28,7 @@ export const PLACES = {
 export const AREAS = {
   words: [],
   people: [],
-  print: [],
+  served: [],
   questions: ['people'],
   answers: ['questions', 'people'],
   talk: ['people'],
@@ -39,33 +39,26 @@ export const AREAS = {
 };
 /** The programs that are put together in src/apps/, each with the areas it is built from. */
 export const BUILT_FROM = {
-  desk: ['words', 'people', 'print', 'questions', 'answers', 'talk', 'computers', 'calls', 'copies'],
-  page: ['print', 'words'],
-  carrier: ['print', 'asking', 'people', 'questions'],
-  command: ['asking', 'people', 'questions', 'print', 'copies'],
+  desk: ['words', 'people', 'served', 'questions', 'answers', 'talk', 'computers', 'calls', 'copies'],
+  page: ['served', 'words'],
+  carrier: ['asking', 'people', 'questions'],
+  command: ['asking', 'people', 'questions', 'copies'],
   /** Keeps the copies of a desk on another computer, and goes back to one. It alone opens a folder with everything in it away from the desk. */
   copier: ['copies', 'asking', 'people', 'questions', 'answers', 'talk'],
 };
 
-/** Builds what is signed, and checks it. The checker is one file that any other program can take as it stands, so it holds the forms by itself. */
-const SIGNED = ['src/shared/both/signed.js', 'src/people/domain/signed-checker.mjs'];
+/** The text of an answer, and that of all that goes out once somebody agrees to it. The desk and the computer that acts make the same sum of the second. */
+const TEXT = 'src/shared/both/text.js';
 /** What may be said in one file only, with that file; where there are two, each stands here. A stored form may list the same words. */
 export const DECIDED = {
-  'front-desk says 1': SIGNED,
-  'front-desk sends 1': SIGNED,
-  'front-desk opens 1': SIGNED,
-  'front-desk key 1': SIGNED,
-  'front-desk end 1': SIGNED,
-  'front-desk digits 1': SIGNED,
-  'front-desk reads 1': 'src/shared/both/signed.js',
-  'front-desk joins 1': 'src/shared/both/signed.js',
+  'front-desk says 1': TEXT,
+  'front-desk sends 1': TEXT,
+  'x-forwarded-for': 'src/doors/http.ts',
   'no-thread': ['src/shared/domain/letter.ts', 'src/questions/forms/wire.ts'],
   'released': 'src/shared/domain/letter.ts',
   'arrived': 'src/answers/domain/state.ts',
   'kept': 'src/answers/domain/state.ts',
   'unknown': 'src/answers/domain/state.ts',
-  'cannot-check': 'src/print/domain/doubt.ts',
-  'page-differs': 'src/print/domain/doubt.ts',
 };
 
 /** Words that mean something else in another area. Here they say what became of an answer. */
@@ -77,8 +70,10 @@ export const CAN_REFUSE = ['add', 'say', 'put', 'keep'];
 /** What an adapter answers when it could not find out. Nothing else may be made out of a failure. */
 export const COULD_NOT = 'could not ask';
 
-/** Who may ask at a door. `anybody` only for the entries of ANYBODY in allowed.mjs. */
-export const WHO = ['anybody', 'person', 'runs-the-page', 'computer', 'counter'];
+/** Who may ask at a door: the page of this desk, a computer by its key, or `anybody`, only for the entries of ANYBODY in allowed.mjs. */
+export const WHO = ['page', 'computer', 'anybody'];
+/** The one file that says whether the page opens for a call: by the address of the device, and by the page from which it comes. */
+export const OPENS = 'src/people/domain/opens.ts';
 export const DOORS = 'src/doors/list.ts';
 /** The one file that listens. The command asks there too, with the key of its computer. */
 export const LISTENS = 'src/doors/http.ts';
@@ -90,8 +85,7 @@ export const SEER = 'Seer';
 /** The one place whose views give out what belongs to every area at once, with the right that the settings give one computer for it. Each of them asks for that right before anything else. */
 export const GIVES_ALL = { views: /^src\/copies\/views\//, asks: 'hasRight', right: 'copies' };
 
-/** The places where something is signed. A person's key lies in the device. The computer has a key of its own, and one with which it asks a service to wake a phone. */
-export const SIGNS_ON_THE_PAGE = ['src/page/device/passkey.js', 'src/page/device/session.js'];
+/** Where a private key is made and used: the one of this computer, and the one with which the desk asks a service to wake a phone. */
 export const SIGNS_FOR_ITSELF = ['src/shared/adapters/computer-key/', 'src/calls/adapters/push/'];
 
 /** The files of the page that alone reach what a browser offers. */
@@ -128,6 +122,9 @@ export const FILES = FILES_;
 export const HOME = '127.0.0.1';
 /** A browser that opens `localhost` may go to either of these, so a desk that is alone on its computer holds both. */
 export const HOMES = [HOME, '::1'];
+/** The one file that says where the files of a computer lie, and how such a place looks when somebody writes it. */
+export const PLACE = 'src/shared/domain/place.ts';
+export const OWN_PLACES = /(^|[/'"`~])\.(config|oma)(?![\w-])/;
 /** The threads of the agents lie in the database of the program that runs them, and only its adapter reads there. */
 const THREADS = 'src/asking/adapters/threads/t3.ts';
 export const ONE_WAY = { sqlite: [FILES_, THREADS], child_process: PROGRAMS, http: [HEARS, ASKS], net: ASKS, https: ASKS, tls: '', http2: '', dgram: '', cluster: '', inspector: '', worker_threads: '', vm: '' };
@@ -143,8 +140,8 @@ export const CHECKS = {
 
 /** A field that closes when it is true, and a word that closes. Missing, both of them open; so nothing may be asked by them. */
 export const CLOSING_FIELD = /^(is)?(closed|removed|revoked|blocked|forbidden|denied|expired|withdrawn|excluded|hidden|private)$/i;
-export const CLOSING_WORDS = ['client', 'removed', 'revoked', 'forbidden', 'session'];
-/** Whether a question is final. Only an exact `false` says that it can be taken back; without the field it needs a finger. */
+export const CLOSING_WORDS = ['client', 'removed', 'revoked', 'forbidden'];
+/** Whether a question is final. Only an exact `false` says that it can be taken back; without the field its answer orders one act, once. */
 export const FINAL_FIELD = 'permanent';
 /** The field that lets somebody see everything. Only the area that knows the people may say yes to it. */
 export const SEES_ALL = 'runsThePage';

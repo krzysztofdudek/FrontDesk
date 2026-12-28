@@ -10,7 +10,7 @@ export type Reply = { status: number; headers: readonly (readonly [string, strin
 export type Head = Omit<Heard, 'body'>;
 /** What whoever asks may send: so many bytes in one body, so many bodies at a time, and each within so long. `as` is the name under which they are counted together. */
 export type Allows = { as: string; bytes: number; atOnce: number; ms: number };
-export type Hears = { allows(head: Head): Allows; answer(heard: Heard): Promise<Reply>; /** Hears of a failure of whoever answers, and says what goes out in its place. */ failed(error: unknown): Reply };
+export type Hears = { /** A reply in the place of the limits ends the request at its head, and nothing of its body is read. */ allows(head: Head): Allows | Reply; answer(heard: Heard): Promise<Reply>; /** Hears of a failure of whoever answers, and says what goes out in its place. */ failed(error: unknown): Reply };
 type Asked = AsyncIterable<Uint8Array> & Pick<IncomingMessage, 'method' | 'url' | 'headers'>;
 type Out = Pick<ServerResponse, 'destroy'> & { writeHead(status: number, headers: string[]): unknown; end(body?: Uint8Array): unknown };
 
@@ -46,13 +46,18 @@ export function takesIn({ allows, answer, failed }: Hears): (asked: Asked, out: 
   async function replies(asked: Asked, out: Out, head: Head, body: Uint8Array) {
     let reply: Reply;
     try { reply = await packed(head.headers, await answer({ ...head, body })); } catch (error) { reply = failed(error); }
+    sends(asked, out, reply);
+  }
+  function sends(asked: Asked, out: Out, reply: Reply) {
     out.writeHead(reply.status, [...reply.headers, ['content-length', `${reply.body.length}`]].flat() as string[]);
     out.end(asked.method === 'HEAD' ? undefined : reply.body);
   }
   async function hears(asked: Asked, out: Out) {
     const head = { method: asked.method ?? '', address: asked.url ?? '', headers: headersOf(asked) };
     if (!sendsBody(asked)) return replies(asked, out, head, new Uint8Array());
-    const { as, bytes, atOnce, ms } = allows(head);
+    const allowed = allows(head);
+    if ('status' in allowed) return sends(asked, out, allowed);
+    const { as, bytes, atOnce, ms } = allowed;
     const others = here.get(as) ?? 0;
     if (others >= atOnce || Number(asked.headers['content-length'] ?? 0) > bytes) { out.destroy(); return; }
     here.set(as, others + 1);

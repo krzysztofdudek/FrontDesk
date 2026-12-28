@@ -1,9 +1,8 @@
-import { pageOf, type Installation, type Served } from '../../src/print/domain/page.ts';
+import { pageOf, type Installation, type Served } from '../../src/served/domain/page.ts';
 
 /** The computer that serves the page. What it serves can be changed behind its back, address by address, in `page`. */
 export type Desk = {
   installation: Installation;
-  network: string;
   silent: boolean;
   /** Here alone nobody answers. */
   silentAt: Set<string>;
@@ -19,17 +18,16 @@ export type Desk = {
   answer(address: string): Served | null;
 };
 
-export function makeDesk(installation: Installation, network: string): Desk {
+export function makeDesk(installation: Installation): Desk {
   const awaited = new Map<number, () => void>();
   const desk: Desk = {
     installation,
-    network,
     silent: false,
     silentAt: new Set(),
     slow: () => 0,
     page: new Map(),
     asked: [],
-    start() { desk.page = new Map(pageOf(desk.installation, desk.network)); },
+    start() { desk.page = new Map(pageOf(desk.installation)); },
     before(answer, what) { awaited.set(desk.asked.length + answer, what); },
     answer(address) {
       desk.asked.push(address);

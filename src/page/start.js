@@ -5,64 +5,42 @@ import { openLine } from './device/line.js';
 import * as networkHere from './device/network.js';
 import * as noticesHere from './device/notices.js';
 import { iconOf } from './state/icon.js';
-import { makeKey, canMake, signWithFinger } from './device/passkey.js';
 import { deviceHere, hostHere, openScreen, placesHere, standsWhole } from './device/screen.js';
-import { keyFrom, makePair } from './device/session.js';
 import * as storageHere from './device/storage.js';
-import { answerOf } from './state/answering.js';
 import * as keyboard from './state/keyboard.js';
 import { isWatched } from './state/computers.js';
-import { mayBring, waitsForNew } from './state/first-key.js';
 import { begin, next } from './state/page.js';
 import { joined, partsNamed } from './state/parts.js';
 import { fileIn, seen } from './state/seen.js';
 import { WHOLE_MOST } from './state/seen-ask.js';
-import { keepsNothing, OPENS_SESSION, SESSION_MS } from './state/step.js';
 import { toKeep } from './state/kept.js';
-import { isMoment } from './state/shape.js';
-import { bytesOf } from '../shared/both/bytes.js';
-import { agreesTo, answerText, canonical, comparingText, deskText, digitsFrom, endText, joiningText, momentOf, openingText, printOf, printText, vouchText } from '../shared/both/signed.js';
+import { printOf, printText } from '../shared/both/text.js';
 import { own } from '../shared/both/own.js';
 
-const [LOOKS_MS, TICKS_MS, SECOND] = [2000, 1000, 1000];
-/** So many seconds an hour here may lie ahead of the desk before the desk refuses what bears it. */
-const LEADS_MOST = 60;
+const [LOOKS_MS, TICKS_MS] = [2000, 1000];
 /** The desk takes and gives a file in pieces of this size. */
 const PIECE = 8_000_000;
-/** So long a new device goes on waiting for its digits to be typed. */
-const JOINS_MS = 10 * 60_000;
 /** So long a notification waits for the desk before it opens what this page has. */
 const CALLED_MS = 3000;
 /** Words of the desk that mean "later": it lacks a file, or it could not write. The same goes there once more. */
 const [LACKS, NO_ROOM] = ['no-file', ['no-room', 'no-disk']];
 /** The person has no use for the reply to these. */
-const UNHEARD = ['compare', 'opened'];
+const UNHEARD = ['opened'];
 
 /** Joins what the page knows, how it looks and what a browser offers. Whatever it needs is handed in, so that it runs without a browser too. */
-export async function join({ openScreen: screenWith, network, storage, clock, files, keys, pairs, notices, device, places = device, host }) {
+export async function join({ openScreen: screenWith, network, storage, clock, files, notices, device, places = device, host }) {
   const { sumOf } = files;
   /** Everything that has begun and not ended. A failure is never swallowed here. */
   const underway = new Set();
   function work(does) { underway.add(does); does.finally(() => { underway.delete(does); screen.busy(underway.size > 0); }); screen.busy(true); return does; }
 
-  async function deviceKey() {
-    const kept = await storage.get('device');
-    if (kept) return pairs.keyFrom(kept);
-    const pair = await pairs.makePair();
-    await storage.put('device', pair);
-    return pairs.keyFrom(pair);
-  }
-  const [ownKey, kept = {}, known = null] = await Promise.all([deviceKey(), storage.get('kept'), storage.get('me')]);
-  /** Who uses this browser, with which key. `digits` stand here until somebody has let that key in. */
-  let me = known;
-  const reaches = { ask: network.ask, device: ownKey, now: clock.now, sum: sumOf };
-  const home = openLine('', reaches);
+  /** What an earlier version kept of a device, a person and their proofs is neither read nor taken away. */
+  const kept = await storage.get('kept') ?? {};
+  const home = openLine('', network);
   /** What the desk said last, its sum, and the talk in the parts in which it came. */
   const NOTHING_YET = { sum: null, look: null, parts: new Map() };
   let last = NOTHING_YET;
-  const waits = () => me?.digits && clock.now() < me.until;
-  const doorAtFirst = () => me === null ? { kind: 'stranger' } : !me.digits ? null : waits() ? { kind: 'device', digits: me.digits } : { kind: 'stranger' };
-  let state = begin({ ...kept, device: places, host, address: host, zone: clock.zone(), at: clock.now(), door: doorAtFirst(), homeFirst: notices.standing() === 'iphone' });
+  let state = begin({ ...kept, device: places, address: host, zone: clock.zone(), at: clock.now(), homeFirst: notices.standing() === 'iphone' });
 
   function shown() { const now = seen(state); screen.show(draw(now), titleOf(now)); }
   /** A call may have set another number meanwhile, so it is set anew each time that the desk speaks. */
@@ -79,11 +57,10 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     const before = state;
     const { state: after, wants } = next(state, { at: clock.now(), ...event });
     state = after;
-    for (const one of state.sending) if (!proofs.has(one.id)) proofs.set(one.id, work(proved(textFor(one)).then(async (proof) => { if (proof) ready.set(one.id, proof); await keep(); return proof; })));
     for (const want of wants) WANTS[want.want]?.(want);
     shown();
     numbers(event);
-    if (['drafts', 'saw', 'sending', 'stopping', 'offered'].some((name) => state[name] !== before[name])) work(keep());
+    if (['drafts', 'saw', 'sending', 'stopping', 'offered', 'stayed'].some((name) => state[name] !== before[name])) work(keep());
     return wants.length > 0 || Object.keys(after).some((name) => name !== 'at' && after[name] !== before[name]);
   }
 
@@ -98,105 +75,10 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     const now = toKeep(state);
     const sums = new Set(now.sending.flatMap((one) => one.files.map(({ sha256 }) => sha256)));
     for (const sum of sums) if (!keptFiles.has(sum) && blobs.has(sum)) { await storage.put(`file ${sum}`, blobs.get(sum)); keptFiles.add(sum); }
-    await storage.put('kept', { ...now, proofs: Object.fromEntries(now.sending.flatMap(({ id }) => ready.has(id) ? [[id, ready.get(id)]] : [])) });
+    /** The proofs that 0.1.8 kept there stay, so that it can go on with what waits, after a way back. */
+    await storage.put('kept', { ...now, ...kept.proofs ? { proofs: kept.proofs } : {} });
     for (const sum of keptFiles) if (!sums.has(sum)) { await storage.drop(`file ${sum}`); keptFiles.delete(sum); }
   }
-
-  /** The key of this device was removed, so nothing that somebody wrote on it stays. That it was once known here stays, or it could not hear why nothing opens. */
-  async function forgetsAll() {
-    [session, signed, made] = [null, null, null];
-    for (const all of [ready, proofs, blobs, parts]) all.clear();
-    await setMe({ gone: true });
-  }
-
-  /* What a person signs. */
-  const ready = new Map(Object.entries(kept.proofs ?? {}));
-  const proofs = new Map([...ready].map(([id, proof]) => [id, Promise.resolve(proof)]));
-  /** The key of this tab that the next finger opens. It lies here before anybody touches anything. */
-  let [spare, session, signed, second] = [await pairs.makePair().then(pairs.keyFrom), null, null, 0];
-  /** No two texts have the same second, for by it the desk knows an answer again. A last second far ahead of the desk came from a clock that was wrong, and holds nothing up. */
-  function moment() {
-    const hour = Math.floor(home.hour() / SECOND);
-    second = second - hour > LEADS_MOST ? hour : Math.max(hour, second + 1);
-    return momentOf(second * SECOND);
-  }
-  /** The finger is asked anew for the next answer. */
-  function endsSession() { session = null; tell({ what: 'session-ended' }); }
-  /** One that begins ahead of the desk was opened by a clock that was wrong, and the desk would refuse whatever it signs. */
-  const looksAtSession = () => { if (session !== null && Date.parse(session.from) - home.hour() > LEADS_MOST * SECOND) endsSession(); };
-  const by = () => ({ person: me?.person ?? '', key: me?.key ?? '', at: moment() });
-  const textFor = (one) => one.kind === 'mine' ? deskText({ what: 'say', words: one.text, files: one.files, ...by() }) : answerText({ ...one, desk: one.question.desk, area: one.question.area, kind: one.question.kind, agreed: agreesTo(one.question, one.pick) === null ? null : signed?.text.agreed, ...by() });
-  const same = (one, other) => canonical({ ...one, at: other.at }) === canonical(other);
-  /** The signature of the finger when it was given for this very text, or else that of the session, or null. */
-  async function proved(text) {
-    const finger = signed && same(text, signed.text) ? signed : null;
-    if (finger) signed = null;
-    return finger ?? bySession(text);
-  }
-  async function bySession(text) {
-    if (session === null || text.at < session.from || text.at > session.until) return null;
-    const { signer, key, proof, ...opened } = session;
-    return { text, signed: { key, proof, session: { ...opened, signature: await signer.signatureOf(canonical(text)) } } };
-  }
-
-  /** Asks for the finger over this text. Nothing is fetched before it, or Safari refuses. */
-  async function confirmed(text) {
-    const came = await keys.signWithFinger(canonical(text), { site: home.facts?.site, keys: [text.by ?? text.key] });
-    return came.signed ? { text, signed: { ...came.signed, session: null } } : null;
-  }
-  async function opensSession() {
-    const [signer, from] = [spare, moment()];
-    const until = momentOf(Date.parse(from) + SESSION_MS);
-    const came = await confirmed(openingText({ person: me.person, key: me.key, session: signer.public, from, until }));
-    if (!came) return false;
-    session = { signer, key: came.signed.key, proof: came.signed.proof, public: signer.public, from, until };
-    spare = await pairs.makePair().then(pairs.keyFrom);
-    return true;
-  }
-  /** The finger says it over the name of this device. No session can say it. */
-  let entering = null;
-  async function signsIn() {
-    entering = await confirmed(deskText({ what: 'enter', words: ownKey.public, ...by() }));
-    return entering !== null && 'alone';
-  }
-  /** A browser that has lost its memory does not know whose key it holds. The key says who it is, the desk whose, and then the person confirms. */
-  async function comesIn() {
-    const isFirst = !me?.key;
-    if (isFirst) {
-      const { signed: first } = await keys.signWithFinger('', { site: home.facts?.site, keys: [] });
-      const came = first ? await home.say('enter', { key: first.key }) : null;
-      if (!came?.person) return false;
-      await setMe({ person: came.person, key: first.key });
-    }
-    return await signsIn() || (isFirst && 'once more');
-  }
-  const setMe = (one) => { me = one; return storage.put('me', one); };
-  const digitsIn = async ({ id, entry: { public: whole, site, pages } }) => digitsFrom(await sumOf(comparingText({ key: id, sum: await sumOf(bytesOf(whole)), site, pages })));
-  const newKey = (id) => state.given.keys.find((key) => key.id === id);
-  const vouches = async (id, { public: whole, site, pages }) => { const { key, ...rest } = by(); return vouchText({ ...rest, key: id, sum: await sumOf(bytesOf(whole)), site, pages, by: key }); };
-  /** The key that was made last, with what the desk asks about it. */
-  let made = null;
-  async function makes(then) {
-    const at = moment();
-    const mine = state.given?.keys.map(({ id }) => id) ?? [];
-    const came = await keys.makeKey(joiningText({ device: ownKey.public, at }), { site: home.facts?.site, name: state.door?.person ?? me?.person ?? 'Front Desk', keys: then.do === 'first-key' ? [] : mine });
-    made = came.made ? { made: came.made, device: ownKey.public, kind: device, at } : null;
-    return made !== null;
-  }
-  const FINGERS = {
-    answer: async ({ row: { item }, ...then }) => { const sent = agreesTo(item, then.pick); return answerText({ ...item, ...then, agreed: sent === null ? null : await sumOf(sent), files: then.files, ...by() }); },
-    'end-key': ({ id }) => { const { key, ...rest } = by(); return endText({ ...rest, key: id, by: key }); },
-    'let-in': ({ id }) => vouches(id, newKey(id).entry),
-    vouch: () => vouches(made.made.id, { public: made.made.public, ...home.facts }),
-  };
-  async function touched({ why, for: then }) {
-    if (['keyFor', 'secondKept'].includes(why)) return makes(then);
-    if (why === 'enter') return comesIn();
-    if (OPENS_SESSION.includes(why)) return opensSession();
-    signed = await confirmed(await FINGERS[then.do](then));
-    return signed !== null;
-  }
-  const fingerSigned = () => { const { text, signed: under } = signed; signed = null; return { ...text, signed: under }; };
 
   /* What goes to the desk. */
   /** Whether the desk had room for them. */
@@ -211,31 +93,16 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     }
     return true;
   }
-  /** What the finger of a moment ago signed is taken at once, before anybody can ask for another one. */
-  const BODIES = {
-    answer: ({ do: what, id, about, instead }) => {
-      const { question } = state.sending.find((one) => one.id === id);
-      return proofs.get(id).then((proof) => proof && { do: what, id, about, instead, question: { ...question, now: undefined }, proof });
-    },
-    say: ({ do: what, id }) => proofs.get(id).then((proof) => proof && { do: what, id, proof }),
-    'end-key': async () => ({ do: 'end-key', end: fingerSigned() }),
-    'let-in': async ({ id }) => ({ do: 'let-in', id, vouched: fingerSigned() }),
-    vouch: async () => ({ do: 'vouch', vouched: fingerSigned(), ...made }),
-  };
   async function handIn({ what }) {
     const { id } = what;
-    if (what.do === 'enter') return home.inTurn(enters);
-    const body = await (BODIES[what.do]?.(what) ?? what);
-    /** No session of this page fits the hour of the text. */
-    if (!body) { endsSession(); return tell({ what: 'refused', id, code: 'wrong-hour' }); }
+    /** The question goes as it was drawn, but for what only the desk says of it now. */
+    const body = what.do === 'answer' ? { ...what, question: { ...what.question, now: undefined } } : what;
     if (!await brought(what.files ?? [])) return tell({ what: 'no-room', id });
     return home.inTurn(async () => {
       const came = await home.say('hand-in', body);
-      if (came === null || came.refused === LACKS) return lost(id);
+      if (came === null || came.nothing || came.refused === LACKS) return lost(id);
       if (NO_ROOM.includes(came.refused)) return tell({ what: 'no-room', id });
-      looksAtSession();
-      if (isMoment(came.after)) second = Math.max(second, Math.floor(Date.parse(came.after) / SECOND));
-      if (!('done' in came) && !UNHEARD.includes(what.do)) tell({ what: 'refused', id, code: came.refused ?? 'gone', after: isMoment(came.after) && body.proof?.text.at < came.after ? came.after : null });
+      if (!('done' in came) && !UNHEARD.includes(what.do)) tell({ what: 'refused', id, code: came.refused ?? 'gone' });
       return looks();
     });
   }
@@ -245,16 +112,6 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     const there = network.isThere();
     if (there !== state.network) tell({ what: 'network', there });
     return there && tell({ what: 'silent' });
-  }
-  /** The desk learns which key has opened this browser. */
-  async function enters() {
-    const proof = entering;
-    entering = null;
-    const came = proof && await home.say('enter', { proof });
-    if (came && 'done' in came) return looks();
-    /** The clock of this device may have been set anew, and a stranger hears no reason. */
-    await home.health();
-    return tell({ what: 'refused' });
   }
 
   /* Being called. */
@@ -268,24 +125,29 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   }
   const givesPlace = (what) => home.inTurn(async () => { const came = await home.say('hand-in', what); if (came === null) placed = null; return came && 'done' in came ? looks() : undefined; });
   /** A browser may give out a new place by itself, so the desk gets it at every opening when it has another one. One that a service refused stays away until the person switches it on anew. */
-  async function keepsPlace() {
+  async function keepsPlace(asked) {
     const { key, has, lost } = state.given?.calls ?? {};
-    if (!key || switching) return;
+    if (!key || switching) return undefined;
     if (place.key !== key || notices.standing() !== state.notice?.is) await hasPlace(key, await notices.placeOf(key));
     const { sum, zone, device: at } = place;
-    if (switching || sum === null || [has, lost, placed].includes(sum)) return;
+    if (switching || sum === null) return undefined;
+    /** The desk says what it has of a place only when the look names it, and by that the page knows what to do. */
+    if (sum !== asked) return home.inTurn(looks);
+    if ([has, lost, placed].includes(sum)) return undefined;
     placed = sum;
-    await givesPlace({ do: 'call-me', device: at, zone });
+    return givesPlace({ do: 'call-me', device: at, zone });
   }
   async function switches(on, key) {
     switching = true;
+    /** By this the desk knows which place to forget, for the browser gives it up first. */
+    const before = state.given?.calls?.has ?? place.sum;
     /** The question of the browser comes first. Whatever ran before it would take the touch away. */
     const given = on ? await notices.switchOn(key) : await notices.switchOff();
     await hasPlace(key, given ?? null);
     switching = false;
     if (on && !given) return notices.standing() === 'ready' && tell({ what: 'not-switched', why: 'notConfirmed' });
     placed = place.sum;
-    await givesPlace(on ? { do: 'call-me', device: given, zone: place.zone } : { do: 'do-not-call' });
+    await givesPlace(on ? { do: 'call-me', device: given, zone: place.zone } : { do: 'do-not-call', place: before });
     if (on && state.given?.calls?.has !== place.sum) tell({ what: 'not-switched', why: 'notSent' });
     return undefined;
   }
@@ -296,7 +158,7 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   }
 
   /* What a desk says. */
-  /** What is drawn is what is signed, so a question whose print is another one is not shown. */
+  /** An answer is for exactly what was drawn, so a question whose print is another one is not shown. */
   async function whole(look) {
     if (!Array.isArray(look.waits)) return look;
     const good = await Promise.all(look.waits.map(async (one) => { try { return printOf(await sumOf(printText(one))) === one.print; } catch { return false; } }));
@@ -304,15 +166,10 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     return { ...look, waits: look.waits.filter((_one, n) => good[n]), odd: [...look.odd ?? [], ...odd] };
   }
   async function looks() {
-    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts) });
-    if (came === null) return lost();
-    looksAtSession();
+    const asked = place.sum;
+    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked } });
+    if (came === null || came.nothing || came.door) return lost();
     if (state.network !== true) tell({ what: 'network', there: true });
-    if (came.nothing) {
-      if (!waits() && state.door?.kind !== 'stranger') tell({ what: 'door', door: { kind: 'stranger' } });
-      return tellsDigits();
-    }
-    if (came.door) { if (keepsNothing(came.door)) await forgetsAll(); return tell({ what: 'door', door: came.door }); }
     if (came.look) {
       const all = joined(came, last.parts);
       /** A desk that leaves out what nobody has here says nothing that can be shown. */
@@ -320,31 +177,12 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
       last = { sum: came.sum, look: await whole(all.look), parts: all.parts };
     }
     const given = { ...last.look, at: came.at };
-    if (me.digits || state.door) { await setMe({ person: me.person ?? given.you.name, key: me.key }); tell({ what: 'door', door: null }); }
     tell({ what: 'given', given });
-    work(keepsPlace());
+    work(keepsPlace(asked));
     return undefined;
   }
-  /** Whether the desk waits for the eight digits of a first key, as it said last. */
-  function tellsDigits(asked = false) {
-    const until = home.facts?.digits ?? null;
-    tell({ what: 'digits-wait', asked, until, ends: Date.parse(until) + clock.now() - home.hour() });
-  }
-  async function asksDigits(asked = false) {
-    const before = home.facts;
-    await home.health();
-    if (home.facts !== before) tellsDigits(asked); else if (asked) tell({ what: 'refused' });
-  }
-  /** The key goes to the desk with the digits, for nobody else can vouch for it. */
-  async function bringsFirst(digits) {
-    const came = await home.inTurn(() => home.say('first-key', { digits, key: made }));
-    if (!came?.person) return tell({ what: 'digits-came', came });
-    await setMe({ person: came.person, key: made.made.id });
-    await home.inTurn(looks);
-    return state.door && tell({ what: 'digits-came', came: null });
-  }
   /** What somebody wants of the computers may take long, so it goes beside everything else. */
-  const machines = openLine('', reaches);
+  const machines = openLine('', network);
   let watching = null;
   async function watches(what = {}) {
     const came = await machines.inTurn(() => machines.say('computers', what));
@@ -354,10 +192,8 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   let looking = null;
   /** Asks the desk what it has. A slow one is not asked twice at once. */
   function look() {
-    if (state.door?.kind === 'device' && !waits()) tell({ what: 'door', door: { kind: 'stranger' } });
     if (isWatched(state)) watching ??= work(watches().finally(() => { watching = null; }));
-    if (me !== null && (state.door === null || waits())) looking ??= work(home.inTurn(looks).finally(() => { looking = null; }));
-    else if (waitsForNew(state)) looking ??= work(asksDigits().finally(() => { looking = null; }));
+    looking ??= work(home.inTurn(looks).finally(() => { looking = null; }));
     return looking;
   }
 
@@ -394,25 +230,6 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
 
   const WANTS = {
     send: (want) => work(handIn(want)),
-    finger: (want) => work(touched(want).catch((error) => ({ broke: error.name })).then((came) => tell({ what: 'finger', given: came === true || came === 'alone', alone: came === 'alone', again: came === 'once more', broke: came.broke ?? null }))),
-    'new-key': async ({ for: what, digits }) => {
-      if (what === 'second') return tell({ what: 'key-made', key: made.made.id });
-      if (what === 'first') return work(bringsFirst(digits));
-      return work(home.say('ask-to-join', made).then(async (came) => {
-        if (came?.done !== null) return tell({ what: 'key-made', key: null });
-        const { id, public: whole } = made.made;
-        const shows = await digitsIn({ id, entry: { public: whole, ...home.facts } });
-        await setMe({ key: id, digits: shows, until: clock.now() + JOINS_MS });
-        return tell({ what: 'key-made', key: id, digits: shows });
-      }));
-    },
-    'first-digits': ({ digits }) => work(home.inTurn(() => home.say('first-key', { digits })).then((came) => tell({ what: 'digits-came', came }))),
-    'ask-digits': () => work(asksDigits(true)),
-    compare: ({ digits }) => work((async () => {
-      const all = await Promise.all(state.given.keys.filter(({ waits: isNew }) => isNew).map(async (key) => ({ id: key.id, shows: await digitsIn(key) })));
-      work(handIn({ what: { do: 'compare', digits } }));
-      tell({ what: 'digits', key: all.find(({ shows: them }) => them === digits)?.id ?? null });
-    })()),
     file: ({ field }) => files.pick().then((all) => work(Promise.all(all.map(async (blob) => {
       const sha256 = await sumOf(blob);
       blobs.set(sha256, blob);
@@ -431,15 +248,12 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   const rounds = (ms, does) => clock.after(ms, async () => { if (clock.inSight()) await does(); rounds(ms, does); });
   const screen = screenWith(tell, (address, kind) => work(shows(address, kind)), keyboard);
   shown();
-  /** The digits may have been printed while nobody looked at the page. */
-  const looksAgain = () => { look(); if (mayBring(state) && !waitsForNew(state)) work(asksDigits()); };
-  clock.onSight(() => { tell({ what: 'woke' }); looksAgain(); });
-  network.onNetwork((there) => { tell({ what: 'network', there }); if (there) looksAgain(); });
+  clock.onSight(() => { tell({ what: 'woke' }); look(); });
+  network.onNetwork((there) => { tell({ what: 'network', there }); if (there) look(); });
   rounds(TICKS_MS, () => tell({ what: 'tick' }));
   rounds(LOOKS_MS, look);
   notices.onTouched((item) => { work(touchedAt(item)); });
-  if (state.door) work(keys.canMake().then((is) => is === 'yes' || tell({ what: 'makes', is })));
-  const [first, item] = [work(home.health().then(() => { tellsDigits(); return look(); })), notices.openedBy()];
+  const [first, item] = [look(), notices.openedBy()];
   if (item !== null) first.then(() => tell({ what: 'called', item }));
   return {
     tell,
@@ -450,4 +264,4 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
 }
 
 /** The page starts by itself only in a browser, and only when its style came to its end. */
-if (standsWhole()) join({ openScreen, network: networkHere, storage: storageHere, clock: clockHere, files: filesHere, keys: { makeKey, canMake, signWithFinger }, pairs: { makePair, keyFrom }, notices: noticesHere, device: deviceHere(), places: placesHere(), host: hostHere() });
+if (standsWhole()) join({ openScreen, network: networkHere, storage: storageHere, clock: clockHere, files: filesHere, notices: noticesHere, device: deviceHere(), places: placesHere(), host: hostHere() });

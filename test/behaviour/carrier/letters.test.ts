@@ -5,7 +5,6 @@ import { signer } from '../../../sim/things/signer.ts';
 import { consent, decision, steps } from '../../../sim/worlds/agents-ask.ts';
 import { ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
-import { writeKey } from '../../../src/asking/offers.ts';
 
 const MINUTE = 60_000;
 const [COMPUTER, KEYS, DOUBTS, ASKED, BROUGHT] = ['~/.config/front-desk/computer.json', '~/.config/front-desk/keys.jsonl', '~/.config/front-desk/doubts.json', '~/.config/front-desk/asked.jsonl', '~/.config/front-desk/brought.jsonl'];
@@ -158,44 +157,6 @@ test('of two carriers on one computer the second does not start', async () => {
   assert.deepEqual((await studio.carries()).begun, { ok: false, refused: 'another-writer' });
 });
 
-test('an answer under a key that does not count here is told without a word of it, and is good once its digits were typed', async () => {
-  const { at, thread, trust, types, item } = await answered(decision(), '14 days', { trusts: false }, 'Only for lamps.');
-  await at.pass(GONE_OUT);
-  const [letter = ''] = thread.got;
-  assert.match(letter, /\] Look first\. Something came as an answer to question 141\.\nThis is NOT to be taken for the word of a person: no key of a person counts on this computer yet/);
-  for (const word of ['Hanna', '14 days', 'lamps']) assert.ok(!letter.includes(word), word);
-  await trust();
-  assert.equal((await types('show', item)).code, 0);
-});
-
-test('a desk that somebody has changed brings nothing into a thread that a person did not sign', async () => {
-  const cases: readonly (readonly [string, (letter: any) => void, RegExp | null])[] = [
-    ['another pick', ({ answer }) => { answer.proof.text.pick = 2; }, /does not hold \(wrong-session-signature\)/],
-    ['another question', ({ answer }) => { answer.question.shown.text = 'May everything be deleted?'; }, /stands under another question/],
-    ['a question that nobody asked here', (letter) => { letter.mark = '190/1'; letter.answer.mark = '190/1'; }, null],
-  ];
-  for (const [name, change, reads] of cases) {
-    const { at, thread, carrier, lies } = await answered();
-    lies((what, said) => { if (what === 'round') for (const letter of said.letters) change(letter); });
-    await at.pass(GONE_OUT);
-    if (reads === null) { assert.deepEqual([thread.got, carrier.status().trouble], [[], 'no-asker'], name); continue; }
-    assert.match(thread.got[0] ?? '', reads, name);
-    assert.ok(!/Chosen|deleted|30 days/.test(thread.got[0] ?? ''), name);
-  }
-});
-
-test('the end of a key that comes with an answer under it is taken in first', async () => {
-  const { at, studio, thread, lies } = await answered();
-  const page = at.own.page;
-  const tablet = await signer('Hanna Wilk', { site: at.own.site, page }, 'tablet');
-  studio.disk.files.set(KEYS, `${studio.disk.files.get(KEYS)}${writeKey({ kind: 'compared', at: at.clock.now(), person: 'Hanna Wilk', entry: tablet.entry })}\n`);
-  const { made: { id, public: whole } } = at.own.keys[0]!;
-  const ended = await tablet.ends({ id, public: whole, site: at.own.site, pages: [page], from: '2026-10-01T08:00:00Z' }, at.clock.now());
-  lies((what, said) => { if (what === 'round' && said.letters.length > 0) said.keys = [{ person: 'Hanna Wilk', entry: ended }]; });
-  await at.pass(GONE_OUT);
-  assert.match(thread.got[0] ?? '', /Something came .*the key that signed it does not count on this computer: it has ended/s);
-});
-
 test('an older answer that comes once more after a newer one orders nothing', async () => {
   const { at, thread, page, item, lies } = await answered();
   let first: any = null;
@@ -208,29 +169,6 @@ test('an older answer that comes once more after a newer one orders nothing', as
   assert.match(thread.got[1] ?? '', /\] Act on this one\..*Chosen: B, 14 days\nIt replaces the answer of /s);
   await at.pass(MINUTE);
   for (const letter of thread.got.slice(2)) assert.match(letter, /\] Look first\. Something came .*has seen a later answer/s);
-});
-
-test('while the page is in doubt the letter goes all the same, and says that nothing may be done yet', async () => {
-  for (const [question, button, reads] of [
-    [consent(), 'Sign with your face and send', /\] Look first\..*They agreed to the text\.\nNot signed\. Since .* the page is not the one this computer knows\.\nNothing may be done yet\. Wait for a second letter\.\nTo check it/s],
-    [decision(), '30 days', /\] Look first\..*Chosen: A, 30 days\nNot signed\. Since .*\nTo check it/s],
-  ] as const) {
-    const { at, studio, thread, carrier, types, item } = await answered(question, button);
-    const [page, since] = [at.own.page, new Date(Date.parse(at.clock.now()) - MINUTE).toISOString()];
-    studio.disk.files.set(DOUBTS, JSON.stringify({ form: 1, pages: [{ page, checked: since, differed: [{ print: `1:${'0'.repeat(64)}`, since, until: null }] }] }));
-    await at.pass(GONE_OUT);
-    assert.match(thread.got[0] ?? '', reads);
-    assert.equal(carrier.status().trouble, null);
-    assert.equal((await types('show', item)).code, 1);
-  }
-});
-
-test('before the digits are typed the page and the letter say the same: nothing is done yet', async () => {
-  const { at, page, thread } = await answered(decision(), '30 days', { trusts: false });
-  await at.pass(GONE_OUT + SOON);
-  assert.match(thread.got[0] ?? '', /\] Look first\..*no key of a person counts on this computer yet.*Do not act on it\./s);
-  await at.pass(MINUTE);
-  assert.ok(page.says('This waits for the digits of your key') && !page.says('works all the same'), page.lines().join('\n'));
 });
 
 test('when T3 cannot be reached, status says so before any letter waits, and no longer once it answers', async () => {
@@ -254,7 +192,6 @@ test('a computer that cannot do its part says why, and brings the letter when it
     ['no-memory', ({ studio }) => { studio.disk.blind.add(BROUGHT); return () => { studio.disk.blind.delete(BROUGHT); }; }],
     ['no-memory', ({ studio }) => { studio.disk.files.set(BROUGHT, 'x\n'); return () => { studio.disk.files.delete(BROUGHT); }; }],
     ['closed-threads', ({ studio }) => { studio.threads.silent = true; return () => { studio.threads.silent = false; }; }],
-    ['closed-list', ({ studio }) => { studio.disk.blind.add(KEYS); return () => { studio.disk.blind.clear(); }; }],
   ];
   for (const [trouble, breaks] of cases) {
     const its = await answered();

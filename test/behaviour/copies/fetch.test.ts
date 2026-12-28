@@ -221,7 +221,6 @@ test('a journal of the desk with a line that nobody can read, and settings with 
   for (const of of JOURNALS) await breaks(`desk/${of}.jsonl`, (text) => `${text}no line\n`, new RegExp(`: line \\d+ of ${of}\\.jsonl on the computer of the desk cannot be read\\. Somebody has to mend it there\\.`), ['damaged', of]);
   /** Somebody has written these since the desk started, and the copy takes them as they lie there. */
   await breaks('desk/desk.json', (text) => text.replace('"port": 4600', '"port": 0'), /: line 6 of desk\.json on the computer of the desk cannot be read/, ['damaged', 'settings']);
-  await breaks('desk/desk.json', (text) => { const all = JSON.parse(text); all.people[0].keys = []; return JSON.stringify(all); }, /: the desk\.json of the desk does not fit its people and their keys/, ['misfit', null]);
   await one.nextDay();
   assert.deepEqual([one.copies().length, one.notes()!.why], [3, null]);
 });

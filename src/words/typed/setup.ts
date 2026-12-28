@@ -1,5 +1,4 @@
-const [COMPUTER, HOW, HERE] = [
-  '~/.config/front-desk/computer.json',
+const [HOW, HERE] = [
   'front-desk setup --desk <address> --name <name of this computer>, with --area <name> when it is not Home, --called <name of the desk> when that is not the first part of the address, and --network <name> when it is not the rest of it',
   'front-desk setup <folder> --person <name> on the computer of the desk, with --port <port> when it is not 4600, and --computer <name>=<key>@<area> for each other computer, as that one printed it',
 ];
@@ -22,36 +21,66 @@ export const thereAlready = (file: string) => `${file} is there already and says
 export const notThere = (file: string) => `${file} could not be read or written, so nobody knows whether anything lies there. See whether this account may write there and type the same again.`;
 export const noRoom = (file: string) => `There is no room on the disk for ${file}. Make room and type the same again.`;
 
-type Its = { name: string; area: string; desk: string; address: string; network: string; key: string };
+type Its = { /** Where `computer.json` lies. */ file: string; name: string; area: string; desk: string; address: string; key: string };
 /** The line in which the desk hears of this computer, as somebody types it on the other one. */
 const lineOf = ({ name, key, area }: Pick<Its, 'name' | 'key' | 'area'>) => `--computer "${name}=${key}@${area}"`;
-const computerAlone = (its: Its) => `${COMPUTER} says now: this computer is "${its.name}" in the area "${its.area}", and its questions go to ${its.address}, the desk "${its.desk}", which serves this computer alone.
+const computerAlone = (its: Its) => `${its.file} says now: this computer is "${its.name}" in the area "${its.area}", and its questions go to ${its.address}, the desk "${its.desk}", which serves this computer alone.
 That is for a computer that one person uses: whoever else has an account on it could show another page there while the desk is off.
 
 Next, on this computer:
   front-desk setup <folder> --person <name>`;
-export const computerSet = (its: Its) => its.network === 'localhost' ? computerAlone(its) : `${COMPUTER} says now: this computer is "${its.name}" in the area "${its.area}", and its questions go to ${its.address}, the desk "${its.desk}".
-Every key of a person belongs to the name ${its.network}, so that one has to stay for good.
+const isAlone = ({ address }: Pick<Its, 'address'>) => new URL(address).hostname === 'localhost';
+export const computerSame = (its: Its) => [
+  `${its.file} says that already, and nothing was changed.`,
+  ...isAlone(its) ? [] : [`For the computer of the desk: ${lineOf(its)}`],
+].join('\n');
+export const computerSet = (its: Its) => isAlone(its) ? computerAlone(its) : `${its.file} says now: this computer is "${its.name}" in the area "${its.area}", and its questions go to ${its.address}, the desk "${its.desk}".
 
 Next, the same on every other computer where agents work, that of the desk too. Then, on that of the desk, with one --computer for each other one:
   front-desk setup <folder> --person <name> ${lineOf(its)}
 On that of the desk itself leave its own out.`;
-const stepsAlone = (folder: string, address: string, person: string) => `1. Start the desk: front-desk-service ${folder}
-   Let it start with the computer and stay on. While it is off, nobody should use their key at that address.
-2. Let the first key of ${person} in: front-desk first-key
-3. Open ${address} in a browser of this computer. No phone and no other computer reaches it.`;
-/** A new desk has one area, and what is kept apart is never put into it without a word. */
-export const otherArea = ({ name, area, own }: { name: string; area: string | null; own: string }) => `${area === null
-  ? `The line of "${name}" names no area. Type it whole, as front-desk setup printed it on that computer: --computer "<name>=<key>@<area>".`
-  : `"${name}" counts itself to the area "${area}", and a new desk has the one area "${own}", that of this computer. Set the desk up without "${name}", and then write "${area}" into "areas" of desk.json and that computer into "computers" by hand. When it belongs to "${own}" after all, move computer.json there away and set that computer up again with --area "${own}".`} Nothing was written.`;
+const stepsAlone = (folder: string, address: string) => `1. Start the desk: front-desk-service ${folder}
+   Let it start with the computer and stay on. While it is off, nobody should open that address.
+2. Open ${address} in a browser of this computer. No phone and no other computer reaches it.`;
+export const noArea = (name: string) => `The line of "${name}" names no area. Type it whole, as front-desk setup printed it on that computer: --computer "<name>=<key>@<area>". Nothing was written.`;
+type Row = { name: string; first: number };
+const listed = (names: readonly string[]) => names.map((one) => `"${one}"`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const areasNow = (all: readonly string[], begun: readonly Row[]) => begun.length === 0 ? [] : [`This desk has ${all.length} areas now, ${listed(all)}, and the computers of one learn nothing of the other. ${begun.map(({ name, first }) => `The questions of "${name}" begin at ${first}.`).join(' ')}`];
 /** No desk can be written before this computer knows which one it is. */
-export const firstTheComputer = `The settings of the desk take its address and its name from ${COMPUTER}, and that lacks one of them, or "network", or "area". First: ${HOW}.`;
-export const deskSet = ({ file, folder, desk, address, port, computers, person }: { file: string; folder: string; desk: string; address: string; port: number; computers: readonly string[]; person: string }) => `${file} says now: the desk "${desk}" at ${address} listens on port ${port} of this computer and takes questions from ${computers.join(', ')}. ${person} runs the page.
+export const firstTheComputer = (file: string) => `The settings of the desk take its address and its name from ${file}, and that lacks one of them, or "area". First: ${HOW}.`;
+export const deskSet = ({ file, folder, desk, address, port, computers, areas, person }: { file: string; folder: string; desk: string; address: string; port: number; computers: readonly string[]; areas: readonly Row[]; person: string }) => `${file} says now: the desk "${desk}" at ${address} listens on port ${port} of this computer and takes questions from ${computers.join(', ')}. ${person} runs the page.${areasNow(areas.map(({ name }) => name), areas.slice(1)).map((one) => `\n${one}`).join('')}
 
 Next:
-${new URL(address).hostname === 'localhost' ? stepsAlone(folder, address, person) : `1. Put a web server with a certificate for ${new URL(address).hostname} in front of port ${port}. It must add nothing to the page.
+${new URL(address).hostname === 'localhost' ? stepsAlone(folder, address) : `1. Put a web server with a certificate for ${new URL(address).hostname} in front of port ${port}. It has to write the address of the device into X-Forwarded-For, as Caddy does by itself.
 2. Start the desk: front-desk-service ${folder}
-3. Let the first key of ${person} in: front-desk first-key
-4. On each other computer: front-desk-service, and then front-desk trust with the 20 digits that the page shows.
-5. Let one of them keep a copy of the desk: docs/a-desk-of-your-own.md, "Copy your desk".
-A computer that comes later goes into "computers" of that file, and the desk is started again.`}`;
+3. On each other computer: front-desk-service.
+4. Let one of them keep a copy of the desk: docs/a-desk-of-your-own.md, "Copy your desk".
+A computer that comes later: type this line again with its --computer, and start the desk again.`}`;
+
+export const deskSame = (file: string) => `${file} says that already, and nothing was changed.`;
+type Change = { is: 'added'; name: string; area: string } | { is: 'key'; name: string } | { is: 'gone'; name: string } | { is: 'port'; port: number };
+const DONE = (one: Change) => one.is === 'added' ? `"${one.name}" is in it now, in the area "${one.area}".` : one.is === 'key' ? `"${one.name}" has a new key there.` : one.is === 'gone' ? `"${one.name}" is taken out.` : `The desk listens on port ${one.port} now.`;
+export function deskChanged({ file, changes, areas, all, unlisted }: { file: string; changes: readonly Change[]; areas: readonly Row[]; all: readonly string[]; unlisted: readonly string[] }) {
+  const [first] = changes;
+  const what = changes.length === 1 && first?.is === 'added' ? [`${file} has "${first.name}" now, in the area "${first.area}". Nothing else in it was changed.`] : [`${file} was changed:`, ...changes.map((one) => `- ${DONE(one)}`), 'Nothing else in it was changed.'];
+  return [...what, ...areasNow(all, areas), ...unlisted.length === 0 ? [] : [`The page opens for nobody until "no_page_for" stands there: the addresses of ${listed(unlisted)} in the network, or [] when ${unlisted.length === 1 ? 'it' : 'they'} may see the page.`], 'Start the desk again, for it reads this file only then.'].join('\n');
+}
+type Differs = { is: 'key'; name: string } | { is: 'area'; name: string; there: string; typed: string } | { is: 'port'; there: number; typed: number } | { is: 'person'; there: string; typed: string } | { is: 'held'; name: string; at: string };
+const BY_HAND = 'Only somebody\'s hand changes that.';
+function differs(one: Differs): string {
+  switch (one.is) {
+    case 'key': return `"${one.name}" has another key there.`;
+    case 'port': return `It has port ${one.there}, and the line says ${one.typed}.`;
+    case 'area': return `"${one.name}" is in the area "${one.there}" there, and the line says "${one.typed}". ${BY_HAND}`;
+    case 'person': return `${one.there} runs the page there, and the line names ${one.typed}. ${BY_HAND}`;
+    case 'held': return `"${one.name}" stands under "${one.at}" there, so --exactly does not take it out. Take it out of there by hand first.`;
+  }
+}
+const WOULD = (one: Change) => one.is === 'key' ? `"${one.name}" gets this key` : one.is === 'gone' ? `"${one.name}" goes, for the line does not name it` : one.is === 'port' ? `the port becomes ${one.port}` : `"${one.name}" comes in`;
+export const deskDiffers = ({ file, list, would }: { file: string; list: readonly Differs[]; would: readonly Change[] | null }) => [
+  `${file} says something else, and nothing was changed:`, ...list.map((one) => `- ${differs(one)}`),
+  ...would === null ? [] : [`With --exactly the file says what this line says: ${would.map(WOULD).join(', and ')}.`],
+].join('\n');
+export const needsCopies = ({ keeper, area: { name, first } }: { keeper: string; area: Row }) => `"${keeper}" keeps the copies of this desk and would read "${name}" too. When it may, write { "name": ${JSON.stringify(name)}, "first": ${first} } into "areas" and type the same again.`;
+export const needsPerson = ({ person, area }: { person: string; area: string }) => `${person} would not see the questions of "${area}". Write it into "areas" of ${person} and type the same again.`;
+export const liesElsewhere = ({ folder, other }: { folder: string; other: string }) => `The desk of this computer lies in ${other} already, so no second one was written. To bring it here, end its service, type mv ${other} ${folder}, name ${folder} in the start of the service, and start it.`;

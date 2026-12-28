@@ -1,8 +1,9 @@
 import { afterAnswers, answersReturned, everyAnswer, isDecided, lackedBy, NO_ANSWERS, readAnswers, wentByRule, writeAnswers, type AnswerBook } from '../answers/offers.ts';
 import { callDesk, KEY_FILE, maySetUp, reach, setUp, whereTo, type Around, type Reached, type Unheard, type Wanted } from '../asking/offers.ts';
+import { namedIn, pathIn, type Place } from '../shared/domain/place.ts';
 import { aboutPart, cameWhole, clearsAway, COMING, COPIES, copiesIn, COPY, counts, fetchAll, fetchFile, folderOf, isDue, layOut, letsGo, noCopy, noDisk, partsBack, readCopies, readCopy, writeCopies, wrongFiles, type About, type Came, type Copies as Noted, type CopyJson, type FoldersAt, type Folders, type Gives, type Listed, type Missing, type NoCopy, type NotLaid, type Store, type Texts, type Why } from '../copies/offers.ts';
-import { afterPeople, comeIn, computerSeer, isBarred, keysEnded, keysThen, keyThen, misfitIn, NO_PEOPLE, opensWith, readDesk, readPeople, writeMoved, writePeople, type KeyThen, type Seer } from '../people/offers.ts';
-import { lastIn, needsFinger, openQuestions, questionFor, questionsReturned, readQuestions, stepOf, writeQuestions, type Questions } from '../questions/offers.ts';
+import { afterPeople, computerSeer, NO_PEOPLE, opensWith, readDesk, readPeople, writeMoved, writePeople, type Seer } from '../people/offers.ts';
+import { lastIn, isFinal, openQuestions, questionFor, questionsReturned, readQuestions, stepOf, writeQuestions, type Questions } from '../questions/offers.ts';
 import { openBook } from '../shared/acts/open-book.ts';
 import { between, DAY, MINUTE } from '../shared/domain/moment.ts';
 import { done, refuse, type Result } from '../shared/domain/result.ts';
@@ -28,7 +29,7 @@ type Opened = { name: string; wentBack: WentBack | null; books: Books };
 const readOnly = (lines: readonly string[]): Journal => ({ lines: async () => lines, add: async () => 'could not ask', keep: async () => 'could not ask' });
 const damaged = (of: CopiedPart, refused = '') => noCopy('damaged', aboutPart(of, Number(refused.split(':')[1] ?? 0) || null));
 
-/** Opens the journals with the readers of the desk, and the settings as a start of the desk does, held against the people and their keys. */
+/** Opens the journals with the readers of the desk, and the settings as a start of the desk does. */
 async function opens({ journals, settings }: Texts): Promise<Came<Opened>> {
   const [talk, answers, questions, people] = await Promise.all([
     openBook(readOnly(journals.talk), { empty: NO_TALK, after: afterTalk, write: writeTalk, read: readTalk }),
@@ -42,9 +43,7 @@ async function opens({ journals, settings }: Texts): Promise<Came<Opened>> {
   if (!people.ok) return damaged('people', people.refused);
   const desk = readDesk(settings);
   if (!desk.ok) return noCopy('damaged', aboutPart('settings', desk.line));
-  const { name, people: settled, site, pages, rights } = opensWith(desk.value);
-  const wrong = misfitIn(people.value.book, settled, { site, pages }, rights['first-keys'].length > 0);
-  if (isBarred(wrong)) return noCopy('misfit');
+  const { name } = opensWith(desk.value);
   const backs = journals.questions.map(readQuestions).flatMap((one) => one.ok && one.value.kind === 'went-back' ? [{ at: one.value.at, copy: one.value.copy }] : []);
   return cameWhole({ name, wentBack: backs.at(-1) ?? null, books: { questions: questions.value.book, answers: answers.value.book, talk: talk.value.book } });
 }
@@ -111,7 +110,7 @@ export function copies(foldersAt: FoldersAt): Copies {
 }
 
 /** `version`: that of this program, which reads all of a copy back. */
-export type Ports = Around & { clock: Clock; foldersAt: FoldersAt; version: string };
+export type Ports = Around & { clock: Clock; foldersAt: FoldersAt; version: string; place(): Promise<Place>; home: string | null };
 const LOOKS = 10 * MINUTE;
 /** So often a new list is asked for in one try. */
 const LISTS_MOST = 3;
@@ -168,7 +167,7 @@ async function holds(folders: Folders, desk: Asked, version: string, { listed, l
 
 /** Fetches a copy of the whole desk once a day into the folder that `computer.json` names, and says to the desk what came of it. Without such a folder it does nothing. */
 export function copier(ports: Ports) {
-  const { clock, settings, foldersAt, version } = ports;
+  const { clock, settings, foldersAt, version, place, home } = ports;
   /** What came of the last try. It is kept here too, for the disk of the settings may be full. */
   let last: Noted | null = null;
   let isRead = false;
@@ -186,8 +185,8 @@ export function copier(ports: Ports) {
   }
   async function round(): Promise<void> {
     const where = await whereTo(settings);
-    const root = where.is === 'desk' ? where.computer.copies : null;
-    if (root === null) return;
+    if (where.is !== 'desk' || where.computer.copies === null) return;
+    const root = pathIn(await place(), where.computer.copies, home);
     await readsNote();
     const folders = foldersAt(root);
     const names = await folders.names();
@@ -227,30 +226,25 @@ export function copier(ports: Ports) {
 }
 
 /** `makesCallKey`: makes the key with which a desk calls the devices, in this folder of its secrets. No copy holds one. */
-export type BackPorts = Pick<Around, 'settings' | 'keyIn' | 'deskAt'> & { clock: Pick<Clock, 'now'>; foldersAt: FoldersAt; version: string; makesCallKey(secrets: Store): Promise<boolean> };
-/** `root`: the folder of all copies. `folder`: where the new desk goes. `name`: what the settings of the desk call this computer. `keys`: the first digits of each key that stays, and null when nobody has said yet. */
-export type Wish = { root: string; folder: string; name: string; keys: readonly string[] | null };
-type Held = { copy: string; now: string; counts: { questions: number; answers: number; files: number }; keys: readonly KeyThen[]; /** A newer one lies there and is not whole. */ newer: string | null };
-type Back = { copy: string; desk: string; begins: readonly { area: string; first: number }[]; back: readonly string[]; closed: readonly string[]; unused: readonly string[]; alone: readonly string[]; ended: readonly KeyThen[]; /** Whoever runs the page, when no key of theirs is left. */ noKey: string | null; stays: boolean };
+export type BackPorts = Pick<Around, 'settings' | 'keyIn' | 'deskAt'> & { clock: Pick<Clock, 'now'>; foldersAt: FoldersAt; version: string; place(): Promise<Place>; makesCallKey(secrets: Store): Promise<boolean> };
+/** `root`: the folder of all copies. `folder`: where the new desk goes. `name`: what the settings of the desk call this computer. */
+export type Wish = { root: string; folder: string; name: string };
+type Back = { copy: string; desk: string; begins: readonly { area: string; first: number }[]; back: readonly string[]; closed: readonly string[]; unused: readonly string[]; alone: readonly string[] };
 /** What came of it. Only after `cut` is anything written, and then the same typed again goes on. */
 export type WentBackTo =
   | { is: 'no-copy'; why: Why | 'none' } | { is: 'newer-version'; version: string } | { is: 'no-computer'; desk: string; known: readonly string[] } | { is: 'clock'; copy: string; now: string } | { is: 'too-old'; copy: string }
-  | { is: 'no-place' | 'filled' | 'closed' | 'other-desk' | 'closed-settings' } | { is: 'desk-answers'; address: string } | { is: 'key-of-another'; other: string } | { is: 'too-high'; area: string; first: number } | { is: 'no-such-key'; typed: string } | { is: 'nobody-in'; person: string }
-  | { is: 'asks' } & Held | { is: 'back' } & Back | { is: 'cut'; not: NotLaid['not'] | 'no-key'; what: string };
+  | { is: 'no-place' | 'filled' | 'closed' | 'other-desk' | 'closed-settings' } | { is: 'desk-answers'; address: string } | { is: 'key-of-another'; other: string } | { is: 'too-high'; area: string; first: number }
+  /** `newer`: one that lies there after the copy that was taken and is not whole, or null. */
+  | { is: 'back'; newer: string | null } & Back | { is: 'cut'; not: NotLaid['not'] | 'no-key'; what: string };
 
 /** The marks of letters have six digits, and after so many days their number would have seven. */
 const OLDEST = 694 * DAY;
 const isAbove = (one: string, other: string) => one.localeCompare(other, 'en', { numeric: true }) > 0;
 const textOf = (lines: readonly string[]) => lines.map((line) => `${line}\n`).join('');
-/** A journal in memory, which goes on behind these lines. */
-function growing(before: readonly string[]) {
-  const lines = [...before];
-  return { lines, journal: { lines: async () => lines, async add(line) { lines.push(line); return 'written'; }, keep: async () => 'could not ask' } satisfies Journal };
-}
-type Checked = { ok: true; copy: Copy; line: WentBackLine; /** So much higher do the numbers of each area begin. */ step: number; held: Held; whos: readonly Seer[]; books: Books; opens: ReturnType<typeof opensWith>; address: string; wanted: Wanted; place: { root: string; name: string } } | { ok: false; not: WentBackTo };
+type Checked = { ok: true; copy: Copy; line: WentBackLine; /** So much higher do the numbers of each area begin. */ step: number; newer: string | null; whos: readonly Seer[]; books: Books; opens: ReturnType<typeof opensWith>; address: string; wanted: Wanted; place: { root: string; name: string } } | { ok: false; not: WentBackTo };
 
 /** Makes the desk of this computer out of the newest copy that is whole. It does nothing to the copy, and all that can stand in the way is asked before the first byte is written. */
-export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, makesCallKey }: BackPorts) {
+export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, place: placed, makesCallKey }: BackPorts) {
   async function checks({ root, folder, name }: Wish): Promise<Checked> {
     const no = (not: WentBackTo): Checked => ({ ok: false, not });
     const copy = await copies(foldersAt).newestCopy(root);
@@ -259,7 +253,7 @@ export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, m
     if (isAbove(made, version)) return no({ is: 'newer-version', version: made });
     const [desk, opened, now] = [readDesk(copy.settings), await opens(copy), clock.now()];
     if (!desk.ok || !opened.ok) return no({ is: 'no-copy', why: 'damaged' });
-    const { value: { address, network, name: called, computers } } = desk;
+    const { value: { address, name: called, computers } } = desk;
     const itself = computers.find((one) => one.name === name);
     if (!itself) return no({ is: 'no-computer', desk: called, known: computers.map((one) => one.name) });
     if (now <= at) return no({ is: 'clock', copy: at, now });
@@ -269,8 +263,8 @@ export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, m
     if (/^\.{0,2}$/.test(place.name) || parent === 'nothing there') return no({ is: 'no-place' });
     if (parent === 'could not ask' || there === 'could not ask') return no({ is: 'closed' });
     if (there === 'filled') return no({ is: 'filled' });
-    const wanted = { address, name, area: itself.area, called, network };
-    const may = await maySetUp(settings, wanted);
+    const wanted = { address, name, area: itself.area, called, network: null };
+    const may = await maySetUp(settings, wanted, await placed());
     if (may !== 'free' && may !== 'set') return no({ is: may === 'could not ask' ? 'closed-settings' : 'other-desk' });
     if (typeof await deskAt(address).health() !== 'string') return no({ is: 'desk-answers', address });
     const { books } = opened.value;
@@ -288,34 +282,17 @@ export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, m
     const newest = await foldersAt(root).names();
     const newer = typeof newest === 'string' ? null : copiesIn(newest)[0] ?? null;
     return {
-      ok: true, copy, books, whos, opens: with_, address, wanted, place, line, step,
-      held: { copy: at, now, counts: { questions: books.questions.questions.size, answers: everyAnswer(books.answers).length, files: files.length }, keys: [], newer: newer === at ? null : newer },
+      ok: true, newer: newer === at ? null : newer, copy, books, whos, opens: with_, address, wanted, place, line, step,
     };
   }
 
   return async (wish: Wish): Promise<WentBackTo> => {
     const all = await checks(wish);
     if (!all.ok) return all.not;
-    const { copy: { copy, journals, settings: written }, line, step, held, whos, books, opens: { name: desk, areas, people: settled, site, pages, rights }, wanted, place } = all;
-    /** Somebody whom the settings name and the desk had not met yet would bring their keys in at its next start. */
-    const [before, with_] = [growing(journals.people), { site, pages }];
-    const people = await openBook(before.journal, { empty: NO_PEOPLE, after: afterPeople, write: writePeople, read: readPeople });
-    const met = people.ok ? await comeIn(people.value, settled, with_, rights['first-keys'].length > 0, line.at) : people;
-    if (!people.ok || !met.ok) return { is: 'no-copy', why: 'misfit' };
-    const keys = keysThen(people.value.book);
-    if (wish.keys === null) return { is: 'asks', ...held, keys };
-    const stay = wish.keys.map((typed) => ({ typed, key: keyThen(keys, typed) }));
-    const unknown = stay.find(({ key }) => key === null);
-    if (unknown) return { is: 'no-such-key', typed: unknown.typed };
-    const ids = stay.flatMap(({ key }) => key === null ? [] : [key.id]);
-    const ended = await people.value.add(...keysEnded(people.value.book, ids, line, wish.name));
-    if (!ended.ok) return { is: 'no-copy', why: 'misfit' };
-    const misfit = misfitIn(people.value.book, settled, with_, rights['first-keys'].length > 0);
-    if (misfit !== null && isBarred(misfit)) return { is: 'nobody-in', person: misfit.person };
-
+    const { copy: { copy, journals, settings: written }, line, step, newer, whos, books, opens: { name: desk, areas }, wanted, place } = all;
     /** Each question as it reads now, asked for each area by itself. */
     const readsNow = (item: string) => whos.map((who) => questionFor(who, books.questions, item)).find((one) => one !== null && one.ended === null)?.asked.print ?? null;
-    const answers = answersReturned(books.answers, line, { by: wish.name, needsFinger, reads: readsNow });
+    const answers = answersReturned(books.answers, line, { by: wish.name, isFinal, reads: readsNow });
     const questions = questionsReturned(whos, books.questions, line, (asked) => isDecided(answers.book, asked));
 
     const set = await setsComputer(wanted);
@@ -324,25 +301,22 @@ export function goesBack({ clock, settings, keyIn, deskAt, foldersAt, version, m
       parent: place.root, name: place.name, files: copy.files, seals: makesCallKey,
       texts: {
         talk: textOf(journals.talk), answers: textOf([...journals.answers, ...answers.lines.map(writeAnswers)]), questions: textOf([...journals.questions, ...questions.lines.map(writeQuestions)]),
-        people: textOf(before.lines), settings: writeMoved(written, { name: wish.name, key: set.key, step }),
+        people: textOf(journals.people), settings: writeMoved(written, { name: wish.name, key: set.key, step }),
       },
     });
     if (not !== null) return { is: 'cut', ...not };
-    const runs = settled.find(({ person }) => person.runsThePage === true)?.person.name ?? '';
-    return {
-      is: 'back', copy: copy.at, desk, begins: areas.map(({ name: area, first }) => ({ area, first: first + step })), back: answers.back, unused: answers.unused, closed: questions.closed, alone: questions.alone,
-      ended: keys.filter(({ id }) => !ids.includes(id)), noKey: keys.some(({ id, person }) => person === runs && ids.includes(id)) ? null : runs, stays: ids.length > 0,
-    };
+    return { is: 'back', newer, copy: copy.at, desk, begins: areas.map(({ name: area, first }) => ({ area, first: first + step })), back: answers.back, unused: answers.unused, closed: questions.closed, alone: questions.alone };
   };
 
   /** The key of this computer and the file that names its desk. Both stay when it is cut after them, and are taken again. */
   async function setsComputer(wanted: Wanted): Promise<{ key: string } | WentBackTo> {
     const file = keyIn(KEY_FILE);
     const made = await file.make();
-    if (made === 'no room' || made === 'could not ask') return { is: 'cut', not: made, what: KEY_FILE };
+    const [now, what] = [await placed(), async () => namedIn(await placed(), 'key')];
+    if (made === 'no room' || made === 'could not ask') return { is: 'cut', not: made, what: await what() };
     const key = await file.open();
-    if (typeof key === 'string') return { is: 'cut', not: 'no-key', what: KEY_FILE };
-    const came = await setUp(settings, wanted);
+    if (typeof key === 'string') return { is: 'cut', not: 'no-key', what: await what() };
+    const came = await setUp(settings, wanted, now);
     return came.is === 'set' ? { key: key.public } : { is: 'cut', not: came.is === 'no room' ? came.is : 'could not ask', what: 'computer.json' };
   }
 }

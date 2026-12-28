@@ -1,4 +1,4 @@
-import { readingText } from '../../shared/both/signed.js';
+import { readingText } from '../../shared/both/text.js';
 import { between, MINUTE } from '../../shared/domain/moment.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
 import type { WentBack } from '../../shared/domain/went-back.ts';
@@ -6,11 +6,12 @@ import type { Clock } from '../../shared/ports/clock.ts';
 import type { ComputerKey, NoKey, OpenKey } from '../../shared/ports/computer-key.ts';
 import type { FileStore } from '../../shared/ports/file-store.ts';
 import type { Where } from '../domain/computer.ts';
-import { APART_MOST } from '../domain/keys.ts';
 import type { DeskLine, Unheard } from '../ports/desk.ts';
 import { believed, type Unbelieved } from './believe.ts';
 import { whereTo } from './where.ts';
 
+/** The clocks of a desk and of a computer may stand so many minutes apart before the desk takes nothing more from there. */
+const APART_MOST = 5;
 export type Around = {
   clock: Pick<Clock, 'now'>;
   /** The folder with `computer.json`. */

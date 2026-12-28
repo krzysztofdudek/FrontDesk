@@ -27,7 +27,7 @@ export const add = (book: Book, { reasons, ...one }: Omit<Callee, 'called' | 're
   /** A browser that has lost its memory comes under another name to the same address. */
   ...book.filter(({ id, to }) => id !== one.id && to.endpoint !== one.to.endpoint),
   /** What waits already stands on the page that is open there. */
-  { ...one, refused: false, called: book.find(({ id }) => id === one.id)?.called ?? reasons.map(asCalled) },
+  { ...one, refused: false, called: book.find(({ id, to }) => id === one.id || to.endpoint === one.to.endpoint)?.called ?? reasons.map(asCalled) },
 ];
 export const without = (book: Book, id: string): Book => book.filter((one) => one.id !== id);
 const change = (book: Book, { id, to }: Callee, how: (one: Callee) => Partial<Callee>): Book => book.map((one) => one.id === id && one.to.endpoint === to.endpoint ? { ...one, ...how(one) } : one);

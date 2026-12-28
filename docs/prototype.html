@@ -319,13 +319,7 @@ const askIds = () => S.waits.filter(id => !S.later.some(l => l.id === id));
 const due = q => S.due[q.id] ? [S.due[q.id], 1] : q.by ? [q.by, 0] : null;
 
 const noNet = () => note('am', 'way', _('No network. What you write stays here. The buttons come back with the network.'));
-const band = () => S.band ? `<div class="band">${S.band()}</div>` : S.doubt?.why === 'differs' ? `<div class="band">${note('', 'dunno', `${differs(S.doubt)} ${_('Most often that is a newer version. Ordinary answers work. What cannot be undone waits until that is clear.')}`)}</div>` : '';
-// Another computer compares this page with the one it knows.
-const differs = d => _('Since {since} this page differs from the one {computer} knows.', { since: d.since, computer: d.on });
-// Beside an answer the same stands in the past: the answer keeps it after the page is right again, and is in doubt for two hours longer.
-const doubted = d => d.why === 'check' ? _('From {since} {computer} could not check whether this page was still the real one.', { since: d.since, computer: d.on })
-  : d.why === 'differs' ? _('From {since} this page differed from the one {computer} knows.', { since: d.since, computer: d.on })
-  : `${d.on}. ${_('Since {since}. Nobody knows why.', { since: d.since })}`;
+const band = () => S.band ? `<div class="band">${S.band()}</div>` : '';
 // A message that something is broken stands here until somebody opens it, so that a lost notification loses nothing.
 const oneLine = m => `${FAULT[m.id].from} · ${m.over ? _('over since {time}', { time: m.over }) : x(FAULT[m.id].at)}`;
 function alarm() {
@@ -347,10 +341,10 @@ const dueWords = ([t, past]) => past ? _('was needed by {time}', { time: t }) : 
 const wholeEmpty = () => S.first ? `<div class="empty"><h1>${_('No questions yet')}</h1><p>${_('When an agent cannot decide something, its question comes here. You answer with one touch or in your own words.')}</p></div>` : `<div class="empty"><h1>${_('Nothing waits for you')}</h1><p>${_('Work goes on. A new question comes here by itself.')}</p></div>`;
 // The coordinator works for the person's own projects. Words that name another area go to it only after one more touch.
 const names = () => Object.values(AREA).find(a => new RegExp(`\\b${a}\\b`, 'i').test(S.draft.say || ''));
-// A talk ends with the newest and is read from its end. A list of answers begins with the newest, each under its day. The offer of a second key stays with the answer it follows.
+// A talk ends with the newest and is read from its end. A list of answers begins with the newest, each under its day.
 function newest() {
   const days = [];
-  S.log.forEach((e, i) => { const h = entry(e, i); if (e.t === 'day' || !days.length) days.unshift(e.t === 'day' ? [h] : ['', h]); else if (e.t === 'second' && days[0].length > 1) days[0][1] += h; else days[0].splice(1, 0, h); });
+  S.log.forEach((e, i) => { const h = entry(e, i); if (e.t === 'day' || !days.length) days.unshift(e.t === 'day' ? [h] : ['', h]); else days[0].splice(1, 0, h); });
   return days.flat().join('');
 }
 function talk() {
@@ -359,18 +353,12 @@ function talk() {
   return `<section class="talk" data-k="talk"><header class="head"><h2>${led() ? _('Coordinator') : _('Your answers')}</h2><button type="button" class="tap" ${at('go', 'more')}>${_('More')}</button></header>${band()}${alarm()}${news()}${pin()}${quiet()}<div class="log ${led() ? '' : 'list'}" data-s="log"><div class="in">${S.loading ? `<div class="sk" style="height:18px;width:70%"></div><div class="sk" style="height:18px;width:88%"></div><div class="sk" style="height:18px;width:44%"></div>` : ''}${!any && !S.loading && !w.length ? wholeEmpty() : ''}${led() ? S.log.map(entry).join('') + none : none + newest()}</div></div>${led() ? S.unread ? `<div class="foot">${note('am', 'dunno', _('The talk with the coordinator cannot be read, and no alarm either. Somebody has to look on {computer}. Questions and your answers work as always.', { computer: 'Attic' }), btn('copyodd', null, ic('copy', 's') + _('Copy for an agent'), 'sm'))}</div>` : `<div class="foot">${names() ? `<div class="whom" data-k="whom"><p class="hint">${_('The coordinator does not work for {area}. What you want to say to {area} belongs under one of its questions.', { area: names() })}</p><div class="acts">${btn('sayit', null, _('Send to the coordinator'))}</div></div>` : ''}${field('say', _('Write anything'), true, !names())}</div>` : ''}</section>`;
 }
 // ── One entry of the conversation. `st` of an answer says where it is; the table of those states is in design.md. ──
-const chosen = a => { const q = Q[a.q], o = a.pick && options(q).find(o => o.v === a.pick); return a.pick === 'sign' ? a.newkey ? _('Consent') : _('Consent, signed') : a.pick === 'drop' && q.agree ? _('Do not send it') : o ? `${o.k ? o.k + ' · ' : ''}${o.t}` : ''; };
+const chosen = a => { const q = Q[a.q], o = a.pick && options(q).find(o => o.v === a.pick); return a.pick === 'sign' ? _('Consent') : a.pick === 'drop' && q.agree ? _('Do not send it') : o ? `${o.k ? o.k + ' · ' : ''}${o.t}` : ''; };
 const name = a => PROJECT[Q[a.q].p], change = a => lnk('change', a.q, _('Change'));
-// The end of a text to sign counts once for each wording: a text that came back has to be read again.
+// The end of a text to agree to counts once for each wording: a text that came back has to be read again.
 const wording = id => id + (S.newp[id] ?? '') + (S.diff ? ' again' : '');
-// Until it has begun, a person may answer such a thing anew, with a face or a finger, or stop it.
+// Until it has begun, a person may answer such a thing anew, or stop it.
 const hold = a => `<span class="two">${change(a)}${lnk('unsign', a.q, a.pick === 'sign' ? _('Take the consent back') : _('Take the answer back'))}</span>`;
-const came = a => { const holes = { key: a.from, time: a.at, project: name(a) }; return a.pick === 'sign' ? _('It came from {key}. That key was removed at {time}, before the consent reached {project}.', holes) : _('It came from {key}. That key was removed at {time}, before the answer reached {project}.', holes); };
-const never = id => {
-  const e = inLog(id); if (e?.st !== 'kend') return '';
-  const text = [e.pick === 'sign' ? '' : chosen(e), e.words].filter(Boolean).map(esc).join('<br>');
-  return `<div class="cut" data-k="cut">${note('am', 'wait', `<b>${e.pick === 'sign' ? _('This consent did not go out, and neither did the text') : _('This answer did not go out')}</b>${text ? `<div class="raw">${text}</div>` : '<br>'}<span class="small">${came(e)} ${e.pick === 'sign' ? _('If you did not give it, look at your other answers too.') : _('If you did not write it, look at your other answers too.')}</span>`, e.words && !(S.draft[id] || '').trim() ? btn('takeover', id, _('Take the words over'), 'sm') : '')}</div>`;
-};
 // Nobody has read it yet: the computer sleeps, no thread is open, or the thread waits for something else.
 const nobody = (a, why, act = '') => ['way', `${a.pick === 'sign' ? _('Nobody has read your consent yet.') : _('Nobody has read your answer yet.')} ${why}`, act + lnk('undo', a.q, _('Take back')), 0, 'am'];
 // The coordinator hears nothing of another area. There the same news is copied for one of its agents.
@@ -387,17 +375,8 @@ const ST = {
   blind: a => nobody(a, _('{computer} cannot look into its threads since {time}. Somebody has to see why, and then the answer goes in.', { computer: 'Studio', time: '9:40' }), tell(a)),
   nothread: a => nobody(a, _('The thread that asked is closed, and {project} has no other for it.', { project: name(a) }), tell(a)),
   window: a => nobody(a, _('The thread waits for an answer in its own window, on {computer}. Yours goes in after that.', { computer: 'Studio' })),
-  // The key of the answer ended while the desk still held it. The question waits again, and says it too: `never()`.
-  // It was given on a page that nobody can vouch for, and the page is right again.
-  asked: a => ['wait', `${_('This answer does not count.')} ${doubted(a.doubt)} ${_('Nobody can tell what this page showed you.')}${waitsAgain(a) ? ' ' + _('The question waits for you again.') : ''}`, waitsAgain(a) ? lnk('open', a.q, _('Open the question')) : '', 0, 'am'],
-  kend: a => waitsAgain(a) ? ['wait', `${_('This did not go out.')} ${came(a)} ${_('The question waits for you again.')}`, lnk('open', a.q, _('Open the question')), 0, 'am'] : ['wait', _('This did not go out.'), '', 0, 'am'],
   net: a => ['way', _('No network. Your answer stays here and goes out when you open this page with a network.'), lnk('undo', a.q, _('Take back'))],
   unsure: () => ['dunno', _('Cannot tell whether it arrived. The computer looks in the thread and sends it again only when it is not there, so nothing can happen twice.'), '', 0, 'am'],
-  badsig: a => ['bad', _('The signature was not accepted. Nothing was done with it.'), lnk('again', a.q, _('Answer again'))],
-  badhour: a => ['bad', _('The hour on your answer cannot be right, so the answer was not taken. Nothing was done with it.'), lnk('again', a.q, _('Answer again'))],
-  // The other answer was given later, and taken back. Its hour is still to come when the clock of Front Desk was ahead then.
-  older: a => ['bad', _('Another answer to this question bears a later hour, so this one was not taken. Nothing was done with it.'), lnk('again', a.q, _('Answer again'))],
-  olderahead: a => ['bad', `${_('Another answer to this question bears a later hour, so this one was not taken. Nothing was done with it.')} ${_('The clock of Front Desk was wrong, so you can answer again only from {time} on.', { time: a.from })}`, lnk('again', a.q, _('Answer again'))],
   badcall: a => ['bad', _('This page made a mistake and the answer did not go out.'), lnk('again', a.q, _('Answer again')) + lnk('copyodd', null, _('Copy for an agent'))],
   // Another wording or the end of the question was faster.
   moved: a => ['wait', _('The question changed before your answer arrived, so your answer does not count.'), lnk('again', a.q, _('Open the new one')), 0, 'am'],
@@ -414,11 +393,11 @@ const ST = {
   cNo: a => ['ok', _('{project} drops the text. Nothing goes out.', { project: name(a) }), change(a)],
   // `by` is the area that took a consent, when that is another one than the area of the question.
   cOut: a => ['way', a.by ? _('{area} began at {time}. No word since. It can no longer be stopped here.', { area: a.by, time: a.begun }) : _('Begun at {time}. No word since. It can no longer be stopped here.', { time: a.begun })],
-  cWent: a => a.pick === 'sign' ? ['ok', _('{project} says it went out at {time}.', { project: a.by || name(a), time: a.went }), lnk('went', a.q, _('See what you signed'))] : ['ok', _('{project} says it was done at {time}.', { project: name(a), time: a.went })],
+  cWent: a => a.pick === 'sign' ? ['ok', _('{project} says it went out at {time}.', { project: a.by || name(a), time: a.went }), lnk('went', a.q, _('See what you agreed to'))] : ['ok', _('{project} says it was done at {time}.', { project: name(a), time: a.went })],
   cLost: a => ['dunno', a.pick === 'sign' ? _('Nobody knows whether it went out.') : _('Nobody knows whether it was done.'), '', 0, 'am'],
   cBack: a => ['ok', (a.pick === 'sign' ? _('Nothing went out.') : _('Nothing was done.')) + ' ' + _('{project} hears that you took it back.', { project: name(a) })],
   cWait: a => ['way', _('Taking it back is not sent yet, because there is no network. Until it arrives, {project} can still begin.', { project: name(a) }), '', 0, 'am'],
-  cLate: a => ['bad', a.pick === 'sign' ? _('Too late to take it back: {project} says it went out at {time}.', { project: a.by || name(a), time: a.gone }) : _('Too late to take it back: {project} says it was done at {time}.', { project: name(a), time: a.gone }), a.pick === 'sign' ? lnk('went', a.q, _('See what you signed')) : ''],
+  cLate: a => ['bad', a.pick === 'sign' ? _('Too late to take it back: {project} says it went out at {time}.', { project: a.by || name(a), time: a.gone }) : _('Too late to take it back: {project} says it was done at {time}.', { project: name(a), time: a.gone }), a.pick === 'sign' ? lnk('went', a.q, _('See what you agreed to')) : ''],
 };
 // Words to the coordinator have their own few states. What nobody has fetched goes in by itself, once: it is never sent again.
 const unfetched = why => ['way', `${_('Nobody has read it yet.')} ${why}`, '', 0, 'am'];
@@ -435,17 +414,12 @@ function entry(e, i) {
   if (e.t === 'lead') return `<div class="msg ${e.fresh ? 'new' : ''} ${e.md ? 'md' : ''}" ${k}>${e.md ? md(e.md) : e.x}</div>`;
   if (e.t === 'work') return `<p class="work" ${k}>${_('The coordinator is working on it')}</p>`;
   if (e.t === 'say') return `<div class="me" ${k}>${esc(e.x)}${(e.f || []).map(n => `<span class="f">${ic('doc', 's')}${esc(n)}</span>`).join('')}</div>${e.st ? status(e.k, SAID[e.st](e)) : ''}`;
-  if (e.t === 'second') return `<div class="life" ${k}>${secondKey(btn('nosecond', null, _('Not now'), 'quiet sm'))}</div>`;
   if (e.t === 'later') { const title = titled(Q[e.q]); return `<p class="lt" ${k}><span>${e.until ? _('Put off until {until}: {title}', { until: e.until, title }) : _('Put off: {title}', { title })}</span>${lnk('back2', e.q, _('Bring it back'))}</p>`; }
   const q = Q[e.q], s = ST[e.st](e);
   if (S.changing === e.q || !phone() && S.q === (e.to || e.st === 'reply' && e.q)) s[2] = '';
   const both = e.was && firm(q) && e.st !== 'back', mark = t => `<span class="rank">${t}</span>`;
   const body = `${e.was ? (both ? mark(_('First, {time}', { time: e.was.at })) : '') + `<span class="rep">${esc(e.was.t)}</span>` + (both ? mark(_('Now, {time}', { time: e.at })) : '') : ''}${esc(chosen(e))}${e.words ? `${chosen(e) ? '<br>' : ''}${esc(e.words)}` : ''}${(e.f || []).map(n => `<span class="f">${ic('doc', 's')}${esc(n)}</span>`).join('')}`;
-  // Studio does not have this key in its own list yet. An ordinary answer works all the same.
-  const fresh = e.newkey && !e.doubt && e.st !== 'cBack' ? `<div class="life" data-k="nk-${e.q}">${note('', 'dunno', `<b>${_('This waits for the digits of your key')}</b><br>${_('{computer} does not know this key yet. Type its 20 digits there once.', { computer: 'Studio' })}`, btn('go', 'keys', _('Your keys'), 'sm'))}</div>` : '';
-  // An ordinary answer works although a computer could not check the page. What cannot be undone waits, because nobody can tell what was shown. It is the person's own answer, so no agent is named.
-  const d = e.doubt, holdsUp = firm(q) && e.pick !== 'drop', ask1 = d && (holdsUp ? e.st === 'cHas' : e.st !== 'cBack') ? `<div class="life" data-k="do-${e.q}">${note('', 'dunno', holdsUp ? `<b>${_('This waits, but not for a signature')}</b><br>${doubted(d)} ${d.why === 'check' ? _('Nobody can tell what this page showed you. So it waits until that computer has checked the page.') : _('Nobody can tell what this page showed you. If this was only a newer version of the page, it goes on by itself. If not, the agent asks you again once the page is right.')}` : `<b>${_('Not signed')}</b><br>${doubted(d)} ${_('Your answer works all the same.')}`)}</div>` : '';
-  return `<div class="me ${e.st === 'cBack' ? 'off' : ''}" ${k}><small>${titled(q)}</small>${body}</div>${fresh}${ask1}${status(e.st === 'kend' ? 'cut-' + e.q : e.q, s)}${e.st === 'reply' && !isPlain(e.says) ? `<div class="msg md" data-k="re-${e.q}"><small>${name(e)} · ${NOW}</small>${md(e.says)}</div>` : ''}`;
+  return `<div class="me ${e.st === 'cBack' ? 'off' : ''}" ${k}><small>${titled(q)}</small>${body}</div>${status(e.q, s)}${e.st === 'reply' && !isPlain(e.says) ? `<div class="msg md" data-k="re-${e.q}"><small>${name(e)} · ${NOW}</small>${md(e.says)}</div>` : ''}`;
 }
 
 // ───────── The question ─────────
@@ -468,7 +442,7 @@ function ask() {
   q.id = id;
   const shut = S.shut[id], l = later(q), opts = options(q), was = inLog(id)?.pick, redo = S.changing === id, d = due(q);
   const long = q.long || S.long[id], [r1, r2] = shut ? shut(q) : [];
-  const said = `<p class="who">${whose(q.p)}<b>${PROJECT[q.p]}</b> ${asks(q)}${when(q.since)}</p>${S.before === id ? `<p class="who">${_('Asked before as {number}', { number: 121 })}</p>` : ''}${q.bars && !shut && !redo ? `<p class="who am">${sg('bars')}${q.bars}</p>` : ''}${d && !shut ? `<p class="who ${d[1] ? 'am' : ''}" data-k="due">${sg(d[1] ? 'wait' : 'way')}${d[1] ? _('This was needed by {time}. It still waits, and your answer still counts.', { time: d[0] }) : _('Needed by {time}', { time: d[0] })}</p>` : ''}${q.perm ? `<p class="who" data-k="perm">${sg('bad')}<span style="color:var(--bone)">${_('This cannot be undone.')}</span> ${q.perm}</p>` : ''}${S.doubt?.why === 'differs' && firm(q) && !shut ? `<p class="who" data-k="doubt">${sg('dunno')}${doubted(S.doubt)} ${_('Your answer waits until that is clear. The agent may have to ask you again.')}</p>` : ''}`;
+  const said = `<p class="who">${whose(q.p)}<b>${PROJECT[q.p]}</b> ${asks(q)}${when(q.since)}</p>${S.before === id ? `<p class="who">${_('Asked before as {number}', { number: 121 })}</p>` : ''}${q.bars && !shut && !redo ? `<p class="who am">${sg('bars')}${q.bars}</p>` : ''}${d && !shut ? `<p class="who ${d[1] ? 'am' : ''}" data-k="due">${sg(d[1] ? 'wait' : 'way')}${d[1] ? _('This was needed by {time}. It still waits, and your answer still counts.', { time: d[0] }) : _('Needed by {time}', { time: d[0] })}</p>` : ''}${q.perm ? `<p class="who" data-k="perm">${sg('bad')}<span style="color:var(--bone)">${_('This cannot be undone.')}</span> ${q.perm}</p>` : ''}`;
   // `S.text` stands in for one paragraph in the state where a text holds what cannot be seen.
   const paras = q.agree ? q.agree.text.map((p, i) => S.text && i === 2 ? S.text : p) : [], unseen = unseenIn(paras.join(''));
   // A text with headings and tables is drawn as one, still paragraph by paragraph, so that each can be pointed at.
@@ -490,19 +464,18 @@ function ask() {
   const optsH = opts.length ? `<div class="opts ${opts.length < 3 || opts.length === 4 ? 'two' : ''}" data-k="opts" data-s="opts">${opts.map(o => `<button type="button" class="opt ${o.rec ? 'first' : ''} ${o.k ? '' : 'plain'} ${redo && was === o.v ? 'was' : ''} ${S.mark === o.v ? 'mark' : ''}" ${at('pick', o.v)} ${dead}>${inside(o)}</button>`).join('')}</div>` : '';
   const words = (S.draft[id] || '').trim(), m = lettered(S.draft[id]), hit = m && q.o && !firm(q) && opts.find(o => o.k === m[1].toUpperCase()), only = hit && !(m[2] || '').trim(), file = S.added[id]?.length;
   // Where nothing can be taken back, words choose nothing, not even with a letter in front, and beside a touched answer they hold it up. The page says so as soon as somebody begins to write.
-  const touched = firm(q) && !q.agree && words && S.os && opts.find(o => o.v === S.os.pick);
-  const slow = firm(q) && (words || file || S.about[id] != null) ? !touched ? _('Words alone decide nothing here. The agent reads them, and asks you again.') : _('Words hold this up. Nothing is done until the agent has read them, and it may ask you again.') : '';
-  const hint = S.noact ? '' : [touched?.k ? _('Goes out as {letter}, with your words.', { letter: touched.k }) : hit ? only ? _('Goes out as {letter}.', { letter: hit.k }) : _('Goes out as {letter}, with your words.', { letter: hit.k }) : words && !firm(q) ? q.steps ? _('Goes out without “Done”. The agent reads your words.') : _('Goes out as you wrote it. The agent reads your words.') : '', slow].filter(Boolean).map(t => `<p class="hint">${t}</p>`).join('');
+  const slow = firm(q) && (words || file || S.about[id] != null) ? [_('Words alone decide nothing here. The agent reads them, and asks you again.'), ...q.agree ? [] : [_('Words hold this up. Nothing is done until the agent has read them, and it may ask you again.')]] : [];
+  const hint = S.noact ? '' : [hit ? only ? _('Goes out as {letter}.', { letter: hit.k }) : _('Goes out as {letter}, with your words.', { letter: hit.k }) : words && !firm(q) ? q.steps ? _('Goes out without “Done”. The agent reads your words.') : _('Goes out as you wrote it. The agent reads your words.') : '', ...slow].filter(Boolean).map(t => `<p class="hint">${t}</p>`).join('');
   // The page suggests signing only when the end of what goes out has been on the screen. Before that the gold button reads on.
   const unread = q.agree && !S.ended[wording(id)], on = unread ? `<button type="button" class="readon" ${at('down', 'text')}>${_('Read on')}<span></span>${ic('chevD', 's')}</button>` : '';
-  const signs = goes.length, sign = q.agree && !words && !file && S.about[id] == null && !(redo && was === 'sign') ? `${desk() ? '' : on}<p class="hint" style="margin:0 2px 8px">${_('Goes to {people}.', { people: S.diff ? `<b class="differs">${S.diff.to}</b>` : `<b>${q.agree.to}</b>` })} ${signs > 3 ? _('Your consent covers the recipients, the way, the text and {n} files, exactly as they are.', { n: signs }) : signs ? _('Your consent covers {all}, exactly as they are.', { all: inLine([_('the recipients'), _('the way'), _('the text'), ...goes.map(f => F[f].n)]) }) : _('Your consent covers the recipients, the way and the text, exactly as they are.')}</p>${btn('sign', id, ic(phone() ? 'face' : 'finger') + (phone() ? _('Sign with your face and send') : _('Sign with your finger and send')), unread ? 'wide' : 'go wide', dead)}${desk() ? on : ''}` : '';
+  const signs = goes.length, sign = q.agree && !words && !file && S.about[id] == null && !(redo && was === 'sign') ? `${desk() ? '' : on}<p class="hint" style="margin:0 2px 8px">${_('Goes to {people}.', { people: S.diff ? `<b class="differs">${S.diff.to}</b>` : `<b>${q.agree.to}</b>` })} ${signs > 3 ? _('Your consent covers the recipients, the way, the text and {n} files, exactly as they are.', { n: signs }) : signs ? _('Your consent covers {all}, exactly as they are.', { all: inLine([_('the recipients'), _('the way'), _('the text'), ...goes.map(f => F[f].n)]) }) : _('Your consent covers the recipients, the way and the text, exactly as they are.')}</p>${btn('sign', id, _('Agree and send'), unread ? 'wide' : 'go wide', dead)}${desk() ? on : ''}` : '';
   const refuse = q.agree && !(redo && was === 'drop') ? btn('pick', 'drop', _('Do not send it'), redo ? 'wide' : 'quiet', dead) : '';
-  const onDesk = phone() && S.keys.some(k => k.id === 'lap');
+  const onDesk = phone();
   const outs = redo ? `<div style="height:10px"></div>${refuse}<div class="outs">${btn('keep', id, _('Leave it as it was'), 'quiet')}</div>` : S.when === id ? `<p class="hint">${_('When should it come back?')}</p><div class="acts" style="margin-bottom:8px">${[['hour', _('In an hour')], ['evening', _('This evening')], ['morning', _('Tomorrow morning')]].map(([v, t]) => `<button type="button" class="chip" ${at('put', v)}>${t}</button>`).join('')}</div>` : `<div class="outs">${btn('when', id, _('Not now'), 'quiet', dead)}${onDesk ? btn('desk', id, _('On the computer'), 'quiet', dead) : ''}${refuse}</div>`;
   const aboutN = S.about[id] != null ? `<p class="hint" style="margin:0 2px 6px">${(t => _('About the paragraph “{title}…”', { title: t }))(esc((q.agree.md ? q.agree.text[S.about[id]].split('\n')[0].replace(/[#|*`]/g, ' ') : q.agree.text[S.about[id]].split('\n').pop()).trim().split(/\s+/).slice(0, 5).join(' ')))}</p>` : '';
   const foot = shut ? `<div class="foot">${r1}${r2 || ''}</div>`
     : `<div class="foot">${S.askband ? S.askband() : S.noact && phone() ? S.offline ? noNet() : S.band() : ''}${long && opts.length === 1 && !desk() ? optsH : long && opts.length ? `<button type="button" class="drawer ${S.sheet ? 'open' : ''}" ${at('sheet')} aria-expanded="${!!S.sheet}">${S.sheet ? _('Read on') : _('Answers')}<span>${S.sheet ? '' : opts.find(o => o.k && o.rec) ? _('Advised: {letter}', { letter: opts.find(o => o.rec).k }) : ''}</span>${ic('chevD', 's')}</button><div class="sheet ${S.sheet ? 'open' : ''}" data-k="sheet"><div><div style="height:8px"></div>${optsH}</div></div>` : ''}${sign}${aboutN}${field(id, q.agree ? _('Write what to change') : q.steps ? _('Something went wrong?') : _('Write an answer'))}${S.full === id ? `<div style="margin-top:8px">${note('am', 'wait', _('There is no room for another file, because 500 MB of your files still wait to be handed over. There is room again when a project takes them, or when you take an answer back.'))}</div>` : ''}${hint}${outs}</div>`;
-  return `<section class="ask" data-k="ask">${askHead(q)}<div class="q ${long ? 'long' : ''} ${S.near[id] ? 'near' : ''}" data-k="q-${id}"><div class="scr" data-s="q">${said}<h1>${q.h}</h1>${shut ? '' : never(id)}<div class="ctx">${q.ctx.map(p => `<p>${p}</p>`).join('')}</div>${parts}${agree}${picsH}${files}${links}${steps}${back}${mean}${copied}${put}${q.tech ? fold('tech', _('Technical details'), `<div class="tech">${q.tech}</div>`) : ''}${long || shut ? '' : `<div class="opts" data-k="wrap" style="gap:0"><div style="height:8px"></div>${optsH}</div>`}</div>${foot}</div></section>`;
+  return `<section class="ask" data-k="ask">${askHead(q)}<div class="q ${long ? 'long' : ''} ${S.near[id] ? 'near' : ''}" data-k="q-${id}"><div class="scr" data-s="q">${said}<h1>${q.h}</h1><div class="ctx">${q.ctx.map(p => `<p>${p}</p>`).join('')}</div>${parts}${agree}${picsH}${files}${links}${steps}${back}${mean}${copied}${put}${q.tech ? fold('tech', _('Technical details'), `<div class="tech">${q.tech}</div>`) : ''}${long || shut ? '' : `<div class="opts" data-k="wrap" style="gap:0"><div style="height:8px"></div>${optsH}</div>`}</div>${foot}</div></section>`;
 }
 // ── All that waits ──
 const lrow = id => { const q = Q[id], l = S.later.find(l => l.id === id), d = due(q); q.id = id; return `<button type="button" class="row lrow" data-k="l-${id}" ${at('open', id)}>${sg(l ? 'way' : q.bars ? 'bars' : 'wait')}<div class="gr"><b>${q.h}</b><small>${project(q.p)}${when(q.since)}${l ? ` · ${_('until {until}', { until: l.until })}` : ''}${d && !d[1] ? ` · ${dueWords(d)}` : ''}</small>${q.bars ? `<small class="am">${q.bars}</small>` : ''}${d && d[1] ? `<small class="am">${dueWords(d)}</small>` : ''}</div>${ic('chevR', 's')}</button>`; };
@@ -529,7 +502,7 @@ const given = () => [...nearly(), ...(S.none ? [] : OLD)];
 function more() {
   const [on, says, off] = NOTICE[S.notice](), l = S.faults, fresh = l.filter(m => !m.opened).length, a = given();
   return roomBox(moreW(), led() ? _('Talk') : _('Answers'),
-    block('', row('go', 'answers', 'doc', _('Your answers'), a.length ? a[0][2] : _('None yet')) + row('go', 'faults', 'warn', _('Messages'), fresh ? `<span style="color:var(--fail)">${_('{n} not opened', { n: fresh })}</span>` : l.length ? _('All opened') : _('Nothing is broken')) + (S.eng ? row('go', 'computers', 'chip', _('Computers'), S.eng.brief()) : '') + row('go', 'keys', 'key', _('Your keys'), S.keys.map(k => k.n).join(', ')))
+    block('', row('go', 'answers', 'doc', _('Your answers'), a.length ? a[0][2] : _('None yet')) + row('go', 'faults', 'warn', _('Messages'), fresh ? `<span style="color:var(--fail)">${_('{n} not opened', { n: fresh })}</span>` : l.length ? _('All opened') : _('Nothing is broken')) + (S.eng ? row('go', 'computers', 'chip', _('Computers'), S.eng.brief()) : ''))
     + block('', `<div class="row">${ic('bell')}<div class="gr"><b>${_('Notifications on this device')}</b><small>${says}</small></div>${sw('notice', on, _('Notifications on this device'), off || '')}</div>`), 'home');
 }
 // ── What was answered, and what was reported ──
@@ -589,84 +562,30 @@ function computers() {
     + (!blind && r ? block(_('Rented computers'), `<div class="row" data-k="rent" style="align-items:flex-start"><div class="gr"><b>${r.on ? _('Rents when nothing here is free') : _('Rents nothing')}</b><small>${r.on ? (r.works ? _('{n} work now.', { n: r.works }, '{n} works now.') : _('None works now.')) : r.works ? _('{n} are finishing their work, then they go back.', { n: r.works }, '{n} is finishing its work, then it goes back.') : _('Nothing is being spent.')}</small><small>${r.day ? _('Today {today} of {day}, this month {month} of {limit}.', { today: usd(r.today), day: usd(r.day), month: usd(r.month), limit: usd(r.limit) }) : _('Today {today}, this month {month} of {limit}.', { today: usd(r.today), month: usd(r.month), limit: usd(r.limit) })}</small>${r.on && r.no ? `<small>${NOMORE[r.no]()}</small>` : ''}${r.on && r.ends ? `<small>${_('At this rate the money lasts until {time}.', { time: r.ends })}</small>` : ''}</div>${sw('rent', r.on, _('Rent computers'), e.old ? 'disabled' : '')}</div>${r.runs?.length ? `<div class="cg" style="padding-block:4px"><ul style="margin:0;border:0">${r.runs.map(j => jobRow(j)).join('')}</ul></div>` : ''}`) : '')
     + (blind || e.old ? '' : `<p class="small">${_('Work from Engine Room at {time}.', { time: NOW })}</p>`));
 }
-const DIG = '4821 9035 5517 2740 6688 1903 7752 0416'.split(' ').slice(0, 5);
-const digits = () => `<div class="digits" aria-label="${_('20 digits')}">${DIG.map(d => `<span>${d}</span>`).join('')}</div>`;
-// The digits are typed, never shown on this side: somebody who only looks at them says yes too easily.
-function compare() {
-  const tab = NEWDEV() === 'tab', c = (S.draft.dig || '').replace(/\D/g, ''), left = S.tries.dev ?? 5;
-  return roomBox(tab ? _('Is this your tablet?') : _('Is this your laptop?'), _('Your keys'),
-    `<p class="fine">${tab ? _('The tablet shows 20 digits. Type them here.') : _('The laptop shows 20 digits. Type them here.')}</p><div><div class="field"><input data-k="t-dig" data-f="dig" inputmode="numeric" autocomplete="off" value="${esc(S.draft.dig || '')}" aria-label="${_('20 digits')}" placeholder="${_('20 digits')}"></div><p class="hint">${_('{n} of {of}', { n: c.length, of: 20 })}</p></div>${left < 1 ? note('bad', 'bad', _('These are not the digits. This device cannot let that key in any more. Another device of yours still can.')) : left < 5 ? note('bad', 'bad', _('These are not the digits. You can try {n} more times.', { n: left }, 'These are not the digits. You can try 1 more time.')) : ''}${btn('same', 'dev', _('Go on'), 'go wide', c.length === 20 && left > 0 ? '' : 'disabled')}<div class="acts">${btn('deny', 'dev', _('Not my device'), 'no')}</div>`, 'keys');
-}
-// ── Keys ──
-// What is done and what is still missing.
-const still = l => `<div class="both">${l.map(([ok, t]) => `<div>${sg(ok ? 'ok' : 'way')}<span>${t}</span></div>`).join('')}</div>`;
-// The device in the hand and the ones beside it.
-const HERE = () => ({ phone: 'phone', tablet: 'tab', computer: 'lap' })[layout()], NEWDEV = () => layout() === 'tablet' ? 'lap' : 'tab';
-const DEV = { phone: [_('Phone'), 'phone'], tab: [_('Tablet'), 'mac'], lap: [_('Laptop'), 'mac'] };
-const dev = (id, by, d, more = {}) => ({ id, by, d, i: DEV[id][1], n: DEV[id][0], ...more });
-// One lost account must not lock a person out, so the page asks for a second key as long as one keeper holds them all.
-const real = () => S.keys.filter(k => !k.st), single = () => { const k = real(); return k.length > 0 && new Set(k.map(k => k.by)).size === 1; };
-// The last key that counts has no Remove: one touch would lock the person out. A key that still waits for its digits is no second one.
-const last = k => { const l = real(); return l.length === 1 && l[0] === k; };
-const onlyKey = () => led() ? _('This is your only key. Add a second one first, or tell the coordinator to remove it.') : _('This is your only key. Add a second one first, or tell an agent to remove it.');
-// A key kept in an account is on every device of that account. Without a keeper's name the page has to assume it.
-const spread = k => k.by === 'USB' ? '' : k.by ? _('This key is on every device with your {keeper} account. All of them are locked out.', { keeper: k.by }) : _('This key may be on other devices of yours too. They are locked out with it.');
-const secondKey = (more = '') => { const k = real(), by = k[0]?.by; return note('', 'way', `${k.length > 1 ? _('All your keys are kept by {keeper}. If you lose that account, you cannot come back by yourself.', { keeper: by }) : _('You have one key. If you lose it, you cannot come back by yourself.')} ${by ? _('A key kept by {keeper} is on every device of that account. When you lose one of them and remove the key, all are locked out.', { keeper: by }) : ''} <span class="small">${_('A second key solves that, kept by somebody else: a password app, a device of another make or a small USB key.')}</span>`, btn('second', null, _('Make a second key'), 'sm') + more); };
-// A key ends on the page at once, and on each computer when that one has confirmed it. Until all that this page hears from have confirmed it, nothing says "removed". After ten minutes somebody has to look.
-const ended = k => [_('Ended at {time}.', { time: k.late || NOW }), ...k.left.map(c => k.late ? _('{computer} has not confirmed it for {n} minutes.', { computer: c, n: 11 }) : _('{computer} has not confirmed it yet.', { computer: c })), k.left.length ? _('There the key still works.') : '', k.late ? `${_('Somebody has to look there.')} ${led() ? _('Tell the coordinator.') : _('Tell an agent.')}` : ''].filter(Boolean).join(' ');
-// The keys that another key had let in stay when that one goes. Each is named, with its own way out.
-const letIn = k => S.keys.filter(o => o.from === k.id && !o.st).map(o => note('am', 'wait', _('It let in {key} on {day}, and that key stays. If it was not you, remove it.', { key: o.n, day: o.on }), btn('sure', o.id, _('Remove {key}', { key: o.n }), 'sm'))).join('');
-const orphan = k => k.was && !k.st && !last(k) && S.sure !== k.id ? `<div class="under">${note('am', 'wait', _('{key}, whose key has ended, let this one in on {day}. If it was not you, remove it.', { key: k.was, day: k.on }), btn('sure', k.id, _('Remove'), 'sm') + btn('mine', k.id, _('It was me'), 'quiet sm'))}</div>` : '';
-function keys() {
-  return roomBox(_('Your keys'), moreW(), `<p class="fine">${_('A key opens this page. Your face, finger or the lock of the device unlocks it.')}</p>`
-    + (S.unk ? note('', 'way', `${_('Some computers do not know your key yet. Type these 20 digits once on each of them.')} ${_('Until then your answers there wait.')}${digits()}${still([...S.typed20.map(c => [1, _('{computer} has them.', { computer: c })]), ...S.miss20.map(c => [0, _('{computer} does not have them yet.', { computer: c })])])}`) : single() ? secondKey() : '')
-    + S.keys.filter(k => k.st === 'new').map(k => note('am', 'wait', _('A new device asks to be added: {key}.', { key: k.n }), btn('compare', 'dev', _('Type its digits'), 'go sm'))).join('')
-    + `<div class="panel rows">${S.keys.filter(k => k.st !== 'new').map(k => `<div class="row wrap" data-k="key-${k.id}">${ic(k.i)}<div class="gr"><b>${k.n}</b><small ${k.late ? 'style="color:var(--amber)"' : ''}>${k.st === 'ended' ? ended(k) : k.d}</small>${k.st === 'ended' ? '' : k.by ? `<small>${k.by === 'USB' ? _('Kept on the key itself') : _('Kept by {keeper}', { keeper: k.by })}</small>` : ''}${last(k) ? `<small>${onlyKey()}</small>` : ''}</div>${last(k) || S.sure === k.id || k.st === 'ended' || k.was ? '' : btn('sure', k.id, _('Remove'), 'sm quiet')}${orphan(k)}${S.sure === k.id && !last(k) ? `<div class="under">${note('bad', 'bad', k.me ? [_('This is the device you are using. The page will close here at once.'), spread(k)].filter(Boolean).join(' ') : [spread(k) || _('This device will no longer open the page.'), _('Answers that a project already has still count. Others do not go out.')].join(' '), btn('unkey', k.id, _('Remove'), 'no sm') + btn('unsure', null, _('Leave it'), 'quiet sm'))}${letIn(k)}</div>` : ''}</div>`).join('')}</div>`
-    + (S.adding ? note('', 'way', _('On the new device open {address} and choose “Add this device”. This page waits for it.', { address: 'ask.hannawilk.example' }), btn('noadd', null, _('Stop'), 'sm quiet')) : btn('adddev', null, ic('plus', 's') + _('Add a device'), 'wide'))
-    + `<p class="small">${_('Lost a device? Remove it here from another one.')} ${_('If no key is left, the computer this page runs on can let you in again.')}</p>`);
-}
-const room = () => ({ more, computers, answers, faults, fault, compare, keys }[S.place])();
+const room = () => ({ more, computers, answers, faults, fault }[S.place])();
 
 // ───────── Whole pages: before a person is in, and after ─────────
 const gate = html => `<div class="gate" data-s="gate" data-k="gate-${S.gate}"><div class="top"><span class="mark">${ic('desk')}Front Desk</span></div><div class="box">${html}</div></div>`;
-const untilWhen = () => `<p class="small">${_('The digits work once, until {time}.', { time: '10:57' })}</p>`;
-// Under "Add this device": what it needs, or that nobody waited for it.
-const adding = () => S.early ? note('am', 'wait', _('This device was not added. Take one that is already in, open More, Your keys, Add a device, and try again here.')) : `<p class="small">${_('Adding needs a device of yours that is already in.')}</p>`;
 const GATE = {
-  first: () => { const left = S.left ?? 5, c = (S.draft.code || '').replace(/\D/g, ''); return gate(`<h1>${_('Nobody runs this page yet')}</h1><p>${_('Type the 8 digits that stand on the computer where Front Desk was set up. Whoever has them runs this page.')}</p><div class="field"><input data-k="t-code" data-f="code" inputmode="numeric" autocomplete="one-time-code" value="${esc(S.draft.code || '')}" aria-label="${_('The 8 digits')}" placeholder="${_('The 8 digits')}"></div>${left < 5 ? note('bad', 'bad', _('These are not the digits. You can try {n} more times.', { n: left }, 'These are not the digits. You can try 1 more time.')) : ''}${btn('firstcode', null, _('Go on'), 'go wide', c.length === 8 ? '' : 'disabled')}${untilWhen()}<div class="acts">${btn('ownkey', null, _('I have a key already'), 'quiet')}</div>`); },
-  // A browser makes a key only right after a touch, so the digits come first and the key has a touch of its own.
-  firstright: () => gate(`<h1>${_('The digits are right')}</h1><p>${_('A key opens this page. Your face, finger or the lock of the device unlocks it.')}</p>${btn('mkkey', null, ic('key', 's') + _('Make my key'), 'go wide')}${untilWhen()}`),
-  firstend: () => gate(`<h1>${_('These digits no longer work')}</h1><p>${_('They were used, or typed wrong five times, or their 15 minutes have passed. The computer where Front Desk was set up gives new ones:')}</p><div class="raw code">front-desk first-key</div>${btn('copy', 'first', ic('copy', 's') + _('Copy'), 'wide')}`),
   notloaded: () => `<div class="gate plain" data-s="gate" data-k="gate-notloaded"><div class="box"><h1>${_('The page did not load, because a part of it did not arrive.')}</h1><button type="button" class="btn go wide" ${at('reload')}>${_('Try again')}</button></div></div>`,
-  // An iPhone calls only from a page on the Home Screen, so the way there comes before the key.
-  place: () => gate(`<h1>${_('Put this page on your Home Screen first')}</h1><p>${_('Only from there it can call you when something waits.')}</p>${block('', `<div class="row">${ic('share')}<div class="gr"><b>${_('Tap Share, then “Add to Home Screen”')}</b></div></div><div class="row">${ic('desk')}<div class="gr"><b>${_('Open Front Desk from there')}</b></div></div>`)}<div class="acts">${btn('gate', 'door', _('Go on in the browser'), 'quiet')}</div>`),
-  door: () => gate(`<h1>${_('This page opens with a key')}</h1><p>${_('A key you made on another device may be here already, when both use the same account.')}</p>${btn('signin', null, ic('key', 's') + _('Open with my key'), 'go wide')}${btn('newdev', null, _('Add this device'), 'wide')}${adding()}${S.own ? `<div class="acts">${btn('gate', 'first', _('Back'), 'quiet')}</div>` : ''}`),
-  nosite: () => gate(`<h1>${_('Browsers allow no keys at this address')}</h1><p>${_('The name in ask.hannawilk.example is shared by many networks, so a key made here could open the pages of others.')}</p><p>${_('Whoever set up Front Desk has to give it an address under a name of its own.')}</p>${btn('copy', 'site', ic('copy', 's') + _('Copy for an agent'), 'wide')}`),
-  nokey: () => gate(`<h1>${_('This browser cannot make a key')}</h1><p>${_('You need a key to get in. One of these will help:')}</p>${block('', `<button type="button" class="row" ${at('copy', 'address')}>${ic('page')}<div class="gr"><b>${_('Open the page in another browser')}</b><small>${_('Safari, Chrome, Edge and Firefox can do it. This copies the address.')}</small></div>${ic('copy', 's')}</button><div class="row">${ic('lock')}<div class="gr"><b>${_('Set a lock on this device')}</b><small>${_('A device without a code, a face or a finger keeps no keys.')}</small></div></div>`)}`),
-  keygone: () => gate(`<h1>${_('This device was removed')}</h1><p>${phone() ? _('Its key was removed on {day} at {time}, from your laptop. You can add the device again.', { day: day(12, 23), time: '10:42' }) : _('Its key was removed on {day} at {time}, from your phone. You can add the device again.', { day: day(12, 23), time: '10:42' })}</p>${btn('newdev', null, _('Add this device'), 'wide')}${S.early ? adding() : ''}`),
-  allgone: () => gate(`<h1>${_('All your keys were taken away')}</h1><p>${_('Somebody did it on {day} at {time}, with a command on the computer this page runs on. If it was you, that computer shows 8 new digits.', { day: day(12, 23), time: '10:44' })}</p>${note('bad', 'bad', _('If it was not you, go to that computer first. Whoever types the new digits runs this page.'))}${btn('gate', 'first', _('Type the new digits'), 'wide')}${btn('newdev', null, _('Add this device'), 'wide')}${adding()}`),
-  device: () => gate(`<h1>${_('Type these digits on a device you already use')}</h1><p>${_('There, open More, Your keys, Add a device.')}</p><div class="panel" style="padding:16px">${digits()}</div>${note('', 'way', _('Waiting for your other device.'))}<div class="acts">${btn('gate', 'door', _('Back'), 'quiet')}</div>`),
+  // An iPhone calls only from a page on the Home Screen, so the way there comes first.
+  place: () => gate(`<h1>${_('Put this page on your Home Screen first')}</h1><p>${_('Only from there it can call you when something waits.')}</p>${block('', `<div class="row">${ic('share')}<div class="gr"><b>${_('Tap Share, then “Add to Home Screen”')}</b></div></div><div class="row">${ic('desk')}<div class="gr"><b>${_('Open Front Desk from there')}</b></div></div>`)}<div class="acts">${btn('gate', null, _('Go on in the browser'), 'quiet')}</div>`),
 };// ───────── What a touch does ─────────
 let clocks = [];
 const after = (ms, f) => { if (!L.bare || L.live) clocks.push(setTimeout(() => { f(); draw(); }, ms)); };
 const toast = t => { S.toast = t; after(2600, () => { S.toast = null; }); };
 const say = (t, k) => { S.log.push({ t: 'lead', x: t, k, fresh: 1 }); };
-const os = (kind, then, words) => { S.os = { kind, then, words }; };
 const inLog = q => S.log.findLast ? S.log.findLast(e => e.q === q && e.t === 'ans') : [...S.log].reverse().find(e => e.q === q && e.t === 'ans');
 const nextQ = () => { S.q = phone() ? null : askIds()[0] || null; S.sheet = false; S.list = false; S.when = null; S.changing = null; S.ticks = []; S.mark = null; };
-// What cannot be undone does not begin while a computer cannot tell what the page showed.
 // The network is back: what rested can be pressed again, and what waited goes out.
 const online = go => ['The network comes back', () => { S.offline = S.noact = S.stale = S.band = S.askband = S.mean = null; go?.(); }];
-// The computers confirm the end of a key one after the other.
-const gone = k => { S.keys = S.keys.filter(y => y !== k); S.mean = null; toast(`${_('{key} is removed', { key: k.n })}. ${_('{computers} have confirmed it.', { computers: inLine(['Attic', 'Studio']) })}`); };
-const confirms = k => { const c = k.left[0]; S.mean = c ? [`${c} confirms it`, () => { k.left.shift(); k.left.length ? confirms(k) : gone(k); }] : null; };
-const going = e => { if (e.doubt) return S.mean = e.doubt.why === 'check' ? ['That computer has checked the page', () => { S.doubt = e.doubt = null; going(e); }] : ['It was only a newer version', () => { S.doubt = e.doubt = null; going(e); }]; S.mean = [e.pick === 'sign' ? 'The mail goes out' : 'The project begins', () => { e.st = 'cOut'; e.begun = NOW; S.mean = [e.pick === 'sign' ? 'It has gone' : 'It is done', () => { e.st = 'cWent'; e.went = NOW; S.mean = null; }]; }]; };
+const going = e => { S.mean = [e.pick === 'sign' ? 'The mail goes out' : 'The project begins', () => { e.st = 'cOut'; e.begun = NOW; S.mean = [e.pick === 'sign' ? 'It has gone' : 'It is done', () => { e.st = 'cWent'; e.went = NOW; S.mean = null; }]; }]; };
 // The agent comes back after words: it answers beside the question, which waits again.
 const replies = (e, says) => { S.fit = {}; e.st = 'reply'; e.says = says; S.spoke[e.q] = { words: [chosen(e), e.words].filter(Boolean).join('. '), at: e.at, says, then: NOW }; if (!S.waits.includes(e.q)) S.waits.unshift(e.q); if (!phone()) S.q = e.q; };
 function run(e) { // an answer on its way: ten seconds to take it back, then out, and in the thread
   const q = Q[e.q], words = e.words || e.f?.length;
   if (e.st === 'back') after(1000, () => { if (e.st !== 'back' || !S.log.includes(e)) return; if (--e.left > 0) return run(e); e.st = S.offline ? 'net' : 'way'; run(e); });
-  else if (e.st === 'way') after(900, () => { if (e.st !== 'way') return; e.at = NOW; e.doubt = S.doubt; e.newkey = !!S.unk; e.st = e.end || (firm(q) ? words ? 'unread' : q.agree && e.pick === 'drop' ? 'cNo' : 'cHas' : 'sent'); run(e); });
+  else if (e.st === 'way') after(900, () => { if (e.st !== 'way') return; e.at = NOW; e.st = e.end || (firm(q) ? words ? 'unread' : q.agree && e.pick === 'drop' ? 'cNo' : 'cHas' : 'sent'); run(e); });
   else if (e.st === 'cHas' || e.st === 'unread' && e.pick) going(e);
   else if (e.st === 'sent' && e.words && !e.pick) S.mean = ['The agent answers', () => { S.mean = null; replies(e, 'I read your words. One of the answers below is still needed.'); }];
   else if (e.st === 'unread') S.mean = ['The agent asks anew', () => { S.mean = null; e.st = 'anew'; e.to = e.q; if (q.agree) S.newp[e.q] = 2; S.waits.unshift(e.q); if (!phone()) S.q = e.q; }];
@@ -678,8 +597,6 @@ function answer(id, pick, words) {
   S.waits = S.waits.filter(w => w !== id); S.later = S.later.filter(l => l.id !== id); delete S.draft[id]; delete S.added[id]; delete S.spoke[id]; delete S.about[id]; if (S.full === id) S.full = null; S.news = S.news.filter(n => n.q !== id);
   S.log.push(e); S.top = 1; nextQ(); run(e);
 }
-// After two hours the page asks who is there, before an answer and before words to the coordinator.
-const present = go => S.session === false ? os('me', () => { S.session = true; go(); }, _('It has been two hours. Confirm that it is you.')) : go();
 const back = id => { if (!S.waits.includes(id)) S.waits.unshift(id); S.q = id; S.list = false; S.sheet = false; };
 const A = {
   open: id => { S.mark = null; S.q = id; S.list = false; S.sheet = false; S.when = null; S.changing = null; S.place = phone() || S.place === 'home' ? 'home' : S.place; },
@@ -687,11 +604,11 @@ const A = {
   step: n => { S.mark = null; const w = askIds(), i = (w.indexOf(S.q) + +n + w.length) % w.length; A.open(w[i]); },
   go: p => { S.draft.find = S.draft.dig = ''; S.place = p; S.sure = null; if (phone()) S.q = null; },
   sheet: () => { S.sheet = !S.sheet; }, fold: k => { S.open[k] = !S.open[k]; },
-  pick: v => { const id = S.q, q = Q[id]; const m = q.o && !firm(q) && lettered(S.draft[id]), words = (m ? m[2] || '' : S.draft[id] || '').trim(); const go = () => answer(id, v, words); firm(q) || S.session === false ? os('me', () => { S.session = true; go(); }, q.perm ? _('This answer needs you, because it cannot be undone.') : q.agree ? _('You refuse this text. Nothing goes out.') : _('It has been two hours. Confirm that it is you.')) : go(); if (S.os) S.os.pick = v; },
-  sign: id => { os('sign', () => answer(id, 'sign', ''), _('You sign the text, the recipients, the way and the files that go out with it.')); },
+  pick: v => { const id = S.q, q = Q[id]; const m = q.o && !firm(q) && lettered(S.draft[id]), words = (m ? m[2] || '' : S.draft[id] || '').trim(); answer(id, v, words); },
+  sign: id => answer(id, 'sign', ''),
   send: id => { const t = (S.draft[id] || '').trim(), f = S.added[id];
     if (id === 'say') return names() ? null : tellLead(t, f);
-    const m = lettered(t), q = Q[id]; if (m && !firm(q) && q.o && q.o['ABCD'.indexOf(m[1].toUpperCase())]) return A.pick(m[1].toUpperCase()); present(() => answer(id, null, t)); },
+    const m = lettered(t), q = Q[id]; if (m && !firm(q) && q.o && q.o['ABCD'.indexOf(m[1].toUpperCase())]) return A.pick(m[1].toUpperCase()); answer(id, null, t); },
   sayit: () => tellLead((S.draft.say || '').trim(), S.added.say),
   unsay: k => { const e = S.log.find(e => e.k === k); S.log = S.log.filter(l => l !== e); S.draft.say = e.x; S.focus = 'say'; },
   news: i => { const n = S.news.splice(+i, 1)[0]; if (n.go) return A.go(n.go); S.place = 'home'; S.list = false; if (phone()) S.q = null; S.to = `[data-k^="e-a${n.q}"]`; },
@@ -702,7 +619,7 @@ const A = {
   again: id => { const e = inLog(id); S.log = S.log.filter(l => l !== e); delete S.fate[id]; back(id); },
   about: v => { if (v.includes('|')) { const [id, i] = v.split('|'); S.about[id] = S.about[id] === +i ? null : +i; if (S.about[id] != null) S.focus = id; } else { S.draft.say = _('My answer to “{title}” has reached nobody. The thread of {project} that asked is closed.', { title: Q[v].h, project: PROJECT[Q[v].p] }); S.place = 'home'; S.focus = 'say'; } },
   unsign: id => { const e = inLog(id); e.st = !['cHas', 'unread'].includes(e.st) ? 'cLate' : S.offline ? 'cWait' : 'cBack'; e.gone = NOW; S.mean = e.st === 'cWait' ? online(() => { e.st = 'cBack'; }) : null; S.news = S.news.filter(n => n.q !== id); },
-  went: id => { S.view = { signed: id, t: _('What you signed at {time}', { time: '10:33' }), p: '' }; },
+  went: id => { S.view = { signed: id, t: _('What you agreed to at {time}', { time: '10:33' }), p: '' }; },
   when: id => { S.when = S.when === id ? null : id; },
   put: v => { const id = S.q, until = { hour: '11:42', evening: '18:00', morning: _('tomorrow, {time}', { time: '7:00' }) }[v]; S.later.push({ id, until }); S.log.push({ t: 'later', q: id, until, k: 'l' + id }); S.top = 1; nextQ(); },
   back2: id => { S.later = S.later.filter(l => l.id !== id); S.log = S.log.filter(l => !(l.t === 'later' && l.q === id)); S.q = id; }, 
@@ -716,25 +633,14 @@ const A = {
   // rooms
   notice: () => { S.notice = S.notice === 'on' ? 'off' : 'on'; },
   pause: id => steer(id, 'person'), resume: id => steer(id, null), rent: () => { S.eng.rent.on = !S.eng.rent.on; }, ackeng: () => { S.eng = null; S.place = 'more'; },
-  compare: () => { S.place = 'compare'; S.draft.dig = ''; if (phone()) S.q = null; S.mean = ['Type what the other screen shows', () => { S.draft.dig = DIG.join(' '); S.mean = null; }]; },
-  same: () => { if (S.draft.dig.replace(/\D/g, '') === DIG.join('')) return A.accept(); S.draft.dig = ''; S.tries.dev = (S.tries.dev ?? 5) - 1; S.mean = null; if (S.tries.dev > 0) S.focus = 'dig'; },
-  accept: () => os('me', () => { S.keys = S.keys.filter(k => k.st !== 'new'); S.keys.push(dev(NEWDEV(), 'Google', _('Since today'))); S.place = 'keys'; S.adding = false; }, _('You let this key in.')),
-  deny: () => { S.keys = S.keys.filter(k => k.st !== 'new'); S.place = 'keys'; S.adding = false; toast(_('Nothing was let in. It is gone from this screen.')); },
-  sure: v => { S.sure = v; S.to = `[data-k="key-${v}"]`; }, mine: id => { S.keys.find(k => k.id === id).was = null; }, unsure: () => { S.sure = null; },
-  unkey: id => last(S.keys.find(k => k.id === id)) ? 0 : os('me', () => { const k = S.keys.find(k => k.id === id), off = () => { S.keys = S.keys.filter(y => y !== k); }; S.sure = null; S.keys.forEach(o => { if (o.from === id) o.was = k.n; }); if (k.me) { off(); S.gate = 'door'; return; } k.st = 'ended'; k.left = ['Attic', 'Studio']; confirms(k); }, _('You remove a key.')),
-  adddev: () => { S.adding = true; S.mean = ['The new device opens the page', () => { S.keys.push(dev(NEWDEV(), '', ['', ''], { st: 'new' })); S.mean = null; }]; }, noadd: () => { S.adding = false; S.mean = null; },
   // whole pages
-  gate: g => { S.gate = g; if (g === 'device') S.mean = ['The digits are typed on the other device', () => { S.gate = null; S.place = 'home'; S.mean = null; }]; if (g === 'first') { S.left = 5; S.draft.code = ''; S.mean = ['Type what the computer shows', () => { S.draft.code = '4821 9035'; S.mean = null; }]; } },
-  ownkey: () => { S.own = 1; S.mean = null; S.gate = 'door'; }, newdev: () => os('key', () => { if (!S.early) A.gate('device'); }, _('A key for {address}', { address: 'ask.hannawilk.example' })), signin: () => os('me', () => { S.gate = null; S.place = 'home'; S.notice = 'off'; S.fresh = 1; }, _('Come in to Front Desk.')),
-  mkkey: () => os('key', () => { S.gate = null; S.place = 'home'; S.notice = 'off'; S.fresh = S.first = 1; S.waits = []; S.log = []; S.q = null; S.none = 1; S.eng = null; S.keys = S.keys.slice(0, 1); S.mean = ['The first question comes', () => { S.waits = ['x0']; if (!phone()) S.q = 'x0'; S.first = 0; if (S.notice === 'on') S.sys = 'x0'; S.mean = null; }]; }, _('A key for {address}', { address: 'ask.hannawilk.example' })),
+  gate: () => { S.gate = null; S.notice = 'off'; S.fresh = 1; },
   ring: v => { S.notice = +v ? 'on' : 'off'; S.fresh = 0; if (+v) toast(_('This device calls you now')); },
-  osyes: () => { const f = S.os.then; S.os = null; f(); }, osno: () => { S.os = null; toast(_('Not confirmed. Nothing happened.')); },
   opensys: () => { if (S.sys.q) { const n = S.news.findIndex(n => n.q === S.sys.q); S.sys = null; return A.news(n); } if (FAULT[S.sys]) { const f = S.sys; S.sys = null; return A.fault(f); } S.q = S.sys.h ? null : S.sys; S.sys = null; S.place = 'home'; },
   fault: id => { S.of = id; S.place = 'fault'; if (phone()) S.q = null; S.faults.find(f => f.id === id).opened = NOW; },
   tell: id => { const m = FAULT[id]; S.draft.say = _('{title}. {from}, since {time}.', { title: m.h, from: m.from, time: m.at }); S.place = 'home'; S.focus = 'say'; },
-  firstcode: () => { if (S.draft.code.replace(/\D/g, '') === '48219035') { S.gate = 'firstright'; S.mean = null; return; } S.left = (S.left ?? 5) - 1; S.draft.code = ''; if (S.left < 1) S.gate = 'firstend'; else S.focus = 'code'; },
   reload: () => { S.gate = null; S.loading = 1; const keep = [S.waits, S.log]; S.waits = []; S.log = []; after(900, () => { [S.waits, S.log] = keep; S.loading = 0; }); },
-  second: () => os('key', () => os('me', () => { S.keys.push({ id: 'usb', by: 'USB', i: 'key', n: _('USB key'), d: _('Since today') }); S.log = S.log.filter(e => e.t !== 'second'); toast(_('You have a second key')); }, _('Your present key vouches for the new one.')), _('Choose where the new key is kept. Here: a USB key.')), nosecond: () => { S.log = S.log.filter(e => e.t !== 'second'); toast(_('It stays under More, Your keys')); }, untoast: () => { S.toast = null; },
+  untoast: () => { S.toast = null; },
 };
 const carry = e => after(900, () => { if (e.st !== 'way') return; e.st = 'got'; e.at = NOW; after(900, () => { if (!S.log.includes(e)) return; S.log.push({ t: 'work', k: 'w' }); after(1800, () => { S.log = S.log.filter(l => l.t !== 'work'); say(_('Noted. {project} has it on its list.', { project: 'Returns portal' }), 'r' + S.log.length); }); }); });
 // Words that wait for the coordinator, and what lets them in.
@@ -742,10 +648,10 @@ const fetched = (st, then) => { const e = { t: 'say', x: 'The label can wait unt
 function tellLead(t, f) {
   const go = () => { delete S.draft.say; delete S.added.say;
     const e = { t: 'say', x: t, f, st: S.offline ? 'net' : 'way', k: 's' + S.log.length }; S.log.push(e); if (!S.offline) carry(e); };
-  present(go);
+  go();
 }
 
-function steer(id, held) { // pause and resume need no finger: one more touch takes them back
+function steer(id, held) { // pause and resume: one more touch takes them back
   const g = S.eng.groups.find(g => g.id === id); if (S.eng.mute) { S.act[id] = 'way'; after(1600, () => { S.act[id] = 'unsure'; after(5000, () => { if (S.act[id] === 'unsure') S.act[id] = 'late'; }); }); return; }
   S.act[id] = 'way'; const done = () => { delete S.act[id]; g.held = held; if (held && g.state === 'free') g.state = 'works', g.load = g.load || 6; }; if (L.bare && !L.live) done(); else after(700, done);
 }// ───────── Every state, with its address ─────────
@@ -754,28 +660,21 @@ const engine = () => ({ brief: () => inLine(S.eng.groups.flatMap(namesOf)), old:
   { id: 'cellar', names: ['Cellar'], state: 'free', runs: [] }, { id: 'porch', names: ['Porch'], state: 'silent', since: '9:50', runs: [] }],
   waits: [{ p: 'Carrier rates', t: 'full build', why: 'mac', since: '9:41', ahead: 0, not: 'mac', start: '10:50' }, { p: 'Till reports', t: 'all tests', why: 'room', since: '9:58', ahead: 1, not: 'project' }, { p: 'Returns portal', t: 'pictures for the form', why: 'only', on: 'Studio', since: '10:08', ahead: 2 }], unseen: 1, rent: { on: true, works: 2, today: '3.10', day: '8', month: '41.20', limit: '60', ends: '16:30', runs: [{ p: 'Carrier rates', t: 'price tables', min: 6, usual: 11 }, { p: 'Garden planner', t: 'all tests', min: 2, usual: 7 }] } });
 const WHYNOT = [{ on: 'Attic', why: 'system', system: 'macos' }, { on: 'Cellar', why: 'system', system: 'macos' }, { on: 'Loft', why: 'lacks', program: 'swift' }, { on: 'Shed', why: 'not-named-here' }, { on: 'Barn', why: 'chip' }, { on: 'Porch', why: 'silent' }, { on: 'Garage', why: 'out' }];
-const base = () => ({ place: 'home', gate: null, q: null, list: false, sheet: false, waits: [...ALL], later: [], log: [], band: null, askband: null, toast: null, sys: null, os: null, view: null, draft: {}, added: {}, tries: {}, open: {}, ticks: [], get: {}, shut: {}, long: {}, near: {}, ended: {}, about: {}, newp: {}, fate: {}, spoke: {}, session: true, offline: false, noact: false, to: null, fit: {}, stale: null, mean: null, first: 0, fresh: 0, none: 0, loading: false, when: null, changing: null, sure: null, of: null, adding: false, due: {}, news: [], copied: null, doubt: null, unk: null, typed20: [], miss20: [], diff: null, mark: null, solo: 0, top: 0, full: null, before: null, since: null, notice: 'on', faults: [], act: {}, eng: engine(),
-  keys: [dev(HERE(), 'Apple', _('This device. Since {day}', { day: day(11, 3) }), { me: 1 }), dev(HERE() === 'phone' ? 'lap' : 'phone', 'Google', _('Last used yesterday, {time}', { time: '21:40' }))] });
+const base = () => ({ place: 'home', gate: null, q: null, list: false, sheet: false, waits: [...ALL], later: [], log: [], band: null, askband: null, toast: null, sys: null, view: null, draft: {}, added: {}, open: {}, ticks: [], get: {}, shut: {}, long: {}, near: {}, ended: {}, about: {}, newp: {}, fate: {}, spoke: {}, offline: false, noact: false, to: null, fit: {}, stale: null, mean: null, first: 0, fresh: 0, none: 0, loading: false, when: null, changing: null, of: null, due: {}, news: [], copied: null, diff: null, mark: null, solo: 0, top: 0, full: null, before: null, since: null, notice: 'on', faults: [], act: {}, eng: engine() });
 const TALK = () => [{ t: 'day', x: _('Today'), k: 'd' }, { t: 'say', x: 'How far is the returns portal?', k: 'm1' }, { t: 'lead', x: 'The form is finished. Two things wait for you: how long a customer can send things back, and the text messages at the provider.', k: 'm2' }];
 const ans = (q, st, m = {}) => ({ t: 'ans', q, st, pick: Q[q].o ? 'A' : null, at: '10:42', k: 'a' + q, ...m });
 const done = (...e) => { for (const a of e) { S.log.push(a); if (a.q) S.waits = S.waits.filter(w => w !== a.q); } if (!phone()) S.q = askIds()[0]; };
 const show = id => { S.q = id; if (!S.waits.includes(id)) S.waits.unshift(id); };
 const at0 = (p, f) => () => { S.place = p; f && f(); if (!phone()) S.q = askIds()[0]; };
-// An answer given on another device, whose key was removed here while Front Desk still held the answer.
-const lostKey = (id, more) => { const from = HERE() === 'phone' ? _('Laptop') : _('Phone'); S.keys = S.keys.filter(k => k.n !== from); S.log.push(ans(id, 'kend', { from, at: '10:41', ...more })); if (!phone()) S.q = id; };
 // Without a network everything that Front Desk has to hear rests.
 const cut = time => { S.offline = S.noact = true; S.stale = time; S.band = () => note('am', 'way', _('No network. You see the state of {time}. You can read and write, sending waits for the network.', { time })); S.mean = online(); };
-// A key that another one had let in.
-const lets = () => S.keys.push(dev(NEWDEV(), '', _('Last used on {day}', { day: day(12, 14) }), { from: S.keys[1].id, on: day(12, 12) }));
 const gateS = (g, f) => () => { S.gate = g; f && f(); };
-const typed = () => { S.mean = ['Type what the computer shows', () => { S.draft.code = '4821 9035'; S.mean = null; }]; };
 const closed = (sign, kind, words, acts) => () => [note(kind, sign, words()), acts()];
 // Words written under a question of another area never go to the coordinator.
 const copies = id => !led() || AREA[Q[id].p];
 const shutBtn = () => btn('shutdone', null, _('Close'), 'wide');
 // What somebody began to write can still be used after the question has closed.
 const wordsBtn = () => (S.draft[S.q] || '').trim() ? `<div class="raw" style="margin-bottom:8px">${esc(S.draft[S.q])}</div>` + btn('asword', null, copies(S.q) ? _('Copy these words') : _('Send these words to the coordinator'), 'wide') + shutBtn() : shutBtn();
-const NOCHECK = { why: 'check', on: 'Studio', since: '9:36' }, DIFFERS = { why: 'differs', on: 'Studio', since: '10:38' };
 const noAnswer = () => { S.news = [{ q: 'returns', s: _('Your answer does not count') }]; };
 const answered = says => { const e = ans('returns', 'sent', { pick: null, at: '10:36', words: 'And what does the warehouse say?' }); done(e); replies(e, says); };
 // A page without a coordinator: what was answered on two days, and one question put off.
@@ -789,11 +688,10 @@ const STATES = [
   // [address, group, name, who, builder, device]
   ['home', 'The page', 'Questions wait', H, () => {}],
   ['home-empty', 'The page', 'Nothing waits', H, () => { S.waits = []; }],
-  ['home-first', 'The page', 'First time, nothing has asked yet', H, () => { S.waits = []; S.log = []; S.first = S.fresh = S.none = 1; S.eng = null; S.notice = 'off'; S.keys = S.keys.slice(0, 1); }],
+  ['home-first', 'The page', 'First time, nothing has asked yet', H, () => { S.waits = []; S.log = []; S.first = S.fresh = S.none = 1; S.eng = null; S.notice = 'off'; }],
   ['home-answers', 'The page', 'No coordinator: the newest answer on top', H, alone()],
   ['home-answers-undo', 'The page', 'No coordinator: just answered', H, alone(() => { done(ans('returns', 'back', { left: 7 })); run(S.log.at(-1)); })],
-  ['home-answers-first', 'The page', 'No coordinator: the first answer of all', H, () => { S.solo = S.none = 1; S.waits = []; S.keys = S.keys.slice(0, 1); S.log = [{ t: 'day', x: _('Today'), k: 'd' }, ans('x0', 'sent'), { t: 'second', k: 'second' }]; S.mean = ['The next question comes', () => { S.waits = ['returns']; S.mean = null; if (!phone()) S.q = 'returns'; }]; }],
-  ['home-answers-none', 'The page', 'No coordinator: nothing has asked yet', H, () => { S.solo = 1; S.waits = []; S.log = []; S.first = S.fresh = S.none = 1; S.eng = null; S.notice = 'off'; S.keys = S.keys.slice(0, 1); }],
+  ['home-answers-none', 'The page', 'No coordinator: nothing has asked yet', H, () => { S.solo = 1; S.waits = []; S.log = []; S.first = S.fresh = S.none = 1; S.eng = null; S.notice = 'off'; }],
   ['home-went-back', 'The page', 'Front Desk went back to a copy', H, () => { S.news = [{ b: _('This page went back to {time}.', { time: _('yesterday, {time}', { time: '0:03' }) }), s: _('What you answered, changed, wrote or removed after that is not here. See whether your last answers stand as you gave them.') }]; }],
   ['home-loading', 'The page', 'Loading', H, () => { S.waits = []; S.log = []; S.loading = 1; }],
   ['home-full', 'The page', '37 questions on one morning', H, () => { S.waits = [...ALL, ...Array.from({ length: 31 }, (_u, i) => 'x' + i)].sort((a, b) => !!Q[b].bars - !!Q[a].bars || Q[b].w - Q[a].w); }],
@@ -821,7 +719,6 @@ const STATES = [
   ['question-long', 'A question', 'Long', H, () => show('contract')],
   ['question-long-answers', 'A question', 'Long, with the answers pulled up', H, () => { show('contract'); S.sheet = true; }],
   ['question-parts', 'A question', 'Long, in parts under headings', H, () => { show('photos'); S.open.part0 = 1; }],
-  ['question-confirm', 'A question', 'Confirm it is you, after two hours', H, () => { show('returns'); S.session = false; A.pick('A'); }],
   ['question-deadline', 'A question', 'Its time has passed', H, () => { show('returns'); S.due.returns = '10:30'; }],
   ['question-later', 'A question', 'Not now: when it comes back', H, () => { show('returns'); S.when = 'returns'; }],
   ['question-asked-before', 'A question', 'It had another number before', H, () => { show('returns'); S.before = 'returns'; }],
@@ -855,25 +752,20 @@ const STATES = [
   ['answer-nobody-home', 'Where an answer is', 'It has reached nobody for an hour', H, () => { done(ans('returns', 'nothread', { at: '9:36' })); S.news = [{ q: 'returns', b: _('Nobody has read your answer since {time}', { time: '9:36' }), s: Q.returns.h }]; }],
   ['answer-old-wording', 'Where an answer is', 'The question changed before the answer arrived', H, () => { done(ans('returns', 'moved')); noAnswer(); }],
   ['answer-not-needed', 'Where an answer is', 'The question was withdrawn before the answer arrived', H, () => { done(ans('returns', 'gone')); noAnswer(); }],
-  ['answer-key-ended', 'Where an answer is', 'Its key ended before it went out', H, () => lostKey('returns', { words: 'but show the last day as a date too.' })],
-  ['question-key-ended', 'Where an answer is', 'The same, at the question', H, () => { lostKey('returns', { words: 'but show the last day as a date too.' }); S.q = 'returns'; }],
-  ['consent-key-ended', 'Where an answer is', 'The same at a consent', H, () => { lostKey('mail', { pick: 'sign' }); S.q = 'mail'; }],
 
-  ['consent', 'Consent', 'A text and files to sign', H, () => show('mail')],
+  ['consent', 'Consent', 'A text and files to agree to', H, () => show('mail')],
   ['consent-long', 'Consent', 'A long text, with a table', H, () => show('terms')],
   ['consent-files', 'Consent', 'The files that go out, and the one that does not', H, () => { show('mail'); S.to = '.files'; }],
   ['consent-remark', 'Consent', 'A remark about one paragraph', H, () => { show('mail'); S.about.mail = 2; S.draft.mail = 'Give them one week more.'; S.to = '.raw .on'; }],
   ['consent-again', 'Consent', 'The text comes back, and more than one thing differs', H, () => { show('mail'); S.newp.mail = 2; S.diff = { to: 'Alder Parcel, Brook Express, Tern Post, Fern Cargo', file: 'volumes' }; S.to = '.differs'; }],
-  ['consent-signing', 'Consent', 'Signing', H, () => { show('mail'); S.ended.mail = 1; A.sign('mail'); }],
   ['consent-unseen', 'Consent', 'The text holds what cannot be seen', H, () => { show('mail'); S.text = 'Please send your price per parcel by 15 January. We pay at most \u202e00.01\u202c dollars for each.'; S.to = '.scr .note'; }],
   ['consent-short', 'Consent', 'A short text, seen whole at once', H, () => show('pay')],
-  ['consent-given', 'Consent', 'Signed, nothing has gone out yet', H, () => { done(ans('mail', 'cHas', { pick: 'sign' })); run(S.log.at(-1)); }],
-  ['consent-refusing', 'Consent', 'Refusing asks for the face or the finger too', H, () => { show('mail'); A.pick('drop'); }],
+  ['consent-given', 'Consent', 'Agreed, nothing has gone out yet', H, () => { done(ans('mail', 'cHas', { pick: 'sign' })); run(S.log.at(-1)); }],
   ['consent-refused', 'Consent', 'Refused: do not send it', H, () => done(ans('mail', 'cNo', { pick: 'drop' }))],
   ['consent-change', 'Consent', 'Changing it, before it goes out', H, () => { done(ans('mail', 'cHas', { pick: 'sign' })); S.q = 'mail'; S.changing = 'mail'; }],
   ['consent-taken-back', 'Consent', 'Taken back in time', H, () => done(ans('mail', 'cBack', { pick: 'sign' }))],
   ['consent-went-back', 'Consent', 'Closed, for Front Desk went back to a copy', H, () => { show('mail'); S.shut.mail = closed('wait', 'am', () => _('Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.'), shutBtn); }],
-  ['consent-refused-went-back', 'Consent', 'Signed under an old number, after Front Desk went back', H, () => { done(ans('mail', 'wentback', { pick: 'sign' })); S.news = [{ q: 'mail', s: _('Your answer does not count') }]; }],
+  ['consent-refused-went-back', 'Consent', 'Agreed under an old number, after Front Desk went back', H, () => { done(ans('mail', 'wentback', { pick: 'sign' })); S.news = [{ q: 'mail', s: _('Your answer does not count') }]; }],
   ['consent-too-late', 'Consent', 'Taken back too late', H, () => done(ans('mail', 'cLate', { pick: 'sign', gone: '10:36' }))],
   ['consent-going', 'Consent', 'It has begun, and no word since', H, () => done(ans('mail', 'cOut', { pick: 'sign', begun: '10:33' }))],
   ['consent-went', 'Consent', 'Went out', H, () => done(ans('mail', 'cWent', { pick: 'sign', went: '10:36' }))],
@@ -882,7 +774,6 @@ const STATES = [
   ['irreversible', 'What cannot be undone', 'The question', H, () => show('money')],
   ['irreversible-words', 'What cannot be undone', 'Words beside a touched answer hold it up', H, () => { show('money'); S.draft.money = 'but only for this week.'; A.pick('A'); }],
   ['irreversible-only-words', 'What cannot be undone', 'Words alone decide nothing', H, () => { show('money'); S.draft.money = 'Only for a whole order, if the lawyer agrees.'; }],
-  ['irreversible-finger', 'What cannot be undone', 'It asks for the face or the finger', H, () => { show('money'); A.pick('A'); }],
   ['irreversible-given', 'What cannot be undone', 'Answered, nothing has been done yet', H, () => { done(ans('money', 'cHas')); run(S.log.at(-1)); }],
   ['irreversible-unread', 'What cannot be undone', 'Answered with words, which hold it up', H, () => { done(ans('money', 'unread', { words: 'but only for this week.' })); run(S.log.at(-1)); }],
   ['irreversible-changed', 'What cannot be undone', 'Answered anew: both answers stand', H, () => { done(ans('money', 'cHas', { pick: 'B', at: '10:31', was: { t: 'A · Only for a whole order', at: '10:12' } })); run(S.log.at(-1)); }],
@@ -892,38 +783,9 @@ const STATES = [
   ['irreversible-done', 'What cannot be undone', 'It is done', H, () => done(ans('money', 'cWent', { went: '10:36' }))],
   ['irreversible-unknown', 'What cannot be undone', 'Nobody knows whether it was done', H, () => done(ans('money', 'cLost'))],
 
-  ['first-phone', 'How the page knows you', 'The very first device', H, gateS('first', typed)],
-  ['first-phone-wrong', 'How the page knows you', 'Wrong digits', H, gateS('first', () => { S.left = 3; typed(); })],
-  ['first-phone-right', 'How the page knows you', 'The digits are right', H, gateS('firstright')],
-  ['first-phone-own-key', 'How the page knows you', 'Somebody with a key, while the digits wait', H, gateS('door', () => { S.own = 1; })],
-  ['first-phone-ended', 'How the page knows you', 'The digits no longer work', H, gateS('firstend')],
-  ['first-open', 'How the page knows you', 'A new device: first the Home Screen', H, () => { S.gate = phone() || layout() === 'tablet' ? 'place' : 'door'; }],
-  ['first-open-key', 'How the page knows you', 'A new device: open with a key', H, gateS('door')],
-  ['first-open-early', 'How the page knows you', 'A new device, and nobody waits for it', H, gateS('door', () => { S.early = 1; S.mean = ['The other device waits for it', () => { S.early = 0; S.mean = null; }]; })],
-  ['first-open-in', 'How the page knows you', 'A new device: the page is open', H, () => { S.notice = 'off'; S.fresh = 1; }],
-  ['first-open-no-site', 'How the page knows you', 'An address at which browsers allow no key', H, gateS('nosite')],
-  ['first-open-no-key', 'How the page knows you', 'A browser that cannot make a key', H, gateS('nokey')],
-  ['keys-taken-away', 'How the page knows you', 'All keys were taken away on the computer', H, gateS('allgone')],
-  ['device-removed', 'How the page knows you', 'The key of this device was removed', H, gateS('keygone')],
-  ['answer-new-key', 'How the page knows you', 'An answer waits, for a computer does not know the key yet', H, () => { S.unk = 'Studio'; done(ans('returns', 'sent', { newkey: 1 })); }],
-  ['consent-new-key', 'How the page knows you', 'The same at a consent', H, () => { S.unk = 'Studio'; done(ans('mail', 'cHas', { pick: 'sign', at: '10:31', newkey: 1 })); }],
+  ['first-open', 'The first opening', 'A new device: first the Home Screen', H, () => { S.gate = phone() || layout() === 'tablet' ? 'place' : null; }],
+  ['first-open-in', 'The first opening', 'A new device: the page is open', H, () => { S.notice = 'off'; S.fresh = 1; }],
 
-  ['keys', 'Your keys', 'All of them', H, at0('keys')],
-  ['keys-full', 'Your keys', 'Many', H, at0('keys', () => { [_('Tablet'), 'Old phone', 'Browser in the kitchen', 'Work laptop with a very long name'].forEach((n, i) => S.keys.push({ id: 'k' + i, i: ['mac', 'phone', 'mac', 'mac'][i], n, d: _('Last used on {day}', { day: day(12, i + 2) }) })); })],
-  ['keys-one', 'Your keys', 'One keeper has every key', H, at0('keys', () => { S.keys.forEach(k => { k.by = 'Apple'; }); })],
-  ['second-key', 'Your keys', 'The page offers a second key, once', H, () => { done(ans('returns', 'sent', { at: '10:41' })); S.keys = S.keys.slice(0, 1); S.log.push({ t: 'second', k: 'second' }); }],
-  ['key-not-known', 'Your keys', 'A computer does not know the key yet', H, at0('keys', () => { S.unk = 'Studio'; S.typed20 = ['Attic']; S.miss20 = ['Studio']; S.mean = ['The digits are typed on Studio', () => { S.unk = S.mean = null; }]; })],
-  ['keys-add', 'Your keys', 'Adding a device, on the old one', H, at0('keys', () => { A.adddev(); })],
-  ['keys-add-new', 'Your keys', 'Adding a device, on the new one', H, () => A.gate('device')],
-  ['keys-compare', 'Your keys', 'Adding a device: its digits are typed', H, at0('compare', () => { S.keys.push(dev(NEWDEV(), '', ['', ''], { st: 'new' })); A.compare(); })],
-  ['keys-compare-wrong', 'Your keys', 'The digits were others', H, at0('compare', () => { S.keys.push(dev(NEWDEV(), '', ['', ''], { st: 'new' })); A.compare(); S.tries.dev = 4; })],
-  ['keys-compare-ended', 'Your keys', 'Wrong five times', H, at0('compare', () => { S.keys.push(dev(NEWDEV(), '', ['', ''], { st: 'new' })); A.compare(); S.tries.dev = 0; S.mean = null; })],
-  ['key-added', 'Your keys', 'Your other devices hear of a new key', H, () => { S.keys.push(dev(NEWDEV(), 'Google', _('Since today'))); S.news = [{ b: _('A new key was added to yours: {key}', { key: NEWDEV() === 'tab' ? _('Tablet') : _('Laptop') }), s: _('Today, {time}. If it was not you, remove it.', { time: '10:42' }), go: 'keys' }]; }],
-  ['keys-remove', 'Your keys', 'Removing one', H, at0('keys', () => { lets(); S.sure = S.keys[1].id; })],
-  ['key-ended', 'Your keys', 'Removed, and one computer has not confirmed it', H, at0('keys', () => { const k = S.keys[1]; k.st = 'ended'; k.left = ['Studio']; confirms(k); })],
-  ['key-end-late', 'Your keys', 'The same, and the word does not come', H, at0('keys', () => { const k = S.keys[1]; k.st = 'ended'; k.late = '10:31'; k.left = ['Studio']; confirms(k); })],
-  ['keys-let-in', 'Your keys', 'A removed key had let in another one', H, at0('keys', () => { lets(); const k = S.keys.find(k => k.from), old = S.keys[1]; k.was = old.n; S.keys.splice(1, 1); })],
-  ['keys-last', 'Your keys', 'The only key cannot be removed', H, at0('keys', () => { S.keys = S.keys.slice(0, 1); })],
 
   ['fault-call', 'Something is broken', 'The device calls', H, () => { S.faults = [{ id: 'copy' }]; S.sys = 'copy'; }],
   ['fault-home', 'Something is broken', 'The notification is gone', H, () => { S.faults = [{ id: 'copy' }]; }],
@@ -957,25 +819,13 @@ const STATES = [
 
   ['no-network', 'When it does not work', 'No network on this device', H, () => { cut('10:38'); S.log.push({ t: 'say', x: 'The label can wait until Monday.', k: 's9', st: 'net' }); if (!phone()) S.q = 'returns'; }],
   ['no-network-question', 'When it does not work', 'No network, a question open', H, () => { show('returns'); S.offline = S.noact = true; S.stale = '10:38'; S.askband = noNet; S.mean = online(); }],
-  ['no-network-keys', 'When it does not work', 'No network: what Front Desk has to hear rests', H, at0('keys', () => cut('10:38'))],
-  ['answer-no-network', 'When it does not work', 'An answer waits for the network', H, () => { cut('10:42'); done(ans('returns', 'net')); const e = S.log.at(-1); S.mean = online(() => { e.st = 'way'; run(e); }); }],
+  ['answer-no-network', 'When it does not work', 'An answer waits for the network', H, () => { cut('10:42'); done(ans('returns', 'net', { pick: null, words: 'A month is fine.' })); const e = S.log.at(-1); S.mean = online(() => { e.st = 'way'; run(e); }); }],
   ['back-no-network', 'When it does not work', 'Taking back what cannot be undone, without a network', H, () => { cut('10:42'); done(ans('money', 'cHas')); A.unsign('money'); }],
   ['answer-back-late', 'When it does not work', 'Taken back too late: the answer had arrived', H, () => done(ans('returns', 'late', { at: '10:41' }))],
   ['not-loaded', 'When it does not work', 'The page did not load', H, gateS('notloaded')],
   ['page-silent', 'When it does not work', 'Front Desk does not answer', H, () => { S.noact = true; S.stale = '10:38'; S.band = () => note('am', 'dunno', _('Front Desk has not answered since {time}. The computer it runs on may be asleep. This page asks again by itself.', { time: '10:38' })); if (!phone()) S.q = 'returns'; }],
   ['answer-unknown', 'When it does not work', 'Nobody knows whether the answer arrived', H, () => done(ans('returns', 'unsure'))],
-  ['answer-bad-signature', 'When it does not work', 'The signature was not accepted', H, () => done(ans('returns', 'badsig'))],
-  ['answer-wrong-hour', 'When it does not work', 'The hour of the answer cannot be right', H, () => done(ans('returns', 'badhour'))],
-  ['answer-older', 'When it does not work', 'Another answer bears a later hour', H, () => done(ans('returns', 'older'))],
-  ['answer-older-ahead', 'When it does not work', 'The same, and that hour is still to come', H, () => done(ans('returns', 'olderahead', { from: '10:52' }))],
   ['answer-page-fault', 'When it does not work', 'The page made a mistake', H, () => done(ans('returns', 'badcall'))],
-  ['answer-not-checked', 'When it does not work', 'A computer cannot check the page: the answer works', H, () => done(ans('returns', 'sent', { doubt: NOCHECK }))],
-  ['irreversible-not-checked', 'When it does not work', 'The same, and it cannot be undone: the answer waits', H, () => { S.doubt = NOCHECK; done(ans('money', 'cHas', { doubt: NOCHECK })); run(S.log.at(-1)); }],
-  ['consent-not-checked', 'When it does not work', 'The same at a consent', H, () => { S.doubt = NOCHECK; done(ans('mail', 'cHas', { pick: 'sign', doubt: NOCHECK })); run(S.log.at(-1)); }],
-  ['page-differs', 'When it does not work', 'The page differs from the one a computer knows', H, () => { S.doubt = DIFFERS; done(ans('returns', 'sent', { doubt: DIFFERS })); }],
-  ['page-differs-calls', 'When it does not work', 'The device calls about it', H, () => { S.doubt = DIFFERS; S.sys = { b: 'Front Desk', h: () => differs(DIFFERS) }; }],
-  ['page-differs-question', 'When it does not work', 'The same, above something that cannot be undone', H, () => { S.doubt = DIFFERS; show('money'); }],
-  ['irreversible-page-differed', 'When it does not work', 'The page is right again, and the agent asks anew', H, () => { S.log.push(ans('money', 'asked', { doubt: { ...DIFFERS, since: '7:50' }, at: '8:05' })); S.waits.unshift('money'); if (!phone()) S.q = 'money'; }],
 
   ['area-open', 'Several areas', 'A question from Halden', H, () => { show('halden'); S.waits.push('halden2'); }],
   ['area-notice', 'Several areas', 'Its notice on the device', H, () => { S.sys = 'halden'; }],
@@ -1014,15 +864,13 @@ function html() {
   if (S.gate) return GATE[S.gate]() + top();
   return rest(talk() + col()) + top();
 }
-const OS = { me: ['face', () => _('Confirm that it is you')], sign: ['face', () => _('Sign')], key: ['key', () => _('Make a key?')] };
-// What a person signed, as this page kept it.
+// What a person agreed to, as this page kept it.
 const signedView = q => `<div class="signed"><p class="small">${_('To')}: <b>${q.agree.to}</b><br>${q.agree.place}</p><div class="raw">${q.agree.md ? `<div class="md">${md(q.agree.text.join('\n\n'))}</div>` : q.agree.text.map(p => `<p>${seen(p)}</p>`).join('')}</div>${(q.files || []).some(f => F[f].out) ? `<p class="label">${_('Goes out with the text')}</p><div class="panel rows">${q.files.filter(f => F[f].out).map(f => `<div class="row">${ic(F[f].i)}<div class="gr"><b>${esc(F[f].n)}</b><small>${F[f].s}</small></div></div>`).join('')}</div>` : ''}</div>`;
 function top() {
   const v = S.view, f = v && F[v.f], y = S.sys, of = y && !y.h && AREA[(FAULT[y] || Q[y]).p], sys = y && (y.h ? y : of ? { b: of, h: FAULT[y] ? _('Something is broken.') : _('A question waits for you.') } : FAULT[y] ? { b: FAULT[y].from, h: FAULT[y].h } : { b: PROJECT[Q[y].p], h: Q[y].h });
   return (S.toast ? `<div class="toast" role="status" data-k="toast">${sg('ok')}${esc(S.toast)}</div>` : '')
     + (S.sys ? `<button type="button" class="sys" ${at('opensys')} data-k="sys">${ic('desk')}<span><b>${sys.b}</b>${x(sys.h)}</span></button>` : '')
     + (v ? `<div class="viewer" data-k="viewer"><div class="vt"><b>${v.t}</b><button type="button" class="tap" ${at('unview')}>${_('Close')}</button></div><div class="vb">${v.signed ? signedView(Q[v.signed]) : f.page ? `<div class="page"><b style="font-size:20px">${['Send something back', 'Which order?', 'Your label is ready'][v.n || 0]}</b><p>${['It takes a minute.', 'Order 2041, 2 items', 'Print it and stick it on the parcel.'][v.n || 0]}</p><button type="button" ${at('walk')}>${['Start', 'This one', 'Begin again'][v.n || 0]}</button></div>` : drawing[f.d]}</div>${v.p ? `<p>${v.p}</p>` : ''}</div>` : '')
-    + (S.os ? `<div class="veil" data-k="veil"><div class="os" role="dialog">${ic(OS[S.os.kind][0] === 'face' && !phone() ? 'finger' : OS[S.os.kind][0])}<b>${OS[S.os.kind][1]()}</b><span>${S.os.words}</span><small>${'Drawn here in place of the window of the device'}</small><div>${`<button type="button" class="y" ${at('osyes')}>${_('Confirm')}</button><button type="button" ${at('osno')}>${_('Cancel')}</button>`}</div></div></div>` : '');
 }
 let app, shownQ = null, shownAt = 0, pickedAt = 0, endedAt = 0;
 // A touch that was meant for what stood here a moment ago must not answer what stands here now.
@@ -1113,7 +961,7 @@ app.addEventListener('input', e => { const f = e.target.dataset?.f; if (f) { S.d
 app.addEventListener('scroll', e => { if (e.target.matches?.('.q.long .scr,.q.long .foot,.sheet .opts')) moreText(); }, true);
 addEventListener('keydown', e => { document.body.classList.add('kbd'); const t = e.target; if (t.matches?.('textarea,input')) { if (e.key === 'Enter' && !e.shiftKey && t.dataset.f) { e.preventDefault(); const f = t.dataset.f, go = { code: 'firstcode', dig: 'same' }[f]; if (go) app.querySelector(`[data-a="${go}"]:not(:disabled)`)?.click(); else if (t.value.trim() && t.nodeName === 'TEXTAREA') { A.send(f); draw(); } } if (e.key === 'Escape') t.blur(); return; }
   if (t.matches?.('div[role="button"]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return t.click(); }
-  if (S.os) { if (e.key === 'Escape') { A.osno(); draw(); } return; } if (S.view) { if (e.key === 'Escape') { A.unview(); draw(); } return; } if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (S.view) { if (e.key === 'Escape') { A.unview(); draw(); } return; } if (e.metaKey || e.ctrlKey || e.altKey) return;
   // A letter only marks an answer, and Enter sends it. Anything typed after it goes into the field, the letter too, so nobody answers by writing.
   const q = S.q && !S.gate && !S.list && !S.shut[S.q] && Q[S.q], k = e.key, own = e.target.closest?.('button');
   if (k === 'Enter' && S.mark && !S.noact) { e.preventDefault(); if (tooSoon('pick')) return; pickedAt = performance.now(); const m = S.mark; S.mark = null; A.pick(m); return draw(); }

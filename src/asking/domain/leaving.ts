@@ -1,5 +1,5 @@
 import type { Question } from '../../questions/offers.ts';
-import { sentText } from '../../shared/both/signed.js';
+import { sentText } from '../../shared/both/text.js';
 import { sumOf } from '../../shared/domain/sum.ts';
 
 /** Without the one line break with which a file ends. */

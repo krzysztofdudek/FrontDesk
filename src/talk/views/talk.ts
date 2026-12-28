@@ -1,4 +1,4 @@
-import type { Seer } from '../../people/offers.ts';
+import { isOwn, type Seer } from '../../people/offers.ts';
 import { isUnheard, unwritten } from '../../shared/domain/letter.ts';
 import { arrivedAt, waitsLong, type Book, type Words } from '../domain/book.ts';
 
@@ -16,7 +16,7 @@ const wayOf = (one: Words, place: Place, now: string) => {
 export function talkFor(who: Seer, { words, told }: Book, { place, works, now }: { place: Place | null; works: string | null; now: string }) {
   if (!who.runsThePage || place === null) return [];
   const all = [
-    ...words.filter(({ person }) => person === who.name).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) } as const)),
+    ...words.filter(({ person }) => isOwn(who, person)).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) } as const)),
     ...told.map(({ by, id, at, text, files }) => by === 'typed' ? { kind: 'typed', id, at, text, files: files.map((name) => ({ name })) } as const : { kind: 'coordinator', id, at, text } as const),
   ];
   return [...all.toSorted((one, other) => one.at.localeCompare(other.at)).slice(-SHOWN_MOST), ...works === null ? [] : [{ kind: 'working', id: 'working', at: works } as const]];

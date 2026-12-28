@@ -24,7 +24,7 @@ export async function check({ files }) {
   for (const font of FONTS) if (paths.has(PAGE + font) && !paths.has(LICENCES[font])) out.push({ file: PAGE + font, message: `lies here without its licence, which has to stand as ${LICENCES[font]}` });
   await Promise.all(files.filter(({ path }) => path.startsWith(`${PAGE}/`) && path.endsWith('.css')).map(async (file) => {
     (await file.read()).lines?.forEach((line, index) => {
-      for (const [whole, address] of line.matchAll(TAKEN)) if (!FONTS.includes(address)) out.push({ file: file.path, line: index + 1, message: `takes ${whole}…; a style takes only ${FONTS.join(' and ')}. A letter of the device or of another place would stand in no print` });
+      for (const [whole, address] of line.matchAll(TAKEN)) if (!FONTS.includes(address)) out.push({ file: file.path, line: index + 1, message: `takes ${whole}…; a style takes only ${FONTS.join(' and ')}. One from another place would tell it who opens the page, and one of the device looks different on each` });
     });
   }));
   return out;

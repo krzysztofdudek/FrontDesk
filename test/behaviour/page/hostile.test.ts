@@ -135,7 +135,7 @@ test('a message of the coordinator and a reply beside an answer become no more t
 /** Every object answers to these by itself, so a list that is looked up by one of them finds something that nobody put there. */
 const NOT_NAMES = ['__proto__', 'constructor'];
 /** Each field that holds a text, under its name: together they hold every kind of thing that the desk gives. */
-const FULL = ['words-answered', 'answer-nobody-home', 'answer-key-ended', 'consent-too-late', 'keys', 'key-added', 'key-ended', 'question-answered-back', 'page-differs', 'area-answered', 'put-off', 'list', 'board-print', 'talk-arrived'];
+const FULL = ['words-answered', 'answer-nobody-home', 'consent-too-late', 'answer-page-fault', 'question-answered-back', 'area-answered', 'put-off', 'list', 'board-print', 'talk-arrived'];
 test('a name to which every object answers by itself is a text like any other, wherever the desk gives one', () => {
   const eachText = (one: any, does: (of: any, name: string) => void) => { for (const name of Object.keys(one ?? {})) if (typeof one[name] === 'string') does(one, name); else if (typeof one[name] === 'object') eachText(one[name], does); };
   const failed: string[] = [];

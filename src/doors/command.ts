@@ -1,15 +1,14 @@
-import { WHY_MOST, type Came, type Command, type Not, type Shown, type Status, type Used } from '../apps/command.ts';
+import { type Came, type Command, type Not, type Shown, type Status, type Used } from '../apps/command.ts';
 import type { WentBackTo, Wish } from '../apps/copier.ts';
 import { AGENTS, CHILD, SILENT, TO_THE_PAGE } from '../words/typed/agents.ts';
 import * as answers from '../words/typed/answers.ts';
 import * as asks from '../words/typed/asking.ts';
-import * as doubts from '../words/typed/doubts.ts';
 import * as closes from '../words/typed/closing.ts';
 import * as says from '../words/typed/computer.ts';
 import { copies } from '../words/typed/copies.ts';
 import * as goes from '../words/typed/go-back.ts';
 import * as setup from '../words/typed/setup.ts';
-import { keyAdded, wrongWith } from '../words/typed/service.ts';
+import { opensToo, PAGE, wrongWith } from '../words/typed/service.ts';
 import * as back from '../words/typed/went-back.ts';
 import { HELP, NO_HOOK, notKnown, tooMuch } from '../words/typed/help.ts';
 import { KINDS, noTemplate, templateOf } from '../words/typed/template.ts';
@@ -46,27 +45,29 @@ function endOf({ where, key, desk }: Status): number {
   if (desk?.answers === true && desk.apart > APART_MOST) return ENDS.broken;
   return desk?.answers === true ? ENDS.yes : ENDS.chat;
 }
-const told = ({ where, key }: Pick<Status, 'where' | 'key'>) => lines(
-  says.placeOf(where),
-  where.is === 'desk' && key !== null && says.keyOf(key, where.computer.server.keyFile),
+type Names = Awaited<ReturnType<Command['names']>>;
+const told = ({ file, led }: Names, { where, key }: Pick<Status, 'where' | 'key'>) => lines(
+  says.placeOf(file, where),
+  where.is === 'desk' && key !== null && says.keyOf(key, led(where.computer.server.keyFile)),
 );
-const warnings = ({ where }: Pick<Status, 'where'>) => lines(
-  where.is === 'desk' && says.lacking(where.computer),
+const warnings = ({ file }: Names, { where }: Pick<Status, 'where'>) => lines(
+  where.is === 'desk' && says.lacking(file, where.computer),
   where.is === 'desk' && where.computer.coordinator !== null && says.talksWith(where.computer.coordinator),
-  (where.is === 'desk' || where.is === 'no-server') && where.passedOver.length > 0 && says.passedOver(where.passedOver),
+  (where.is === 'desk' || where.is === 'no-server') && where.passedOver.length > 0 && says.passedOver(file, where.passedOver),
 );
-const deskSays = ({ where, desk }: Status) => where.is !== 'desk' || desk === null ? null : !desk.answers ? says.unheard(where.computer.server.address, desk.why) : desk.apart > APART_MOST ? says.clocksApart(desk.apart) : says.answers;
+const deskSays = ({ file }: Names, { where, desk }: Status) => where.is !== 'desk' || desk === null ? null : !desk.answers ? says.unheard(file, where.computer.server.address, desk.why) : desk.apart > APART_MOST ? says.clocksApart(desk.apart) : says.answers;
 /** Only what is in the way, for a call that did not go out. */
-const inTheWay = (look: Status) => look.where.is !== 'desk' ? says.placeOf(look.where) : look.key === null || typeof look.key === 'string' ? told(look) : deskSays(look) ?? '';
+const inTheWay = (names: Names, look: Status) => look.where.is !== 'desk' ? says.placeOf(names.file, look.where) : look.key === null || typeof look.key === 'string' ? told(names, look) : deskSays(names, look) ?? '';
 
 /** What the desk said no with, as an end for a script. Whatever only the chat can help with ends as a silent desk does. */
 const REFUSED_WITH: Partial<Record<keyof typeof asks.REFUSED, number>> = { 'bad-call': ENDS.mend, 'no-room': ENDS.chat, full: ENDS.chat, closed: ENDS.chat, 'no-disk': ENDS.chat, 'other-call': ENDS.broken, 'no-file': ENDS.unsure };
 
 const ENDS_USED: Partial<Record<Used['is'], number>> = { used: ENDS.yes, needless: ENDS.yes, cut: ENDS.unsure };
-const KEY_ENDS = { compared: ENDS.yes, 'counts already': ENDS.yes, 'has ended': ENDS.no, 'no such key': ENDS.no, 'other page': ENDS.broken, 'not written': ENDS.broken, damaged: ENDS.broken, 'could not ask': ENDS.broken } as const;
 
 /** Answers one typed line. */
 export function typed(command: Command, beside: Beside): (words: readonly string[]) => Promise<Reply> {
+  /** How the files of this computer are named, looked up for each typed line. */
+  let names: Names;
   /** A call that changes something may have been taken, though nobody heard it. */
   async function refusal(not: Not, does: 'reads' | 'changes', nothing = asks.NOTHING): Promise<Reply> {
     switch (not.is) {
@@ -76,16 +77,16 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       case 'reads-otherwise': return { code: ENDS.broken, says: answers.otherwise(String(not.item)) };
       case 'no-first-words': return { code: ENDS.broken, says: asks.noFirstWords(not.item) };
       case 'not-seen': return { code: ENDS.unsure, says: asks.notSeen(not.item) };
-      case 'not-kept': return { code: ENDS.broken, says: asks.notKept(not.item) };
+      case 'not-kept': return { code: ENDS.broken, says: asks.notKept(names.file, not.item) };
       case 'child': return { code: ENDS.no, says: CHILD };
       case 'unknown-thread': return { code: ENDS.no, says: asks.noThread };
-      case 'not-reached': return { code: endOf(not.look), says: inTheWay(not.look) };
+      case 'not-reached': return { code: endOf(not.look), says: inTheWay(names, not.look) };
       case 'unknown': return does === 'changes' ? { code: ENDS.unsure, says: asks.unsure } : { code: ENDS.chat, says: asks.unread };
       case 'stranger': { const { key } = await command.status(); return { code: ENDS.chat, says: asks.stranger(key === null || typeof key === 'string' ? '' : key.public) }; }
-      case 'not-noted': return { code: ENDS.broken, says: answers.notNoted };
-      case 'not-remembered': return { code: ENDS.broken, says: asks.notRemembered };
+      case 'not-noted': return { code: ENDS.broken, says: answers.notNoted(names.file) };
+      case 'not-remembered': return { code: ENDS.broken, says: asks.notRemembered(names.file) };
       case 'old-desk': return { code: ENDS.broken, says: back.oldDesk(not.went) };
-      case 'closed-return': return { code: ENDS.broken, says: back.closedReturn };
+      case 'closed-return': return { code: ENDS.broken, says: back.closedReturn(names.file) };
       case 'other-version': return { code: ENDS.broken, says: asks.otherVersion };
       case 'refused': {
         const { refused, at, why } = not.refused;
@@ -108,7 +109,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
   /** Words to the coordinator are never a yes, whoever signed them. */
   async function showsWords(mark: string, isProof: boolean): Promise<Reply> {
     const came = await command.words(mark);
-    return noInWords(came, { gone: answers.noWordsHere(mark) }) ?? (came.ok ? { code: ENDS.no, says: isProof ? JSON.stringify(came.value.proof) : answers.talk(came.value) } : refusal(came.not, 'reads'));
+    return noInWords(came, { gone: answers.noWordsHere(mark) }) ?? (came.ok ? { code: ENDS.no, says: isProof ? JSON.stringify(came.value.proof) : answers.talk(names.file, came.value) } : refusal(came.not, 'reads'));
   }
   const withText = (file: string | undefined, does: (text: string | null) => Promise<Reply>): Promise<Reply> => file === undefined ? does(null) : textFrom(file, does);
   /** The text that somebody hands in, from a file or by itself. */
@@ -118,7 +119,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     return text === null ? wrong(asks.noGiven(file)) : does(text);
   }
 
-  const tells = async (came: Came<Shown>): Promise<Reply> => came.ok ? { code: came.value.isYes ? ENDS.yes : ENDS.no, says: answers.shown(came.value) } : refusal(came.not, 'reads');
+  const tells = async (came: Came<Shown>): Promise<Reply> => came.ok ? { code: came.value.isYes ? ENDS.yes : ENDS.no, says: answers.shown(names.file, came.value) } : refusal(came.not, 'reads');
   /** False: there was nothing that it could be done to. */
   const orNo = async (came: Came<boolean>, did: string, nothing: string): Promise<Reply> => came.ok ? { code: came.value ? ENDS.yes : ENDS.no, says: came.value ? did : nothing } : refusal(came.not, 'changes');
 
@@ -128,37 +129,44 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     if (where.is === 'no-file' || where.is === 'no-server') return yes('');
     if (isChild) return yes(CHILD);
     if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : AGENTS);
-    return { code: ENDS.broken, says: says.placeOf(where) };
+    return { code: ENDS.broken, says: says.placeOf(names.file, where) };
   }
   async function atTheEnd(last: ReturnType<typeof lastWords>): Promise<string> { return last !== 'say nothing' && await command.asksInTheWrongPlace(last) ? TO_THE_PAGE : ''; }
 
   async function setsComputer(wanted: Parameters<Command['setUp']>[0]): Promise<Reply> {
-    const file = '~/.config/front-desk/computer.json';
+    const file = names.file('computer.json');
     const came = await command.setUp(wanted);
     if (came.is === 'odd') return wrong(setup.oddSetup(came.field));
     if (came.is !== 'set') return { code: came.is === 'there already' ? ENDS.no : ENDS.broken, says: came.is === 'there already' ? setup.thereAlready(file) : came.is === 'no room' ? setup.noRoom(file) : setup.notThere(file) };
     const { made, key, where } = await command.makeKey();
-    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: says.placeOf(where) };
-    const { name, area, desk, server, network } = where.computer;
-    const at = server.keyFile;
+    if (where.is !== 'desk' || key === null) return { code: ENDS.broken, says: says.placeOf(names.file, where) };
+    const { name, area, desk, server } = where.computer;
+    const at = names.led(server.keyFile);
     if (typeof key === 'string') return { code: ENDS.broken, says: made === 'no room' ? says.noRoom(at) : made === 'could not ask' ? says.notWritten(at) : says.keyOf(key, at) };
-    return yes(lines(made === 'written' && says.keyMade(at), setup.computerSet({ name: name ?? '', area: area ?? '', desk: desk ?? '', network: network ?? '', address: server.address, key: key.public })));
+    const its = { file, name: name ?? '', area: area ?? '', desk: desk ?? '', address: server.address, key: key.public };
+    return yes(lines(made === 'written' && says.keyMade(at), came.already ? setup.computerSame(its) : setup.computerSet(its)));
   }
   async function setsDesk(folder: string, typed: Parameters<Command['setUpDesk']>[1]): Promise<Reply> {
     const came = await command.setUpDesk(folder, typed);
     switch (came.is) {
       case 'set': return yes(setup.deskSet({ ...came, folder, person: typed.person }));
       case 'odd': return wrong(setup.oddDesk(came.bad.field ?? '', wrongWith(came.bad.why)));
-      case 'other-area': return wrong(setup.otherArea(came));
-      case 'no-computer': return { code: ENDS.broken, says: setup.firstTheComputer };
-      case 'no-key': return { code: ENDS.broken, says: says.keyOf(came.key, came.file) };
+      case 'no-area': return wrong(setup.noArea(came.name));
+      case 'same': return yes(setup.deskSame(came.file));
+      case 'changed': return yes(setup.deskChanged(came));
+      case 'differs': return { code: ENDS.no, says: setup.deskDiffers(came) };
+      case 'needs-copies': return { code: ENDS.no, says: setup.needsCopies(came) };
+      case 'needs-person': return { code: ENDS.no, says: setup.needsPerson(came) };
+      case 'lies-elsewhere': return { code: ENDS.no, says: setup.liesElsewhere(came) };
+      case 'no-computer': return { code: ENDS.broken, says: setup.firstTheComputer(names.file('computer.json')) };
+      case 'no-key': return { code: ENDS.broken, says: says.keyOf(came.key, names.led(came.file)) };
       case 'there already': return { code: ENDS.no, says: setup.thereAlready(came.file) };
       case 'no room': return { code: ENDS.broken, says: setup.noRoom(came.file) };
       case 'could not ask': return { code: ENDS.broken, says: setup.notThere(came.file) };
     }
   }
 
-  const DOES: Readonly<Record<string, Takes & { /** Its words go to a person, or it says how this computer is set up: then bad rules for words are told. */ sends?: true; does(line: Line): Promise<Reply> }>> = {
+  const DOES: Readonly<Record<string, Takes & { /** It looks the names up by itself. */ namesLater?: true; /** Its words go to a person, or it says how this computer is set up: then bad rules for words are told. */ sends?: true; does(line: Line): Promise<Reply> }>> = {
     help: { words: ['agents', '--child'], async does({ words }) { return words.has('agents') ? forAgents(command.isChild || words.has('--child')) : yes(HELP); } },
     template: { words: KINDS, async does({ words }) { const kind = KINDS.find((one) => words.has(one)); return kind && words.size === 1 ? yes(templateOf(kind)) : wrong(noTemplate); } },
     ask: { sends: true, given: 1, words: ['--check'], values: ['--project'], async does({ given: [file], words, values }) {
@@ -187,7 +195,13 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const came = await command.answers(since);
       return noInWords(came, answers.NO_ANSWERS) ?? answer(came, (all) => JSON.stringify({ form: 1, ...all, more: false }), 'reads');
     } },
-    wait: { given: 1, async does(line) { const item = itemIn(line); return item === null ? wrong(asks.noNumber) : tells(await command.wait(item)); } },
+    /** The waiting begins in the step in which the line is read, so nothing is looked up ahead of it. */
+    wait: { given: 1, namesLater: true, async does(line) {
+      const item = itemIn(line);
+      const [looked, came] = await Promise.all([command.names(), item === null ? null : command.wait(item)]);
+      names = looked;
+      return came === null ? wrong(asks.noNumber) : tells(came);
+    } },
     show: { given: 1, words: ['--proof'], async does(line) {
       const [place, letter] = [placeIn(line), markIn(line.given[0] ?? '')];
       if (letter?.talk) return showsWords(letter.mark, line.words.has('--proof'));
@@ -209,7 +223,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       if (what === undefined) return wrong(answers.noWhat);
       return withText(file, async (text) => {
         const came = await command.use(place.item, { mark: place.mark, what, pick: line.values.get('--pick') ?? null, text, place: where, to, files: line.many, wordsRead: line.words.has('--words-read') });
-        return noInWords(came, { gone: answers.notHere(place.item) }) ?? (came.ok ? { code: ENDS_USED[came.value.is] ?? ENDS.no, says: answers.used(came.value, file === '-' ? undefined : file) } : came.not.is === 'unknown' ? { code: ENDS.unsure, says: answers.unheard } : refusal(came.not, 'changes'));
+        return noInWords(came, { gone: answers.notHere(place.item) }) ?? (came.ok ? { code: ENDS_USED[came.value.is] ?? ENDS.no, says: answers.used(names.file, came.value, file === '-' ? undefined : file) } : came.not.is === 'unknown' ? { code: ENDS.unsure, says: answers.unheard } : refusal(came.not, 'changes'));
       });
     } },
     done: { given: 1, words: ['--unknown'], async does(line) {
@@ -249,80 +263,48 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const letter = markIn(first);
       return letter === null ? wrong(answers.noLetter) : answer(await command.release(letter.mark), () => answers.released(letter.mark));
     } },
-    trust: { given: 5, values: ['--person', '--key'], async does({ given, values }) {
-      const [digits, person] = [given.join('').replace(/\s/g, ''), values.get('--person')];
-      if (!/^\d{20}$/.test(digits) || person === undefined) return wrong(answers.noDigits);
-      return withText(values.get('--key'), async (entry) => {
-        const came = await command.trust(digits, person, entry);
-        return came.ok ? { code: KEY_ENDS[came.value], says: answers.TRUST[came.value](person) } : refusal(came.not, 'reads');
-      });
-    } },
-    'first-key': { words: ['--again'], async does({ words }) {
-      const came = await command.firstKey(words.has('--again'));
-      return noInWords(came, answers.NO_FIRST_KEY) ?? (came.ok ? { code: came.value.until === null ? ENDS.no : ENDS.yes, says: answers.firstKey(came.value) } : refusal(came.not, 'changes'));
-    } },
-    distrust: { given: 5, values: ['--quotes'], async does({ given, values }) {
-      const [digits, words = null] = [given.join('').replace(/\s/g, ''), values.get('--quotes')?.trim()];
-      if (!/^\d{20}$/.test(digits) || words === '') return wrong(answers.noKeyToEnd);
-      const came = await command.distrust(digits, words);
-      return typeof came === 'string' ? { code: came === 'no such key' ? ENDS.no : ENDS.broken, says: answers.NOT_ENDED[came] } : { code: came.is === 'shown' ? ENDS.no : ENDS.yes, says: answers.DISTRUST[came.is](came, answers.inFours(digits)) };
-    } },
     status: { sends: true, async does() {
-      const { said, checks, letters, isWithoutThreads, stops, again, unlike, beside, keeps, wentBack, ...status } = await command.status();
-      const twice = again && says.installedAgain(again);
-      const own = lines(...stops.map(says.stopped), twice, ...unlike.map(says.pageUnlike), status.where.is === 'desk' && checks !== 'yes' && says.noChecks(checks), ...beside === null ? [] : [beside.added && keyAdded(beside.folder, beside.added), says.copy(beside.folder, beside.copy, beside.keeper)], keeps && copies(keeps));
+      const { said, letters, isWithoutThreads, stops, beside, keeps, wentBack, ...status } = await command.status();
+      const own = lines(...stops.map((one) => says.stopped(names.file, one)), ...beside === null ? [] : [says.copy(names.file, beside.folder, beside.copy, beside.keeper)], keeps && copies({ ...keeps, file: names.file }));
       const isCopied = (beside === null || beside.copy.is === 'holds' || (beside.copy.is === 'none' && beside.keeper === null)) && (keeps === null || (keeps.why === null && keeps.lacks.length === 0));
-      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return { code, says: lines(told(status), why, warnings(status), own) }; }
+      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return { code, says: lines(told(names, status), why, warnings(names, status), own) }; }
       const here = status.where.is === 'desk' ? status.where.computer : null;
-      const apart = (['desk', 'area'] as const).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [says.otherDesk(what, named, there)] : []; });
-      if (apart.length > 0) return { code: ENDS.broken, says: lines(told(status), ...apart, warnings(status), own) };
-      const fetches = status.desk?.answers === true && isWithoutThreads && says.FETCHES;
-      const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn : says.noLetters(letters) : null;
-      return { code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && twice === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(status), said?.value.open === false ? asks.REFUSED.closed : deskSays(status), none, fetches, warnings(status), own) };
+      const apart = (['desk', 'area'] as const).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [says.otherDesk(names.file, what, named, there)] : []; });
+      if (apart.length > 0) return { code: ENDS.broken, says: lines(told(names, status), ...apart, warnings(names, status), own) };
+      const fetches = status.desk?.answers === true && isWithoutThreads && says.fetches(names.file);
+      const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn(names.file) : says.noLetters(names.file, letters) : null;
+      /** The file lies where the desk does, which only its own computer is told. */
+      const shut = said?.value.page === undefined ? null : PAGE[said.value.page](beside?.folder ? `${beside.folder}/desk.json` : 'desk.json', null);
+      const opensOn = (said?.value.opens_on ?? []).map(opensToo);
+      return { code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), own) };
     } },
-    /** A guard asks it, so it ends with 0 only when nothing is in doubt here. */
-    doubts: { values: ['--settled', '--why'], async does({ values }) {
-      const [typedMark, why] = [values.get('--settled'), values.get('--why')?.trim()];
-      if (typedMark === undefined && why === undefined) {
-        const came = await command.doubts();
-        if (!came.ok) return refusal(came.not, 'reads');
-        const { whole, pages, answers: some } = came.value;
-        return { code: whole.length + pages.length + some.length === 0 ? ENDS.yes : ENDS.no, says: doubts.doubts(came.value) };
-      }
-      const mark = markIn(typedMark ?? '')?.mark;
-      if (mark === undefined || why === undefined || why === '' || why.length > WHY_MOST) return wrong(doubts.noSettled(WHY_MOST));
-      const came = await command.settle(mark, why);
-      return !came.ok && came.not.is === 'not-remembered' ? { code: ENDS.broken, says: doubts.NOT_SETTLED } : orNo(came, doubts.settled(mark), doubts.notThere(mark));
-    } },
-    /** For whoever installs Front Desk. It never changes a file that is there. */
-    setup: { given: 1, values: ['--desk', '--name', '--area', '--called', '--network', '--person', '--port'], many: ['--computer'], async does({ given: [folder], values, many }) {
+    /** For whoever installs Front Desk. The same line changes nothing, and only the settings of a desk that is there take what another one adds. */
+    setup: { given: 1, values: ['--desk', '--name', '--area', '--called', '--network', '--person', '--port'], words: ['--exactly'], many: ['--computer'], async does({ given: [folder], words, values, many }) {
       const [desk, name, person] = [values.get('--desk'), values.get('--name'), values.get('--person')];
       const isTyped = (...names: readonly string[]) => names.some((one) => values.has(one));
-      if (folder === undefined && desk !== undefined && name !== undefined && !isTyped('--person', '--port') && many.length === 0) return setsComputer({ address: desk, name, area: values.get('--area') ?? 'Home', called: values.get('--called') ?? null, network: values.get('--network') ?? null });
+      if (folder === undefined && desk !== undefined && name !== undefined && !isTyped('--person', '--port') && !words.has('--exactly') && many.length === 0) return setsComputer({ address: desk, name, area: values.get('--area') ?? 'Home', called: values.get('--called') ?? null, network: values.get('--network') ?? null });
       const others = many.map(computerIn);
       if (folder === undefined || folder === '-' || person === undefined || isTyped('--desk', '--name', '--area', '--called', '--network')) return wrong(setup.noSetup);
-      return setsDesk(folder.replace(/(?<=.)\/+$/, ''), { person, port: values.has('--port') ? Number(values.get('--port')) : null, others });
+      return setsDesk(folder.replace(/(?<=.)\/+$/, ''), { person, port: values.has('--port') ? Number(values.get('--port')) : null, others, exactly: words.has('--exactly') });
     } },
-    'go-back': { given: 2, values: ['--name', '--keys'], async does({ given: [root, folder], values }) {
-      const [name, typedKeys] = [values.get('--name'), values.get('--keys')?.replace(/\s/g, '')];
+    'go-back': { given: 2, values: ['--name'], async does({ given: [root, folder], values }) {
+      const name = values.get('--name');
       if (root === undefined || folder === undefined || name === undefined) return wrong(goes.noGoBack);
-      if (typedKeys !== undefined && !/^(none|\d{4,20}(,\d{4,20})*)$/.test(typedKeys)) return wrong(goes.noKeys);
       const at = { root, folder: folder.replace(/(?<=.)[\\/]+$/, ''), name };
-      const came = await beside.goesBack({ ...at, keys: typedKeys === undefined ? null : typedKeys === 'none' ? [] : typedKeys.split(',') });
+      const came = await beside.goesBack(at);
       switch (came.is) {
         case 'back': return yes(goes.back(at, came));
-        case 'asks': return { code: ENDS.no, says: goes.asks(came) };
         case 'cut': return { code: ENDS.broken, says: goes.cut(at, came) };
-        default: return { code: ENDS.no, says: goes.NOT_BACK[came.is](at, came as never) };
+        default: return { code: ENDS.no, says: goes.NOT_BACK[came.is]({ ...at, file: names.file }, came as never) };
       }
     } },
     key: { async does() {
       const { made, ...there } = await command.makeKey();
-      const file = there.where.is === 'desk' ? there.where.computer.server.keyFile : '';
+      const file = there.where.is === 'desk' ? names.led(there.where.computer.server.keyFile) : '';
       if (made === 'no room') return { code: ENDS.broken, says: says.noRoom(file) };
       if (made === 'could not ask') return { code: ENDS.broken, says: says.notWritten(file) };
-      if (there.key === null) return { code: endOf({ ...there, desk: null }), says: told(there) };
-      return { code: typeof there.key === 'string' ? ENDS.broken : ENDS.yes, says: lines(made === 'written' && says.keyMade(file), told(there)) };
+      if (there.key === null) return { code: endOf({ ...there, desk: null }), says: told(names, there) };
+      return { code: typeof there.key === 'string' ? ENDS.broken : ENDS.yes, says: lines(made === 'written' && says.keyMade(file), told(names, there)) };
     } },
     hook: { words: [...MOMENTS, ...HOSTS], async does({ words }) {
       const [moment, host] = [MOMENTS.find((one) => words.has(one)), HOSTS.find((one) => words.has(one))];
@@ -334,9 +316,10 @@ export function typed(command: Command, beside: Beside): (words: readonly string
   return async ([name = 'help', ...rest]) => {
     const one = Object.hasOwn(DOES, name) ? DOES[name] : undefined;
     if (!one) return wrong(notKnown(name));
+    if (!one.namesLater) names = await command.names();
     const line = placed(rest, one);
     if ('odd' in line) return wrong(tooMuch(name, line.odd));
     const [reply, bad] = [await one.does(line), one.sends ? await command.badWording() : null];
-    return bad ? { ...reply, says: lines(reply.says, asks.badWording(bad.at)) } : reply;
+    return bad ? { ...reply, says: lines(reply.says, asks.badWording(names.file, bad.at)) } : reply;
   };
 }

@@ -1,5 +1,5 @@
 import type { Answer, Asked, Call } from '../../src/questions/offers.ts';
-import { canonical } from '../../src/shared/both/signed.js';
+import { canonical } from '../../src/shared/both/text.js';
 import { sumOf } from '../../src/shared/domain/sum.ts';
 import type { InventedDesk } from './desk-of-questions.ts';
 

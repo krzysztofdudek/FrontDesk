@@ -1,6 +1,6 @@
 import { isFor, isForNobody as forNobody, isPutOff as putOff, waitsFor } from '../../shared/both/answers.js';
 import { momentAt } from '../../shared/both/hours.js';
-import { callsOf, canShow, doubtOf, entryOf, isMoment, listsOf, youOf } from './shape.js';
+import { callsOf, canShow, entryOf, isMoment, listsOf, youOf } from './shape.js';
 import { own } from '../../shared/both/own.js';
 
 export const idOf = ({ item }) => item;
@@ -9,7 +9,7 @@ export const idOf = ({ item }) => item;
 export function sorted(given, at) {
   const known = { ...given, ...listsOf(given), you: youOf(given.you), calls: callsOf(given.calls), computers: given.computers === true, files: { left: Number.isFinite(given.files?.left) ? given.files.left : Infinity, short: given.files?.short === true } };
   const now = isMoment(given.at) ? given.at : new Date(at).toISOString();
-  const sorts = { ...known, log: known.log.map(entryOf), doubt: doubtOf(given.doubt, now) };
+  const sorts = { ...known, log: known.log.map(entryOf) };
   if (!Array.isArray(given.waits)) return { ...sorts, waits: null };
   const strange = given.waits.filter((one) => !canShow(one)).map((one) => ({ why: 'kind', project: typeof one?.project === 'string' ? one.project : null, at: isMoment(one?.since) ? one.since : now }));
   return { ...sorts, waits: given.waits.filter(canShow), odd: [...sorts.odd.map((one) => ({ ...one, at: isMoment(one.at) ? one.at : now })), ...strange] };

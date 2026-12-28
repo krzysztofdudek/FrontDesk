@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SOON, studioIn } from '../../../sim/studio.ts';
-import { ring } from '../../../sim/things/key-window.ts';
+import { ring } from '../../../sim/things/computer-keys.ts';
 import { ASKS } from '../../../sim/worlds/hanna-asks.ts';
 import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
 import { readCalls, writeCalls } from '../../../src/calls/offers.ts';
@@ -89,29 +89,11 @@ test('a desk that finds what an older one wrote goes on from there, and one with
   for (const [name, more] of [['people', [newer]], ['answers', []], ['talk', []]] as const) at.disk.files.set(`desk/${name}.jsonl`, [...linesOf(name), ...more].map((line) => `${line}\n`).join(''));
   await at.own.start();
   const page = await at.browser('Hanna Wilk', 'phone', { keys: held });
-  const { log, keys, removed } = page.state.given as { log: { kind: string; text?: string }[]; keys: unknown[]; removed: unknown[] };
-  assert.deepEqual([keys.length, removed.length], [3, 1]);
+  const { log } = page.state.given as { log: { kind: string; text?: string }[] };
   assert.deepEqual(log.filter(({ kind }) => ['mine', 'typed', 'coordinator'].includes(kind)).map(({ kind, text }) => [kind, text]), [['mine', 'What has changed since Monday?'], ['coordinator', 'Two labels are new.'], ['mine', 'And the prices?'], ['typed', 'And the week before?'], ['coordinator', 'Everything went out.']]);
   const [first, ...rest] = linesOf('answers');
   at.disk.files.set('desk/answers.jsonl', `${[first, '{"form":1,"kind":"given"', ...rest].join('\n')}\n`);
   await assert.rejects(at.own.start(), /answers|damaged-line:2/);
-});
-
-test('five wrong tries that an older desk wrote, with no word on which device, close a new key on every device', async () => {
-  const at = await house(['returns']);
-  const [phone, desk] = [await at.browser('Hanna Wilk'), await at.browser('Hanna Wilk', 'computer')];
-  await phone.asks('hand-in', { do: 'wait-for-device' });
-  const tablet = await at.browser(null, 'tablet', { keys: ring('her tablet', 'none') });
-  await tablet.press('add-device');
-  const tries = async (digits: string) => Promise.all([phone, desk].map(async (page) => (await page.asks('hand-in', { do: 'compare', digits }))!.said));
-  assert.deepEqual(await tries('1'.repeat(20)), [{ refused: 'other-digits' }, { refused: 'other-digits' }]);
-  const file = 'desk/people.jsonl';
-  const lines = at.disk.files.get(file)!.trimEnd().split('\n');
-  const isWrong = (line: string) => JSON.parse(line).kind === 'wrong';
-  const { device: _, ...older } = JSON.parse(lines.find(isWrong)!);
-  at.disk.files.set(file, [...lines.filter((line) => !isWrong(line)), ...Array(5).fill(JSON.stringify(older))].map((line) => `${line}\n`).join(''));
-  await at.own.start();
-  assert.deepEqual(await tries('1'.repeat(20)), [{ refused: 'unknown-key' }, { refused: 'unknown-key' }]);
 });
 
 /** A house whose desk finds this folder. There were no areas then: the settings of today name those of each person, with the keys that they had named. Hanna has one more key, for nobody has the private half of those in the examples. */
@@ -123,8 +105,7 @@ async function opensFolder(older: Record<'people' | 'questions' | 'answers' | 't
   const newer = JSON.parse(at.disk.files.get('desk/people.jsonl')!.trimEnd().split('\n').at(-1)!);
   for (const name of ['people', 'questions', 'answers', 'talk'] as const) at.disk.files.set(`desk/${name}.jsonl`, [...older[name], ...name === 'people' ? [newer] : []].map((line) => `${JSON.stringify(line)}\n`).join(''));
   const lines = at.disk.files.get('desk/people.jsonl')!.trimEnd().split('\n').map((line) => JSON.parse(line));
-  const keysOf = (name: string) => lines.filter(({ kind, person }) => kind === 'key' && person === name).map(({ entry, about }) => ({ entry, about }));
-  at.own.settled = lines.filter(({ kind }) => kind === 'person').map(({ person }) => ({ person: { ...person, areas: ['Home'] }, keys: keysOf(person.name) }));
+  at.own.settled = lines.filter(({ kind }) => kind === 'person').map(({ person }) => ({ ...person, areas: ['Home'] }));
   return { at, held };
 }
 
@@ -164,7 +145,7 @@ test('both folders of a day under version 0.1.0 open here: its answers are signe
   for (const [name, content] of Object.entries(day.files)) at.disk.files.set(`files/${name}`, content);
   await at.own.start();
   const { coordinator } = day.computer['computer.json'];
-  const { studio, types, thread } = await studioIn(at, { called: 'Attic', trusts: false, wants: { coordinator } });
+  const { studio, types, thread } = await studioIn(at, { called: 'Attic', wants: { coordinator } });
   const lead = studio.threads.opens({ id: 'thread-home', title: coordinator, project: 'depots' });
   for (const [name, what] of Object.entries(day.computer)) studio.disk.files.set(`~/.config/front-desk/${name}`, Array.isArray(what) ? what.map((line) => `${JSON.stringify(line)}\n`).join('') : JSON.stringify(what));
   studio.disk.files.set('~/work/mail.txt', day.mail);
@@ -176,7 +157,7 @@ test('both folders of a day under version 0.1.0 open here: its answers are signe
   assert.deepEqual([at.own.failed, at.own.noTalk, await log(), thread.got, lead.got], [[], [], day.said.filter(({ kind }) => kind !== 'second-key'), [], []]);
   const { first, mail } = day.items;
   const [shown, used] = [await types('show', first), await types('use', mail, '--for', 'the mail', '--text', 'mail.txt')];
-  assert.ok(shown.code === 0 && /The signature is that of Hanna Wilk/.test(shown.says) && shown.says.includes('Not on Sundays.'), shown.says);
+  assert.ok(shown.code === 0 && /That a person gave it is the word of the desk/.test(shown.says) && shown.says.includes('Not on Sundays.'), shown.says);
   assert.deepEqual([used.code, /used/.test(used.says)], [1, true], used.says);
   /** The turn that 0.1.0 began with its letter ends only now. */
   const [letter] = day.lead;

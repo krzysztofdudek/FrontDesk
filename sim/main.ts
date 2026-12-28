@@ -1,11 +1,9 @@
 // Opens Hanna's invented house in a browser. Nothing in it is real but the page, the desk and its doors.
 //   node sim/main.ts                          on this computer, at http://localhost:4610
 //   node sim/main.ts <address of the page>    behind a program that has a certificate for it
-// It ends with its input. A new key gets in when somebody types its digits here.
+// It ends with its input.
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { createInterface } from 'node:readline';
-import { typesDigits, waitsForDevices } from './new-device.ts';
 import { openForBrowser, type Installed } from './open.ts';
 import { house } from './worlds/hanna-house.ts';
 
@@ -22,19 +20,16 @@ async function installed(): Promise<Installed> {
 }
 
 const [page = `http://localhost:${PORT}`] = process.argv.slice(2);
-const site = new URL(page).hostname;
 const { house: opened } = await openForBrowser({
-  installed: await installed(), network: site.split('.').slice(1).join('.') || site, port: PORT,
-  make: () => house(undefined, [], { page, site }),
+  installed: await installed(), port: PORT,
+  make: () => house(undefined, [], { page, site: new URL(page).hostname }),
   failed: (error) => { process.stderr.write(`${error instanceof Error ? error.stack : error}\n`); },
 });
-say(`${page}  Hanna waits for a new device. Press "Add this device" there, and type its digits here.`);
+say(`Hanna's house is open at ${page}.`);
 
 /** The hour in the house goes on as on every clock. */
 let last = performance.now();
 setInterval(async () => { const now = performance.now(); const gone = Math.round(now - last); last = now; await opened.own.clock.pass(gone); }, STEP_MS);
-const hanna = await opened.browser('Hanna Wilk', 'computer');
-await waitsForDevices(opened, hanna);
-for await (const line of createInterface({ input: process.stdin })) if (line.trim() !== '') say(await typesDigits(opened, hanna, line));
+process.stdin.resume();
 /** Whoever started it has gone. */
-process.exit(0);
+process.stdin.on('end', () => process.exit(0));

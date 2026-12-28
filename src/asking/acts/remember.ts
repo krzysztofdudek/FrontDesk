@@ -1,11 +1,9 @@
 import { sumOf } from '../../shared/domain/sum.ts';
 import type { Chance } from '../../shared/ports/chance.ts';
 import type { Journal } from '../../shared/ports/journal.ts';
-import { askedFirst, holderOf, sumOfWords, usedFor, type Into, type Line, type Worded } from '../domain/asked.ts';
+import { holderOf, usedFor, type Into, type Line } from '../domain/asked.ts';
 import { readLine, writeLine } from '../forms/asked.ts';
 import { readInto, writeInto } from '../forms/brought.ts';
-import { readWorded, writeWorded } from '../forms/worded.ts';
-import type { Asked } from '../../questions/offers.ts';
 
 export type Memory = { journal: Journal; chance: Chance; now(): string };
 /** Another run of the program is at this very call, since then. */
@@ -25,16 +23,6 @@ export const remembered = (journal: Journal) => allIn(journal, readLine);
 /** Into which threads its letters went, or why it cannot tell. */
 export const threadsIn = (journal: Journal) => allIn(journal, readInto);
 export const noteThread = async (journal: Journal, line: Into): Promise<'written' | 'not remembered'> => await journal.add(writeInto(line)) === 'written' ? 'written' : 'not remembered';
-/** Since when it asks which words, or why it cannot tell. */
-export const wordedIn = (journal: Journal) => allIn(journal, readWorded);
-/** Writes down in which words this question stands, once. One that a version before asked here has its hour from there. */
-export async function noteWords(journal: Journal, lines: readonly Line[], question: Pick<Asked, 'desk' | 'item' | 'print' | 'shown'>, now: string): Promise<'written' | 'not remembered'> {
-  const all = await wordedIn(journal);
-  if (typeof all === 'string') return 'not remembered';
-  const { desk, print, shown } = question;
-  if (all.some((one) => one.desk === desk && one.print === print)) return 'written';
-  return await journal.add(writeWorded({ at: askedFirst(lines, question, print) ?? now, desk, print, shown: sumOfWords(shown) })) === 'written' ? 'written' : 'not remembered';
-}
 export const note = async ({ journal }: Pick<Memory, 'journal'>, line: Line): Promise<'written' | 'not remembered'> => await journal.add(writeLine(line)) === 'written' ? 'written' : 'not remembered';
 
 /**

@@ -1,5 +1,5 @@
-import { needsFinger as fingerFor } from '../../shared/both/answers.js';
-import { printOf as printFrom, printText } from '../../shared/both/signed.js';
+import { isFinal as finalFor } from '../../shared/both/answers.js';
+import { printOf as printFrom, printText } from '../../shared/both/text.js';
 import { sumOf } from '../../shared/domain/sum.ts';
 import type { Asked } from '../forms/wire.ts';
 
@@ -14,6 +14,6 @@ export function isWhole(one: Asked): boolean {
   }
 }
 
-export const needsFinger = (one: Pick<Asked, 'kind' | 'shown'>): boolean => fingerFor(one);
+export const isFinal = (one: Pick<Asked, 'kind' | 'shown'>): boolean => finalFor(one);
 /** Where work has stopped, then the heavier, then the older. */
 export const inOrder = (items: readonly Asked[]) => items.toSorted((a, b) => Number(b.shown.stands !== null) - Number(a.shown.stands !== null) || b.shown.weight - a.shown.weight || a.since.localeCompare(b.since) || Number(a.item) - Number(b.item));

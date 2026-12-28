@@ -1,7 +1,7 @@
 import type { Seer } from '../../people/offers.ts';
 import { minutesOf, QUESTIONS_ON, type WentBackLine } from '../../shared/domain/went-back.ts';
 import { after, openFor, type Book, type Line } from './book.ts';
-import { needsFinger } from './question.ts';
+import { isFinal } from './question.ts';
 import type { Asked } from '../forms/wire.ts';
 
 /** What a desk that goes back to a copy makes of the questions in it. `lines` come behind all that was copied, `closed` names those that nobody may answer any more, and `alone` those that wait on though the computer from which they came is gone. */
@@ -10,7 +10,7 @@ export type Returned = { lines: readonly Line[]; closed: readonly string[]; alon
 /** An open question whose answer would order an act is closed: it may have been answered after the copy, and the act done. `whos`: one for each area, the computer of the desk by its name. */
 export function returned(whos: readonly Seer[], copied: Book, line: WentBackLine, isDecided: (asked: Asked) => boolean): Returned {
   const open = whos.flatMap((who) => openFor(who, copied));
-  const over = open.filter(({ asked }) => needsFinger(asked) && !isDecided(asked)).map(({ asked }) => asked.item);
+  const over = open.filter(({ asked }) => isFinal(asked) && !isDecided(asked)).map(({ asked }) => asked.item);
   const by = whos[0]?.computer ?? '';
   return {
     lines: [line, ...over.map((item): Line => ({ kind: 'withdrawn', at: line.at, once: { on: by, id: `went-back-${line.at}-${item}`, sum: '' }, item, why: null, quotes: null, cites: null, tells: true }))],

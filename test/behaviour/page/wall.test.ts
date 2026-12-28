@@ -7,7 +7,7 @@ import { toKeep } from '../../../src/page/state/kept.js';
 import { begin } from '../../../src/page/state/page.js';
 
 const EACH: Device[] = ['phone', 'computer'];
-const send = (page: Page) => { page.press('Send'); if (page.state.finger) page.finger(); };
+const send = (page: Page) => { page.press('Send'); };
 
 test('words and files that name Halden go nowhere before the person has read that the coordinator does not work for it', () => {
   for (const device of EACH) for (const words of ['Halden pays 4 per cent too much', 'And hal\u200bden pays too much', 'HALDEN: ask again']) {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Browser } from '../../../sim/house.ts';
-import { answers, answerTo, byFinger, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
+import { answers, answerTo, unsigned, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
 import { after, EMPTY, shortened, type Line } from '../../../src/answers/domain/book.ts';
-import { deskText } from '../../../src/shared/both/signed.js';
+import { deskText } from '../../../sim/things/old-texts.ts';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 import { ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
@@ -14,8 +14,8 @@ const WORDS = 'only in the attic';
 const entries = (page: Browser) => page.state.given.log.filter(({ kind }: { kind: string }) => kind === 'answer').map(({ id, state }: { id: string; state: string }) => [id, state]);
 
 /** A question that changes while the page looks away, so an answer to what stood there before does not count. */
-async function changed(most?: number) {
-  const at = await house(['returns']);
+async function changed(most?: number, names: ('returns' | 'label')[] = ['returns']) {
+  const at = await house(names);
   if (most !== undefined) { at.own.words = most; await at.own.start(); }
   const page = await at.browser('Hanna Wilk');
   await page.sight(false);
@@ -80,7 +80,7 @@ test('#no-room: when so many files of one person wait, the page takes no other o
   const at = await house(['returns', 'money']);
   at.own.ownFiles = 1000;
   await at.own.start();
-  const [page, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
+  const page = await at.browser('Hanna Wilk');
   const adds = (name: string, text = 'x'.repeat(600)) => page.files(page.state.open.id, { name, type: 'text/plain', text });
   const says = () => page.says('There is no room for another file, because 500 MB of your files still wait to be handed over.');
   await page.go(ROW.returns);
@@ -94,8 +94,6 @@ test('#no-room: when so many files of one person wait, the page takes no other o
   assert.equal(page.state.given.files.left, 400);
   await adds('two.txt', 'y'.repeat(600));
   assert.ok(says());
-  await omar.sight(true);
-  assert.equal(omar.state.given.files.left, 1000);
   await at.pass(TEN_SECONDS + 2 * SECOND);
   await at.pass(MINUTE);
   assert.deepEqual([page.state.given.files.left, says()], [1000, false]);
@@ -111,7 +109,7 @@ test('the desk counts the files of a person itself, those for the coordinator to
   const page = await at.browser('Hanna Wilk');
   const brings = async (name: string) => { const text = name.repeat(600); await page.asks('bring', new TextEncoder().encode(`${JSON.stringify({ sha256: sumOf(text), part: 0 })}\n${text}`)); return [{ name, type: 'text/plain', bytes: 600, sha256: sumOf(text), says: null }] as never[]; };
   const [first, second] = [await brings('a'), await brings('b')];
-  const says = async (id: string, files: never[]) => { await at.pass(SECOND); const text = deskText({ what: 'say', words: id, files, ...meIn(page), at: moment(at) }); return hand(page, { do: 'say', id, proof: { text, signed: await byFinger(at, page, text) } }); };
+  const says = async (id: string, files: never[]) => { await at.pass(SECOND); const text = deskText({ what: 'say', words: id, files, ...meIn(page), at: moment(at) }); return hand(page, { do: 'say', id, proof: { text, signed: unsigned() } }); };
   assert.deepEqual([await says('one', first), await says('two', second), await says('the same file', first), await says('no file', [])], [{ done: null }, { refused: 'no-room' }, { done: null }, { done: null }]);
 });
 
@@ -134,19 +132,17 @@ test('under five gigabytes no file comes any more and every word still does, and
   assert.deepEqual(at.own.room, ['short', 'enough']);
 });
 
-test('so much of one person waits at the desk and no more: what an agent has and what they have seen makes room, and nobody takes it from another', async () => {
-  const { at, page, answer } = await changed(30_000);
-  const omar = await at.browser('Omar Lind');
-  await omar.sight(false);
+test('so much waits at the desk and no more: what an agent has and what has been seen makes room', async () => {
+  const { at, page, answer } = await changed(30_000, ['returns', 'label']);
   const long = 'x'.repeat(10_000);
-  assert.deepEqual([await answer('one', long), await answer('two', long), await answer('three', long)], [{ done: null }, { done: null }, { refused: 'no-room' }]);
-  /** His own arrives, and what an agent has takes no room. */
-  assert.deepEqual(await answer('his', long, omar), { done: null });
+  /** The second question is as it was, so its answer goes out, and the first one will not count. */
+  const goesOut = () => answers(at, page, 'goes out', answerTo(at, page, ROW.label, { words: long }), ROW.label);
+  assert.deepEqual([await answer('one', long), await goesOut(), await answer('three', long)], [{ done: null }, { done: null }, { refused: 'no-room' }]);
   await at.pass(TEN_SECONDS + 2 * SECOND);
   assert.equal(at.projects['returns']!.answers.length, 1);
-  assert.deepEqual([await answer('his second', long, omar), await answer('his third', long, omar), await answer('his fourth', long, omar)], [{ done: null }, { done: null }, { refused: 'no-room' }]);
-  assert.deepEqual(await hand(page, { do: 'opened', id: 'one' }), { done: null });
   assert.deepEqual([await answer('three', long), await answer('four', long)], [{ done: null }, { refused: 'no-room' }]);
+  assert.deepEqual(await hand(page, { do: 'opened', id: 'one' }), { done: null });
+  assert.deepEqual([await answer('four', long), await answer('five', long)], [{ done: null }, { refused: 'no-room' }]);
   await at.own.start();
-  assert.deepEqual(await answer('four', long), { refused: 'no-room' });
+  assert.deepEqual(await answer('five', long), { refused: 'no-room' });
 });

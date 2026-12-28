@@ -65,10 +65,8 @@ export function placedIn({ answers }: Book, item: string | null = null): readonl
   return [...all.values()];
 }
 export const everyAnswer = (book: Book): readonly Answer[] => placedIn(book).map(({ one }) => one);
-/** The latest hour in an answer to this question that was taken here, in whatever wording it was asked, also when the answer was taken back. A computer that has seen that one takes none with an earlier hour. */
-export const lastTaken = (book: Book, item: string): string | null => placedIn(book, item).flatMap(({ one }) => one.way.state === 'refused' ? [] : [one.text.at]).toSorted().at(-1) ?? null;
-/** The same answer once more, from a device that never heard the reply: the same key, print and moment, whatever became of it. */
-export const sameIn = (book: Book, { key, print, at }: Text) => book.answers.find(({ text }) => text.key === key && text.print === print && text.at === at) ?? null;
+/** An answer by the name that its page gave it, whoever gave it and whatever became of it. So it is known when it comes once more. */
+export const answerNamed = (book: Book, id: string): Answer | null => placedIn(book).find(({ one }) => one.id === id)?.one ?? null;
 /** The answer that stands at this wording of a question, whoever gave it. */
 export const standingOf = (book: Book, { item, print }: { item: string; print: string }) => book.answers.findLast((one) => one.text.item === item && one.text.print === print && hasAnswered(one.way)) ?? null;
 /** An answer by the name of its letter, or of a later one about it: that it was taken back, or that a doubt is over. `by` is the one that took its place. */
@@ -92,7 +90,7 @@ export const nextLetter = (book: Book, item: string) => lettersTo(book, item) + 
 export const wentBack = ({ backs }: Book): WentBackLine | null => backs.at(-1) ?? null;
 export const isOfTheCopy = (book: Book, one: Pick<Given, 'id' | 'person'>): boolean => book.copied.has(named(one));
 /** Whether it orders something that can still be done by it once: words alone order nothing, a refusal neither, and what can be undone needs no such permission. */
-export const orders = ({ text, question }: Given, needsFinger: (one: Asked) => boolean) => text.pick !== null && needsFinger(question) && !(question.kind === 'consent' && text.agreed === null);
+export const orders = ({ text, question }: Given, isFinal: (one: Asked) => boolean) => text.pick !== null && isFinal(question) && !(question.kind === 'consent' && text.agreed === null);
 /** What was put off, by the name of the letter that says so. */
 export const laterByMark = (book: Book, mark: string): Later | null => book.later.find(({ item, letter }) => letter !== null && mark === `${item}/${letter.n}`) ?? null;
 /** The answers whose agent was told to wait until it is clear what the page was. One in whose place another one stands is none of them. */
@@ -122,7 +120,7 @@ const isWaiting = (one: Answer) => !hasLeft(one) && (one.way.state === 'refused'
 /** How many bytes of this person's words wait here: until their agent has them, or until the person has seen why it did not take them. */
 export const waitingOf = (book: Book, person: string): number => book.answers.filter((one) => one.person === person && isWaiting(one)).reduce((sum, one) => sum + sizeOf(one), 0);
 /** The files of this person that wait here with their words. */
-export const filesWaitingFor = (book: Book, person: string) => book.answers.filter((one) => one.person === person && isWaiting(one)).flatMap(({ text }) => text.files);
+export const filesWaitingFor = (book: Book, isTheirs: (person: string) => boolean) => book.answers.filter((one) => isTheirs(one.person) && isWaiting(one)).flatMap(({ text }) => text.files);
 export const sizeOf = ({ question, text }: Given): number => weightOf(question) + weightOf(text);
 
 /** Changes one answer, also where a later one stands in its place. */
@@ -133,7 +131,7 @@ function onWay(book: Book, name: { person: string; id: string }, move: (way: Way
 /** A later answer takes the place of the one before. When it never leaves the desk, that one stands there again. */
 function placed(book: Book, line: Line & { answer: Given }, way: Way): Book {
   const { person, instead, text: { item } } = line.answer;
-  const before = instead === null ? null : answerIn(book, person, instead);
+  const before = instead === null ? null : answerIn(book, person, instead) ?? book.answers.find((one) => one.id === instead) ?? null;
   return { ...book, answers: [...book.answers.filter((one) => one !== before), { ...line.answer, at: line.at, way, before, opened: false }], later: book.later.filter((one) => !isSame(one, { person, item })) };
 }
 function standsAgain(book: Book, line: { person: string; id: string }, next: Book): Book {

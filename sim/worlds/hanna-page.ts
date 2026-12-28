@@ -32,11 +32,8 @@ export function open(around: Around, change: (given: Given) => void = () => {}, 
   change(given);
   if (Array.isArray(given.waits) && given.waits.every((one) => one?.shown)) given.waits = inOrder(given.waits);
   const page = openPage({ device: around.device, zone: ZONE, at: NOW, given, written: computers(), ...more });
-  if (more.door) return page;
   page.give();
   page.event({ what: 'notice', is: 'ready', sum: called ? CALLED.has : null });
-  /** Somebody has confirmed a moment ago that it is they. */
-  page.event({ what: 'session' });
   return page;
 }
 

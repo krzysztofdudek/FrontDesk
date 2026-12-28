@@ -1,6 +1,6 @@
 import { entriesOf, goOut, sendWords } from './answering.js';
 import { seenOnly } from '../../shared/both/letters.js';
-import { addTo, askPresent, clear, draftOf, focus, isPresent, put, toast, want } from './step.js';
+import { addTo, clear, draftOf, focus, put, want } from './step.js';
 import { own } from '../../shared/both/own.js';
 
 /** Words with files, to the coordinator. */
@@ -12,13 +12,10 @@ export function areaNamed({ given }, text, files) {
   return given?.areas.find((name) => new RegExp(`(?<![\\p{L}\\d])${RegExp.escape(name.toLowerCase())}(?![\\p{L}\\d])`, 'u').test(said)) ?? null;
 }
 const toCoordinator = (state, { text, files }) => words(clear(state, 'say'), { text, files, at: state.at });
-export const afterFinger = { words: toCoordinator };
-
-const present = (state, then) => isPresent(state) ? toCoordinator(state, then) : askPresent(state, then);
 const wordsIn = (state) => ({ text: draftOf(state, 'say').trim(), files: state.files.say ?? [] });
 const isEmpty = ({ text, files }) => text === '' && files.length === 0;
 
-const givenOut = (state) => { const said = wordsIn(state); return isEmpty(said) ? state : present(state, { do: 'words', ...said }); };
+const givenOut = (state) => { const said = wordsIn(state); return isEmpty(said) ? state : toCoordinator(state, said); };
 
 export const acts = {
   send: (state, field) => {

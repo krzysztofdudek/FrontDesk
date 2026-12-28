@@ -10,13 +10,14 @@ import { callKeyIn } from '../calls/adapters/push/key.ts';
 import { foldersOnDisk } from '../copies/adapters/folders/disk.ts';
 import { run } from '../careful/programs.ts';
 import { typed } from '../doors/command.ts';
-import { pageFolders } from '../print/adapters/page-files/folders.ts';
+import { pageFolders } from '../served/adapters/page-files/folders.ts';
 import { REPLY_MOST } from '../questions/forms/wire.ts';
 import { randomChance } from '../shared/adapters/chance/random.ts';
 import { systemClock } from '../shared/adapters/clock/system.ts';
-import { keyFile } from '../shared/adapters/computer-key/file.ts';
+import { ownKey } from '../shared/adapters/computer-key/own.ts';
 import { folderStore } from '../shared/adapters/file-store/folder.ts';
-import { fileJournal } from '../shared/adapters/journal/file.ts';
+import { ownStore, placeNow } from '../shared/adapters/file-store/own.ts';
+import { ownJournal } from '../shared/adapters/journal/own.ts';
 
 const FAULT = 70;
 /** So long one call may take, with a piece of a file in it. */
@@ -26,14 +27,13 @@ const T3 = { limitMs: 60_000, largest: 50_000_000 };
 const home = homedir();
 const atHome = (path: string) => path.startsWith('~/') ? join(home, path.slice(2)) : path;
 
-const own = join(home, '.config', 'front-desk');
 /** A path as somebody types it: from the folder where they stand, or from their home. */
 const anywhere = folderStore('');
 const whole = (path: string) => resolve(atHome(path));
 const root = join(import.meta.dirname, '..', '..');
 
 /** What this computer has of its own beside its journals. */
-const way = { clock: systemClock(), settings: folderStore(own), keyIn: (file: string) => keyFile(atHome(file)), deskAt: deskAt(DESK) };
+const way = { clock: systemClock(), settings: ownStore(home), keyIn: (file: string) => ownKey(home, file), deskAt: deskAt(DESK), place: () => placeNow(home), home };
 async function goBack(wish: Wish) {
   const installed = await pageFolders(root).read();
   if (installed === 'could not ask') throw new Error(`nobody can read which version lies in ${root}`);
@@ -42,7 +42,7 @@ async function goBack(wish: Wish) {
 
 try {
   const here = command({
-    ...way, chance: randomChance(), asked: fileJournal(join(own, 'asked.jsonl')), worded: fileJournal(join(own, 'worded.jsonl')), brought: fileJournal(join(own, 'brought.jsonl')), notTheirs: fileJournal(join(own, 'not-theirs.jsonl')), keys: fileJournal(join(own, 'keys.jsonl')),
+    ...way, chance: randomChance(), asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'),
     given: { bytes: (path) => anywhere.bytes(whole(path)), put: (path, what) => anywhere.put(whole(path), what) },
     folderAt: folderStore, foldersAt: (path) => foldersOnDisk(atHome(path)), threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, T3, handed)),
   }, { thread: process.env['T3CODE_THREAD_ID'] ?? null });

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { consent, decision } from '../../../sim/worlds/agents-ask.ts';
 import { copiedHouse } from '../../../sim/worlds/gone-back.ts';
 
-const SEND = 'Sign with your face and send';
+const SEND = 'Agree and send';
 const AGAIN = 'If you have answered this already, please answer again.';
 
 test('the page says that it went back until somebody opens that, asks for the same answer once more, and takes no yes under an old number', async () => {
@@ -17,7 +17,7 @@ test('the page says that it went back until somebody opens that, asks for the sa
   /** She has this open while the desk goes back. */
   await page.go(item.closed);
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', studio.digits.slice(0, 4))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   await at.pass(60_000);
   assert.ok(page.says('Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.'), page.lines().join('\n'));

@@ -59,4 +59,4 @@ export type Given = {
   unknownKey: { project: string | null; digits: string; computers: { name: string; has: boolean }[] } | null;
 };
 /** Everything that the page can hand in. */
-export type Sent = { do: string; id?: string; item?: string; print?: string; pick?: number | null; words?: string | null; files?: { name: string }[]; about?: number | null; instead?: string | null; until?: string; text?: string; key?: string };
+export type Sent = { do: string; id?: string; item?: string; print?: string; pick?: number | null; words?: string | null; files?: { name: string }[]; about?: number | null; instead?: string | null; question?: Item; until?: string; text?: string; key?: string };

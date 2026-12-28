@@ -12,7 +12,7 @@ async function long() {
   await at.pass(MINUTE);
   const page = await at.browser('Hanna Wilk', 'computer');
   await at.pass(SOON);
-  const replies = () => at.own.heard.filter(({ door, to }) => door === 'look' && to === page.device).map(({ reply }) => JSON.parse(new TextDecoder().decode(reply.bytes)) as { look?: object; log?: Part[] });
+  const replies = () => at.own.heard.filter(({ door }) => door === 'look').map(({ reply }) => JSON.parse(new TextDecoder().decode(reply.bytes)) as { look?: object; log?: Part[] });
   /** The talk as a page hears it that has nothing yet. */
   const whole = async () => (await page.asks('look', {}))!.said.look.log as { id: string }[];
   return { at, page, replies, whole };

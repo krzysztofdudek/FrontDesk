@@ -26,7 +26,6 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
   const held = new Map<string, NonNullable<Answer['held']>>();
   const there = (): Said => ({ at: now(), thread: true, lost: false, too_late: false });
   const knowsNot = ({ project }: Answer) => given.unknownKey?.project === null || given.unknownKey?.project === project;
-  const byThisOne = () => { const own = given.keys.find(({ here }) => here); return own ? { by: own.id, at: now(), whose: null } : null; };
   const arrive = (one: Answer) => {
     if (one.state !== 'kept') return;
     one.until = null;
@@ -67,17 +66,6 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
     delivered(id: string, state: 'got' | 'waits', held: Words['held'] = null) { Object.assign(entry(id) as Words, { state, held, arrived: state === 'got' ? now() : null }); },
     lastWords: (): Words => { const one = given.log.findLast((found): found is Words => found.kind === 'mine'); if (!one) throw new Error('no words were sent'); return one; },
     tells(text: string) { given.log.push({ kind: 'coordinator', id: `told ${given.log.length}`, at: now(), text }); },
-    /** The next computer that counts a key no more. */
-    confirms(id: string) {
-      const key = given.keys.find((one) => one.id === id);
-      const [first] = key?.ended?.left.splice(0, 1) ?? [];
-      if (!key?.ended || !first) throw new Error(`${id} has not ended`);
-      key.ended.confirmed.push(first);
-      if (key.ended.left.length) return;
-      given.keys.splice(given.keys.indexOf(key), 1);
-      given.removed.push({ id, name: key.name, device: key.device, confirmed: key.ended.confirmed });
-    },
-
     /** What the page hands in. */
     take(what: Sent) {
       desk.sent.push({ ...what });
@@ -87,7 +75,8 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
         case 'answer': {
           /** The same once more, from a page that did not hear whether it arrived. */
           if (log.some((one) => one.id === id)) break;
-          const row = what.item as string;
+          const shown = what.question as Item;
+          const row = shown.item;
           const pick = what.pick ?? null;
           const old = what.instead ? log.find((one): one is Answer => one.id === what.instead && one.kind === 'answer') ?? null : null;
           const item = old?.question ?? given.waits.find((one) => one.item === row) ?? (given.ended.some((one) => one.item === row && one.why === 'answered-before') ? aside.get(row) : undefined);
@@ -111,23 +100,8 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
         }
         case 'put-off': { const item = waiting(what.item as string); item.now.later = { person: null, until: what.until as string }; given.log.push({ kind: 'put-off', id: `${item.item} put off`, at: now(), item: item.item, title: item.shown.text, until: what.until as string }); break; }
         case 'bring-back': { const row = what.item as string; waiting(row).now.later = null; drop(`${row} put off`); break; }
-        case 'say': if (!log.some((one) => one.id === id)) log.push({ kind: 'mine', id, at: now(), text: what.text as string, files: what.files ?? [], state: 'on-way', arrived: null }); break;
+        case 'say': if (!log.some((one) => one.id === id)) log.push({ kind: 'mine', id, at: now(), text: what.words as string, files: what.files ?? [], state: 'on-way', arrived: null }); break;
         case 'opened': { const at = given.news.findIndex((one) => one.id === id); const alarm = given.alarms.find((one) => one.id === id); if (at >= 0) given.news.splice(at, 1); else if (alarm) alarm.opened = now(); else { const one = answer(id); drop(id); back(one.item); } break; }
-        case 'end-key': {
-          const key = given.keys.find((one) => one.id === id);
-          if (!key) break;
-          if (key.device === 'counter') { given.keys.splice(given.keys.indexOf(key), 1); break; }
-          if (!given.keys.some((one) => one !== key && one.device !== 'counter' && one.ended === null && one.why === null && one.waits !== true)) throw new Error('last-key');
-          for (const one of given.keys) if (one.vouched?.by === id) one.vouched.whose = { name: key.name, device: key.device };
-          key.ended = { at: now(), left: given.you.runs ? [{ on: 'Attic', project: null }, { on: 'Studio', project: null }] : [{ on: null, project: 'Returns portal' }], confirmed: [] };
-          break;
-        }
-        case 'was-me': { const key = given.keys.find((one) => one.id === id); if (key?.vouched) key.vouched.whose = null; break; }
-        case 'let-in': { const key = given.keys.find((one) => one.id === id); if (key) Object.assign(key, { waits: false, keeper: 'Google', since: now(), vouched: byThisOne() }); break; }
-        case 'not-mine': given.keys.splice(given.keys.findIndex((one) => one.id === id), 1); break;
-        case 'vouch': given.keys.push({ id: what.key as string, name: null, device: 'usb', keeper: null, copies: false, why: null, here: false, since: now(), used: null, vouched: byThisOne(), ended: null }); given.log.splice(0, given.log.length, ...given.log.filter(({ kind }) => kind !== 'second-key')); break;
-        case 'no-second-key': given.log.splice(0, given.log.length, ...given.log.filter(({ kind }) => kind !== 'second-key')); break;
-        case 'wait-for-device': case 'stop-waiting': case 'enter': break;
         default: throw new Error(`the desk knows no ${what.do}`);
       }
     },

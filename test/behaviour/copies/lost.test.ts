@@ -4,12 +4,11 @@ import { answers, GONE_OUT, SOON } from '../../../sim/studio.ts';
 import { consent, decision } from '../../../sim/worlds/agents-ask.ts';
 import { copiedHouse, type CopiedHouse } from '../../../sim/worlds/gone-back.ts';
 
-const SEND = 'Sign with your face and send';
+const SEND = 'Agree and send';
 const [MINUTE, DAY] = [60_000, 86_400_000];
 const FILES = '~/.config/front-desk';
 /** The copier looks this often. */
 const LOOKS = 10 * MINUTE;
-const hers = (one: CopiedHouse) => one.studio.digits.slice(0, 4);
 const usesMail = ['--for', 'the mail', '--text', 'mail.txt'];
 const backIn = (got: readonly string[]) => got.filter((text) => text.startsWith('[front-desk back]'));
 const about = (got: readonly string[], item: string) => got.filter((text) => text.startsWith(`[front-desk ${item}/`));
@@ -18,7 +17,7 @@ const setOn = (one: Pick<CopiedHouse, 'at'>, ms: number) => one.at.clock.set(new
 /** The desk goes back on a new computer, and whoever sits at the page opens it again. */
 async function goesBack(one: CopiedHouse, called?: string) {
   const attic = one.dies(called);
-  const { code, says } = await attic.goesBack('--keys', hers(one));
+  const { code, says } = await attic.goesBack();
   assert.equal(code, 0, says);
   await attic.starts();
   await one.page.reload();
@@ -42,50 +41,6 @@ async function copiesAmid(one: CopiedHouse, before: () => Promise<unknown>, caug
   assert.equal(looked, next, 'the copy was made in the ten seconds');
   await at.pass(1000);
 }
-
-test('an answer that was in its ten seconds, on its way, begun or in the thread in doubt at the copy is taken back, and its question is asked again', async () => {
-  const one = await copiedHouse();
-  const { studio, attic, at, page } = one;
-  const { threads, disk } = studio.studio;
-  const asks = (text: string) => studio.asks(decision({ text }));
-  const item = { doubt: await asks('In doubt?'), begun: await asks('Begun?'), waits: await attic.asks(decision({ text: 'On its way?' })), kept: await asks('In its ten seconds?'), arrived: await asks('Arrived?'), mail: await studio.asks(consent()) };
-  await one.answers(item.arrived, '30 days');
-  const doubts = `${FILES}/doubts.json`;
-  await copiesAmid(one, async () => {
-    const right = disk.files.get(doubts)!;
-    disk.files.set(doubts, JSON.stringify({ form: 1, pages: [{ page: at.own.page, checked: at.clock.now(), differed: [{ print: `1:${'0'.repeat(64)}`, since: at.clock.now(), until: null }] }] }));
-    await one.answers(item.doubt, '30 days');
-    disk.files.set(doubts, right);
-    /** The thread takes a letter and nobody can look into it after that. */
-    threads.next = 'drops';
-    await one.answers(item.begun, '30 days');
-    threads.silent = true;
-    attic.studio.desk.takes = async () => null;
-    await one.answers(item.waits, '30 days');
-    await one.answers(item.mail, SEND);
-  }, () => answers(at, page, item.kept, '30 days'));
-  threads.silent = false;
-  const before = threads.all[0]!.got.length;
-  const back = await goesBack(one);
-  const taken = [item.doubt, item.begun, item.waits, item.kept].toSorted();
-  assert.ok(back.says.includes(`5 answers had not reached their agent, and are taken back: ${[...taken, item.mail].toSorted().join(', ')}.`), back.says);
-  /** One that its thread was told of gets a letter that takes it back, and any other leaves without a word. */
-  const ids = new Map((back.attic.linesOf('answers')).filter(({ kind }) => kind === 'given').map((line) => [line['answer'].id, line['answer'].text.item]));
-  const said = Object.fromEntries(back.attic.linesOf('answers').filter(({ kind }) => kind === 'back').map(({ id, n }) => [ids.get(id), n !== null]));
-  assert.deepEqual(said, { [item.doubt]: true, [item.begun]: true, [item.waits]: false, [item.kept]: false, [item.mail]: false });
-  await one.soon();
-  /** Those that can be undone wait again, with the amber line, and a consent never. */
-  assert.deepEqual((page.state.given.waits as { item: string }[]).map(({ item: its }) => its).toSorted(), taken);
-  const got = threads.all[0]!.got.slice(before);
-  for (const its of [item.doubt, item.begun]) assert.match(about(got, its)[0] ?? got.join('\n---\n'), /^\[front-desk \d+\/\d+\] /);
-  assert.deepEqual(about(got, item.kept), [], 'its thread never heard of that one');
-  assert.equal(about(got, item.arrived).length, 0);
-  for (const its of taken) await one.answers(its, '14 days');
-  const { code, says } = await studio.types('use', item.kept, '--for', 'the days', '--pick', 'B');
-  assert.equal(code, 0, says);
-  studio.studio.disk.files.set('~/work/mail.txt', consent().agree!.text);
-  assert.equal((await studio.types('use', item.mail, ...usesMail)).code, 1);
-});
 
 test('a yes that somebody was about to change at the copy is over with that change, for it would hold again when the change is taken back', async () => {
   const one = await copiedHouse();

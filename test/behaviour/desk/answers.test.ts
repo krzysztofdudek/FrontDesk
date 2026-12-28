@@ -5,7 +5,7 @@ import { decision } from '../../../sim/worlds/agents-ask.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
 import type { Browser } from '../../../sim/house.ts';
 import { answers, answerTo, waiting } from '../../../sim/past-the-page.ts';
-import { canonical, sentText } from '../../../src/shared/both/signed.js';
+import { canonical, sentText } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 const TEN_SECONDS = 10_000;
@@ -53,9 +53,9 @@ test('an answer that is taken back within ten seconds never leaves the desk, and
 test('what comes twice at once is done once: the same answer, and the same wish to take it back', async () => {
   const { at, page, project } = await answered();
   const [{ id }] = page.state.given.log.length ? page.state.given.log : [page.state.sending[0]];
-  const { proof, question } = JSON.parse(new TextDecoder().decode(at.own.heard.findLast(({ door }) => door === 'hand-in')!.asked)) as { proof: unknown; question: unknown };
+  const sent = JSON.parse(new TextDecoder().decode(at.own.heard.findLast(({ door }) => door === 'hand-in')!.asked)) as object;
   await page.sight(false);
-  const said = await Promise.all([page.asks('hand-in', { do: 'answer', id, about: null, instead: null, question, proof }), page.asks('hand-in', { do: 'take-back', id }), page.asks('hand-in', { do: 'take-back', id })]);
+  const said = await Promise.all([page.asks('hand-in', sent), page.asks('hand-in', { do: 'take-back', id }), page.asks('hand-in', { do: 'take-back', id })]);
   assert.deepEqual(said.map((reply) => reply!.said), [{ done: null }, { done: null }, { done: null }]);
   assert.deepEqual(at.disk.files.get('desk/answers.jsonl')!.trimEnd().split('\n').map((line) => JSON.parse(line).kind), ['given', 'back']);
   await at.pass(TEN_SECONDS + SOON);
@@ -231,27 +231,6 @@ test('an agent that answers the words of a person brings its question back, and 
   assert.deepEqual([project.answers.length, (await project.computer.call('show', { item: 121 }))!['answers'].map(({ mark, ended }: any) => [mark, ended?.why ?? null])], [2, [['121/1', 'replaced'], ['121/2', null]]]);
 });
 
-test('a computer that does not know the key takes the answer all the same, and the page says so', async () => {
-  const { at, page, computer } = await answered();
-  computer.counts.clear();
-  computer.learns = false;
-  await at.pass(TEN_SECONDS + SOON);
-  const [one] = entries(page);
-  assert.deepEqual([one.state, one.signed, one.not_signed.why, one.not_signed.on], ['arrived', false, 'unknown-key', 'Attic']);
-  has(page, 'Attic does not know this key yet. Type its 20 digits there once.');
-  /** Somebody types the digits there, and nothing else happens. */
-  computer.counts.set((page.memory.get('me') as { key: string }).key, null);
-  await at.pass(SOON);
-  assert.deepEqual([entries(page)[0].signed, entries(page)[0].not_signed], [true, null]);
-  assert.ok(!page.says('Attic does not know this key yet'));
-  /** Whether it counted before it ended there, nobody can tell from here. */
-  computer.counts.set((page.memory.get('me') as { key: string }).key, 'ended');
-  await page.sight(false);
-  await at.pass(60_000);
-  await page.sight(true);
-  assert.equal(entries(page)[0].signed, false);
-});
-
 test('an answer to a question that has changed or gone meanwhile does not count, and the person sees why', async () => {
   for (const [change, code] of [[(project: any) => project.changes(ROW.returns, (shown: { text: string }) => { shown.text += ' And from when?'; }), 'changed'], [(project: any) => project.ends(ROW.returns), 'gone']] as const) {
     const at = await house(['returns', 'label']);
@@ -292,84 +271,27 @@ test('#question-settled: a question that was settled in a chat closes with the w
   assert.ok(!page.state.given.waits.some((item: { item: string }) => item.item === ROW.returns));
 });
 
-test('of two people who answer the same, the second hears who was first', async () => {
+test('of two pages that answer one question, the second hears that it was answered, and the first answer counts', async () => {
   const at = await house(['returns']);
-  const [hanna, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
+  const [hanna, second] = [await at.browser('Hanna Wilk'), await at.browser('Hanna Wilk')];
   await hanna.go(ROW.returns);
-  await omar.go(ROW.returns);
+  await second.go(ROW.returns);
   await hanna.press('30 days');
-  await omar.press('14 days');
-  const [one] = entries(omar);
+  await second.press('14 days');
+  const one = entries(second).find(({ state }) => state === 'refused');
   assert.deepEqual([one.state, one.code, one.said.person, one.said.pick], ['refused', 'answered', 'Hanna Wilk', 1]);
   await at.pass(TEN_SECONDS + SOON);
   assert.deepEqual(at.projects['returns']!.answers.map(({ person }) => person), ['Hanna Wilk']);
 });
 
-test('what cannot be undone is signed by the finger for this one answer, and that finger opens no session', async () => {
-  const at = await house(['money', 'returns']);
-  const page = await at.browser('Hanna Wilk');
-  await page.sight(false);
-  await at.pass(2 * 3_600_000);
-  await page.sight(true);
-  await at.pass(SOON);
-  await page.go(ROW.money);
-  const before = page.window.asked.length;
-  await page.press('Only for a whole order');
-  assert.equal(page.window.asked.length, before + 1);
-  assert.match(page.window.asked.at(-1)!.said, /"form":"front-desk says 1".*"item":"128"/);
-  await at.pass(TEN_SECONDS + SOON);
-  const [answer] = at.projects['returns']!.answers;
-  assert.equal((answer!.proof.signed as { session: unknown }).session, null);
-  await page.go(ROW.returns);
-  await page.press('30 days');
-  assert.match(page.window.asked.at(-1)!.said, /"form":"front-desk opens 1"/);
-});
-
-test('a finger that is refused hands nothing in', async () => {
-  const at = await house(['money']);
-  const page = await at.browser('Hanna Wilk');
-  await page.go(ROW.money);
-  page.window.refuses = true;
-  await page.press('Only for a whole order');
-  has(page, 'Not confirmed. Nothing happened.');
-  await at.pass(TEN_SECONDS + SOON);
-  assert.equal(at.projects['returns']!.answers.length, 0);
-  assert.equal(page.state.open.id, ROW.money);
-});
-
-test('what a finger signed is not lost when the desk and the page start anew, and nobody has to touch again', async () => {
-  const at = await house(['money']);
-  const page = await at.browser('Hanna Wilk');
-  await page.go(ROW.money);
-  const held = at.own.hold('hand-in');
-  const pressed = page.press('Only for a whole order');
-  await held.reached;
-  at.own.silent = true;
-  held.go();
-  await pressed;
-  const touches = page.window.asked.length;
-  await page.reload();
-  at.own.silent = false;
-  await at.start();
-  await at.pass(TEN_SECONDS + SOON);
-  const [answer, ...more] = at.projects['returns']!.answers;
-  assert.match(page.window.asked.at(-1)!.said, /"item":"128"/);
-  assert.equal((answer!.proof.signed as { session: unknown }).session, null);
-  assert.deepEqual(more, []);
-  assert.equal(page.window.asked.length, touches);
-});
-
-test('#no-network: an answer that was given without a network is signed at once, survives the page, and goes out with the network', async () => {
+test('#no-network: an answer that was given without a network survives the page, and goes out with the network', async () => {
   const at = await house(['returns']);
   const page = await at.browser('Hanna Wilk');
   await page.go(ROW.returns);
   await page.network(false);
   await page.answer('Forty days, please.');
   await page.press('Send');
-  const { said } = await page.window.asked.at(-1)!;
-  assert.match(said, /opens/);
   await page.reload();
-  hasNot(page, 'Open with my key');
   await page.network(true);
   await at.pass(TEN_SECONDS + SOON);
   assert.deepEqual(at.projects['returns']!.answers.map(({ proof }) => proof.text['words']), ['Forty days, please.']);
@@ -458,7 +380,7 @@ test('a full disk is told on the page and in the log, once each time, and neithe
 });
 
 test('what is taken back while the disk is full says so, and is taken back when there is room', async () => {
-  const { at, page, project } = await answered('mail', 'sign', 'rates');
+  const { at, page, project } = await answered('mail', 'agree', 'rates');
   await at.pass(TEN_SECONDS + SOON);
   at.disk.full = true;
   await page.press('stop');
@@ -471,16 +393,17 @@ test('what is taken back while the disk is full says so, and is taken back when 
   assert.equal(project.answers.length, 1);
 });
 
-test('"Not now" hides a question from its person alone, until its hour', async () => {
+test('"Not now" hides a question until its hour, on every page', async () => {
   const at = await house(['returns']);
-  const [page, omar] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind')];
+  const [page, second] = [await at.browser('Hanna Wilk'), await at.browser('Hanna Wilk')];
   await page.go(ROW.returns);
   await page.press('when');
   await page.press('In an hour');
   await at.pass(SOON);
   assert.notEqual(page.state.given.waits[0].now.later, null);
-  assert.equal(omar.state.given.waits[0].now.later, null);
-  await omar.sight(false);
+  await second.reload();
+  assert.notEqual(second.state.given.waits[0].now.later, null);
+  await second.sight(false);
   await page.sight(false);
   await at.pass(3_600_000);
   await page.sight(true);
@@ -502,22 +425,8 @@ test('#answer-changed-mind: an ordinary answer is given anew over the one that h
   assert.notEqual(entries(page)[0].id, first.id);
 });
 
-test('a consent names all that goes out, and one that names another text, place, recipient or file is no answer', async () => {
-  const at = await house(['mail']);
-  const page = await at.browser('Hanna Wilk');
-  const question = waiting(page, ROW.mail);
-  const { print, shown: { agree, files } } = question;
-  const sent = (more = {}) => sumOf(sentText({ ...agree, files: files.filter(({ goes_out }: { goes_out: boolean }) => goes_out).map(({ sha256 }: { sha256: string }) => sha256), ...more }));
-  const consent = (agreed: string | null) => answerTo(at, page, ROW.mail, { kind: 'consent', print, agreed });
-  assert.equal((await answers(at, page, 'other', consent(null), ROW.mail)).refused, 'bad-signature');
-  for (const agreed of [sumOf(agree.text), sent({ text: `${agree.text} And more.` }), sent({ to: 'Tern Post' }), sent({ place: 'By letter' }), sent({ files: [] })]) assert.equal((await answers(at, page, 'other', consent(agreed), ROW.mail)).refused, 'bad-call');
-  assert.equal((await answers(at, page, 'this one', consent(sent()), ROW.mail)).refused, undefined);
-  await at.pass(TEN_SECONDS + SOON);
-  assert.equal(at.projects['rates']!.answers.length, 1);
-});
-
 test('a consent orders one act: it is used up once, for the very text, and the person sees when it was done', async () => {
-  const { at, page, project, computer } = await answered('mail', 'sign', 'rates');
+  const { at, page, project, computer } = await answered('mail', 'agree', 'rates');
   await at.pass(TEN_SECONDS + SOON);
   const [{ mark, proof }] = project.answers as [any];
   const use = (more = {}, id = 'the-one-use-of-this') => computer.call('use', { mark, agreed: proof.text.agreed, answer: sumOf(canonical(proof.text)), what: 'The mail to three carriers.', ...more }, id);
@@ -549,7 +458,7 @@ test('an answer that can be taken back orders nothing, and neither does a refusa
 });
 
 test('#consent-stopped: a consent whose agent has it is taken back as long as nothing has begun, and its thread hears of it', async () => {
-  const { at, page, project, computer } = await answered('mail', 'sign', 'rates');
+  const { at, page, project, computer } = await answered('mail', 'agree', 'rates');
   await at.pass(TEN_SECONDS + SOON);
   await page.press('stop');
   await at.pass(SOON);
@@ -561,7 +470,7 @@ test('#consent-stopped: a consent whose agent has it is taken back as long as no
 });
 
 test('a consent that is taken back after its act has begun is too late, and the page says so', async () => {
-  const { at, page, project, computer } = await answered('mail', 'sign', 'rates');
+  const { at, page, project, computer } = await answered('mail', 'agree', 'rates');
   await at.pass(TEN_SECONDS + SOON);
   const [{ mark, proof }] = project.answers as [any];
   await page.sight(false);

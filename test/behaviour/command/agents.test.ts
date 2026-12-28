@@ -19,7 +19,7 @@ test('a thread that another agent started, and a helper, hear one sentence: ask 
 });
 
 test('an agent outside T3 is nobody\'s child', async () => {
-  assert.match((await agentsComputer({ thread: null }).types('help', 'agents')).says, /^A question to the owner goes to a page/);
+  assert.match((await agentsComputer({ thread: null }).types('help', 'agents')).says, /^The owner reads nothing that agents write/);
 });
 
 test('without a desk nothing is said, to nobody', async () => {

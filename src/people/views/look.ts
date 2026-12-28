@@ -1,16 +1,14 @@
 import type { Result } from '../../shared/domain/result.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
-import type { deviceOf } from '../domain/asked.ts';
-import { keyIn, type Book } from '../domain/book.ts';
 import type { Seer } from '../domain/may.ts';
 
-/** `key`: the one that signed this answer and has ended since. */
+/** `key`: the one that signed this answer. The page hears of no key. */
 type Entry = { kind: string; id: string; at: string; key?: string | null };
-type Ended = { item: string; why: string; person?: string; device?: string | null; pick?: number | null; quotes?: string | null; at: string };
+type Ended = { item: string; why: string; person?: string; pick?: number | null; quotes?: string | null; at: string };
 /** What the other areas made for this person, each by a view of its own. */
-export type Parts<Waits, Log extends Entry, Doubt, News, Alarm, Keys, Calls> = {
-  at: string; address: string; runs: string; waits: Waits; odd: readonly { why: string; project: string | null; at: string }[]; doubt: Doubt;
-  ended: readonly (Omit<Ended, 'device'> & { key?: string; device?: null })[]; log: readonly Log[]; news: readonly News[]; alarms: readonly Alarm[]; keys: Keys; calls: Calls;
+export type Parts<Waits, Log extends Entry, News, Alarm, Calls> = {
+  at: string; address: string; runs: string; waits: Waits; odd: readonly { why: string; project: string | null; at: string }[];
+  ended: readonly (Ended & { key?: string })[]; log: readonly Log[]; news: readonly News[]; alarms: readonly Alarm[]; calls: Calls;
   /** The disk of the desk takes nothing new, so whatever is sent now comes back. */
   full: boolean;
   /** So many bytes of this person's files still go here, and whether the disk takes none from anybody. */
@@ -23,14 +21,14 @@ export type Parts<Waits, Log extends Entry, Doubt, News, Alarm, Keys, Calls> = {
   noTalk: string | null;
 };
 
+/** What an open page of 0.1.8 waits for, to be dropped with the next version. Without it that page stands still, or says that it opens with a key. */
+const FOR_A_PAGE_OF_BEFORE = { keys: [], removed: [], unknownKey: null, doubt: null } as const;
+
 /** All that the page of this person shows, in one piece. */
-export function lookOf<Waits, Log extends Entry, Doubt, News, Alarm, Keys extends { offer: readonly Entry[]; news: readonly object[] }, Calls>(who: Seer, book: Book, { at, address, runs, waits, odd, doubt, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, keys: { offer, news: ofKeys, ...keys } }: Parts<Waits, Log, Doubt, News, Alarm, Keys, Calls>) {
-  const endOf = (id: string) => { const key = keyIn(book, id); return key?.ended ? { name: key.about.name, device: key.about.device, at: key.ended.on } : null; };
-  const all = [...log, ...offer].toSorted((one, other) => Date.parse(one.at) - Date.parse(other.at));
-  const deviceOfKey = (key: string | undefined) => key === undefined ? null : keyIn(book, key)?.about.device ?? null;
+export function lookOf<Waits, Log extends Entry, News, Alarm, Calls>(who: Seer, { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk }: Parts<Waits, Log, News, Alarm, Calls>) {
   return {
-    at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: all.length === 0,
-    waits, odd, doubt, ended: ended.map(({ key, ...one }) => ({ ...one, device: deviceOfKey(key) })), log: all.map((one) => one.key ? { ...one, key: endOf(one.key) } : one), news: [...news, ...ofKeys], alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...keys,
+    at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: log.length === 0,
+    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE,
   };
 }
 /** The talk goes in parts, for nearly all of it is what it was a minute ago. Its entries say by their names where a part ends, so whatever comes or goes changes the part where it stands and no other. */
@@ -50,21 +48,12 @@ export function answeredTo<Look extends { at: string; log: readonly { id: string
   if (sum === before) return { sum, at };
   return Array.isArray(parts) ? { sum, at, look: { ...look, log: [] }, log: partsOf(look.log, new Set(parts)) } : { sum, at, look };
 }
-/** A device whose key has ended hears when, and from which kind of device. Everybody else hears nothing. */
-export function doorFor(who: Seer, book: Book, from: ReturnType<typeof deviceOf>) {
-  const ended = who.name === null ? from?.key.ended ?? null : null;
-  return ended && { door: ended.by === null ? { kind: 'taken', at: ended.on, from: null } : { kind: 'removed', at: ended.on, from: keyIn(book, ended.by)?.about.device ?? null } };
-}
 /** What became of something that was handed in: done, or the word for why not. */
 export const repliedTo = <Value>(_who: Seer, came: Result<Value>) => came.ok ? { done: came.value } : { refused: came.refused, ...came.hours && { at: came.hours.at, after: came.hours.after } };
-/** The new device hears that somebody waits for one, and nothing of who. */
-export const awaitedAs = (_who: Seer, came: Result<null>) => came.ok ? { done: null } : null;
-/** A browser that has lost what it knew hears whose its key is. */
-export const joinedAs = (_who: Seer, came: Result<{ person: string }>) => came.ok ? { person: came.value.person } : null;
 export const bytesFor = (_who: Seer, bytes: Uint8Array | null) => bytes;
 /** Whoever is not known here hears the same as when nothing had ever been there. */
 export const nothingFor = (_who: Seer) => null;
-/** What a page has to know before it asks for a key: the hour here, where keys sign, and until when eight digits let a first key in. */
-export const placeFor = (_who: Seer, place: { at: string; site: string; pages: readonly string[]; digits: string | null }) => place;
+/** Whether it is up, with its hour, by which a computer signs whose clock is wrong. */
+export const placeFor = (_who: Seer, place: { at: string }) => place;
 /** Whether somebody who may ask is behind it at all. */
 export const isKnown = (who: Seer): boolean => who.name !== null || who.computer !== null;

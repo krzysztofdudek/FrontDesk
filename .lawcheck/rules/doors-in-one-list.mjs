@@ -1,15 +1,18 @@
 // A door that nobody listed is open to whoever finds it. All of them stand in one list, each with who may ask.
 import { ANYBODY } from './lib/allowed.mjs';
+import { ANYBODY_BEFORE, isBefore, WHO_BEFORE } from './lib/leaving.mjs';
+import { letsIn } from './lib/lets-in.mjs';
 import { DOORS, LISTENS, WHO } from './lib/project.mjs';
 import { child, sourcesOf, textIn, walk } from './lib/tree.mjs';
 
 const ADDRESS = /^(address|path|pathname|url|route)$/i;
 const TELLS = /forbidden|not[- _](your|allowed|permitted|for[- _]you)|no[- _](access|permission|rights)|denied/i;
 
-export async function check({ files: [file] }) {
+export async function check({ files: [file], repo }) {
   const { root } = await file.tree();
   const text = textIn(file);
   const all = [...walk(root)];
+  const [before, asks] = [isBefore(repo), all.some(({ node }) => node.type === 'call_expression' && /(^|\.)opens$/.test(text(child(node, 'function'))))];
   const say = (node, message) => ({ line: node.line, message });
   const members = (node) => node.children.filter(({ type }) => ['pair', 'shorthand_property_identifier', 'spread_element'].includes(type));
   const value = (node, key) => child(members(node).find((one) => text(child(one, 'key')) === key) ?? { children: [] }, 'value');
@@ -19,6 +22,8 @@ export async function check({ files: [file] }) {
     if (node.type === 'object' && text(value(node, 'status')) === '404' && members(node).length > 1) return [say(node, 'answers "nothing here" with more than that; every such answer is the same, or the difference tells what is hidden')];
     return [];
   });
+  out.push(...letsIn(all, text));
+  if (file.path === LISTENS && !before && !asks) out.push({ message: `opens the doors of the page and never asks opens(…); a computer that must not see it, and a page of a stranger, get in` });
   if (file.path !== DOORS) {
     const isAddress = (node) => ADDRESS.test(text(node?.type === 'member_expression' ? child(node, 'property') : node));
     if (file.path !== LISTENS) for (const { line, name } of await sourcesOf(file)) if (/careful\/hears\.ts$/.test(name ?? '')) out.push({ line, message: `listens by itself; ${LISTENS} does, and looks into ${DOORS}` });
@@ -33,8 +38,8 @@ export async function check({ files: [file] }) {
   if (!doors.length) out.push({ message: 'lists no door, so nothing says who may ask' });
   for (const { node } of doors) {
     const [name, who] = ['name', 'who'].map((key) => text(value(node, key)).slice(1, -1));
-    if (value(node, 'who')?.type !== 'string' || !WHO.includes(who)) out.push(say(node, `the door ${name || text(value(node, 'path'))} does not say who may ask; write one of ${WHO.join(', ')}`));
-    else if (who === 'anybody' && !ANYBODY[name]?.trim()) out.push(say(node, `the door ${name} is open to anybody; that is the owner's decision, with its reason in ANYBODY, .lawcheck/rules/lib/allowed.mjs`));
+    if (value(node, 'who')?.type !== 'string' || !(before ? [...WHO, ...WHO_BEFORE] : WHO).includes(who)) out.push(say(node, `the door ${name || text(value(node, 'path'))} does not say who may ask; write one of ${WHO.join(', ')}`));
+    else if (who === 'anybody' && !ANYBODY[name]?.trim() && !(before && ANYBODY_BEFORE.includes(name))) out.push(say(node, `the door ${name} is open to anybody; that is the owner's decision, with its reason in ANYBODY, .lawcheck/rules/lib/allowed.mjs`));
   }
   return out;
 }

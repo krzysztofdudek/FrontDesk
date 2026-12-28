@@ -10,7 +10,7 @@ const told = (reply: { status: number; bytes: Uint8Array } | null) => reply && [
 const ONE = { do: 'status', form: 1 };
 const WHOLE = { project: 'Returns portal', thread: null, for: null, put_off: null };
 
-test('a computer that the settings name is heard at its three doors, and nobody else is: no person, no stranger, no key of the wrong moment, door or body', async () => {
+test('a computer that the settings name is heard at its three doors, and nobody else is: not the page, no stranger, no key of the wrong moment, door or body', async () => {
   const at = await house([]);
   const hanna = await at.browser('Hanna Wilk');
   const now = at.clock.now();
@@ -20,12 +20,10 @@ test('a computer that the settings name is heard at its three doors, and nobody 
   for (const door of ['computer', 'computer-bring', 'computer-piece']) {
     const good = await request(door, ONE, now, studio);
     for (const heard of [
-      await request(door, ONE, now), await request(door, ONE, now, await pairFor('a stranger')), await request(door, ONE, now, hanna.memory.get('device') as CryptoKeyPair),
+      await request(door, ONE, now), await request(door, ONE, now, await pairFor('a stranger')),
       await request(door, ONE, '2026-12-23T04:40:00.000Z', studio), await request('look', ONE, now, studio), { ...good, body: new TextEncoder().encode('{"do":"list"}') }, { ...good, method: 'GET' },
     ]) assert.deepEqual(told(await at.ask(`${PAGE}/${door.replace('-', '/')}`, heard)), nothing, door);
   }
-  /** And the key of a computer opens nothing of a person. */
-  for (const door of ['look', 'hand-in', 'bring', 'piece', 'ticket', 'enter', 'ask-to-join']) assert.deepEqual(told(await at.ask(`${PAGE}/${door}`, await request(door, { do: 'no-second-key', sum: null }, now, studio))), nothing, door);
   /** A computer that the settings do not name is a stranger here. */
   assert.deepEqual(told(await at.ask(`${PAGE}/computer`, await request('computer', ONE, now, await pairFor('the computer Cellar')))), nothing);
 });

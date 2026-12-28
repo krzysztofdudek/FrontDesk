@@ -1,6 +1,4 @@
-import { canonical } from '../../shared/both/signed.js';
-import { between, earliest, MINUTE } from '../../shared/domain/moment.ts';
-import { sumOf } from '../../shared/domain/sum.ts';
+import { between, MINUTE } from '../../shared/domain/moment.ts';
 
 /**
  * What a computer remembers of its own calls, of the questions that it asked and of the answers that it saw.
@@ -21,8 +19,6 @@ export type Line = { at: string } & (
   | { kind: 'used'; desk: string; item: string; mark: string; answer: string; what: string; by: string });
 /** Into which thread a letter went, beside the line `brought` of it. Version 0.1.0 wrote no such thing down. */
 export type Into = { at: string; desk: string; mark: string; signed: string; letter: string; thread: string };
-/** Since when these words are asked from here, by their sum, beside the line `asked` of the question with this print. Version 0.1.3 wrote no such thing down. */
-export type Worded = { at: string; desk: string; print: string; shown: string };
 type Place = { desk: string; item: string };
 type Call = Extract<Line, { sum: string }>;
 
@@ -44,44 +40,24 @@ export function holderOf(lines: readonly Line[], sum: string, now: string): { ho
   return { holder: holder !== null && mayStillRun(holder, now) ? holder : null, id };
 }
 
-const at = <Kind extends 'asked' | 'good' | 'printed' | 'used'>(lines: readonly Line[], kind: Kind, { desk, item }: Place) =>
+const at = <Kind extends 'asked' | 'printed' | 'used'>(lines: readonly Line[], kind: Kind, { desk, item }: Place) =>
   lines.filter((line): line is Extract<Line, { kind: Kind }> => line.kind === kind && 'desk' in line && line.desk === desk && line.item === item);
 /** The print of the question that this computer asked under this number, as it was worded last. Null when somebody else asked it. */
 export const askedAs = (lines: readonly Line[], place: Place): string | null => at(lines, 'asked', place).at(-1)?.print ?? null;
 /** When this computer asked it in just these words for the first time, or null when it did not. */
 export const askedFirst = (lines: readonly Line[], place: Place, print: string): string | null => at(lines, 'asked', place).find((line) => line.print === print)?.at ?? null;
-/**
- * When this computer asked these words for the first time, under whatever number, or null when it did not ask this question. The hour of a question comes from the desk, so a changed page can have the same words
- * signed ahead for one that is asked later. A question of a version that kept no words has the hour of its own.
- */
-export function askedSince(lines: readonly Line[], worded: readonly Worded[], place: Place, print: string): string | null {
-  const first = askedFirst(lines, place, print);
-  const words = worded.find((line) => line.desk === place.desk && line.print === print)?.shown;
-  return first === null ? null : worded.filter((line) => line.desk === place.desk && line.shown === words).map((line) => line.at).reduce(earliest, first);
-}
-/** By this sum the words of a question stand in `worded.jsonl`. */
-export const sumOfWords = (shown: object): string => sumOf(canonical(shown));
-/** Whether these very words were asked from here under this number once, however it reads by now. A desk can give a new question the number of an old one that is answered, and that answer would count for it. */
-export const wereAskedUnder = (lines: readonly Line[], worded: readonly Worded[], place: Place, shown: object): boolean => {
-  const sum = sumOfWords(shown);
-  return at(lines, 'asked', place).some(({ print }) => worded.some((one) => one.desk === place.desk && one.print === print && one.shown === sum));
-};
-/** Whether something was asked from here under this number in words that nobody wrote down, as versions up to 0.1.3 did it. */
-export const lacksWords = (lines: readonly Line[], worded: readonly Worded[], place: Place): boolean => at(lines, 'asked', place).some(({ print }) => !worded.some((one) => one.desk === place.desk && one.print === print));
-/** When this computer asked anything under this number for the first time, or null when it never did. */
-export const askedAtAll = (lines: readonly Line[], place: Place): string | null => at(lines, 'asked', place)[0]?.at ?? null;
 /** Whether the question was asked from here by this very thread, or by a session without one when nobody has a thread. */
 export const isAskerOf = (lines: readonly Line[], place: Place, mine: { id: string } | null): boolean => { const line = at(lines, 'asked', place).at(-1); return line !== undefined && line.thread?.id === mine?.id; };
-/** Words to the coordinator answer no question. A line that says that they were found good stands under a number that no question has, so version 0.1.3 reads it too. */
-const WORDS = { signed: 'say', item: '0' } as const;
-export const isWords = (item: string) => item === WORDS.signed;
-export const wordsAs = (mark: string) => ({ item: WORDS.item, mark: `${WORDS.item}/${mark.slice(1)}` });
-/** This answer, or these words, as they were first found good here. `item`: as it was signed. */
-export const foundGood = (lines: readonly Line[], { desk, item }: Place, answer: string) => at(lines, 'good', { desk, item: isWords(item) ? WORDS.item : item }).find((line) => line.answer === answer) ?? null;
-/** When the answer was given that was found good here last before this one. */
-export const givenBefore = (lines: readonly Line[], place: Place, given: string): string | null => at(lines, 'good', place).filter((line) => line.given < given).at(-1)?.given ?? null;
-/** Whether another answer to the same question was found good here that was given later. Then a desk hands out one that no longer holds. */
-export const isOvertaken = (lines: readonly Line[], place: Place, given: string): boolean => at(lines, 'good', place).some((line) => line.given > given);
+/**
+ * Whether this computer has seen a later answer to the same question: a letter, a line beside it or a use. The desk counts the answers of a question up, and no hour says which is the later one.
+ * Only what stands behind the line that asked it as it reads now counts, for a desk that lost its folder begins to count anew.
+ */
+export function isOvertaken(lines: readonly Line[], place: Place, mark: string): boolean {
+  const print = askedAs(lines, place);
+  const from = lines.findIndex((line) => line.kind === 'asked' && line.desk === place.desk && line.item === place.item && line.print === print);
+  const number = (one: string) => { const [item, n] = one.split('/'); return item === place.item ? Number(n) : 0; };
+  return lines.slice(Math.max(from, 0)).some((line) => 'mark' in line && line.desk === place.desk && number(line.mark) > number(mark));
+}
 /** Whether the same words, of the same moment, came into a thread here under another mark. */
 export const cameBefore = (lines: readonly Line[], { desk, mark }: { desk: string; mark: string }, signed: string): boolean => lines.some((line) => line.kind === 'brought' && line.desk === desk && line.signed === signed && line.mark !== mark);
 /** The threads for which this computer wrote down the letter with this mark in which this was signed. Whether it stands there they say themselves. */

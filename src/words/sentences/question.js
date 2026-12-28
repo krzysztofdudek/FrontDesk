@@ -4,7 +4,7 @@ export const asks = { decision: 'asks', consent: 'asks for your consent', steps:
 export const question = {
   previous: 'Previous question', next: 'Next question', askedBy: 'Asked by “{title}”', askedBefore: 'Asked before as {number}',
   needed: 'Needed by {time}', wasNeeded: 'This was needed by {time}. It still waits, and your answer still counts.',
-  cannotBeUndone: 'This cannot be undone.', waitsUntilClear: 'Your answer waits until that is clear. The agent may have to ask you again.',
+  cannotBeUndone: 'This cannot be undone.',
   details: 'Technical details',
   step: 'Step', open: 'Open', enlarge: 'Enlarge', toLookAt: 'To look at', links: 'Addresses to look at', outside: 'Opens outside this page',
   afterThat: 'After that', meanwhile: 'Meanwhile', without: 'Without an answer',

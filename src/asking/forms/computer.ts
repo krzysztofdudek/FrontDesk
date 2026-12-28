@@ -63,5 +63,5 @@ function wrongTogether(address: string, pages: readonly string[], network: strin
 const refuse = (bad: Bad): Read => ({ ok: false, ...bad });
 
 /** The file of a computer that is set up for the first time. What only some computers need is added by hand. */
-export const writeComputer = ({ server: { address, keyFile }, ...rest }: { server: { address: string; keyFile: string }; name: string; network: string; pages: readonly string[]; desk: string; area: string }) =>
+export const writeComputer = ({ server: { address, keyFile }, ...rest }: { server: { address: string; keyFile: string }; name: string; desk: string; area: string }) =>
   `${JSON.stringify({ form: FORM, server: { address, key_file: keyFile }, ...rest }, null, 2)}\n`;

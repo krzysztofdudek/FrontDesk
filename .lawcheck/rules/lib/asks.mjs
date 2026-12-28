@@ -1,5 +1,5 @@
-// The one file that asks another computer. A page must not be able to tell a carrier from a phone, so it asks with
-// `request`, which adds no header of its own. `request` promises nothing by itself; what it must be told stands here.
+// The one file that asks another computer. It asks with `request`, which sends what it was told and nothing else, and goes
+// nowhere by itself. `request` promises nothing by itself; what it must be told stands here.
 import { ASKS, HOME } from './project.mjs';
 import { child, textIn, walk } from './tree.mjs';
 

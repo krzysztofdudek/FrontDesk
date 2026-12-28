@@ -7,7 +7,6 @@ import { house, PAGE } from '../../../sim/worlds/hanna-house.ts';
 import { COORDINATOR, LEAD, OTHER, twoAreas } from '../../../sim/worlds/two-areas.ts';
 import { maySee, seerOf } from '../../../src/people/domain/may.ts';
 import { printOf, type Call } from '../../../src/questions/offers.ts';
-import { answerText, canonical, momentOf } from '../../../src/shared/both/signed.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 test('each area counts in a row of its own, and the area comes from the key of the computer alone', async () => {
@@ -17,6 +16,19 @@ test('each area counts in a row of its own, and the area comes from the key of t
   assert.equal((await studio.said({ do: 'ask', form: 1, id: 'a-name-of-a-call-1', area: 'Halden', project: 'Returns portal', thread: null, for: null, question: decision() }))!.refused, 'bad-call');
   await at.own.start();
   assert.deepEqual([(await studio.ask(decision()))!.item, (await mill.ask(consent()))!.item], [1003, 90002]);
+});
+
+test('no number is given out twice: a row that was written too low takes no question, in the word of a full row, and the desk says it at its start', async () => {
+  const { at, studio, mill } = await twoAreas();
+  assert.equal((await mill.ask(decision(), { project: 'Intake' }))!.item, 90001);
+  const lines = () => at.own.disk.files.get('desk/questions.jsonl')!;
+  /** A number of the other area that lies where the row of Home goes on. */
+  at.own.disk.files.set('desk/questions.jsonl', lines().replaceAll('"item":"90001"', '"item":"1001"'));
+  await at.own.start();
+  assert.deepEqual(at.own.taken, [0]);
+  const came = await studio.ask(decision());
+  assert.deepEqual([came!.ok, came!.refused, JSON.stringify(came).includes('Halden')], [false, 'full', false]);
+  assert.equal((await mill.ask(consent(), { project: 'Intake' }))!.item, 90001, 'all else goes on');
 });
 
 test('a computer learns nothing of another area: whatever it asks, the answer is that of something that never was', async () => {
@@ -59,37 +71,36 @@ test('a computer learns nothing of another area: whatever it asks, the answer is
   assert.deepEqual([await studio.piece(sha256), await attic.piece(sha256), await mill.piece(sha256)], [null, null, new TextDecoder().decode(contentOf('Rates.xlsx'))]);
 });
 
-test('a person hears only of the areas that are theirs, also when a project has the same name in both', async () => {
+test('the page hears only of the areas that are open to whoever runs it, from the next start on, also when a project has the same name in both', async () => {
   const { at, studio, mill } = await twoAreas();
   const words = { home: 'How long is the form open?', halden: 'Which rates of Alder hold?' };
   const [own, theirs] = [await studio.ask(decision({ short: words.home, text: words.home })), await mill.ask(decision({ short: words.halden, text: words.halden, files: [file('Rates.xlsx')] }))].map((came) => `${came!.item}`) as [string, string];
   const { sha256 } = (await mill.call('show', { item: Number(theirs) }))!.question.shown.files[0];
-  const [hanna, omar, lena, nils] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind'), await at.browser('Lena Falk'), await at.browser('Nils Berg')];
-  const seen = (page: typeof omar) => page.state.given.waits.map(({ item, area }: { item: string; area: string }) => [item, area]);
-  assert.deepEqual([seen(hanna), seen(omar), seen(lena), seen(nils)], [[[own, 'Home'], [theirs, 'Halden']], [[own, 'Home']], [[theirs, 'Halden']], []]);
-  assert.deepEqual([hanna, omar, lena, nils].map(({ state: { given: { you, areas } } }) => [you.area, areas]), [['Home', ['Halden']], ['Home', []], ['Halden', []], [null, []]]);
-  const heard = (page: typeof omar) => at.own.heard.filter(({ to }) => to === page.device).map(({ reply }) => new TextDecoder().decode(reply.bytes)).join('\n');
-  for (const [page, not] of [[omar, words.halden], [omar, 'Halden'], [lena, words.home], [nils, words.home], [nils, words.halden]] as const) assert.ok(!heard(page).includes(not), not);
-  /** Whatever they ask for by its name is as if it never was. */
-  for (const [page, item, area] of [[omar, theirs, 'Halden'], [lena, own, 'Home'], [nils, own, 'Home'], [nils, theirs, 'Halden']] as const) {
-    const { person, key } = page.memory.get('me') as { person: string; key: string };
-    const hands = async (number: string) => {
-      const { now: _, print: __, ...asked } = structuredClone(hanna.state.given.waits.find((one: { item: string }) => one.item === item));
-      const question = { ...asked, item: number, print: printOf({ ...asked, item: number }) };
-      const said = answerText({ desk: 'attic', area, item: number, kind: 'decision', print: question.print, pick: 1, agreed: null, words: null, files: [], person, key, at: momentOf(Date.parse(at.clock.now())) });
-      const { signed } = await page.window.signWithFinger(canonical(said), { site: at.site, keys: [key] });
-      const came = await page.asks('hand-in', { do: 'answer', id: `${item} as ${number}`, about: null, instead: null, question, proof: { text: said, signed: { ...signed, session: null } } });
-      return [came, await page.asks('hand-in', { do: 'put-off', item: number, until: 'computer' }), await page.asks('hand-in', { do: 'bring-back', item: number })];
-    };
-    assert.deepEqual(await hands(item), await hands('90077'));
-    assert.deepEqual(await page.asks('piece', { sha256, from: 0, bytes: 10 }), page === lena ? await hanna.asks('piece', { sha256, from: 0, bytes: 10 }) : await page.asks('piece', { sha256: '0'.repeat(64), from: 0, bytes: 10 }));
-  }
+  const page = await at.browser('Hanna Wilk');
+  const seen = () => page.state.given.waits.map(({ item, area }: { item: string; area: string }) => [item, area]);
+  assert.deepEqual(seen(), [[own, 'Home'], [theirs, 'Halden']]);
+  const { now: _, ...asked } = structuredClone(page.state.given.waits.find((one: { item: string }) => one.item === theirs));
+  at.own.settled = [{ name: 'Hanna Wilk', runsThePage: true, projects: [], areas: ['Home'] }];
+  await at.own.start();
+  const before = at.own.heard.length;
+  await page.reload();
+  assert.deepEqual(seen(), [[own, 'Home']]);
+  assert.deepEqual(page.state.given.areas, []);
+  /** Whatever it asks for by its name is as if it never was. */
+  const hands = async (number: string) => {
+    const question = { ...asked, item: number, print: printOf({ ...asked, item: number }) };
+    return [await page.asks('hand-in', { do: 'answer', id: `${theirs} as ${number}`, about: null, instead: null, question, pick: 1, words: null, files: [] }), await page.asks('hand-in', { do: 'put-off', item: number, until: 'computer' }), await page.asks('hand-in', { do: 'bring-back', item: number })];
+  };
+  assert.deepEqual(await hands(theirs), await hands('90077'));
+  assert.deepEqual(await page.asks('piece', { sha256, from: 0, bytes: 10 }), await page.asks('piece', { sha256: '0'.repeat(64), from: 0, bytes: 10 }));
+  const heard = at.own.heard.slice(before).map(({ reply }) => new TextDecoder().decode(reply.bytes)).join('\n');
+  for (const not of [words.halden, 'Halden']) assert.ok(!heard.includes(not), not);
   await at.pass(20_000);
   assert.deepEqual([studio.got, mill.got], [[], []]);
 });
 
 test('whoever runs the page without an area sees nothing of that one either', () => {
-  const [all, one] = [['Home', 'Halden'], ['Home']].map((areas) => seerOf({ name: 'Hanna Wilk', runsThePage: true, projects: [], areas }, null));
+  const [all, one] = [['Home', 'Halden'], ['Home']].map((areas) => seerOf({ name: 'Hanna Wilk', runsThePage: true, projects: [], areas }));
   assert.deepEqual([all, one].map((who) => ['Home', 'Halden', 'Depots'].map((area) => maySee(who!, { area, project: 'Intake' }))), [[true, true, false], [true, false, false]]);
 });
 

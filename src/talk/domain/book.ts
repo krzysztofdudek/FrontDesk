@@ -41,6 +41,6 @@ export const arrivedAt = ({ post }: Words) => post.state === 'ended' ? post.at :
 /** Whether they lie here for so long that the page says what they wait for. Whoever comes for them later still brings them. */
 export const waitsLong = (one: Words, now: string) => arrivedAt(one) === null && between(one.at, now) >= MINUTE;
 /** The files of this person that the coordinator does not have yet. */
-export const filesUnheard = (book: Book, person: string) => book.words.filter((one) => one.person === person && arrivedAt(one) === null).flatMap(({ text }) => text.files);
+export const filesUnheard = (book: Book, isTheirs: (person: string) => boolean) => book.words.filter((one) => isTheirs(one.person) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
 /** Until when the thread of the coordinator has been read, or null when nothing came from there yet. */
 export const readUntil = (book: Book): string | null => book.told.reduce<string | null>((last, { by, at }) => by !== 'told' && (last === null || at > last) ? at : last, null);

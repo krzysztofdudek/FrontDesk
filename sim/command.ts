@@ -5,6 +5,7 @@ import { tellDesk } from '../src/apps/desk.ts';
 import { readCopies, readCopy, type CopyJson } from '../src/copies/offers.ts';
 import { typed, type Reply } from '../src/doors/command.ts';
 import { written } from '../src/doors/letters.ts';
+import { folderOf } from '../src/shared/domain/place.ts';
 import { invented as deskLine } from './ports/asking/desk.ts';
 import { invented as threadsOf, type InventedTurn } from './ports/asking/threads.ts';
 import { invented as foldersOf } from './ports/copies/folders.ts';
@@ -24,7 +25,7 @@ type DropFirst<All extends readonly unknown[]> = All extends readonly [unknown, 
 /** What a version runs on a computer where agents work. */
 export type Program = { command: typeof command; typed: typeof typed; letters: typeof letters; written: typeof written; /** A version before 0.1.8 fetches no copies. */ copier?: typeof copier; goesBack?: typeof goesBack };
 export const THIS: Program = { command, typed, letters, written, copier, goesBack };
-const FOLDER = '~/.config/front-desk';
+const FOLDER = folderOf('old', 'computer.json');
 /** The version that an invented computer has. */
 const VERSION = '0.1.8';
 const DOUBTS = `${FOLDER}/doubts.json`;
@@ -40,7 +41,7 @@ export const SET_UP = {
 export const A_TURN: InventedTurn = { title: 'Returns portal • Lead', isOwn: true, said: [{ by: 'program', text: 'The tests are green.' }], around: [], earlier: [], last: 'All is in. Shall I send it out?' };
 
 /** A computer where agents work, with nothing real on it: its disk, its key, and the command as it ships. */
-export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown, hasKey = true, thread = '11111111-1111-4111-8111-111111111111' as string | null, turn = {} as Partial<InventedTurn> | null, folders = [] as readonly string[], desk: behind = undefined as { ask: InventedDesk['takes']; clock: HeldClock; page?: string; isOff?: () => boolean } | undefined }: { /** Its name, by which its key is found. */ called?: string; /** `null` leaves the file out, and a text is written as it stands. */ settings?: unknown; hasKey?: boolean; /** The name that T3 gives the thread, or null outside T3. */ thread?: string | null; /** What is different in its turn, or null when nobody can read the threads. */ turn?: Partial<InventedTurn> | null; /** Folders that somebody has made here by hand. */ folders?: readonly string[]; /** The house whose desk this computer asks. Then both have one clock. */ desk?: { ask: InventedDesk['takes']; clock: HeldClock; /** Where the page of that desk stands, when no settings here say so. */ page?: string; isOff?: () => boolean } | undefined } = {}) {
+export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown, hasKey = true, thread = '11111111-1111-4111-8111-111111111111' as string | null, turn = {} as Partial<InventedTurn> | null, folders = [] as readonly string[], stands = 'old' as 'old' | 'new', desk: behind = undefined as { ask: InventedDesk['takes']; clock: HeldClock; page?: string; isOff?: () => boolean } | undefined }: { /** Its name, by which its key is found. */ called?: string; /** `null` leaves the file out, and a text is written as it stands. */ settings?: unknown; hasKey?: boolean; /** The name that T3 gives the thread, or null outside T3. */ thread?: string | null; /** What is different in its turn, or null when nobody can read the threads. */ turn?: Partial<InventedTurn> | null; /** Folders that somebody has made here by hand. */ folders?: readonly string[]; /** Which place of its files counts. Their texts lie where they lay all the same. */ stands?: 'old' | 'new'; /** The house whose desk this computer asks. Then both have one clock. */ desk?: { ask: InventedDesk['takes']; clock: HeldClock; /** Where the page of that desk stands, when no settings here say so. */ page?: string; isOff?: () => boolean } | undefined } = {}) {
   const [disk, own, theirs] = [makeDisk(), behind?.clock ?? clock(), behind?.clock ?? clock()];
   const desk = makeDeskOfQuestions(theirs.now, behind?.ask, behind?.isOff);
   for (const one of folders) disk.folders.add(one);
@@ -69,8 +70,10 @@ export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown
   /** Where somebody stands who types. */
   const work = fileStore(disk, '~/work');
   const ports = {
-    chance: chance(3), asked: journal(disk, `${FOLDER}/asked.jsonl`), worded: journal(disk, `${FOLDER}/worded.jsonl`), brought: journal(disk, `${FOLDER}/brought.jsonl`), notTheirs: journal(disk, `${FOLDER}/not-theirs.jsonl`), keys: journal(disk, `${FOLDER}/keys.jsonl`),
-    clock: own, settings: fileStore(disk, FOLDER), folderAt: (path: string) => fileStore(disk, path), foldersAt: (path: string) => foldersOf(disk, path), keyIn, deskAt: deskLine(new Map([[place, desk]])), threads,
+    chance: chance(3), asked: journal(disk, `${FOLDER}/asked.jsonl`), brought: journal(disk, `${FOLDER}/brought.jsonl`),
+    /** Only a version before asks for these, when a test runs one here. */
+    worded: journal(disk, `${FOLDER}/worded.jsonl`), notTheirs: journal(disk, `${FOLDER}/not-theirs.jsonl`), keys: journal(disk, `${FOLDER}/keys.jsonl`),
+    clock: own, settings: fileStore(disk, FOLDER), folderAt: (path: string) => fileStore(disk, path), foldersAt: (path: string) => foldersOf(disk, path), keyIn, deskAt: deskLine(new Map([[place, desk]])), threads, place: async () => stands, home: null,
   };
   let program = THIS;
   /** What this computer types about the way back. It makes the key for its calls as a new desk does. */

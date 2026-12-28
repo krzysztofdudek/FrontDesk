@@ -4,13 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import test, { after, type TestContext } from 'node:test';
-import { keyWindow } from '../../sim/house.ts';
 import { openForBrowser } from '../../sim/open.ts';
 import { NOW, ROW, ZONE, type Name } from '../../sim/worlds/hanna-asks.ts';
 import { HERE, house, PAGE } from '../../sim/worlds/hanna-house.ts';
 import { reach, STATES } from '../../sim/worlds/hanna-states.ts';
 import { drawIcon, farthest, ICONS } from '../driver/icons.ts';
-import { closeAll, fingerOn, KINDS, openPage, pageHere, type Finger, type Kind } from '../driver/browser.ts';
+import { closeAll, fingerOn, KINDS, openPage, pageHere, type Kind } from '../driver/browser.ts';
 import { openGlass } from '../driver/glass.ts';
 import { room } from '../../sim/worlds/computers-states.ts';
 import { job } from '../../sim/worlds/hanna-computers.ts';
@@ -20,23 +19,16 @@ const installed = await pageHere();
 const EACH = Object.keys(KINDS) as Kind[];
 after(closeAll);
 
-type Around = { asks?: readonly Name[]; /** The desk serves this computer alone. */ alone?: boolean; device?: 'phone' | 'computer'; height?: number; own?: boolean; calls?: boolean; hasTouch?: boolean; before?: () => void; who?: string };
+type Around = { asks?: readonly Name[]; /** The desk serves this computer alone. */ alone?: boolean; noLead?: boolean; device?: 'phone' | 'computer'; height?: number; calls?: boolean; hasTouch?: boolean; before?: () => void; who?: string };
 /** Hanna's house behind its real doors, and her page in a real browser. */
-async function opened(t: TestContext, kind: Kind, { asks, alone = false, own = false, who = 'Hanna Wilk', ...more }: Around = {}) {
+async function opened(t: TestContext, kind: Kind, { asks, alone = false, noLead = false, ...more }: Around = {}) {
   const pageAt = (port: number) => alone ? `http://localhost:${port}` : PAGE;
-  const at = await openForBrowser({ installed, network: alone ? 'localhost' : 'hanna.example', isAlone: alone, make: (port) => house(asks, [], alone ? { page: pageAt(port), site: 'localhost' } : HERE), failed: (error) => { throw error; } });
-  const window = keyWindow(at.house.rings.get(who)!, pageAt(at.port));
-  const finger: Finger = async (kindOf, challenge, around) => {
-    const sum = Uint8Array.from(challenge);
-    const { signed, made } = { signed: undefined, made: undefined, ...(kindOf === 'get' ? await window.signs('', sum, around) : await window.makes('', sum, around)) };
-    return signed ? { id: signed.key, ...signed.proof } : made ?? null;
-  };
-  const page = await openPage(kind, { ...more, ports: { [HOME]: at.port }, address: `${pageAt(at.port)}/`, at: NOW, zone: ZONE, ...own ? {} : { finger } });
+  const at = await openForBrowser({ installed, isAlone: alone, make: (port) => house(asks, [], alone ? { page: pageAt(port), site: 'localhost' } : { ...HERE, noLead }), failed: (error) => { throw error; } });
+  const page = await openPage(kind, { ...more, ports: { [HOME]: at.port }, address: `${pageAt(at.port)}/`, at: NOW, zone: ZONE });
   t.after(async () => { await page.close(); await at.close(); });
   await page.open();
-  return { ...at, ...page, window };
+  return { ...at, ...page };
 }
-const signedIn = async (t: TestContext, kind: Kind, around: Around = {}) => { const page = await opened(t, kind, around); await page.press('Open with my key'); return page; };
 
 /** Goes to a question over the list, as a person does. */
 async function goes(page: { press(name: string | RegExp): Promise<void> }, title: string, device = 'phone') {
@@ -76,10 +68,10 @@ const keptIn = () => (async () => {
 
 /** While a finger holds a list the page may go on to another question that nobody sees yet, and here neither of the two can be undone. */
 for (const [way, answers] of [
-  ['a mouse', async ({ page }: Awaited<ReturnType<typeof signedIn>>) => { await page.getByRole('button', { name: /^A / }).first().click(); }],
-  ['the keyboard', async ({ page }: Awaited<ReturnType<typeof signedIn>>) => { for (const key of ['Escape', 'a', 'Enter']) await page.keyboard.press(key); }],
+  ['a mouse', async ({ page }: Awaited<ReturnType<typeof opened>>) => { await page.getByRole('button', { name: /^A / }).first().click(); }],
+  ['the keyboard', async ({ page }: Awaited<ReturnType<typeof opened>>) => { for (const key of ['Escape', 'a', 'Enter']) await page.keyboard.press(key); }],
 ] as const) test(`chromium: nobody answers with ${way} a question that is not on the glass while a finger holds a list, and once it is lifted a press counts`, async (t) => {
-  const page = await signedIn(t, 'chromium', { asks: ['money', 'contract'], hasTouch: true, height: 620 });
+  const page = await opened(t, 'chromium', { asks: ['money', 'contract'], hasTouch: true, height: 620 });
   await page.press(/^Answers/);
   await page.pass(1000);
   const title = () => page.page.locator('.ask h1').innerText();
@@ -98,14 +90,15 @@ for (const [way, answers] of [
   }
   await finger.lifts();
   await page.pass(1000);
-  assert.deepEqual([await title(), await all()], [was, []], 'nothing was signed, and the page has not gone on');
+  assert.deepEqual([await title(), await all()], [was, []], 'nothing was answered, and the page has not gone on');
   await answers(page);
   await page.pass(1000);
-  assert.deepEqual([await all(), page.wrong], [[[ROW.money, 1, null]], []]);
+  /** A letter marks no answer that cannot be undone: it goes into the field, and Enter sends it as words. */
+  assert.deepEqual([await all(), page.wrong], [[way === 'a mouse' ? [ROW.money, 1, null] : [ROW.money, null, 'a']], []]);
 });
 
 test('chromium: a press right after a scroll counts at once, though the list may still run on', async (t) => {
-  const page = await signedIn(t, 'chromium', { asks: ['money', 'contract'], hasTouch: true, height: 620 });
+  const page = await opened(t, 'chromium', { asks: ['money', 'contract'], hasTouch: true, height: 620 });
   await page.press(/^Answers/);
   await page.pass(1000);
   const { x, y } = (await page.page.locator('.ask .scr').boundingBox())!;
@@ -120,31 +113,9 @@ test('chromium: a press right after a scroll counts at once, though the list may
   assert.deepEqual(page.wrong, []);
 });
 
-for (const alone of [false, true]) test(`chromium: a new device${alone ? ' of a computer alone, at http://localhost,' : ''} makes its key in the window of the browser, gets in by its digits, and signs what cannot be undone`, async (t) => {
-  const page = await opened(t, 'chromium', { own: true, alone });
-  const device = await page.context.newCDPSession(page.page);
-  await device.send('WebAuthn.enable');
-  await device.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
-  const other = await page.house.browser(HANNA);
-  await other.room('keys');
-  await other.press('add-device');
-  await page.press('Add this device');
-  const digits = (await page.text()).replace(/\D/g, '').slice(0, 20);
-  await other.press('type-digits');
-  await other.write('digits', digits);
-  await other.press('go-on');
-  await page.pass(2000);
-  await goes(page, 'Pay back the delivery too?', 'computer');
-  await page.press(/^A Only for a whole order/);
-  await page.house.own.clock.pass(61_000);
-  const [answer] = page.house.projects['returns']!.answers;
-  assert.deepEqual([has(page.house.projects['returns']), answer?.person, page.wrong], [[[ROW.money, 1, null]], HANNA, []]);
-  assert.notEqual((answer?.proof.signed as { key: string }).key, (await page.house.rings.get(HANNA)!).keys[0]!.id, 'the key is the new one');
-});
-
 for (const kind of EACH) {
   test(`${kind}: an answer stands under the text when all of them fit there, and in a drawer when they do not`, async (t) => {
-    const page = await signedIn(t, kind, { device: 'phone' });
+    const page = await opened(t, kind, { device: 'phone' });
     const stands: string[] = [];
     for (const height of [798, 700, 640, 560, 480]) {
       await page.page.setViewportSize({ width: 393, height });
@@ -163,10 +134,10 @@ for (const kind of EACH) {
     assert.deepEqual([stands[0], stands.at(-1), page.wrong], ['under', 'drawer', []]);
   });
 
-  test(`${kind}: signing is suggested only when the end of the text has been on the screen`, async (t) => {
-    const page = await signedIn(t, kind, { device: 'phone' });
+  test(`${kind}: to agree is suggested only when the end of the text has been on the screen`, async (t) => {
+    const page = await opened(t, kind, { device: 'phone' });
     await goes(page, 'Can this mail go to three carriers?');
-    const sign = page.page.getByRole('button', { name: /^Sign with/ });
+    const sign = page.page.getByRole('button', { name: /^Agree and send/ });
     const isSuggested = async () => /\bgo\b/.test(await sign.getAttribute('class') ?? '');
     const endIsSeen = () => page.page.evaluate(() => [...document.querySelectorAll('[data-ends]')].at(-1)!.getBoundingClientRect().bottom <= document.querySelector('.q > .foot')!.getBoundingClientRect().top + 70);
     assert.deepEqual([await isSuggested(), await endIsSeen()], [false, false]);
@@ -178,7 +149,7 @@ for (const kind of EACH) {
   test(`${kind}: whatever is touched is at least 44 points high and wide`, async (t) => {
     const small = new Set<string>();
     for (const device of ['phone', 'computer'] as const) {
-      const page = await signedIn(t, kind, { device });
+      const page = await opened(t, kind, { device });
       const looks = async (where: string) => { for (const one of await page.page.evaluate(() => [...document.querySelectorAll('button, a, textarea, input')].filter((one) => one.checkVisibility({ visibilityProperty: true })).flatMap((one) => { const { width, height } = one.getBoundingClientRect(); return width < 43.99 || height < 43.99 ? [`${(one as HTMLElement).dataset['act'] ?? one.localName} ${Math.round(width)}x${Math.round(height)}`] : []; }))) small.add(`${device}, ${where}: ${one}`); };
       await looks('home');
       if (device === 'phone') await page.press(/questions wait/);
@@ -198,14 +169,12 @@ for (const kind of EACH) {
       await looks('answered');
       await page.press('More');
       await looks('more');
-      await page.press(/^Your keys/);
-      await looks('keys');
     }
     assert.deepEqual([...small], []);
   });
 
   test(`${kind}: a page that an agent made runs in a locked frame, and reaches neither this page nor anything outside`, async (t) => {
-    const page = await signedIn(t, kind);
+    const page = await opened(t, kind);
     const { returns } = page.house.projects;
     const bytes = new TextEncoder().encode(NOSY);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -238,7 +207,7 @@ for (const kind of EACH) {
       page.network.gone.clear();
       await again.click();
       await page.passUntil(page.page.locator('#page > .page'));
-      assert.match(await page.text(), /Open with my key/);
+      assert.match(await page.text(), /questions? waits?|Coordinator/);
       assert.equal(await page.page.locator('#not-loaded').count(), 0);
     }
   });
@@ -265,7 +234,7 @@ for (const kind of EACH) {
   });
 
   test(`${kind}: on a computer a letter marks and Enter sends, writing goes into the field, and Enter never answers the next question`, async (t) => {
-    const page = await signedIn(t, kind);
+    const page = await opened(t, kind);
     const focused = () => page.page.evaluate(() => { const one = document.activeElement as HTMLTextAreaElement; return [one.localName, one.value ?? null, one.selectionStart ?? null]; });
     await page.pass(1000);
     await page.key('b');
@@ -291,7 +260,7 @@ for (const kind of EACH) {
   });
 
   test(`${kind}: words written without a network wait here, and go out once when it is back`, async (t) => {
-    const page = await signedIn(t, kind);
+    const page = await opened(t, kind);
     await page.context.setOffline(true);
     await page.settled();
     assert.match(await page.text(), /No network/i);
@@ -308,7 +277,7 @@ for (const kind of EACH) {
   });
 
   test(`${kind}: the worker is in its place under the policy of the page, and a touch on its notification opens the question`, async (t) => {
-    const page = await signedIn(t, kind, { calls: true, before: () => {
+    const page = await opened(t, kind, { calls: true, before: () => {
       /** A browser without a screen says that nobody may call, whatever it is told. */
       if ('Notification' in window) Object.defineProperty(Notification, 'permission', { get: () => 'default' });
     } });
@@ -330,9 +299,8 @@ for (const kind of EACH) {
   });
 
   test(`${kind}: a list of answers stays where somebody reads it when a new one comes on top, and goes back there with an answer of their own`, async (t) => {
-    const OMAR = 'Omar Lind';
-    const page = await signedIn(t, kind, { device: 'phone', who: OMAR, asks: ['returns', 'merge', 'label', 'photos', 'money'] });
-    const other = await page.house.browser(OMAR);
+    const page = await opened(t, kind, { device: 'phone', noLead: true, asks: ['returns', 'merge', 'label', 'photos', 'money'] });
+    const other = await page.house.browser(HANNA);
     const says = async (name: Name) => { await other.go(ROW[name]); await other.answer(`${name}: ${'It depends on what the warehouse says. '.repeat(12)}`); await other.press('Send'); await page.house.own.clock.pass(20_000); await page.pass(12_000); };
     for (const name of ['returns', 'merge', 'label'] as const) await says(name);
     const list = page.page.locator('.log');
@@ -350,7 +318,7 @@ for (const kind of EACH) {
   });
 
   test(`${kind}: the talk opens at its newest line and follows it, and stays where somebody reads further up when a new line comes`, async (t) => {
-    const page = await signedIn(t, kind, { device: 'phone', asks: ['returns'] });
+    const page = await opened(t, kind, { device: 'phone', asks: ['returns'] });
     const { coordinator, clock } = page.house.own;
     const comes = async (...lines: string[]) => { lines.forEach((one) => { coordinator.tells(one); }); await clock.pass(20_000); await page.pass(12_000); };
     const talk = page.page.locator('.log');
@@ -397,7 +365,6 @@ for (const kind of EACH) {
       Object.defineProperty(window, 'visualViewport', { get: () => glass });
       (window as any).keyboard = (high: number) => { glass.height = 798 - high; glass.dispatchEvent(new Event('resize')); };
     } });
-    await page.press('Open with my key');
     await page.press(/questions wait/);
     const field = page.page.locator('.ask textarea');
     const keyboard = async (high: number) => { await page.page.evaluate((one) => (window as any).keyboard(one), high); await page.pass(100); };
@@ -430,14 +397,9 @@ for (const kind of EACH) {
       });
     } });
     const stays = async (where: string) => { assert.deepEqual(await page.page.evaluate(() => (window as any).pulls()), [], where); };
-    await stays('at the door');
-    await page.press('Open with my key');
     await stays('in the talk');
     await page.press('More');
     await stays('under More, where nothing scrolls');
-    await page.press(/Your keys/);
-    await stays('at the keys');
-    await page.press('More');
     await page.press('Talk');
     await page.press(/questions wait/);
     await stays('in a question');
@@ -445,14 +407,79 @@ for (const kind of EACH) {
   });
 }
 
+/** What the page sends by itself, as the desk gets it, and how it asked the browser to send it. */
+for (const kind of EACH) for (const alone of [false, true]) test(`${kind}: the page${alone ? ' of a computer alone' : ''} opens at once, its answer and its consent arrive, and its own calls bear the address of the desk`, async (t) => {
+  const page = await opened(t, kind, { alone, asks: ['returns', 'mail'], before: () => {
+    const sends = window.fetch.bind(window);
+    (window as any).modes = [];
+    window.fetch = (what, how) => { if (how?.method === 'POST') (window as any).modes.push(how.mode ?? null); return sends(what, how); };
+  } });
+  const origins = new Set<string | undefined>();
+  page.page.on('request', (one) => { if (one.method() === 'POST') void one.allHeaders().then((headers) => origins.add(headers['origin'])); });
+  assert.match(await page.text(), /How long can a customer send things back\?/);
+  await page.press(/^A 30 days/);
+  await page.pass(12_000);
+  assert.match(await page.text(), /Can this mail go to three carriers\?/);
+  for (let touches = 0; await page.page.getByRole('button', { name: /^Read on/ }).count() && touches < 9; touches += 1) await page.press(/^Read on/);
+  await page.press(/^Agree and send/);
+  await page.pass(12_000);
+  await page.house.own.clock.pass(61_000);
+  assert.deepEqual([has(page.house.projects['returns']), page.house.projects['rates']!.answers.length, page.wrong], [[[ROW.returns, 1, null]], 1, []]);
+  const modes = await page.page.evaluate(() => (window as any).modes as (string | null)[]);
+  assert.ok(modes.length > 0 && modes.every((one) => one === null), `modes: ${modes.join(', ')}`);
+  assert.deepEqual([...origins], [alone ? `http://localhost:${page.port}` : PAGE]);
+});
+
+const ELSEWHERE = 'https://elsewhere.example';
+/** Another page in the same browser, with all that it takes to answer: it was told the question by somebody. */
+for (const kind of EACH) test(`${kind}: another page, a form and a locked frame cannot answer, and no other page shows this one`, async (t) => {
+  let looked: any = null;
+  const page = await opened(t, kind, { asks: ['returns'] });
+  page.page.on('response', (one) => { if (one.url() === `${PAGE}/look`) void one.json().then((said) => { looked = said.look ?? looked; }, () => {}); });
+  await page.open();
+  const { now: _, ...question } = looked.waits[0];
+  const answer = (id: string) => ({ do: 'answer', id, about: null, instead: null, question, pick: 1, words: null, files: [] });
+  const [byFetch, byForm, byFrame] = ['elsewhere-fetch', 'elsewhere-form', 'elsewhere-frame'].map((id) => JSON.stringify(answer(id)));
+  const origins: (string | undefined)[] = [];
+  page.context.on('request', (one) => { if (one.url() === `${PAGE}/hand-in`) void one.allHeaders().then((headers) => origins.push(headers['origin'])); });
+  const other = await page.context.newPage();
+  await other.route(`${ELSEWHERE}/**`, (one) => one.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Another page</title><body></body>' }));
+  await other.goto(`${ELSEWHERE}/`);
+  await other.evaluate(async ({ desk, fetched, framed }) => {
+    await fetch(`${desk}/hand-in`, { method: 'POST', mode: 'no-cors', body: fetched }).catch(() => {});
+    const frame = document.createElement('iframe');
+    frame.sandbox.add('allow-scripts');
+    const said = new Promise((resolve) => { addEventListener('message', resolve, { once: true }); });
+    frame.srcdoc = `<script>fetch(${JSON.stringify(`${desk}/hand-in`)}, { method: 'POST', mode: 'no-cors', body: ${JSON.stringify(framed)} }).catch(() => {}).then(() => parent.postMessage('sent', '*'));</script>`;
+    document.body.append(frame);
+    await said;
+  }, { desk: PAGE, fetched: byFetch!, framed: byFrame! });
+  /** A form sends text as `name=value`, so the answer is cut in two around a field that nobody reads. */
+  const [before, after] = [`${byForm!.slice(0, byForm!.indexOf('"question":{') + 12)}"x":"`, `",${byForm!.slice(byForm!.indexOf('"question":{') + 12)}`];
+  await other.evaluate(({ desk, name, value }) => {
+    const form = Object.assign(document.createElement('form'), { method: 'post', action: `${desk}/hand-in`, enctype: 'text/plain' });
+    form.append(Object.assign(document.createElement('input'), { name, value }));
+    document.body.append(form);
+    form.submit();
+  }, { desk: PAGE, name: before!, value: after! });
+  await other.waitForURL(`${PAGE}/hand-in`);
+  const framing = await page.context.newPage();
+  await framing.route(`${ELSEWHERE}/**`, (one) => one.fulfill({ contentType: 'text/html', body: `<!doctype html><iframe src="${PAGE}/"></iframe>` }));
+  await framing.goto(`${ELSEWHERE}/`, { waitUntil: 'load' });
+  assert.equal(await framing.frames().at(-1)!.locator('#page').count().catch(() => 0), 0, 'no other page shows this one');
+  await page.house.own.clock.pass(61_000);
+  assert.deepEqual(has(page.house.projects['returns']), []);
+  assert.ok(origins.includes(ELSEWHERE) && origins.includes('null') && !origins.includes(PAGE), origins.join(', '));
+});
+
 test('a request that is larger than anything a page sends is cut off, and the next one is answered', async (t) => {
-  const at = await openForBrowser({ installed, network: 'hanna.example', make: () => house([]), failed: (error) => { throw error; } });
+  const at = await openForBrowser({ installed, make: () => house([]), failed: (error) => { throw error; } });
   t.after(at.close);
-  const { device } = await at.house.browser(HANNA);
-  const asks = async (door: string, bytes?: number, headers = {}) => (await fetch(`http://127.0.0.1:${at.port}/${door}`, bytes ? { method: 'POST', headers, body: new Uint8Array(bytes) } : {})).status;
-  for (const [largest, headers] of [[8_000, {}], [9_000_000, { 'front-desk-device': device }]] as const) {
-    await assert.rejects(asks('look', largest + 1, headers));
-    assert.deepEqual([await asks('look', largest, headers), await asks('health')], [404, 200], `${largest} bytes`);
+  const asks = async (door: string, bytes?: number) => (await fetch(`http://127.0.0.1:${at.port}/${door}`, bytes ? { method: 'POST', headers: { origin: PAGE }, body: new Uint8Array(bytes) } : {})).status;
+  /** A computer that the desk does not know is cut off early, and the page has room for its files. */
+  for (const [largest, door, says] of [[8_000, 'computer', 404], [9_000_000, 'look', 200]] as const) {
+    await assert.rejects(asks(door, largest + 1));
+    assert.deepEqual([await asks(door, largest), await asks('health')], [says, 200], `${largest} bytes`);
   }
 });
 
@@ -460,14 +487,14 @@ test('a request that is larger than anything a page sends is cut off, and the ne
 const knocks = (port: number, host: string, at = '127.0.0.1') => new Promise<number | undefined>((resolve, reject) => {
   request({ host: at, port, path: '/health', agent: false, setHost: false, headers: { host } }, (came) => { came.resume().once('end', () => { resolve(came.statusCode); }); }).once('error', reject).end();
 });
-const lonely = (port = 0) => openForBrowser({ installed, network: 'localhost', isAlone: true, port, make: (its) => house([], [], { page: `http://localhost:${its}`, site: 'localhost' }), failed: (error) => { throw error; } });
+const lonely = (port = 0) => openForBrowser({ installed, isAlone: true, port, make: (its) => house([], [], { page: `http://localhost:${its}`, site: 'localhost' }), failed: (error) => { throw error; } });
 
 test('a desk of a computer alone answers at both addresses of that computer, and to its own name alone', async (t) => {
   const { port, close } = await lonely();
   t.after(close);
   assert.deepEqual([await knocks(port, `localhost:${port}`), await knocks(port, `localhost:${port}`, '::1')], [200, 200]);
   for (const host of ['localhost', `localhost:${port + 1}`, `127.0.0.1:${port}`, `[::1]:${port}`, `page.example.com:${port}`, `localhost.example.com:${port}`, `localhost:${port}.example.com`, '']) assert.equal(await knocks(port, host), 404, host);
-  const other = await openForBrowser({ installed, network: 'hanna.example', make: () => house([]), failed: (error) => { throw error; } });
+  const other = await openForBrowser({ installed, make: () => house([]), failed: (error) => { throw error; } });
   t.after(other.close);
   assert.equal(await knocks(other.port, 'attic.hanna.example'), 200, 'behind a web server the name is that of the network');
   await assert.rejects(knocks(other.port, 'attic.hanna.example', '::1'), 'and nobody else needs the second address');
@@ -488,9 +515,9 @@ test('chromium: each icon is the one that is drawn from docs/icon.svg', async ()
   assert.ok(far.every((one) => one <= 8), `the points differ by up to ${far.join(', ')} of 255; "node test/icons.mjs" draws them anew`);
 });
 
-/** Each kind of screen that scrolls: the talk, a question, its answers in the drawer, the list, the answers, More with the notifications, Messages, Computers, the keys, and a key that is compared. */
-const SCROLLING = ['home-full', 'question-long', 'question-long-answers', 'list', 'home-answers', 'more', 'faults-list', 'computers-full', 'keys-full', 'keys-add'];
-const ROOMS = ['more', 'faults-list', 'computers-full', 'keys-full', 'keys-add'];
+/** Each kind of screen that scrolls: the talk, a question, its answers in the drawer, the list, the answers, More with the notifications, Messages and Computers. */
+const SCROLLING = ['home-full', 'question-long', 'question-long-answers', 'list', 'home-answers', 'more', 'faults-list', 'computers-full'];
+const ROOMS = ['more', 'faults-list', 'computers-full'];
 /** The talk of this state as long as after some weeks. */
 function longTalk({ drawn, title }: ReturnType<typeof reach>, older: readonly string[] = []) {
   type Part = { look?: string; key?: string; children?: (Part | string)[] };
@@ -530,7 +557,7 @@ for (const kind of EACH) for (const [device, width, height] of [['phone', 393, 6
   });
 }
 
-for (const kind of EACH) for (const [device, width, height] of [['phone', 393, 420], ['tablet', 820, 520], ['computer', 1440, 420]] as const) {
+for (const kind of EACH) for (const [device, width, height] of [['phone', 393, 380], ['tablet', 820, 520], ['computer', 1440, 420]] as const) {
   const way = kind === 'chromium' && device !== 'computer' ? 'finger' : 'wheel';
   test(`${kind}: on a ${device} every screen goes where the ${way} goes, also when the talk was scrolled before`, async (t) => {
     const at = await openGlass({ width, height, ...PLAIN }, { kind, isTouched: way === 'finger' });

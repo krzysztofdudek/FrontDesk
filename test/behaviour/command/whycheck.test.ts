@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { byFinger, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
+import { unsigned, hand, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
 import { GONE_OUT, SOON, studioIn } from '../../../sim/studio.ts';
 import { decision } from '../../../sim/worlds/agents-ask.ts';
 import { COORDINATOR, twoAreas } from '../../../sim/worlds/two-areas.ts';
-import { answerText } from '../../../src/shared/both/signed.js';
+import { answerText } from '../../../src/shared/both/text.js';
 
 const PRODUCT = 'whycheck/returns-portal:';
 const FIRST = `${PRODUCT} time for a return: Does the day of the purchase count?`;
@@ -27,7 +27,7 @@ async function three() {
       const { now: _, ...question } = instead === null ? waiting(page, item) : page.state.given.log.find((one: { id: string }) => one.id === instead).question;
       const id = `answer ${given += 1}`;
       const text = answerText({ ...meIn(page), desk: 'attic', area: 'Home', item, kind: 'decision', print: question.print, pick, agreed: null, words, files: [], at: moment(at) });
-      const { refused } = await hand(page, { do: 'answer', id, about: null, instead, question, proof: { text, signed: await byFinger(at, page, text) } });
+      const { refused } = await hand(page, { do: 'answer', id, about: null, instead, question, proof: { text, signed: unsigned() } });
       assert.equal(refused, undefined);
       await at.pass(GONE_OUT);
       return id;
@@ -49,7 +49,7 @@ test('an answer about a sentence of a product is found and read on another compu
   const { code, says: shown } = await attic.types('show', item);
   assert.equal(code, 0);
   assert.ok(shown.startsWith(`Question ${item}, Returns portal: Does the day of the purchase count?\nTechnical details:\n  ${FIRST}\n  Today the code counts it.\nAnswer ${item}/2, Hanna Wilk, `), shown);
-  for (const part of ['They chose: A, On the day after the purchase, with a condition in their words', '  say so on the form too', 'The signature is that of Hanna Wilk, with a finger, checked on this computer.', `Before that: ${item}/1 gave way to a later one.`]) assert.ok(shown.includes(part), `${part} is not in ${shown}`);
+  for (const part of ['They chose: A, On the day after the purchase, with a condition in their words', '  say so on the form too', 'This computer held it against what was asked. That a person gave it is the word of the desk.', `Before that: ${item}/1 gave way to a later one.`]) assert.ok(shown.includes(part), `${part} is not in ${shown}`);
   assert.equal(studio.thread.got.length, told, 'the thread that asked has ended, so its letter waits');
 
   studio.thread.isOpen = true;
@@ -57,7 +57,7 @@ test('an answer about a sentence of a product is found and read on another compu
   assert.equal((await attic.types('close', second, '--cites', item)).code, 0);
   const closed = await attic.types('show', second);
   assert.equal(closed.code, 1);
-  assert.ok(closed.says.includes(`\nTechnical details:\n  ${SECOND}\n`) && closed.says.includes(`\nThat answer, with its signature: front-desk show ${item}\n`), closed.says);
+  assert.ok(closed.says.includes(`\nTechnical details:\n  ${SECOND}\n`) && closed.says.includes(`\nThat answer: front-desk show ${item}\n`), closed.says);
   assert.match((await attic.types('find', PRODUCT)).says, new RegExp(`^${second} .*\\(no answer\\)\\n${item} `));
 
   const third = await studio.asks(decision({ short: 'The hour of the last day', details: `${PRODUCT} hour of the last day: Until when does it count?` }));

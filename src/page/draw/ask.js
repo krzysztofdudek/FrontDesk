@@ -6,14 +6,12 @@ import { common } from '../../words/sentences/common.js';
 import { consent } from '../../words/sentences/consent.js';
 import { home } from '../../words/sentences/home.js';
 import { answered, choiceOf, leadsOf } from './answer.js';
-import { became, cutOff as cutOffWords } from '../../words/sentences/became.js';
-import { deviceNamed } from './keys.js';
 import { fileRow, goneRow, pictures } from './files.js';
 import { unseenMark } from './letters.js';
 import { b, br, button, div, el, field, icon, label, note, p, press, shape, span, whose } from './parts.js';
 import { beginningOf, prose } from './prose.js';
 import { inLine, say } from './say.js';
-import { awayOf, dotted, doubtWords, fieldWords, noRoomOf } from './talk.js';
+import { awayOf, dotted, fieldWords, noRoomOf } from './talk.js';
 import { atOf, dateOf, isToday, sinceOf, untilOf } from './when.js';
 import { partsOf } from '../../shared/both/marks.js';
 import { own } from '../../shared/both/own.js';
@@ -34,7 +32,7 @@ const leadsTo = (text) => outside(text) === null ? null : el('small', 'to', [sho
 const leave = (text, look, children) => outside(text) === null ? span('raw', [text]) : el('a', look, children, { href: outside(text), away: true });
 
 function above(seen, now) {
-  const { item, area, askedBy, stands, due, final, doubt, project, end } = seen;
+  const { item, area, askedBy, stands, due, final, project } = seen;
   const time = due ? atOf(due.at, now) : '';
   return [
     p('who', [whose(area), b([project]), ' ', own(asks, item.kind), dotted(sinceOf(item.since, now))]),
@@ -43,19 +41,7 @@ function above(seen, now) {
     stands ? p('who am', [shape('bars'), stands]) : null,
     due ? p(due.past ? 'who am' : 'who', [shape(due.past ? 'wait' : 'way'), say(due.past ? question.wasNeeded : question.needed, { time })], { key: 'due' }) : null,
     final ? p('who', [shape('bad'), span('strong', [question.cannotBeUndone]), final.says ? [' ', final.says] : null], { key: 'final' }) : null,
-    doubt && !end ? p('who', [shape('dunno'), doubtWords({ ...doubt, project }, now), ' ', question.waitsUntilClear], { key: 'doubt' }) : null,
   ];
-}
-
-/** Right under the heading, so that nobody answers without having seen it. */
-function cutOffOf(one, now) {
-  if (one === null) return null;
-  const { id, consent: isConsent, answer, words, key, project, canTake } = one;
-  const said = [isConsent ? '' : answered(answer), words ?? ''].filter(Boolean);
-  return div('cut', [note('am', 'wait', [
-    b([isConsent ? cutOffWords.consent : cutOffWords.answer]), said.length ? div('raw', said.flatMap((line, at) => at > 0 ? [br(), line] : [line])) : br(),
-    span('small', [say(isConsent ? became.consentKeyEnded : became.keyEnded, { key: deviceNamed(key), time: atOf(key.at, now), project }), ' ', isConsent ? cutOffWords.notGiven : cutOffWords.notYours]),
-  ], canTake ? [button('take-over', id, [cutOffWords.takeOver], 'sm')] : [])], { key: 'cut off' });
 }
 
 function textOf({ text, item, files }, now) {
@@ -152,19 +138,18 @@ function endOf(end, now) {
 
 const HINTS = {
   'as-letter': ({ pick }) => say(question.goesOutAs, { letter: 'ABCD'[pick - 1] }), 'as-letter-with-words': ({ pick }) => say(question.goesOutWithWords, { letter: 'ABCD'[pick - 1] }),
-  'words-hold-up': ({ pick }) => [pick === null ? null : [say(question.goesOutWithWords, { letter: 'ABCD'[pick - 1] }), br()], question.wordsHoldUp],
+  'holds-up': () => [question.aloneDecideNothing, br(), question.wordsHoldUp],
   'goes-as-written': (_hint, kind) => [kind === 'steps' ? question.goesWithoutDone : question.goesAsWritten], 'decides-nothing': () => [question.aloneDecideNothing],
 };
 const CHIPS = { hour: question.inAnHour, evening: question.thisEvening, morning: question.tomorrowMorning };
 const moreScreens = (n) => say(question.moreScreens, { n });
 
-function signingOf({ read, to, toDiffers, files }, { device, alive, below }) {
+function agreeingOf({ read, to, toDiffers, files }, { device, alive, below }) {
   const readOn = read ? null : press('read-on', 'text', 'readon', [common.readOn, span('', below?.screens ? moreScreens(below.screens) : []), icon('chevD', 's')], { key: 'read on' });
   const covers = files.length > 3 ? say(consent.coversMany, { n: files.length }) : files.length ? say(consent.covers, { all: inLine([consent.recipients, consent.way, consent.text, ...files]) }) : say(consent.covers, { all: inLine([consent.recipients, consent.way, consent.text]) });
-  const phone = device === 'phone';
   return [
     device === 'computer' ? null : readOn, p('hint over', [say(consent.goesTo, { people: b([to], toDiffers ? 'differs' : '') }), ' ', covers]),
-    button('sign', null, [icon(phone ? 'face' : 'finger'), phone ? consent.signFace : consent.signFinger], read ? 'go wide' : 'wide', { off: !alive }), device === 'computer' ? readOn : null,
+    button('agree', null, [icon('check'), consent.agreeAndSend], read ? 'go wide' : 'wide', { off: !alive }), device === 'computer' ? readOn : null,
   ];
 }
 
@@ -178,7 +163,7 @@ function outsOf({ foot, id, isRedo, alive }) {
 
 const moreAnswers = (below) => below?.answers ? press('read-on', 'answers', 'moretext answers', [say(question.moreAnswers, { n: below.answers }), icon('chevD', 's')], { key: 'more answers' }) : null;
 /** While the gold button reads on, nothing else has to. */
-const moreText = ({ below, foot }) => foot && below?.screens && !(foot.signing && !foot.signing.read) ? press('read-on', 'text', 'moretext text', [moreScreens(below.screens), icon('chevD', 's')], { key: 'more text' }) : null;
+const moreText = ({ below, foot }) => foot && below?.screens && !(foot.agreeing && !foot.agreeing.read) ? press('read-on', 'text', 'moretext text', [moreScreens(below.screens), icon('chevD', 's')], { key: 'more text' }) : null;
 function footOf(seen, now) {
   const { end, waitsFor, nobody, mine, foot, long, options, device, sheet, item, below } = seen;
   if (end) return endOf(end, now);
@@ -193,7 +178,7 @@ function footOf(seen, now) {
   return div('foot', [
     awayOf(foot.away, now), drawer,
     device !== 'computer' && !sheet ? moreText(seen) : null,
-    foot.signing ? signingOf(foot.signing, seen) : null,
+    foot.agreeing ? agreeingOf(foot.agreeing, seen) : null,
     foot.about ? p('hint over', say(consent.about, { title: beginningOf(foot.about.paragraph) })) : null,
     field(foot.field, fieldWords(item.kind === 'consent' ? consent.writeWhat : item.kind === 'steps' ? question.wentWrong : question.writeAnswer)),
     noRoomOf(foot.noRoom),
@@ -209,7 +194,7 @@ export function ask(seen, now, device) {
   const beside = long && (mine || seen.nobody !== null);
   const inFoot = long && mine && !end;
   const scroll = div('scr', [
-    above(seen, now), el('h1', '', [item.shown.text]), cutOffOf(seen.cutOff, now), contextOf(item.shown.context ?? '', seen.opened),
+    above(seen, now), el('h1', '', [item.shown.text]), contextOf(item.shown.context ?? '', seen.opened),
     seen.text ? textOf(seen, now) : null, filesOf(seen.files, seen.text?.gone ?? []), linksOf(item), stepsOf(item, seen.ticks), spokeOf(seen.spoke, now), besidesOf(item.shown, seen.text?.does ?? null), copiedOf(seen.copied), laterOf(seen.later, now), detailsOf(item.shown, seen.opened),
     inFoot || end ? null : div('opts wrap', [optionsOf(seen)], { key: 'answers' }),
   ], { scrolls: 'question' });

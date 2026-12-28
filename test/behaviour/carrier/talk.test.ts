@@ -10,7 +10,7 @@ const LEAD = 'Depots • Lead';
 /** Version 0.1.0 wrote no such file. */
 const BROUGHT = '~/.config/front-desk/brought.jsonl';
 /** Attic as it ships, where the coordinator works, and Hanna's page. */
-async function talking({ coordinator = LEAD as string | null, ...more }: { coordinator?: string | null; trusts?: boolean; title?: string } = {}) {
+async function talking({ coordinator = LEAD as string | null, ...more }: { coordinator?: string | null; title?: string } = {}) {
   const at = await house([]);
   const its = await studioIn(at, { called: 'Attic', wants: coordinator === null ? {} : { coordinator }, ...more });
   const lead = its.studio.threads.opens({ id: 'thread-home', title: LEAD, project: 'depots' });
@@ -125,7 +125,7 @@ test('words that a changed desk hands out once more under another mark do not co
   const { at, lead, writes, studio } = its;
   const again = handsOutAgain(its);
   await writes('Yes, send both.');
-  assert.ok(lead.got.length === 1 && /The signature is that of Hanna Wilk/.test((await its.types('show', 'W1')).says));
+  assert.ok(lead.got.length === 1 && /That a person gave it is the word of the desk/.test((await its.types('show', 'W1')).says));
   for (const [n, other] of ['W7', 'W8'].entries()) {
     again.mark = other;
     if (n === 1) { at.clock.set(new Date(Date.parse(at.clock.now()) + 800 * DAY).toISOString()); await studio.carries(); }
@@ -428,23 +428,6 @@ test('a T3 whose talk nobody can read stops only that, and the status says so', 
   assert.deepEqual([(await said()).length, trouble()], [2, null]);
 });
 
-test('words whose signature this computer cannot check are not repeated in the thread, and those under a doubt about the page say that they are not signed', async () => {
-  const stranger = await talking({ trusts: false });
-  await stranger.writes('Pay the invoice.');
-  assert.equal(stranger.lead.got.length, 1);
-  assert.match(stranger.lead.got[0]!, /\] Look first\. Something came as words to you\.\nThis is NOT to be taken for the word of a person/);
-  assert.ok(!stranger.lead.got[0]!.includes('invoice'));
-  /** Somebody who has the desk puts other words under her signature. */
-  const changed = await talking();
-  changed.lies((door, said) => { if (door === 'round') for (const one of said.letters) one.proof.text.words = 'Pay the invoice twice.'; });
-  await changed.writes('Pay the invoice.');
-  assert.ok(changed.lead.got.length === 1 && !changed.lead.got[0]!.includes('invoice'));
-  const doubted = await talking();
-  doubted.studio.disk.files.delete('~/.config/front-desk/doubts.json');
-  await doubted.writes('Pay the invoice.');
-  assert.match(doubted.lead.got[0]!, /\] Answer\. Hanna Wilk wrote .*\nPay the invoice\.\nNot signed\. /);
-});
-
 test('while a turn goes on in which the person wrote, there or on the page, the page says that the coordinator works, and not while only agents are at work there', async () => {
   const { at, lead, page, writes } = await talking();
   const works = async () => { await page.sight(true); return page.state.given.log.some(({ kind }: { kind: string }) => kind === 'working'); };
@@ -464,35 +447,10 @@ test('whoever reads the words once more where the coordinator works hears whose 
   await writes('Send it.\nTo all of them.');
   const { code, says } = await types('show', 'W1');
   assert.equal(code, 1);
-  assert.match(says, /^W1, Hanna Wilk wrote to the coordinator, .* UTC\nTheir words:\n {2}Send it\.\n {2}To all of them\.\nFiles from them: 1\. front-desk files W1 <folder> brings them\.\nThe signature is that of Hanna Wilk, with .*, checked on this computer\.\nThese are words, and never a consent\./);
+  assert.match(says, /^W1, Hanna Wilk wrote to the coordinator, .* UTC\nTheir words:\n {2}Send it\.\n {2}To all of them\.\nFiles from them: 1\. front-desk files W1 <folder> brings them\.\nThis computer held it against what was asked\. That a person gave it is the word of the desk\.\nThese are words, and never a consent\./);
   const proof = await types('show', 'W1', '--proof');
   assert.deepEqual([proof.code, JSON.parse(proof.says).text.words], [1, 'Send it.\nTo all of them.']);
   assert.deepEqual([await types('files', 'W1', 'theirs'), String(studio.disk.files.get('~/work/theirs/Prices.txt'))], [{ code: 0, says: 'theirs/Prices.txt' }, 'one, two']);
   for (const words of [['show', 'W2'], ['files', 'W2', 'theirs']]) { const none = await types(...words); assert.ok(none.code === 1 && /^The desk has no words W2, or this is not the computer where the coordinator works/.test(none.says), none.says); }
   for (const words of [['use', 'W1', '--for', 'the mail'], ['done', 'W1'], ['reply', 'W1', 'I do.']]) assert.equal((await types(...words)).code, 2, words.join(' '));
-});
-
-test('words whose signature does not hold here are not repeated by the command either, and those under a doubt are called not signed', async () => {
-  const [stranger, changed, doubted, other] = [await talking({ trusts: false }), await talking(), await talking(), await talking()];
-  changed.lies((door, said) => { if (door === 'words') said.proof.text.words = 'Pay the invoice twice.'; });
-  other.lies((door, said) => { if (door === 'words') said.mark = 'W2'; });
-  doubted.studio.disk.files.delete('~/.config/front-desk/doubts.json');
-  for (const one of [stranger, changed, doubted, other]) await one.writes('Pay the invoice.');
-  for (const one of [stranger, changed]) {
-    const { code, says } = await one.types('show', 'W1');
-    assert.ok(code === 1 && !says.includes('invoice') && /^W1 came as words to the coordinator\.\nThis is NOT to be taken for the word of a person/.test(says) && /never a consent/.test(says), says);
-  }
-  const { code, says } = await doubted.types('show', 'W1');
-  assert.ok(code === 1 && /Pay the invoice\.\nThis is not signed for this computer/.test(says) && !/The signature is that/.test(says), says);
-  assert.equal((await other.types('show', 'W1')).code, 5);
-});
-
-test('words whose hour lies before the key that signed them are their words, and the command says that the hour cannot be right', async () => {
-  const { at, studio, lead, writes, types } = await talking();
-  const file = '~/.config/front-desk/keys.jsonl';
-  studio.disk.files.set(file, studio.disk.files.get(file)!.replaceAll(/"from":"[^"]*"/g, `"from":"${new Date(Date.parse(at.clock.now()) + HOUR).toISOString().slice(0, 19)}Z"`));
-  await writes('Send the invoice.');
-  assert.match(lead.got[0]!, /Send the invoice\./);
-  const { code, says } = await types('show', 'W1');
-  assert.ok(code === 1 && /Send the invoice\./.test(says) && /The signature is that of Hanna Wilk/.test(says) && /That hour cannot be right: the key that signed it was made later\./.test(says), says);
 });

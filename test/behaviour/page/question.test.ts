@@ -15,7 +15,7 @@ test('#question, #question: one touch answers, and the page goes on to the next 
   for (const device of EACH) {
     const page = reach('question', device);
     page.press('30 days');
-    const { do: what, item, pick, words, print } = last(page) as any;
+    const { do: what, question: { item, print }, pick, words } = last(page) as any;
     assert.deepEqual([did(page).length, what, item, pick, words, print], [1, 'answer', ROW.returns, 1, null, 'print of 121']);
     assert.equal(page.state.open?.id ?? null, device === 'phone' ? null : ROW.texts);
     assert.ok(page.says('A · 30 days'));
@@ -84,19 +84,6 @@ test('#question-key: a letter marks, Enter sends, Escape takes the mark away, an
   assert.equal(none.state.drafts[ROW.returns], 'd', 'there is no answer D');
 });
 
-test('#question-confirm: after two hours an answer asks who is there, and nothing goes out when nobody says', () => {
-  for (const device of EACH) {
-    const page = reach('question-confirm', device);
-    assert.ok(page.says('It has been two hours. Confirm that it is you.'));
-    page.finger(false);
-    assert.ok(page.says('Not confirmed. Nothing happened.'));
-    assert.deepEqual([did(page), page.state.open.id], [[], ROW.returns]);
-    page.press('30 days');
-    page.finger();
-    assert.deepEqual(did(page), ['answer']);
-  }
-});
-
 test('#question-deadline: an hour that has passed stands above the question, which can still be answered', () => {
   for (const device of EACH) {
     const page = reach('question-deadline', device);
@@ -121,12 +108,11 @@ test('#question-later, #put-off: put off, it leaves the number, and a trace brin
   assert.ok(!night.has('This evening'), 'an hour that has passed is not offered');
 });
 
-test('a question goes to the computer only from a phone, and only when a computer has a key', () => {
+test('a question goes to the computer only from a phone', () => {
   const page = asked('returns');
   page.press('On the computer');
   assert.equal(last(page)?.until, 'computer');
   assert.ok(!asked('returns', 'computer').has('On the computer'));
-  assert.ok(!go(open({ who: 'omar', device: 'phone' }), ROW.returns).has('On the computer'));
 });
 
 test('#question-withdrawn: a question that is gone says so, takes no answer, and gives the words to the coordinator', () => {
@@ -154,7 +140,7 @@ test('#question-changed: the old question stays until the person asks for the ne
     page.press('Show the new one');
     assert.ok(page.says('How many days can a customer send things back?') && page.has('30 days'));
     page.press('30 days');
-    assert.equal(last(page)?.print, 'print of 121+');
+    assert.equal((last(page) as any)?.question.print, 'print of 121+');
   }
 });
 
@@ -191,13 +177,13 @@ test('#board-for-other: whoever it does not wait for reads it and has no button'
 });
 
 test('each kind of question has the answers of its kind, and the desk hears which of them was meant', () => {
-  const kinds: [string, Name, string][] = [['board-idea', 'idea', 'Build it'], ['question', 'returns', '30 days'], ['steps', 'texts', 'Done'], ['consent', 'mail', 'sign']];
+  const kinds: [string, Name, string][] = [['board-idea', 'idea', 'Build it'], ['question', 'returns', '30 days'], ['steps', 'texts', 'Done'], ['consent', 'mail', 'agree']];
   for (const device of EACH) for (const [state, name, says] of kinds) {
     const page = reach(state, device);
     assert.equal(page.state.open.id, ROW[name]);
     page.press(says);
-    if (page.state.finger) page.finger();
-    assert.deepEqual([last(page)?.do, last(page)?.item, last(page)?.pick], ['answer', ROW[name], 1], state);
+
+    assert.deepEqual([last(page)?.do, last(page)?.question?.item, last(page)?.pick], ['answer', ROW[name], 1], state);
   }
 });
 
@@ -300,16 +286,6 @@ test('#no-network-question: without a network or a desk nobody can answer into t
   }
 });
 
-test('#device-removed: a device whose key was removed forgets what it held and offers to come in again', () => {
-  for (const device of EACH) {
-    const page = reach('device-removed', device);
-    assert.ok(page.says('10:42') && !page.says('How long can a customer send things back?'));
-    assert.equal(page.state.given, null);
-    page.press('Add this device');
-    assert.equal(page.state.finger.why, 'keyFor');
-  }
-});
-
 test('#area-open, #area-answered: a question of another area says whose it is, and is answered like any other', () => {
   for (const device of EACH) {
     const page = reach('area-open', device);
@@ -317,7 +293,7 @@ test('#area-open, #area-answered: a question of another area says whose it is, a
     assert.ok(whose().length > 0 && whose().every(([name]) => name === 'Halden'));
     page.press('The one from May');
     page.pass(10_000);
-    assert.deepEqual(page.desk.sent.map(({ do: what, item }) => [what, item]), [['answer', ROW.halden]]);
+    assert.deepEqual(page.desk.sent.map(({ do: what, question }) => [what, question?.item]), [['answer', ROW.halden]]);
     const answered = reach('area-answered', device);
     assert.ok(answered.says('Halden') && answered.says('Which list of carriers is the right one?'));
   }
@@ -385,7 +361,6 @@ test('#question-answered-back, #words-answered: what the agent said to the words
     assert.deepEqual(lines.slice(at, at + 4), ['You, 10:36', 'And what does the warehouse say?', 'Returns portal, 10:42', 'It takes things back for 60 days. Longer returns would cost it nothing.']);
     assert.ok(at < lines.findIndex((line) => line.includes('30 days')));
     page.press('60 days');
-    page.finger();
     const [words, answer] = page.desk.sent.filter(({ do: what }) => what === 'answer');
     assert.deepEqual([answer?.pick, answer?.instead], [3, words?.id]);
     const talk = reach('words-answered', device);
@@ -427,8 +402,7 @@ test('#question-asked-before, #question-closed: a question that was answered bef
     assert.ok(page.says('You answered this on 12 December: “30 days, also for sale items”. The coordinator closed it with that answer.'));
     page.press('Answer anyway');
     page.press('30 days');
-    page.finger();
-    assert.deepEqual([last(page)?.do, last(page)?.item, last(page)?.pick], ['answer', ROW.returns, 1]);
+    assert.deepEqual([last(page)?.do, last(page)?.question?.item, last(page)?.pick], ['answer', ROW.returns, 1]);
     const left = reach('question-closed', device);
     left.press('Close');
     assert.notEqual(left.state.open?.id, ROW.returns);

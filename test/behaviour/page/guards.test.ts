@@ -4,14 +4,12 @@ import type { Device, Page } from '../../../sim/page.ts';
 import type { Given } from '../../../sim/things/given.ts';
 import { ASKS, clock, key, NOW, ROW, type Name } from '../../../sim/worlds/hanna-asks.ts';
 import { go, open } from '../../../sim/worlds/hanna-page.ts';
-import { DIGITS, reach } from '../../../sim/worlds/hanna-states.ts';
+import { reach } from '../../../sim/worlds/hanna-states.ts';
 
 const EACH: Device[] = ['phone', 'computer'];
 const golden = (page: Page, words: string) => page.button(words).look.split(' ').includes('go');
 const did = (page: Page) => page.desk.sent.map(({ do: what }) => what);
 const at = (name: Name, device: Device = 'computer') => go(open({ who: 'hanna', device }), ROW[name]);
-const comparing = () => { const page = reach('keys-compare'); page.write('digits', DIGITS); page.press('Go on'); return page; };
-const wrong = (page: Page, digits = '1'.repeat(20)) => { page.write('digits', digits); page.press('Go on'); page.event({ what: 'digits', key: null }); };
 
 test('a marked letter is gone when the question changed, ended, or nobody could take the answer meanwhile', () => {
   const HOW: [string, (page: Page) => void, (page: Page) => void][] = [
@@ -29,7 +27,7 @@ test('a marked letter is gone when the question changed, ended, or nobody could 
     page.after(3600_000);
     on(page);
     page.key('Enter');
-    assert.deepEqual([did(page), page.state.finger], [[], null], what);
+    assert.deepEqual(did(page), [], what);
   }
 });
 
@@ -60,39 +58,27 @@ test('Enter that comes at once behind the letter of a new question or behind an 
   assert.equal(answered.desk.sent.length, 2);
 });
 
-test('while the finger is asked for nothing else can be pressed or typed, and no second window opens', () => {
-  for (const device of EACH) {
-    const page = reach('irreversible-finger', device);
-    const { finger, open: stands, drafts, mark } = page.state;
-    const asks = () => page.wanted.filter(({ want }) => want === 'finger').length;
-    const before = asks();
-    page.after(5000);
-    for (const [act, value] of [['pick', 2], ['close', null], ['go', 'more'], ['list', null], ['put-off', 'hour']]) page.event({ what: 'press', act, value });
-    for (const typed of ['b', 'Enter', 'Escape', 'ArrowRight']) page.event({ what: 'key', key: typed });
-    page.event({ what: 'key', key: 'Enter', field: ROW.money });
-    page.event({ what: 'key-made', key: 'another key' });
-    assert.deepEqual([page.state.finger, page.state.open.id, page.state.drafts, page.state.mark, page.state.place, asks(), did(page)], [finger, stands.id, drafts, mark, 'home', before, []]);
-  }
-});
-
-test('a finger that was asked for the old text signs nothing once the page has said that it changed or ended', () => {
+test('a question that changes or ends while it is read takes its buttons away, so a touch meant for the old text sends nothing', () => {
   for (const end of [(page: Page) => page.desk.changes(ROW.mail, (shown) => { shown.agree!.text += '\n\nAnd one line more.'; }), (page: Page) => page.desk.ends(ROW.mail, { why: 'gone' })]) {
-    const page = reach('consent-signing');
+    const page = go(open({ who: 'hanna', device: 'phone' }), ROW.mail);
+    page.press('read-on');
     end(page);
     page.give();
-    page.finger();
-    assert.deepEqual([did(page), page.state.toast?.name], [[], 'notSent']);
+    assert.ok(!page.has('agree') && !page.has('Do not send it'), page.lines().join('\n'));
+    page.after(800);
+    for (const [act, value] of [['agree', null], ['pick', 2]]) page.event({ what: 'press', act, value });
+    assert.deepEqual(did(page), []);
   }
 });
 
-test('another wording has to be read again before it is signed, also when it is as long as the old one', () => {
+test('another wording has to be read again before it is agreed to, also when it is as long as the old one', () => {
   const page = go(open({ who: 'hanna', device: 'phone' }), ROW.mail);
   page.press('read-on');
-  assert.ok(!page.has('read-on') && golden(page, 'sign'));
+  assert.ok(!page.has('read-on') && golden(page, 'agree'));
   page.desk.changes(ROW.mail, (shown) => { shown.agree!.text = shown.agree!.text.replace('15 January', '16 January'); });
   page.give();
   page.press('show-new');
-  assert.ok(page.has('read-on') && !golden(page, 'sign'));
+  assert.ok(page.has('read-on') && !golden(page, 'agree'));
 });
 
 test('under the same print stands what the person saw, whatever comes with it, and what is new comes with a new print', () => {
@@ -131,53 +117,6 @@ test('each half second counts from when somebody can see what came, and what sto
     if (isNew) { page.after(700); assert.equal(does(page), true, does.name); }
   }
 });
-test('a key ends only after the page has asked for that one, and digits let in only the key that they were compared with', () => {
-  const page = reach('keys');
-  page.event({ what: 'press', act: 'remove-key', value: page.desk.given.keys[1]!.id });
-  assert.equal(page.state.finger, null);
-  const swapped = comparing();
-  swapped.desk.given.keys = swapped.desk.given.keys.filter(({ waits }) => waits !== true);
-  swapped.desk.given.keys.push(key('computer', null, { id: 'a stranger', waits: true }));
-  swapped.give();
-  swapped.event({ what: 'digits', key: 'new' });
-  assert.deepEqual([swapped.state.finger, did(swapped)], [null, []]);
-  /** The same while the finger is asked for. */
-  const later = comparing();
-  later.event({ what: 'digits', key: 'new' });
-  assert.equal(later.state.finger?.why, 'letIn');
-  later.desk.given.keys = later.desk.given.keys.filter(({ waits }) => waits !== true);
-  later.desk.given.keys.push(key('computer', null, { id: 'a stranger', waits: true }));
-  later.give();
-  later.finger();
-  assert.deepEqual(did(later), []);
-});
-
-test('five wrong tries are five for the key, not for a visit, and the desk counts them too', () => {
-  const page = reach('keys-compare');
-  for (let n = 0; n < 4; n += 1) { wrong(page); page.press('Your keys'); page.press('Type its digits'); }
-  assert.ok(page.says('You can try 1 more time.'), JSON.stringify(page.lines()));
-  assert.deepEqual(did(page), []);
-  wrong(page);
-  assert.ok(page.says('This device cannot let that key in any more.'));
-  page.press('Your keys');
-  page.press('Type its digits');
-  assert.ok(page.says('This device cannot let that key in any more.'));
-  /** Three went wrong before the page was opened anew. */
-  const other = reach('keys-compare');
-  other.desk.given.keys.at(-1)!.tries = 2;
-  other.give();
-  wrong(other);
-  assert.ok(other.says('You can try 1 more time.'));
-  wrong(other);
-  assert.ok(other.says('This device cannot let that key in any more.'));
-  const next = reach('keys-compare');
-  for (let n = 0; n < 4; n += 1) wrong(next);
-  next.desk.given.keys.pop();
-  next.desk.given.keys.push(key('computer', null, { id: 'another', waits: true }));
-  next.give();
-  assert.ok(!next.says('You can try'), 'another key has its own five');
-});
-
 test('an answer that a desk of tomorrow holds up for a reason of its own says that nobody has read it, and blames no computer', () => {
   const page = reach('irreversible-no-lead');
   page.desk.answer(ROW.money).held = { why: 'a-word-of-tomorrow', on: 'Attic', since: NOW };
@@ -186,20 +125,13 @@ test('an answer that a desk of tomorrow holds up for a reason of its own says th
   assert.ok(!page.says('silent') && !page.says('no open thread'));
 });
 
-test('a doubt that has ended is not said before the next answer', () => {
-  const doubted = (until: string | null) => go(open({ who: 'hanna', device: 'phone' }, (given: Given) => { given.waits.push(ASKS.money()); given.doubt = { why: 'page-differs', on: 'Attic', since: clock('10:38'), until }; }), ROW.money);
-  const lines = (page: Page) => page.lines().filter((line) => line.includes('this page differed'));
-  assert.ok(lines(doubted(null)).length > 0);
-  assert.deepEqual(lines(doubted(clock('10:41'))), []);
-});
-
-test('a clock that goes back holds nothing up: the session and the half second last as long as they had, and what the page counts on goes back too', () => {
+test('a clock that goes back holds nothing up: what is heard and the half second last as long as they had, and what the page counts on goes back too', () => {
   const page = at('returns', 'phone');
   const [now, back] = [page.state.at, 3_600_000];
   const before = page.state;
   page.event({ what: 'tick', at: now - back });
   assert.equal(page.state.at, now - back);
-  for (const name of ['heard', 'shownAt', 'session'] as const) assert.equal(page.state[name], before[name] === null ? null : before[name] - back, name);
+  for (const name of ['heard', 'shownAt'] as const) assert.equal(page.state[name], before[name] === null ? null : before[name] - back, name);
   assert.equal(page.state.at - page.state.ahead, now - before.ahead, 'the hour of the desk');
   page.event({ what: 'press', act: 'pick', value: 1, at: now - back + 100 });
   assert.deepEqual(did(page), [], 'within the half second');
@@ -207,22 +139,22 @@ test('a clock that goes back holds nothing up: the session and the half second l
   assert.equal(did(page).length, 1, 'after it');
 });
 
-test('a text to sign that names nobody has no buttons for anybody, and an agent can be told', () => {
+test('a text to agree to that names nobody has no buttons for anybody, and an agent can be told', () => {
   for (const who of ['hanna', 'omar'] as const) {
     const page = go(open({ who, device: 'phone' }, (given) => { given.waits = [{ ...ASKS.pay(), for: null }]; given.areas = []; }), ROW.pay);
-    assert.ok(page.says('This text names nobody who may sign it, so nobody can. The lead of Returns portal has to put a name in.'));
+    assert.ok(page.says('This text names nobody who may agree to it, so nobody can. The lead of Returns portal has to put a name in.'));
     assert.ok(page.has('Copy for an agent'));
-    for (const act of ['sign', 'pick', 'send', 'read-on']) { assert.ok(!page.buttons().some((one) => one.act === act), act); page.event({ what: 'press', act, value: 1 }); }
+    for (const act of ['agree', 'pick', 'send', 'read-on']) { assert.ok(!page.buttons().some((one) => one.act === act), act); page.event({ what: 'press', act, value: 1 }); }
     page.event({ what: 'write', field: ROW.pay, text: 'yes' });
     page.event({ what: 'press', act: 'send', value: ROW.pay });
-    assert.deepEqual([page.state.finger, did(page)], [null, []]);
+    assert.deepEqual(did(page), []);
   }
 });
 
 test('whatever is missing in what the desk gives, the page stands, and the question is told as one that it cannot show', () => {
   const given = open({ who: 'hanna', device: 'phone' }).desk.given;
   const failed: string[] = [];
-  const tries = (what: string, change: (given: any) => void) => { try { const page = open({ who: 'hanna', device: 'computer' }, change); for (const place of ['home', 'more', 'keys']) { page.event({ what: 'press', act: 'go', value: place }); page.everything(); } } catch (error) { failed.push(`${what}: ${(error as Error).message}`); } };
+  const tries = (what: string, change: (given: any) => void) => { try { const page = open({ who: 'hanna', device: 'computer' }, change); for (const place of ['home', 'more']) { page.event({ what: 'press', act: 'go', value: place }); page.everything(); } } catch (error) { failed.push(`${what}: ${(error as Error).message}`); } };
   for (const name of Object.keys(given)) for (const value of [undefined, null, 7]) tries(`given.${name}=${value}`, (all) => { all[name] = value; });
   for (const list of ['areas', 'keys', 'log', 'news', 'faults', 'removed', 'ended'] as const) for (const value of [null, 7, {}]) tries(`${list}[0]=${value}`, (all) => { all[list] = [value]; });
   assert.deepEqual(failed, []);
@@ -249,12 +181,12 @@ test('a button that leads outside says where, and no address that only looks lik
   assert.ok(page.says('github.com.evil.example/x'));
 });
 
-test('what the project does once a text is signed stands above the button that signs', () => {
+test('what the project does once a text is agreed to stands above the button that agrees', () => {
   for (const device of EACH) {
     const page = go(open({ who: 'hanna', device }, (given) => { const item = ASKS.mail(); item.shown.does = 'The comparison of the carriers begins.'; given.waits = [item]; given.areas = []; }), ROW.mail);
     const lines = page.lines();
     const does = lines.findIndex((line) => line.includes('The comparison of the carriers begins.'));
-    assert.ok(does >= 0 && does < lines.findIndex((line) => line.startsWith('Sign')), JSON.stringify(lines.slice(-8)));
+    assert.ok(does >= 0 && does < lines.findIndex((line) => line.startsWith('Agree')), JSON.stringify(lines.slice(-8)));
     assert.ok(!reach('consent', device).says('The comparison of the carriers begins.'));
   }
 });

@@ -1,7 +1,7 @@
 import { textOf } from '../../../src/shared/both/bytes.js';
 import type { ComputerKey, OpenKey } from '../../../src/shared/ports/computer-key.ts';
 import { makeDisk, type Disk } from '../../things/disk.ts';
-import { pairFor, publicOf, signedWith } from '../../things/key-window.ts';
+import { pairFor, publicOf, signedWith } from '../../things/computer-keys.ts';
 
 const BEGINS = 'the computer ';
 async function opened(name: string): Promise<OpenKey> {

@@ -76,7 +76,7 @@ test('a program gets every answer since a moment at once, signed as it was, and 
   const { code, says } = await types();
   const said = JSON.parse(says) as { form: number; answers: { mark: string; proof: object }[]; more: boolean };
   assert.deepEqual([code, Object.keys(said), said.form, said.more, said.answers[0]!.mark], [0, ['form', 'answers', 'keys', 'more'], 1, false, '1001/1']);
-  assert.deepEqual(said.answers[0]!.proof, (await asker.call('show', { item: 1001 }))!['answers'][0].proof);
+  assert.deepEqual(said.answers[0]!.proof, { ...(await asker.call('show', { item: 1001 }))!['answers'][0].proof, signed: null });
   ends = false;
   assert.equal((await types()).code, 5);
   computer.desk.silent = true;

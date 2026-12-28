@@ -13,12 +13,9 @@ export const became = {
   noNetwork: 'No network. Your answer stays here and goes out when you open this page with a network.',
   unsure: 'Cannot tell whether it arrived. The page keeps sending the same answer, so nothing can happen twice.',
   unsureThere: 'Cannot tell whether it arrived. The computer looks in the thread and sends it again only when it is not there, so nothing can happen twice.',
-  badSignature: 'The signature was not accepted. Nothing was done with it.', answerAgain: 'Answer again',
-  wrongHour: 'The hour on your answer cannot be right, so the answer was not taken. Nothing was done with it.',
-  older: 'Another answer to this question bears a later hour, so this one was not taken. Nothing was done with it.', againFrom: 'The clock of Front Desk was wrong, so you can answer again only from {time} on.',
+  answerAgain: 'Answer again',
   badCall: 'This page made a mistake and the answer did not go out.',
   didNotGoOut: 'This did not go out.', waitsAgain: 'The question waits for you again.',
-  keyEnded: 'It came from {key}. That key was removed at {time}, before the answer reached {project}.', consentKeyEnded: 'It came from {key}. That key was removed at {time}, before the consent reached {project}.',
   openQuestion: 'Open the question',
   writeAbout: 'Write about it',
   first: '{person} answered first, at {time}: {answer}. Your answer does not count.',
@@ -28,12 +25,11 @@ export const became = {
   hasConsent: '{project} has your consent. Nothing has gone out yet.', hasAnswer: '{project} has your answer. Nothing has been done yet.',
   takeConsentBack: 'Take the consent back', takeAnswerBack: 'Take the answer back',
   begun: 'Begun at {time}. No word since. It can no longer be stopped here.',
-  wentOut: '{project} says it went out at {time}.', done: '{project} says it was done at {time}.', seeSigned: 'See what you signed',
+  wentOut: '{project} says it went out at {time}.', done: '{project} says it was done at {time}.', seeAgreed: 'See what you agreed to',
   lostConsent: 'Nobody knows whether it went out.', lost: 'Nobody knows whether it was done.',
   nothingWent: 'Nothing went out.', nothingDone: 'Nothing was done.', hearsBack: '{project} hears that you took it back.',
   tooLateConsent: 'Too late to take it back: {project} says it went out at {time}.', tooLate: 'Too late to take it back: {project} says it was done at {time}.',
   answeredYou: '{project} answered you: “{words}”', answeredYouBelow: '{project} answered you:', rewritten: 'The question was rewritten after your words.',
-  notCounted: 'This answer does not count.', nobodyKnowsShown: 'Nobody can tell what this page showed you.',
   begunBy: '{area} began at {time}. No word since. It can no longer be stopped here.',
   inWords: 'in words',
   unknown: 'This page has no words for what became of this answer.',
@@ -41,22 +37,5 @@ export const became = {
   takenBack: 'Taken back. Nothing went out.',
 };
 
-/** At the question of an answer whose key was removed before it went out. */
-export const cutOff = {
-  answer: 'This answer did not go out', consent: 'This consent did not go out, and neither did the text',
-  notYours: 'If you did not write it, look at your other answers too.', notGiven: 'If you did not give it, look at your other answers too.',
-  takeOver: 'Take the words over',
-};
-
 /** What stands on the answer itself, and right under it. */
-export const mark = {
-  consent: 'Consent', consentSigned: 'Consent, signed', first: 'First, {time}', now: 'Now, {time}', signed: 'signed', notSignedSmall: 'not signed',
-  notSigned: 'Not signed',
-  newKeyOn: '{computer} does not know this key yet.', newKey: 'The computer of {project} does not know this key yet.', waitsForDigits: 'This waits for the digits of your key', typeOnce: 'Type its 20 digits there once.', worksAnyway: 'Your answer works all the same.', mayNotCount: 'This page cannot tell whether it counts.',
-  nobodyKnowsWhy: 'Since {since}. Nobody knows why.', nobodyKnowsWhyOn: '{computer}. Since {since}. Nobody knows why.', waitsUnknown: 'This waits, and this page has no words for the reason.',
-  waitsNotForSignature: 'This waits, but not for a signature',
-  notCheckedOn: 'From {since} {computer} could not check whether this page was still the real one.', notChecked: 'From {since} the computer of {project} could not check whether this page was still the real one.',
-  differedOn: 'From {since} this page differed from the one {computer} knows.', differed: 'From {since} this page differed from the one the computer of {project} knows.',
-  untilChecked: 'Nobody can tell what this page showed you. So it waits until that computer has checked the page.',
-  untilClear: 'Nobody can tell what this page showed you. If this was only a newer version of the page, it goes on by itself. If not, the agent asks you again once the page is right.',
-};
+export const mark = { consent: 'Consent', first: 'First, {time}', now: 'Now, {time}' };

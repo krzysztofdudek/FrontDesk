@@ -30,8 +30,11 @@ const questionIn = (book: Book, item: string): Question | null => book.questions
 export function questionFor(who: Seer, book: Book, item: string): Question | null { const one = questionIn(book, item); return one && isThereFor(who, one.asked) ? one : null; }
 /** The question of this number, of another area, for a computer that may carry out the consents there. */
 export const consentFor = (who: Seer, book: Book, item: string): Question | null => { const one = questionIn(book, item); return one && mayConfirm(who, one.asked.area) ? one : null; };
-/** The number of the next question of the area of this computer, whose row begins at `first`. */
-export const nextFor = ({ area }: Seer, book: Book, first: number) => Math.max((book.last.get(area ?? '') ?? 0) + 1, first);
+/** The number of the next question of the area of this computer, whose row begins at `first`. Null when another area has it, for no number is given out twice. */
+export function nextFor({ area }: Seer, book: Book, first: number): number | null {
+  const next = Math.max((book.last.get(area ?? '') ?? 0) + 1, first);
+  return questionIn(book, `${next}`) === null ? next : null;
+}
 /** Those for whoever asks that nobody has taken back. Whether one is answered, the answers know. */
 export const openFor = (who: Seer, book: Book): readonly Question[] => [...book.questions.values()].filter(({ asked, ended }) => ended === null && isThereFor(who, asked));
 /** Whether a return of the desk ended it. Nobody gave a reason, and no other line looks like that. */

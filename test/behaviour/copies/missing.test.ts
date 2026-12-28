@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { answerTo, byFinger, hand, waiting } from '../../../sim/past-the-page.ts';
+import { answerTo, unsigned, hand, waiting } from '../../../sim/past-the-page.ts';
 import { decision, file } from '../../../sim/worlds/agents-ask.ts';
 import { copiedDesk, HOUR, LOOKS, ROOT, type CopiedDesk } from '../../../sim/worlds/copied.ts';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
@@ -120,7 +120,7 @@ test('an answer that was refused as it came names files that nobody may ever hav
   await one.at.pass(12_000);
   const never = { name: 'never.txt', type: 'text/plain', bytes: 5, sha256: sumOf('never'), says: null };
   const text = answerTo(one.at, page, String(item), { words: 'see the file', files: [never] });
-  const handed = { do: 'answer', id: 'one', about: null, instead: null, question: waiting(page, String(item)), proof: { text, signed: await byFinger(one.at, page, text) } };
+  const handed = { do: 'answer', id: 'one', about: null, instead: null, question: waiting(page, String(item)), proof: { text, signed: unsigned() } };
   assert.equal((await one.attic.call('change', { item: Number(item), print: String(print), thread, question: decision() }))!.ok, true);
   assert.deepEqual(await hand(page, handed), { done: null });
   page.close();

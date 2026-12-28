@@ -1,5 +1,5 @@
-import { answerOf, cutOffOf, entriesOf, hasLead, rowIdOf } from './answering.js';
-import { isConsent, isRefusal } from './became.js';
+import { answerOf, entriesOf, hasLead, rowIdOf } from './answering.js';
+import { isRefusal } from './became.js';
 import { answerable } from './opening.js';
 import { againstSeen, canBeTakenBack, hintOf } from './question.js';
 import { unseenIn } from '../../shared/both/letters.js';
@@ -53,9 +53,6 @@ const optionsOf = (item, { was, mark, still }) => answersOf(item).map((option, a
   gold: !still && (item.kind === 'decision' ? Boolean(option.recommended) : at === 0),
 }));
 
-/** What the desk has said about this page: before an answer that would have to wait for a word, and beside one that does. */
-const doubtOf = ({ given }, item) => given.doubt?.why === 'page-differs' && given.doubt.until === null && !canBeTakenBack(item) ? given.doubt : null;
-
 /** The parts of this question that were opened by a touch. */
 const openedOf = ({ folds }, id) => Object.keys(own(folds, id) ?? {}).filter((name) => folds[id][name] === true);
 const goesOut = (file) => file.goes_out === true;
@@ -83,10 +80,9 @@ export function askSeen(state) {
   const later = item.now.later ?? null;
   return {
     is: 'question', id, head, item, device,
-    cutOff: mine && !end ? cutOffSeen(state, open, text) : null,
     askedBy: given.you.runs === true ? shown.asks ?? item.asks ?? null : null, stands: end || redo ? null : shown.stands, due: end ? null : dueOf(state, item),
     final: item.kind !== 'consent' && !canBeTakenBack(item) ? { says: shown.permanent_says ?? null } : null,
-    doubt: end ? null : doubtOf(state, item), area: apartOf(state, item), project: item.project,
+    area: apartOf(state, item), project: item.project,
     end: end && { ...end, ...endWords(state, end, text) },
     waitsFor: mine ? null : item.for, nobody: !mine && isForNobody(open) ? { find: ['front-desk', item.item, 'for-nobody'].join(' ') } : null, mine, print: item.print, later: later && end === null ? later : null, copied: item.now.copied === true && mine && end === null && redo === null,
     spoke: end || redo ? null : spokeOf(state, id),
@@ -96,11 +92,11 @@ export function askSeen(state) {
     below: state.below.id === id ? state.below : null,
     foot: !canAnswer ? null : {
       away,
-      signing: item.kind === 'consent' && approves !== null && !writing && !(redo && !wasRefused) ? { read: own(state.read, id) === item.print, to: shown.agree.to, toDiffers: seenText.to !== null, files: shown.files.filter(goesOut).map(({ name }) => name) } : null,
+      agreeing: item.kind === 'consent' && approves !== null && !writing && !(redo && !wasRefused) ? { read: own(state.read, id) === item.print, to: shown.agree.to, toDiffers: seenText.to !== null, files: shown.files.filter(goesOut).map(({ name }) => name) } : null,
       refuse: item.kind === 'consent' && !wasRefused ? drawn.find(({ option }) => option.code === 'drop') ?? null : null,
       about: about === null ? null : { paragraph: seenText.paragraphs.find(({ at }) => at === about)?.text ?? '' },
-      field: { id, text, files, arrow: text.trim() !== '' || files.length > 0 }, noRoom: noRoomIn(state, id), hint: touchedHint(state, text) ?? hintFor(state, item, text, files.length > 0 || about !== null),
-      when: state.asksWhen ? Object.keys(hoursOf(state)) : null, computer: device === 'phone' && given.keys.some(({ device: kind, ended }) => kind === 'computer' && ended === null),
+      field: { id, text, files, arrow: text.trim() !== '' || files.length > 0 }, noRoom: noRoomIn(state, id), hint: hintFor(state, item, text, files.length > 0 || about !== null),
+      when: state.asksWhen ? Object.keys(hoursOf(state)) : null, computer: device === 'phone',
     },
   };
 }
@@ -109,20 +105,10 @@ function spokeOf(state, id) {
   const entry = entriesOf(state).findLast((one) => one.kind === 'answer' && rowIdOf(one) === id && one.state === 'arrived' && one.replies?.length > 0);
   return entry ? { answer: { kind: entry.question.kind, options: answersOf(entry.question), option: entry.pick === null ? null : answersOf(entry.question)[entry.pick - 1] ?? null }, words: entry.words, at: entry.said?.at ?? entry.at, project: entry.project, replies: entry.replies } : null;
 }
-/** An answer to this that never went out, as it was written. Its words can be taken over as long as the field is empty. */
-function cutOffSeen(state, { id, item }, text) {
-  const entry = cutOffOf(state, id);
-  return entry && { id, consent: isConsent(entry), answer: { kind: entry.question.kind, options: answersOf(entry.question), option: entry.pick === null ? null : answersOf(entry.question)[entry.pick - 1] ?? null }, words: entry.words, key: entry.key, project: item.project, canTake: entry.words !== null && text.trim() === '' };
-}
-/** While the finger is asked for, an answer that cannot be undone was touched, and the words beside it hold it up. */
-function touchedHint({ finger }, text) {
-  const then = finger?.then;
-  return then?.do === 'answer' && then.pick !== null && then.row.item.kind !== 'consent' && !canBeTakenBack(then.row.item) && text.trim() !== '' ? { hint: 'words-hold-up', pick: then.row.item.kind === 'decision' ? then.pick : null } : null;
-}
 /** A letter goes out as an answer only while the buttons work. */
 function hintFor(state, item, text, more) {
   const hint = hintOf(item, text, more);
-  return hint && (hint.hint === 'decides-nothing' || isAlive(state)) ? hint : null;
+  return hint && (['decides-nothing', 'holds-up'].includes(hint.hint) || isAlive(state)) ? hint : null;
 }
 function endWords(state, end, text) {
   const words = text.trim() === '' ? null : text;

@@ -1,4 +1,4 @@
-import type { Installation } from '../../src/print/domain/page.ts';
+import type { Installation } from '../../src/served/domain/page.ts';
 
 const bytesOf = (text: string) => new TextEncoder().encode(text);
 
@@ -14,7 +14,7 @@ const FILES: Readonly<Record<string, string>> = {
   'src/page/look/icon.svg': '<svg viewBox="0 0 8 8"/>',
   'src/page/look/icon.png': 'the dots of an icon',
   'src/page/state/screen.js': 'export const next = (state) => state;',
-  'src/shared/both/signed.js': 'export const answerText = (answer) => answer;',
+  'src/shared/both/text.js': 'export const answerText = (answer) => answer;',
   'src/words/sentences/answers.js': "export const ANSWERS = { 'answer.take-back': 'Take back' };",
 };
 

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { cp, stat, statfs } from 'node:fs/promises';
+import files, { cp, lstat, mkdir, rename, stat, statfs, symlink, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import test, { type TestContext } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { invented } from '../../../sim/ports/shared/file-store.ts';
 import { makeDisk } from '../../../sim/things/disk.ts';
 import { folderStore } from '../../../src/shared/adapters/file-store/folder.ts';
+import { ownStore } from '../../../src/shared/adapters/file-store/own.ts';
 import type { FileStore } from '../../../src/shared/ports/file-store.ts';
 import { hurt, waitedForDisk } from '../../driver/cut.ts';
 import { folderFor } from '../../driver/folder.ts';
@@ -110,6 +112,91 @@ contract('real', async (t) => {
     cutAt: async (change, run) => await hurt(change, 'cut', run) >= change,
     async full(run) { await hurt(1, 'full', run); },
   };
+});
+
+/** The files of one account, either where they lay at first or where they have moved to. */
+for (const [side, at] of [['real own', '.config/front-desk'], ['real moved', '.oma/front-desk/data/computer']] as const) {
+  contract(side, async (t) => {
+    const folder = await folderFor(t);
+    let home = 'home';
+    await mkdir(folder.path(`home/${at}`), { recursive: true, mode: 0o700 });
+    return {
+      store: ownStore(folder.path('home')),
+      another: () => ownStore(folder.path(home)),
+      async die() { await cp(folder.path('home'), folder.path('left'), { recursive: true }); home = 'left'; },
+      text: (name) => folder.text(`home/${at}/${name}`),
+      cutAt: async (change, run) => await hurt(change, 'cut', run) >= change,
+      async full(run) { await hurt(1, 'full', run); },
+    };
+  });
+}
+
+/** Moves the files of an account as soon as the next one of these calls begins, so the look at the place is already over. */
+async function movingAt(call: 'readFile' | 'writeFile' | 'readdir' | 'stat' | 'rm', home: string, isLaid: boolean, run: () => Promise<unknown>): Promise<unknown> {
+  const real = files[call] as (...all: unknown[]) => Promise<unknown>;
+  const [old, moved] = [`${home}/.config/front-desk`, `${home}/.oma/front-desk/data/computer`];
+  let isMoved = false;
+  (files as unknown as Record<string, unknown>)[call] = async (...all: unknown[]) => {
+    if (!isMoved) {
+      isMoved = true;
+      await mkdir(`${home}/.oma/front-desk/data`, { recursive: true });
+      await rename(old, moved);
+      if (isLaid) await writeFile(old, '');
+    }
+    return real(...all);
+  };
+  syncBuiltinESMExports();
+  try { return await run(); } finally {
+    (files as unknown as Record<string, unknown>)[call] = real;
+    syncBuiltinESMExports();
+  }
+}
+
+test('real own file-store: what was moved after the look at the place is found at the new one, with a file under the old name or without', async (t) => {
+  for (const isLaid of [true, false]) {
+    const folder = await folderFor(t);
+    const home = folder.path('home');
+    const there = async () => { await folder.put('home/.config/front-desk/a.json', 'x'); return ownStore(home); };
+    const cases = [
+      ['readFile', (store: FileStore) => store.get('a.json'), { text: 'x' }],
+      ['readFile', (store: FileStore) => store.bytes('a.json'), new TextEncoder().encode('x')],
+      ['readdir', (store: FileStore) => store.names(), ['a.json']],
+      ['writeFile', (store: FileStore) => store.put('a.json', 'y'), 'written'],
+      ['rm', (store: FileStore) => store.drop('a.json'), 'gone'],
+    ] as const;
+    for (const [call, does, came] of cases) {
+      await files.rm(home, { recursive: true, force: true });
+      const store = await there();
+      assert.deepEqual(await movingAt(call, home, isLaid, () => does(store)), came, `${call}, ${isLaid}`);
+      assert.equal(await folder.text('home/.oma/front-desk/data/computer/a.json'), call === 'writeFile' ? 'y' : call === 'rm' ? null : 'x', `${call}, ${isLaid}`);
+    }
+  }
+});
+
+test('real own file-store: reading and writing makes no folder that says which place counts, and a setting goes into config', async (t) => {
+  const folder = await folderFor(t);
+  const home = folder.path('home');
+  const store = ownStore(home);
+  assert.deepEqual([await store.get('a.json'), await store.put('a.json', 'x'), await store.hold('a.json'), await store.names(), await store.drop('a.json')], ['nothing there', 'could not ask', 'could not ask', [], 'gone']);
+  assert.equal(await store.put('computer.json', '{}'), 'written');
+  assert.equal(await folder.text('home/.oma/front-desk/config/computer.json'), '{}');
+  for (const gone of ['.config', '.oma/front-desk/data']) await assert.rejects(lstat(folder.path(`home/${gone}`)), { code: 'ENOENT' }, gone);
+});
+
+test('real own file-store: settings at the old place beside the folder of the new one close everything, a link to a folder is as good as one, and one that leads nowhere closes', { skip: process.platform === 'win32' }, async (t) => {
+  const folder = await folderFor(t);
+  const linked = folder.path('linked');
+  await folder.put('elsewhere/a.json', 'x');
+  await mkdir(`${linked}/.config`, { recursive: true });
+  await symlink(folder.path('elsewhere'), `${linked}/.config/front-desk`);
+  assert.deepEqual(await ownStore(linked).get('a.json'), { text: 'x' });
+  const nowhere = folder.path('nowhere');
+  await mkdir(`${nowhere}/.config`, { recursive: true });
+  await symlink(folder.path('not-there'), `${nowhere}/.config/front-desk`);
+  assert.deepEqual([await ownStore(nowhere).get('a.json'), await ownStore(nowhere).put('computer.json', '{}')], ['could not ask', 'could not ask']);
+  await folder.put('both/.config/front-desk/computer.json', '{}');
+  await mkdir(folder.path('both/.oma/front-desk/data/computer'), { recursive: true });
+  assert.deepEqual([await ownStore(folder.path('both')).get('computer.json'), await ownStore(folder.path('both')).put('a.json', 'x')], ['could not ask', 'could not ask']);
 });
 
 test('real file-store: a place that cannot be written is said, and is no lack of room', async (t) => {

@@ -1,4 +1,4 @@
-import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, lstat, mkdir, open, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -13,7 +13,7 @@ function noRoom(error: unknown): 'no room' {
 async function orNothing<T>(asked: Promise<T>): Promise<T | null> {
   try { return await asked; } catch (error) { if (codeOf(error) === 'ENOENT') return null; throw error; }
 }
-const folderOf = (path: string) => mkdir(dirname(path), { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
+export const folderOf = (path: string) => mkdir(dirname(path), { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
 /** The bytes of a new file can be on the disk and its name not yet, so a power failure would take it away. Windows opens no folder. */
 async function keepName(path: string): Promise<void> {
   if (process.platform === 'win32') return;
@@ -21,9 +21,28 @@ async function keepName(path: string): Promise<void> {
   try { await folder.sync(); } finally { await folder.close(); }
 }
 
-/** The line is on the disk before this answers. Without room nothing of it stays, or the next line would be glued to it. */
-export async function addLine(path: string, line: string): Promise<'written' | 'no room'> {
-  await folderOf(path);
+/** What lies under this name. A link is one only when it leads to a folder, and whatever nobody can find out is not "nothing". */
+export async function liesAt(path: string): Promise<'nothing' | 'folder' | 'link' | 'file' | 'could not ask'> {
+  try {
+    const under = await lstat(path);
+    if (!under.isSymbolicLink()) return under.isDirectory() ? 'folder' : 'file';
+    return (await stat(path)).isDirectory() ? 'link' : 'could not ask';
+  } catch (error) {
+    if (codeOf(error) !== 'ENOENT') return 'could not ask';
+    /** A link that leads nowhere fails in the same way as no name at all, so the name is looked at by itself. */
+    return lstat(path).then(() => 'could not ask' as const, (itself) => codeOf(itself) === 'ENOENT' ? 'nothing' as const : 'could not ask' as const);
+  }
+}
+
+/** Whether the folders above a file are made before it is written, or are left as they are. */
+type Folders = 'made' | 'left';
+
+/**
+ * The line is on the disk before this answers. Without room nothing of it stays, or the next line would be glued to it.
+ * With `left` no folder is made, and a folder that is not there is a failure.
+ */
+export async function addLine(path: string, line: string, folders: Folders = 'made'): Promise<'written' | 'no room'> {
+  if (folders === 'made') await folderOf(path);
   const before = (await orNothing(stat(path)))?.size ?? null;
   try {
     await appendFile(path, `${line}\n`, { flush: true, mode: FOR_ONE_ACCOUNT.file });
@@ -41,6 +60,10 @@ export async function addLine(path: string, line: string): Promise<'written' | '
 export async function roomIn(folder: string): Promise<number> {
   const { bavail, bsize } = await statfs(folder);
   return bavail * bsize;
+}
+/** The same for a folder that need not be there yet, and nothing is made: the disk of the nearest one above it counts. */
+export async function roomNear(folder: string): Promise<number> {
+  return await orNothing(roomIn(folder)) ?? (dirname(folder) === folder ? 0 : roomNear(dirname(folder)));
 }
 /** The same, and the folder is made when nobody has made it yet. */
 export async function roomAt(folder: string): Promise<number> {
@@ -95,6 +118,7 @@ async function halfOf(path: string): Promise<{ at: number; half: string } | null
   if (file === null) return null;
   try {
     let [at, half] = [(await file.stat()).size, Buffer.alloc(0)];
+    if (at > 0 && (await file.read(Buffer.alloc(1), 0, 1, at - 1)).buffer[0] === END_OF_LINE) return { at, half: '' };
     while (at > 0) {
       const from = Math.max(0, at - PART);
       const { buffer: part } = await file.read(Buffer.alloc(at - from), 0, at - from, from);
@@ -110,13 +134,13 @@ async function halfOf(path: string): Promise<{ at: number; half: string } | null
 export async function setHalfAside(path: string): Promise<void> {
   const found = await halfOf(path);
   if (found === null || found.half === '') return;
-  await addLine(`${path}.half`, found.half);
+  await addLine(`${path}.half`, found.half, 'left');
   await truncate(path, found.at);
 }
 
 /** Written beside and renamed in one move, so whoever reads finds the whole file before or the whole new one. */
-export async function replaceFile(path: string, what: string | Uint8Array): Promise<'written' | 'no room'> {
-  await folderOf(path);
+export async function replaceFile(path: string, what: string | Uint8Array, folders: Folders = 'made'): Promise<'written' | 'no room'> {
+  if (folders === 'made') await folderOf(path);
   return replaced(path, what);
 }
 /** The same, and at most the one folder of the file is made. When the one above it is missing this fails: the disk to which both belong may only be taken out. */
@@ -147,24 +171,52 @@ const held: DatabaseSync[] = [];
 const TAKEN = 5;
 /** Whoever only looks is in the way for less than a thousandth of a second. */
 const LOOKS_MS = 50;
+/** Together ten seconds of rest: whoever holds a journal for so long hangs. */
+const RESTS_MS = 5;
+const TRIES = 2000;
+const restABit = () => new Promise<void>((done) => { setTimeout(done, RESTS_MS); });
 
 /**
- * Whether this program is now the only one that holds the file. The database that comes with Node asks the system for the
- * hold, and the system ends it with the program. A number written into a file would outlive it.
+ * The database that comes with Node asks the system for the hold, and the system ends it with the program. A number
+ * written into a file would outlive it. Nothing but the database may open the file: the system lets go of every hold that
+ * a program has on a file as soon as the program closes it in any other way.
  */
-export async function holdFile(path: string): Promise<boolean> {
-  await folderOf(path);
-  await appendFile(path, '', { mode: FOR_ONE_ACCOUNT.file });
-  const file = new DatabaseSync(path, { timeout: LOOKS_MS });
+async function lockOn(path: string, timeout: number): Promise<DatabaseSync | 'taken'> {
+  const isNew = await orNothing(stat(path)) === null;
+  const file = new DatabaseSync(path, { timeout });
   try {
+    if (isNew) await chmod(path, FOR_ONE_ACCOUNT.file);
     file.exec('PRAGMA journal_mode = MEMORY; BEGIN EXCLUSIVE');
-    held.push(file);
-    return true;
+    return file;
   } catch (error) {
     file.close();
-    if ((error as { errcode?: unknown }).errcode === TAKEN) return false;
+    if ((error as { errcode?: unknown }).errcode === TAKEN) return 'taken';
     throw error;
   }
+}
+
+/** Whether this program is now the only one that holds the file. */
+export async function holdFile(path: string, folders: Folders = 'made'): Promise<boolean> {
+  if (folders === 'made') await folderOf(path);
+  const file = await lockOn(path, LOOKS_MS);
+  if (file === 'taken') return false;
+  held.push(file);
+  return true;
+}
+/**
+ * Does the work while no other program does any on this path, and lets go after it. The database gets no time of its own
+ * to wait, for the whole program would stand still. A folder that is not there fails, and is not called taken.
+ */
+export async function alone<T>(path: string, work: () => Promise<T>, rest: () => Promise<void> = restABit): Promise<T | 'taken'> {
+  await stat(dirname(path));
+  for (let tries = 0; tries < TRIES; tries += 1) {
+    const hold = await lockOn(`${path}.lock`, 0);
+    if (hold !== 'taken') {
+      try { return await work(); } finally { hold.close(); }
+    }
+    await rest();
+  }
+  return 'taken';
 }
 /** Whether a program holds the file now. It is only read, so an account that may not write there can ask too. */
 export async function isHeldFile(path: string): Promise<boolean> {

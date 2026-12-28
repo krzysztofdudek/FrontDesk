@@ -52,7 +52,7 @@ test('when the last good copy is older than 50 hours the page says it, with its 
   assert.deepEqual(await texts(page), [[OLD, false]]);
 });
 
-test('it calls nobody by night, and only whoever runs the page reads it', async () => {
+test('it calls nobody by night', async () => {
   const { at, studio } = await twoAreas(RIGHTS);
   const page = await away(at);
   const omar = await at.browser('Omar Lind', 'computer');
@@ -65,7 +65,7 @@ test('it calls nobody by night, and only whoever runs the page reads it', async 
   assert.deepEqual([at.own.disk.files.get('desk/talk.jsonl')?.includes(OLD), page.calls.length], [true, 0]);
   await at.pass(8 * HOUR);
   assert.equal(page.calls.length, 1, 'at seven in the morning');
-  assert.deepEqual([await texts(page), await alarmsOf(omar)], [[[OLD, true]], []]);
+  assert.deepEqual(await texts(page), [[OLD, true]]);
 });
 
 test('a desk that was off or asleep waits two hours for a copy before it says anything, and one that never had any waits 50 from its start', async () => {

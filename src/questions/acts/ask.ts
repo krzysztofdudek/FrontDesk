@@ -7,7 +7,7 @@ import type { Thread } from '../../shared/domain/thread.ts';
 import { isInCopy } from '../../shared/domain/went-back.ts';
 import type { Journal } from '../../shared/ports/journal.ts';
 import { after, EMPTY, keptFor, nextFor, openFor, questionFor, wordsOf, type Book, type Gives, type Line, type Question as Standing } from '../domain/book.ts';
-import { needsFinger, printed, printOf } from '../domain/question.ts';
+import { isFinal, printed, printOf } from '../domain/question.ts';
 import { readLine, writeLine } from '../forms/questions.ts';
 import type { Asked, CallOf, Question } from '../forms/wire.ts';
 
@@ -54,7 +54,8 @@ export const ask = (questions: Questions, who: Seer, call: Once, { project, thre
   const { area } = who;
   if (area === null) return refuse('not-yours');
   const item = nextFor(who, book, first);
-  if (until !== null && item >= until) return refuse('full');
+  /** A number that is taken is refused with the same word as a row that is full, or this would tell of another area. */
+  if (item === null || (until !== null && item >= until)) return refuse('full');
   const asked = printed({ desk, area, item: `${item}`, project, kind: question.kind, since: now, asks: asksFor(thread, project), for: signs, shown: question });
   const same = thread && askedBefore(who, book, thread, asked);
   if (same && !isAnswered(same.asked)) return done({ kind: 'same', at: now, once: call, item: same.asked.item });
@@ -72,7 +73,7 @@ export const change = (questions: Questions, who: Seer, call: Once, { item, prin
   if (one.asked.print !== print) return refuse('changed');
   if (isHeld(one.asked)) return refuse('answered');
   /** An answer to it orders nothing any more, whatever it asks for from now on. */
-  if (needsFinger({ ...one.asked, kind: question.kind, shown: question }) && isInCopy(book.back, item)) return refuse('went-back');
+  if (isFinal({ ...one.asked, kind: question.kind, shown: question }) && isInCopy(book.back, item)) return refuse('went-back');
   if (!isDue(question, now)) return refuse('bad-call:question.by');
   if (isFull) return refuse('no-room');
   const { print: _, ...before } = one.asked;

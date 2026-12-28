@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { answers, answerTo, byFinger, hand, meIn, moment } from '../../../sim/past-the-page.ts';
+import { answers, answerTo, unsigned, hand, meIn, moment } from '../../../sim/past-the-page.ts';
 import { ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
-import { deskText } from '../../../src/shared/both/signed.js';
+import { deskText } from '../../../sim/things/old-texts.ts';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 const [SECOND, HOUR, DAY, SENT] = [1000, 3_600_000, 86_400_000, 14_000];
@@ -70,7 +70,7 @@ test('a consent keeps its files until somebody has acted by it', async () => {
   const mail = await filesOf(at, 'rates', ROW.mail);
   await page.go(ROW.mail);
   page.scrollToEnd();
-  await page.press('sign');
+  await page.press('agree');
   await at.pass(SENT);
   assert.equal(at.projects['rates']!.answers.length, 1);
   await page.sight(false);
@@ -99,7 +99,7 @@ test('what lies beside the talk stays as long as the talk, and a file that came 
   const page = await at.browser('Hanna Wilk');
   const [said, lost] = [await brings(at, page, 'said'), await brings(at, page, 'lost')] as unknown as { sha256: string }[];
   const text = deskText({ what: 'say', words: 'look', files: [said as never], ...meIn(page), at: moment(at) });
-  assert.deepEqual(await hand(page, { do: 'say', id: 'one', proof: { text, signed: await byFinger(at, page, text) } }), { done: null });
+  assert.deepEqual(await hand(page, { do: 'say', id: 'one', proof: { text, signed: unsigned() } }), { done: null });
   await page.sight(false);
   await at.pass(HOUR + SECOND);
   assert.deepEqual(files(at).map((path) => path.replace(apart, '$1')), [said, lost].map((one) => `files/${one!.sha256}.0`).toSorted());

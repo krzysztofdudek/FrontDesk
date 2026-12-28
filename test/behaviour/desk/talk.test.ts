@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openHouse, type Browser } from '../../../sim/house.ts';
-import { NOW, ROW, ZONE } from '../../../sim/worlds/hanna-asks.ts';
+import { ASKS, NOW, ROW, ZONE } from '../../../sim/worlds/hanna-asks.ts';
 import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
 
 const SOON = 2_000;
@@ -35,11 +35,10 @@ test('#talk: words to the coordinator go there with their files, signed by the p
   at.own.computer('Attic').silent = false;
   await at.pass(MINUTE);
   assert.equal(inLog(page, 'working').length, 1);
-  /** Another device of hers sees the same, and nobody else any of it. */
-  const [phone, omar] = [await at.browser('Hanna Wilk', 'phone'), await at.browser('Omar Lind')];
+  /** Another device of hers sees the same. */
+  const phone = await at.browser('Hanna Wilk', 'phone');
   assert.deepEqual(inLog(phone, 'coordinator'), inLog(page, 'coordinator'));
   assert.deepEqual(inLog(phone, 'mine'), inLog(page, 'mine'));
-  assert.ok(!JSON.stringify(omar.state.given).includes('labels are new'));
   await at.own.start();
   await at.pass(12_000);
   assert.equal(at.coordinator.got.length, 1);
@@ -71,12 +70,11 @@ test('words that nobody fetched say after a minute what they wait for, and go in
   assert.equal(at.coordinator.got.length, 1);
 });
 
-test('whoever has no coordinator can write to none, whatever they send', async () => {
-  const at = await house(['returns']);
-  const omar = await at.browser('Omar Lind');
-  assert.ok(!omar.all().some(({ field }) => field === 'say'));
-  await omar.go(ROW.returns);
-  await omar.press('30 days');
-  const { proof } = JSON.parse(new TextDecoder().decode(at.own.heard.findLast(({ door }) => door === 'hand-in')!.asked)) as { proof: unknown };
-  assert.equal((await omar.asks('hand-in', { do: 'say', id: 'words', proof }))!.said.refused, 'bad-call');
+test('where nobody coordinates there is no talk, and none can be written to, whatever the page sends', async () => {
+  const at = await openHouse({ page: HERE.page, site: HERE.site, people: [{ name: 'Hanna Wilk', runsThePage: true, projects: [], areas: ['Home'] }], projects: [{ key: 'returns', name: ASKS.returns().project, computer: 'Attic', asks: [ASKS.returns()] }] }, { start: NOW, zone: ZONE });
+  const page = await at.browser('Hanna Wilk');
+  assert.ok(!page.all().some(({ field }) => field === 'say'));
+  await page.go(ROW.returns);
+  await page.press('30 days');
+  assert.equal((await page.asks('hand-in', { do: 'say', id: 'words', words: 'Are you there?', files: [] }))!.said.refused, 'bad-call');
 });

@@ -36,9 +36,6 @@ export function noRoomFor({ given, files, sending }, bytes) {
 /** Whether the file that somebody wanted to add last still has no room. A project that takes its files makes some. */
 export const noRoomIn = (state, field) => { const bytes = own(state.tooMuch, field); return bytes === undefined ? null : noRoomFor(state, bytes); };
 
-/** The doors before which this device forgets what somebody wrote on it. */
-const FORGETS = ['removed', 'taken'];
-export const keepsNothing = (door) => FORGETS.includes(door?.kind);
 /** The buttons that need the desk work only while it answers. */
 export const isAlive = ({ network, desk }) => network === true && desk === 'answers';
 /** Why it cannot be reached now, or null. */
@@ -48,23 +45,11 @@ export const awayOf = ({ network, desk, heard }) => network !== true ? { why: 'n
 export const holdsUp = (state) => awayOf(state) ?? (state.given?.full === true ? { why: 'full', since: null } : null);
 
 /** What only the desk can do. Without it these buttons rest, because nobody could tell whether it was done. */
-const NEEDS_DESK = ['undo', 'bring-back', 'fetch', 'ask-remove', 'remove-key', 'was-me', 'add-device', 'stop-adding', 'go-on', 'not-mine', 'second-key', 'no-second-key', 'notice', 'anyway', 'pause', 'resume', 'rent', 'computers-seen'];
-export const restingOf = (state) => state.door || isAlive(state) ? [] : NEEDS_DESK;
+const NEEDS_DESK = ['undo', 'bring-back', 'fetch', 'notice', 'anyway', 'pause', 'resume', 'rent', 'computers-seen'];
+export const restingOf = (state) => isAlive(state) ? [] : NEEDS_DESK;
 
 /** The hour by the clock of the desk. The clock of a phone may stand elsewhere. */
 export const deskHour = ({ at, ahead }) => at - ahead;
-
-/** How long one finger opens a session. */
-export const SESSION_MS = 2 * 3_600_000;
-export const isPresent = ({ session, at }) => session !== null && at < session;
-export const present = (state) => ({ ...state, session: state.at + SESSION_MS });
-
-/** For these the finger opens a session. Under anything else it signs that alone. */
-export const OPENS_SESSION = ['starts', 'present'];
-/** Asks for the finger, once at a time. `then` says as data what it is for, and is done when the finger was given. */
-export const askFinger = (state, why, then) => state.finger ? state : want({ ...state, finger: { why, then } }, { want: 'finger', why, for: then });
-/** Opens a session where there is none. */
-export const askPresent = (state, then) => askFinger(state, state.session === null ? 'starts' : 'present', then);
 /** Before anything came, what this device kept from the last time says it. */
 export const isLed = ({ given, hadLead }) => given === null ? hadLead === true : given.you.coordinator === true;
 /** The desk cannot read the talk, so nothing written there would be kept. */

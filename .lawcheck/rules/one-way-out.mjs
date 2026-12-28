@@ -1,11 +1,13 @@
 import { asksIn } from './lib/asks.mjs';
-import { ASKS, FILES, HOMES, ONE_WAY } from './lib/project.mjs';
+import { ASKS, FILES, HOMES, ONE_WAY, SIGNS_FOR_ITSELF } from './lib/project.mjs';
 import { child, isOwn, outsideNamesOf, sourcesOf, textIn, walk } from './lib/tree.mjs';
 
 const CAREFUL = 'src/careful/';
 const FS = /^node:fs(\/promises)?$/;
 const READS = /^(readFile|readdir|readlink|realpath|stat|lstat|statfs|access|exists|watch|createReadStream|constants)(Sync)?$/;
 const SHELL = /['"`](\/(usr\/)?bin\/)?(ba|z|da|k)?sh['"`]/;
+/** What makes a private key or uses one. */
+const SIGNS = /^(sign|createSign|createPrivateKey|generateKey|generateKeySync|generateKeyPair|generateKeyPairSync|createECDH)$/;
 const HIDDEN = ['getBuiltinModule', 'createRequire', 'binding', 'dlopen'];
 
 /** Where npm keeps public packages. Any other address is somebody's own, or a program nobody has published. */
@@ -55,7 +57,7 @@ export async function check({ files: [file] }) {
   }
   out.push(...await asksIn(file));
   if (file.path.startsWith(CAREFUL)) out.push(...notWaitedFor(all, text));
-  for (const { line, name } of await outsideNamesOf(file)) if (['fetch', 'WebSocket', 'EventSource'].includes(name)) out.push({ line, message: `reaches the network by ${name}, which adds headers of its own and so tells a program from a phone; ${ASKS} asks with request from node:https` });
+  for (const { line, name } of await outsideNamesOf(file)) if (['fetch', 'WebSocket', 'EventSource'].includes(name)) out.push({ line, message: `reaches the network by ${name}, which knows no largest size and goes where an answer sends it; ${ASKS} asks with request from node:https` });
   for (const { node, parent } of all) {
     if (node.type === 'call_expression') {
       const [called, given] = [text(child(node, 'function')), child(node, 'arguments')];
@@ -73,6 +75,7 @@ export async function check({ files: [file] }) {
     }
     if (node.type === 'call_expression' && SHELL.test(text(child(node, 'arguments')))) out.push({ line: node.line, message: 'starts a shell; start the program itself with a list of arguments' });
     if (node.type === 'pair' && text(child(node, 'key')) === 'shell' && text(child(node, 'value')) !== 'false') out.push({ line: node.line, message: 'starts a shell; start the program itself with a list of arguments' });
+    if (/identifier/.test(node.type) && SIGNS.test(text(node)) && (parent?.type === 'import_specifier' || (parent?.type === 'member_expression' && node.field === 'property') || (parent?.type === 'call_expression' && node.field === 'function')) && !SIGNS_FOR_ITSELF.some((place) => file.path.startsWith(place))) out.push({ line: node.line, message: `makes or uses a private key with ${text(node)}; ${SIGNS_FOR_ITSELF.join(' and ')} do, and hand out none` });
     if (/identifier/.test(node.type) && HIDDEN.includes(text(node))) out.push({ line: node.line, message: `takes a module by ${text(node)}, where the law cannot see it; import it by its name` });
     if (/identifier/.test(node.type) && ['exec', 'execSync'].includes(text(node)) && parent?.type === 'import_specifier') out.push({ line: node.line, message: `uses ${text(node)}, which gives a text to a shell; start a program with a list of arguments` });
   }

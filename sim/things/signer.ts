@@ -1,8 +1,9 @@
-import { agreesTo, answerText, canonical, endText, momentOf, openingText, vouchText } from '../../src/shared/both/signed.js';
+import { agreesTo, answerText, canonical, momentOf } from '../../src/shared/both/text.js';
+import { endText, openingText, vouchText } from './old-texts.ts';
 import { textOf } from '../../src/shared/both/bytes.js';
 import { sumOf } from '../../src/shared/domain/sum.ts';
 import type { Asked } from '../../src/questions/offers.ts';
-import { keyWindow, pairFor, publicOf, ring, signedWith } from './key-window.ts';
+import { keyWindow, pairFor, publicOf, ring, signedWith } from './computer-keys.ts';
 
 const HERE = { site: 'example.com', page: 'https://desk.example.com:8443' };
 type Says = { pick?: number | null; words?: string | null; agreed?: string | null; files?: readonly { name: string; sha256: string; bytes: number; type: string; says: string | null }[]; at: string };

@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { InventedComputer, Told } from '../../../sim/things/computer.ts';
 import { consent, decision, file, steps } from '../../../sim/worlds/agents-ask.ts';
 import { COORDINATOR, LEAD, OTHER, twoAreas } from '../../../sim/worlds/two-areas.ts';
-import { canonical } from '../../../src/shared/both/signed.js';
+import { canonical } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 type At = Awaited<ReturnType<typeof twoAreas>>['at'];

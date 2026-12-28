@@ -1,5 +1,5 @@
 export const list = {
-  next: 'Next', putOff: 'Put off', waitsForOther: 'Waits for somebody else', until: 'until {until}', putOffBy: '{person}: put off until {until}', waitsFor: 'waits for {person}', forNobody: 'names nobody who may sign it',
+  next: 'Next', putOff: 'Put off', waitsForOther: 'Waits for somebody else', until: 'until {until}', putOffBy: '{person}: put off until {until}', waitsFor: 'waits for {person}', forNobody: 'names nobody who may agree to it',
 };
 
 /** What is asked and this page cannot show. */

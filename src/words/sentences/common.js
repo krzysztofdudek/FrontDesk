@@ -1,7 +1,7 @@
 /** `{a hole}` takes a value. Where a sentence reads otherwise for one, it is `{ one, many }` and its number is `n`. */
 export const common = {
   name: 'Front Desk',
-  more: 'More', talk: 'Talk', answers: 'Answers', yourAnswers: 'Your answers', coordinator: 'Coordinator', question: 'Question', yourKeys: 'Your keys',
+  more: 'More', talk: 'Talk', answers: 'Answers', yourAnswers: 'Your answers', coordinator: 'Coordinator', question: 'Question',
   close: 'Close', cancel: 'Cancel', copy: 'Copy', copied: 'Copied', remove: 'Remove', send: 'Send', look: 'Look', stop: 'Stop', change: 'Change', openIt: 'Open it', goOn: 'Go on', back: 'Back',
   readOn: 'Read on', addFile: 'Add a file', writeAnything: 'Write anything', leaveIt: 'Leave it',
   copyForAgent: 'Copy for an agent',
@@ -22,17 +22,3 @@ export const when = {
   todayStamp: 'Today', yesterdayStamp: 'Yesterday', atComputer: 'you sit at the computer',
 };
 
-export const finger = {
-  itIsYou: 'Confirm that it is you', signing: 'Sign', makeKey: 'Make a key?',
-  starts: 'After this you can answer here for two hours.',
-  present: 'It has been two hours. Confirm that it is you.',
-  final: 'This answer needs you, because it cannot be undone.',
-  refuse: 'You refuse this text. Nothing goes out.',
-  consent: 'You sign the text, the recipients, the way and the files that go out with it.',
-  letIn: 'You let this key in.',
-  endKey: 'You remove a key.',
-  enter: 'Come in to Front Desk.',
-  keyFor: 'A key for {address}',
-  secondKept: 'Choose where the new key is kept.',
-  vouch: 'Your present key vouches for the new one.',
-};

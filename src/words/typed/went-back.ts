@@ -1,4 +1,4 @@
-import { lines, when } from './answers.ts';
+import { lines, when, type Files } from './answers.ts';
 
 type Back = { at: string; copy: string };
 type Lost = { kind: 'question'; item: string } | { kind: 'answer'; mark: string; used: string | null };
@@ -20,4 +20,4 @@ export const lostOutside = ({ lost, ...back }: Back & { lost: readonly Lost[] })
   `${wentBack(back)} this computer asked, heard and used outside every thread since:`, allOf(lost), `${FIRST} This is said once.`,
 );
 export const oldDesk = ({ at }: Pick<Back, 'at'>) => `The desk that answers now is older than the one that went back at ${when(at)}. Nothing it says counts here. Most likely the old computer runs again: end the desk there. Whoever wants that one after all goes back to a copy of it.`;
-export const closedReturn = 'Nobody can tell whether the desk that answers is the right one: ~/.config/front-desk/went-back.json cannot be read or written, and nothing counts here before that. Whoever set this computer up has to give this account the right to read and write there, or make room.';
+export const closedReturn = (file: Files) => `Nobody can tell whether the desk that answers is the right one: ${file('went-back.json')} cannot be read or written, and nothing counts here before that. Whoever set this computer up has to give this account the right to read and write there, or make room.`;

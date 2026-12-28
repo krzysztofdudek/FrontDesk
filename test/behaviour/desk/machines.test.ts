@@ -35,15 +35,6 @@ async function open(change: (written: Written) => void = () => {}, stays = false
 const became = ({ orders }: { orders: { do: string; group: string | null; became: string; code: string | null }[] }) => orders.map((one) => [one.do, one.group, one.became, one.code]);
 const held = ({ standing }: any, name = 'Studio') => standing.groups.find((one: { name: string }) => one.name === name).held.map(({ by }: { by: string }) => by);
 
-test('only whoever runs the page hears that there are computers, and for nobody else is Engine Room even asked', async () => {
-  const { at, room, says } = await open();
-  const omar = await at.browser('Omar Lind');
-  room.heard.length = 0;
-  for (const what of [{}, PAUSE, { do: 'seen' }]) assert.deepEqual(await omar.asks('computers', what), await omar.asks('nothing-of-the-kind', what));
-  assert.deepEqual([room.heard, (await omar.asks('look', { sum: null }))!.said.look.computers], [[], false]);
-  assert.equal((await says()).standing.groups.length, 3);
-  for (const word of ['Porch', 'Garden planner', 'Engine Room']) for (const { reply } of at.own.heard.filter(({ to }) => to === omar.device)) assert.ok(!new TextDecoder().decode(reply.bytes).includes(word));
-});
 test('without settings for it nothing says that there could be computers', async () => {
   const at = await house([]);
   const hanna = await at.browser('Hanna Wilk');
@@ -421,14 +412,7 @@ test('nothing is asked that rests on what Engine Room does not say, and nothing 
   room.written.groups[0]!.held = [];
   assert.equal(held(await later()).length, 0);
 });
-test('behind the door stands a second wall: whoever does not run the page is told nothing of the computers', async () => {
-  const { at, says } = await open();
-  await says();
-  const omar = await at.browser('Omar Lind');
-  const { headers, body } = await request('computers', {}, at.clock.now(), omar.memory.get('device') as CryptoKeyPair);
-  const asked = { door: 'computers', who: 'person', device: headers['front-desk-device']!, at: headers['front-desk-at']!, signature: headers['front-desk-signature']!, body: body as Uint8Array };
-  assert.equal(await at.own.desk.machines(asked), null);
-});
+
 test('renting is switched off and on, and shows it', async () => {
   const { says, acts } = await open();
   await says();

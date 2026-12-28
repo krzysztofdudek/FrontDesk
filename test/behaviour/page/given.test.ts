@@ -88,17 +88,6 @@ test('#home-answers-undo: what was just answered stands on top with its ring, an
   assert.ok(inList(page)[1]!.includes(ROW.texts) || inList(page)[1] === `${ROW.texts} put off`, inList(page).join('\n'));
 });
 
-test('#home-answers-first: the offer of a second key stands below the first answer, and stays there when a newer one comes', () => {
-  const page = reach('home-answers-first');
-  const all = page.lines();
-  assert.ok(all.indexOf('Nothing waits for you.') < all.indexOf('Today'));
-  assert.deepEqual(inList(page).at(-1), 'second');
-  page.desk.given.log.push({ ...structuredClone(EARLIER.at(-1)!), at: clock('10:43') });
-  page.give();
-  assert.deepEqual(inList(page).at(-1), 'second');
-  assert.ok(page.lines().indexOf('Should the form ask why something comes back?') < page.lines().indexOf('On which day should the weekly report come?'));
-});
-
 test('#home-answers-none: before the first answer it says what will come here', () => {
   const page = reach('home-answers-none');
   assert.ok(page.says('No questions yet') && page.says('Your answers'));

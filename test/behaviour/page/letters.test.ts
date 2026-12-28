@@ -9,7 +9,7 @@ import { reach } from '../../../sim/worlds/hanna-states.ts';
 
 const EACH: Device[] = ['phone', 'computer'];
 const marks = (all: Drawn[]) => all.filter(({ look }) => look === 'unseen').length;
-const signing = (page: Page) => { page.press('read-on'); page.press('sign'); page.finger(); };
+const signing = (page: Page) => { page.press('read-on'); page.press('agree'); };
 const COUNTED = (n: number) => n === 1 ? 'This text holds 1 character that cannot be seen or turns the writing around. It stands here as' : `This text holds ${n} characters that cannot be seen or turn the writing around. They stand here as`;
 
 test('#consent-unseen: what cannot be seen or turns the writing stands as a mark, is counted, and is signed as it is', () => {

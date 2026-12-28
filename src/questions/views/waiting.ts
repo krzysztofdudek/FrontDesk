@@ -16,7 +16,8 @@ export function waitingFor(who: Seer, book: Book, { hides, later: until, gave }:
   const { whole = [], odd = [] } = Object.groupBy(mine, (one) => isWhole(one) ? 'whole' : 'odd');
   const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [{ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null }] : []);
   return {
-    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); return { ...item, now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
+    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); /** A question that waits for somebody by another name waits for the one person of the page. The print does not cover whom it waits for. */
+      return { ...item, ...who.whole && item.for != null ? { for: who.name } : {}, now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
     odd: odd.map(({ project, since }) => ({ why: 'print', project, at: since })), ended,
   };
 }

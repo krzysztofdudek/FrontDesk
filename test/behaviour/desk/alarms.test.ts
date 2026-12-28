@@ -160,16 +160,6 @@ test('when no device can be called the computer hears so, and a computer that ma
   assert.equal((await says(attic, { name: 'after' }))!['calls'], 'nobody');
 });
 
-test('whoever does not run the page hears of no alarm', async () => {
-  const at = await house([], [], HERE, RIGHTS);
-  const [hanna, omar] = [await away(at), await away(at, 'Omar Lind')];
-  await says(at.own.computer('Attic'));
-  await at.pass(GATHERED);
-  assert.deepEqual([hanna.calls.length, omar.calls.length, (await alarmsOf(omar)).length], [1, 0, 0]);
-  const [{ id }] = await alarmsOf(hanna) as [Row];
-  assert.ok('refused' in await opens(omar, id));
-});
-
 test('of an area that is closed to them no alarm stands on the page or calls, though they run it', async () => {
   const { at, attic, mill } = await twoAreas(RIGHTS, undefined, ['Home']);
   const page = await away(at);

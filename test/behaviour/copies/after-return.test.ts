@@ -6,16 +6,10 @@ import * as before from '../../saved/programs/0.1.7.mjs';
 import { COORDINATOR } from '../../../sim/worlds/two-areas.ts';
 
 const { text: TEXT, place: PLACE, to: TO } = consent().agree!;
-const SEND = 'Sign with your face and send';
+const SEND = 'Agree and send';
 const MINUTE = 60_000;
 type Real = Pick<CopiedHouse['studio'], 'types' | 'studio'>;
-const hers = (one: CopiedHouse) => one.studio.digits.slice(0, 4);
-/** The new Attic after somebody has let the key of Hanna count there, as each computer of the house has it. */
-async function trusting(one: CopiedHouse, its: ReturnType<typeof newAttic>): Promise<Real> {
-  const { code, says } = await its.types('trust', one.studio.digits, '--person', 'Hanna Wilk');
-  assert.equal(code, 0, says);
-  return { types: its.types, studio: its as never };
-}
+const asReal = (its: ReturnType<typeof newAttic>): Real => ({ types: its.types, studio: its as never });
 
 /** Every way that a thread has to a yes about this question, on a computer of its area and on one that may carry out its consents. The marks are all that it may have heard. */
 const waysOf = (item: string): readonly string[][] => [
@@ -72,15 +66,15 @@ test('after a return no answer that the copy held orders an act, on any computer
   const { item } = await consents(one);
   const all = Object.values(item);
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
-  assert.match((await attic.goesBack('--keys', hers(one))).says, /^Something lies in ~\/desk already/);
+  assert.equal((await attic.goesBack()).code, 0);
+  assert.match((await attic.goesBack()).says, /^Something lies in ~\/desk already/);
   await attic.starts();
   const some = { Studio: one.studio, Mill: one.mill };
   /** Nobody has waited for the carrier: the first word that is typed hears of the return. */
   await nobodyHearsYes(some, all, 'at once');
   await attic.carries();
   await one.soon();
-  await nobodyHearsYes({ ...some, 'the new Attic': await trusting(one, attic) }, all, 'later');
+  await nobodyHearsYes({ ...some, 'the new Attic': asReal(attic) }, all, 'later');
   assert.deepEqual(one.at.own.failed, []);
 });
 
@@ -98,7 +92,7 @@ test('after a second return nothing that either copy held orders an act, and wha
   const { item } = await consents(one);
   const all: string[] = Object.values(item);
   const first = one.dies();
-  assert.equal((await first.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await first.goesBack()).code, 0);
   await first.starts();
   await one.page.reload();
   await one.soon();
@@ -113,7 +107,7 @@ test('after a second return nothing that either copy held orders an act, and wha
   await one.answers(later, SEND);
   all.push(waits, later);
   const second = one.dies('the third Attic');
-  const { code, says } = await second.goesBack('--keys', hers(one));
+  const { code, says } = await second.goesBack();
   assert.deepEqual([code, says.includes(`1 answer orders an act and was not used: ${waits}.`)], [0, true], says);
   await second.starts();
   const some = { Studio: one.studio, Mill: one.mill };
@@ -121,7 +115,7 @@ test('after a second return nothing that either copy held orders an act, and wha
   await second.carries();
   await one.page.reload();
   await one.soon();
-  await nobodyHearsYes({ ...some, 'the third Attic': await trusting(one, second) }, [...all, mended], 'later after the second');
+  await nobodyHearsYes({ ...some, 'the third Attic': asReal(second) }, [...all, mended], 'later after the second');
   await honest(one, 'Asked anew, once more?');
   assert.deepEqual(one.at.own.failed, []);
 });
@@ -130,7 +124,7 @@ test('when the old desk answers again no command believes it, nothing of it is b
   const one = await copiedHouse();
   const { item } = await consents(one);
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   await one.soon();
   const said = one.studio.thread.got.length;
@@ -183,7 +177,7 @@ for (const [when, isBefore] of [['before the copy', true], ['after it', false]] 
   /** Until the desk goes back, the same call gets the same yes. */
   assert.equal((await at.own.computer('Studio').call('use', more, id))?.ok, true);
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   assert.equal((await at.own.computer('Studio').call('use', more, id))?.refused, 'went-back');
   await nobodyHearsYes({ Studio: studio, Mill: one.mill }, [item], when);
@@ -201,7 +195,7 @@ test('the desk forgets the names of all calls from before the return, in both bo
   assert.deepEqual([(await asks())?.item, (await replies())?.ok, (await replies())?.ok], [first!.item, true, true]);
   await one.copies();
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   const again = await asks();
   assert.ok(again!.item! > first!.item! + 1000, `the first was closed by the return, and this is ${again!.item}`);
@@ -216,7 +210,7 @@ test('what can be undone still counts when it is answered after the return, and 
   await one.answers(old, '30 days');
   await one.copies();
   const attic = one.dies('the new Attic', COORDINATOR.title);
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   await page.reload();
   await one.soon();
@@ -250,7 +244,7 @@ test('answers --json says of the return, and which answers it held', async () =>
   assert.ok(!JSON.stringify(await all()).includes('went_back'));
   const attic = one.dies();
   const at = one.at.clock.now();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   await one.page.reload();
   await one.soon();
@@ -258,7 +252,7 @@ test('answers --json says of the return, and which answers it held', async () =>
   const said = await all();
   const went = { at, copy };
   assert.deepEqual(said.went_back, went);
-  assert.deepEqual(said.answers.map((its) => [its.mark, its.went_back ?? null, its.here.why]), [[`${old}/1`, went, null], [said.answers[1]!.mark, null, null]]);
+  assert.deepEqual(said.answers.map((its) => [its.mark, its.went_back ?? null]), [[`${old}/1`, went], [said.answers[1]!.mark, null]]);
   assert.ok(said.answers[1]!.mark.startsWith(`${open}/`));
 });
 
@@ -270,7 +264,7 @@ test('the version before does not start as the desk that went back, and as a com
   await one.answers(item, SEND);
   await one.copies();
   const attic = one.dies();
-  assert.equal((await attic.goesBack('--keys', hers(one))).code, 0);
+  assert.equal((await attic.goesBack()).code, 0);
   await attic.starts();
   studio.studio.runs(before as unknown as Parameters<typeof studio.studio.runs>[0]);
   await studio.studio.carries();

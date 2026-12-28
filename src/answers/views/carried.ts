@@ -67,6 +67,8 @@ const waitsFor = (who: Seer, book: Book, questionOf: (item: string) => Question 
   if (!letter || letter.post.state === 'ended' || !asked?.thread || asked.on !== who.computer || asked.ended !== null || (isMoment && until <= now)) return [];
   return [{ kind: 'later', mark: `${item}/${letter.n}`, at, to: asked.thread, way: wayOf(letter.post), item: Number(item), until: isMoment ? until : null }];
 });
+/** The hour of the answer whose place this one takes, which its computer says in the letter. Beside no signature it is no part of anything that was said, and a computer of the version before passes over it. */
+const replacing = ({ before, signed }: Answer, told: Told): Told => before && signed.key === 'none' ? { ...told, proof: { text: told.proof.text, signed: { ...told.proof.signed, replaces: before.text.at } } } : told;
 /** The letters that this computer has to carry, the oldest first. That something was taken back goes only behind the answer itself. */
 export function lettersFor(who: Seer, book: Book, questionOf: (item: string) => Question | null, now: string): readonly Letter[] {
   const all = placedIn(book).flatMap(({ one, next }): Letter[] => {
@@ -74,7 +76,7 @@ export function lettersFor(who: Seer, book: Book, questionOf: (item: string) => 
     const asked = questionOf(item);
     if (!asked?.thread || asked.on !== who.computer || !post) return [];
     const [to, answer] = [asked.thread, toldOf(book, one, next)];
-    if (post.state !== 'ended') return answer && !(one.way.state === 'taken-back' && post.state === 'waits') ? [{ kind: 'answer', mark: answer.mark, at: one.at, to, way: wayOf(post), answer }] : [];
+    if (post.state !== 'ended') return answer && !(one.way.state === 'taken-back' && post.state === 'waits') ? [{ kind: 'answer', mark: answer.mark, at: one.at, to, way: wayOf(post), answer: replacing(one, answer) }] : [];
     if (answer && answer.ended === null && cleared && isClearing(one.way)) return [{ kind: 'clear', mark: markOf(one, cleared.n), at: cleared.post.at, to, way: wayOf(cleared.post), answer, of: answer.mark }];
     return answer && back && back.post.state !== 'ended' ? [{ kind: 'back', mark: markOf(one, back.n), at: one.way.ended ?? one.at, to, way: wayOf(back.post), item: Number(item), title: question.shown.text, person, of: answer.mark }] : [];
   });

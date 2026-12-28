@@ -1,8 +1,8 @@
-import { when } from './answers.ts';
+import { when, type Files } from './answers.ts';
 
 type About = { of: string; line: number | null; sha256: string | null; name: string | null; item: number | null };
 type Lacks = { sha256: string; name: string | null; item: number | null; /** The hour of the last copy that has it, or null. */ copy: string | null };
-type Kept = { count: number; held: string | null; tried: string | null; why: string | null; about: About | null; folder: string; desk: string | null; /** The name by which the desk knows this computer. */ computer: string | null; lacks: readonly Lacks[]; more: number };
+type Kept = { count: number; held: string | null; tried: string | null; why: string | null; about: About | null; folder: string; desk: string | null; /** The name by which the desk knows this computer. */ computer: string | null; lacks: readonly Lacks[]; more: number; file: Files };
 
 const fileOf = (of: string) => of === 'settings' ? 'desk.json' : `${of}.jsonl`;
 /** Where one thing was wrong. A question may name the file without a name that anybody can read here. */
@@ -26,8 +26,8 @@ const WHY: Readonly<Record<string, (one: Kept) => string>> = {
   'not-yet': () => 'the service on this computer has not tried yet. It does so within ten minutes after it starts.',
   gone: ({ folder }) => `it does not lie in ${folder} any more. This computer fetches a new one within ten minutes.`,
   'no-service': ({ tried }) => `the service on this computer tried last ${when(tried ?? '')}. Is it running?`,
-  unknown: () => '~/.config/front-desk/copies.json, which says what came of the last try, cannot be read.',
-  'own-desk': () => 'the desk runs on this computer itself, and a copy beside it would be lost with it. Take "copies" out of ~/.config/front-desk/computer.json here, and let another computer keep them.',
+  unknown: ({ file }) => `${file('copies.json')}, which says what came of the last try, cannot be read.`,
+  'own-desk': ({ file }) => `the desk runs on this computer itself, and a copy beside it would be lost with it. Take "copies" out of ${file('computer.json')} here, and let another computer keep them.`,
 };
 /** What stands under every good copy: Front Desk opens what it writes to one account alone, and some disks keep no such rule. */
 const FOR_ALL = 'On a disk that knows no accounts, such as most sticks, everybody on this computer can read them.';
@@ -48,4 +48,4 @@ export function copies(one: Kept): string {
   return `No copy of ${desk} ${one.held === null ? 'yet' : `since ${when(one.held)}`}: ${[says(one), ...missing(one)].join('\n')}`;
 }
 /** The same in one line for the log of the service, once at each change. */
-export const logged = (one: Pick<Kept, 'held' | 'why' | 'about' | 'tried' | 'folder' | 'desk' | 'computer'>) => copies({ ...one, count: 1, lacks: [], more: 0 }).split('\n')[0]?.replace(/^This computer keeps 1 copy/, 'This computer keeps copies') ?? '';
+export const logged = (one: Pick<Kept, 'held' | 'why' | 'about' | 'tried' | 'folder' | 'desk' | 'computer' | 'file'>) => copies({ ...one, count: 1, lacks: [], more: 0 }).split('\n')[0]?.replace(/^This computer keeps 1 copy/, 'This computer keeps copies') ?? '';

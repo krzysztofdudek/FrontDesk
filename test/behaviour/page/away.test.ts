@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Device, Page } from '../../../sim/page.ts';
-import { ASKS, clock, key, ROW } from '../../../sim/worlds/hanna-asks.ts';
+import { ASKS, clock, ROW } from '../../../sim/worlds/hanna-asks.ts';
 import { go, open, opening, type Who } from '../../../sim/worlds/hanna-page.ts';
 import { reach } from '../../../sim/worlds/hanna-states.ts';
 
@@ -83,62 +83,11 @@ test('#back-no-network: to stop what cannot be undone is kept here without a net
   assert.ok(lost.says('Nothing went out.'));
 });
 
-test('#no-network-keys: whatever only the desk can do rests while it does not answer, with the reason above', () => {
-  const RESTS = ['ask-remove', 'add-device', 'second-key'];
-  for (const device of EACH) for (const who of BOTH) {
-    const page = reach('no-network-keys', device, who);
-    assert.ok(page.says('No network. You see the state of 10:38.'));
-    const rest = page.buttons().filter(({ act }) => RESTS.includes(act ?? ''));
-    assert.ok(rest.length > 1 && rest.every(({ off }) => off === true));
-    for (const one of rest) page.event({ what: 'press', act: one.act, value: one.value });
-    assert.deepEqual([page.state.finger, page.state.sure, page.state.adding, did(page)], [null, null, false, []]);
-    page.network(true);
-    assert.ok(page.buttons().filter(({ act }) => RESTS.includes(act ?? '')).every(({ off }) => off !== true));
-  }
-});
-
-test('a finger that comes when the network has gone does nothing, and the page says that', () => {
-  for (const device of EACH) for (const who of BOTH) for (const id of [`key of ${device}`, `key of ${device === 'phone' ? 'computer' : 'phone'}`]) {
-    const page = open({ who, device }, (given) => { if (who === 'omar') given.keys.push(key(device === 'phone' ? 'computer' : 'phone', 'Google')); });
-    page.press('go');
-    page.press('Your keys');
-    page.pressNow(page.buttons().find(({ act, value }) => act === 'ask-remove' && value === id)!);
-    page.press('remove-key');
-    page.network(false);
-    page.finger();
-    assert.deepEqual([page.state.door, page.state.ending, did(page), toastOf(page)], [null, [], [], 'notSent']);
-    assert.ok(page.says('This could not be sent now. Nothing happened.'));
-  }
-  const second = reach('keys-one');
-  second.press('Make a second key');
-  second.finger();
-  second.event({ what: 'key-made', key: 'another key' });
-  second.network(false);
-  second.finger();
-  assert.deepEqual([did(second), second.state.secondOffered, toastOf(second)], [[], false, 'notSent'], 'nobody has a second key yet');
-});
-
-test('nothing is said to be done before the desk has heard of it: thrown away, on its way, removed, done', () => {
-  const thrown = reach('keys-compare');
-  thrown.network(false);
-  assert.equal(thrown.button('Not my device').off, true);
-  thrown.event({ what: 'press', act: 'not-mine', value: null });
-  assert.deepEqual([did(thrown), toastOf(thrown), thrown.state.place], [[], null, 'compare']);
-
+test('nothing is said to be done before the desk has heard of it: on its way, and then done', () => {
   const task = go(open({ who: 'hanna', device: 'phone' }), ROW.texts);
-  const { take } = task.desk;
   task.desk.take = () => {};
   task.press('Done');
   assert.ok(!task.says('has your answer') && !task.says('Arrived') && !task.says('In the thread'));
-  task.desk.take = take;
-
-  const leaving = reach('keys-remove');
-  const [own] = leaving.desk.given.keys;
-  leaving.desk.take = () => {};
-  leaving.press('remove-key');
-  leaving.finger();
-  assert.ok(leaving.says('On its way') && !leaving.says('is removed') && !leaving.says('Ended at'));
-  assert.ok(own && leaving.state.door === null);
 });
 
 test('a page that has heard nothing yet says why: no network, or a desk that does not answer', () => {
@@ -174,26 +123,6 @@ test('done is done, also when somebody stopped it at the same time', () => {
   consent.desk.is(ROW.mail, 'taken-back');
   consent.give();
   assert.ok(consent.says('Too late to take it back: Carrier rates says it went out at 10:36.') && !consent.says('Nothing went out'));
-});
-
-test('an answer without a signature works only where the page knows that it does', () => {
-  const page = reach('consent-given');
-  page.desk.says(ROW.mail, {}, { signed: false, not_signed: { why: 'from-tomorrow', on: null, since: clock('9:00'), at: clock('10:42') } });
-  page.give();
-  assert.ok(page.says('This page cannot tell whether it counts.') && !page.says('works all the same'));
-  /** It went out while nobody could vouch for the page, and still nobody signed it. */
-  const went = reach('consent-not-checked');
-  went.desk.says(ROW.mail, { begun: clock('10:33'), done: clock('10:36') });
-  went.give();
-  assert.ok(went.says('it went out at 10:36') && went.says('Not signed'));
-});
-
-test('a key is removed when somebody has confirmed it, never by an empty list', () => {
-  const page = reach('key-ended');
-  const [gone] = page.desk.given.keys.splice(1, 1);
-  page.desk.given.removed.push({ id: gone!.id, name: null, device: 'computer', confirmed: [] });
-  page.give();
-  assert.ok(!page.says('is removed'));
 });
 
 test('steps that were done without a network stay on their way, and are not done before the desk says so', () => {

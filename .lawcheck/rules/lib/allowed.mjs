@@ -9,8 +9,8 @@ export const TEST_PACKAGES = ['node:test', 'node:assert', 'node:assert/strict'];
 /** What the domain may take from Node: these reckon, and reach nothing. */
 export const PURE_NAMES = { 'node:crypto': ['createHash', 'createPublicKey', 'verify', 'timingSafeEqual', 'KeyObject'] };
 
-/** The one file of the simulator that plays the keys of devices, and the names it may take from Node for that. The way of a browser makes the same keys and signatures on another thread, and on a busy computer a test that waits for it looks as if it stood still. These names reckon, and reach nothing. */
-export const INVENTED_KEYS = { 'sim/things/key-window.ts': { 'node:crypto': ['generateKeyPairSync', 'sign', 'KeyObject'] } };
+/** The one file of the simulator that plays the keys of computers, and the names it may take from Node for that. The way of a browser makes the same keys and signatures on another thread, and on a busy computer a test that waits for it looks as if it stood still. These names reckon, and reach nothing. */
+export const INVENTED_KEYS = { 'sim/things/computer-keys.ts': { 'node:crypto': ['generateKeyPairSync', 'sign', 'KeyObject'] } };
 
 /** Words of the simulator's kind that mean something in the product, as 'word': 'what it means here'. */
 export const OWN_WORDS = {};
@@ -51,11 +51,7 @@ export const INVENTED_PROJECTS = ['Returns portal', 'Carrier rates', 'Depots', '
 /** Time zones a test may name. They lie far from UTC on purpose, one of them with half an hour. */
 export const ZONES = ['Pacific/Auckland', 'America/St_Johns', 'Asia/Kathmandu', 'UTC'];
 
-/** What anybody may ask without a key, as the name of the entry in src/doors/list.ts: 'why nobody can be asked for one here'. */
+/** What anybody may ask, also a computer that must not see the page, as the name of the entry in src/doors/list.ts: 'why nobody can be refused here'. */
 export const ANYBODY = {
-  'page': 'whoever opens the address gets the same page, which says nothing',
-  'health': 'the program in front asks whether this one is there',
-  'first-key': 'the first phone has no key yet, only eight digits',
-  'enter': 'a key signs in here',
-  'ask-to-join': 'a new device has no key yet and shows its twenty digits',
+  'health': 'the command asks whether the desk is there, and hears the hour alone',
 };

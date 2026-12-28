@@ -60,7 +60,7 @@ export function againstSeen(seen, { agree, files, does = null }) {
     place: seen.agree.place === agree.place ? null : seen.agree.place,
     files: new Set(files.filter((file) => !same(file))),
     gone: goneOf(seen.files, files),
-    /** What signing did before. Whoever saw it before this page kept that hears nothing of it. */
+    /** What an answer did before. Whoever saw it before this page kept that hears nothing of it. */
     does: seen.signs && seen.signs.does !== does ? seen.signs : null,
     seenAt: seen.at,
   };

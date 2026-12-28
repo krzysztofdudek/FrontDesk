@@ -10,7 +10,7 @@ import type { Given } from './things/given.ts';
 export type Drawn = { tag: string; look: string; children: (Drawn | string)[]; act?: string; value?: string | null; off?: boolean; label?: string; placeholder?: string; field?: string; text?: string; href?: string | null; src?: string | null; ends?: boolean; inert?: boolean; key?: string; [other: string]: unknown };
 export type Device = 'phone' | 'tablet' | 'computer';
 /** Who looks, on what, and what the desk holds for them. */
-export type Setting = { device: Device; zone: string; at: string; given: Given; door?: object | null; homeFirst?: boolean; hadLead?: boolean; /** What Engine Room says of the computers. */ written?: Written | null };
+export type Setting = { device: Device; zone: string; at: string; given: Given; homeFirst?: boolean; hadLead?: boolean; /** What Engine Room says of the computers. */ written?: Written | null };
 
 /** Stands inside a line; any other element begins a new one. */
 const INLINE = ['b', 'bdi', 'i', 'em', 'u', 'q', 'span'];
@@ -67,10 +67,10 @@ export function reading(drawn: () => Drawn) {
   return reads;
 }
 
-/** The page of one person on one device, with everything behind it invented: the desk, the glass, the finger and the clipboard. Nothing happens here by itself. */
-export function openPage({ device, zone, at, given, door = null, homeFirst = false, hadLead = false, written = null }: Setting) {
+/** The page of one person on one device, with everything behind it invented: the desk, the glass and the clipboard. Nothing happens here by itself. */
+export function openPage({ device, zone, at, given, homeFirst = false, hadLead = false, written = null }: Setting) {
   let now = Date.parse(at);
-  let state = begin({ device, zone, at: now, address: given.address, door, homeFirst, hadLead } as never) as any;
+  let state = begin({ device, zone, at: now, address: given.address, homeFirst, hadLead } as never) as any;
   const desk = makeAnsweringDesk(given, () => now);
   const machines = written && makeMachines(written, () => new Date(now).toISOString());
   /** The way to the computers is slow, or cut. */
@@ -125,7 +125,7 @@ export function openPage({ device, zone, at, given, door = null, homeFirst = fal
     event(way === 'cut' || !state.network || silent ? { what: 'computers-cut', of: what } : { what: 'computers', of: what, given: machines && desk.given.computers ? JSON.parse(JSON.stringify(machines.take(what))) : null });
   };
   const DOES: Record<string, (want: any) => void> = {
-    send: ({ what }) => { const own = desk.given.keys.find(({ here }) => here)?.id; desk.take(what); if (unheard) return; if (what.do === 'end-key' && what.id === own) return event({ what: 'door', door: { kind: 'stranger' } }); give(); },
+    send: ({ what }) => { desk.take(what); if (!unheard) give(); },
     about: ({ title, words, before }) => event({ what: 'write', field: 'say', text: aboutWords({ title, words, before }) }),
     'tell-alarm': (want) => event({ what: 'write', field: 'say', text: alarmWords(want, { at: now, zone: state.zone }) }),
     computers: ({ what }) => watches(what),
@@ -152,7 +152,6 @@ export function openPage({ device, zone, at, given, door = null, homeFirst = fal
     /** The field of the question that stands open. */
     answer(text: string) { page.write(state.open.id, text); },
     key(key: string, more: { field?: string | null; onButton?: boolean; shift?: boolean } = {}) { page.after(TOUCH_MS); event({ what: 'key', key, ...more }); },
-    finger(given: boolean = true) { event({ what: 'finger', given }); },
     file(field: string, name: string, bytes = 1000) { event({ what: 'file', field, file: { name, sha256: name, bytes } }); },
     /** The person has read on to the end. */
     scrollToEnd() { if (!state.open?.item) return; atEnd = `${state.open.id} ${state.open.item.print}`; if (state.open.item.kind === 'consent') event({ what: 'end', id: state.open.id, print: state.open.item.print }); event({ what: 'below', id: state.open.id, screens: 0, answers: 0 }); },

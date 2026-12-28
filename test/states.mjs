@@ -14,7 +14,7 @@ const DEVICES = ['phone', 'tablet', 'computer'];
 
 /** States that no test reaches yet, and what is still missing for them. */
 const LATER = [
-  ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice page-differs-calls fault-call area-notice'],
+  ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice fault-call area-notice'],
   ['a page whose program did not load', 'not-loaded'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
@@ -22,7 +22,7 @@ const LATER = [
 const OURS = [
   ['a second person sees the page too', 'board-for-other board-list-other board-merge board-idea put-off-by-other answered-by-other consent-for-nobody answer-too-late'],
   ['what this page cannot show', 'board-unknown board-print newer-form'],
-  ['the same rule once more, at another moment', 'question-settled steps-done file-part-missing words-unread words-beside irreversible-no-lead stranger'],
+  ['the same rule once more, at another moment', 'question-settled steps-done file-part-missing words-unread words-beside irreversible-no-lead'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 const PRICE = (day) => `Please send your price per parcel by ${day} January, for each depot separately.`;
@@ -30,14 +30,11 @@ const PRICE = (day) => `Please send your price per parcel by ${day} January, for
 const DIFFERS = [
   { states: 'question-other-language', lost: 3, more: 3, why: 'the law allows only plain letters in the repository, so the invented German question has other words' },
   { states: 'file-page', lost: ['Send something back', 'It takes a minute.', 'Start'], more: ['The form to click.html'], why: 'the prototype draws the inside of the page that an agent made; here it stands in a locked frame under its name' },
-  { states: 'consent-not-checked', lost: ['Consent, signed'], more: ['Consent'], why: 'nothing says "signed" of an answer that waits because nobody can vouch for the page' },
-  { states: 'first-phone first-phone-wrong', more: ['4821 9035'], why: 'what stands in the field is no line of the prototype' },
   { states: 'answers-none', more: ['christmas'], why: 'what stands in the field is no line of the prototype' },
   { states: 'home-answers home-answers-undo', lost: ['In the thread of Returns portal since 17:05', 'In the thread of Carrier rates since 16:20'], more: ['In the thread of Returns portal since 19 December, 17:05', 'In the thread of Carrier rates since 19 December, 16:20'], why: 'an hour of another day is said with its day' },
   { states: 'question-withdrawn question-closed answered-elsewhere consent-went-back', on: 'p', lost: ['6 questions wait'], more: ['5 questions wait'], why: 'one that has ended waits no more; the prototype counts it until it is closed' },
   { states: 'question-changed', on: 'p', lost: ['How long can a customer send things back?'], more: ['How many days can a customer send things back?'], why: 'the card under the old question shows the new one' },
   { states: 'list', on: 'p', lost: ['Talk'], more: ['Question'], why: 'on a phone the list opens out of a question, and leads back to it' },
-  { states: 'question-key-ended', on: 'p', more: ['AnswersAdvised: A'], why: 'with the note above it this question is longer than the screen, so its answers stand in a drawer; the prototype does not measure' },
   { states: 'consent-short', lost: ['Read on'], why: 'the glass has seen the end of a short text at once; the prototype does not measure' },
   { states: 'consent-again', lost: [`${PRICE('15')}${PRICE('22')}`], more: [PRICE('15'), PRICE('22')], why: 'the old paragraph and the new one stand in lines of their own' },
   { states: 'no-network-question', on: 'p', more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'this line lies under the question' },

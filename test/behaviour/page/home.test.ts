@@ -109,7 +109,7 @@ test('#talk-arrived: words to the coordinator go out with Enter, say when they a
     page.key('Enter', { field: 'say', shift: true });
     assert.deepEqual(sent(page), ['say'], 'a new line is no sending');
     page.key('Enter', { field: 'say' });
-    assert.deepEqual(page.desk.sent.map(({ text }) => text), ['The label can wait until Monday.', 'And the invoice?']);
+    assert.deepEqual(page.desk.sent.map(({ words }) => words), ['The label can wait until Monday.', 'And the invoice?']);
     page.desk.delivered(page.desk.lastWords().id, 'got');
     page.desk.tells('It was paid on Monday.');
     page.give();
@@ -191,19 +191,6 @@ test('what somebody typed in the thread of the coordinator stands as theirs, wit
   assert.ok(!page.says('Arrived') && !page.says('unknown'));
 });
 
-test('two hours after the finger the page asks who is there before words go out, and keeps them when nobody says', () => {
-  const page = open({ who: 'hanna', device: 'phone' }, () => {}, { at: clock('8:00') });
-  page.pass(121 * MINUTE);
-  page.write('say', 'The label can wait.');
-  page.press('Send');
-  assert.equal(page.state.finger.why, 'present');
-  page.finger(false);
-  assert.deepEqual([sent(page), page.state.drafts.say], [[], 'The label can wait.']);
-  page.press('Send');
-  page.finger();
-  assert.deepEqual([sent(page), page.state.drafts.say], [['say'], undefined]);
-});
-
 test('#no-network: it says of what hour it knows, and words wait here, once, until there is a network', () => {
   for (const device of EACH) {
     const page = reach('no-network', device);
@@ -251,31 +238,8 @@ test('#area-words: words to the coordinator that name another area go out only o
     page.key('Enter', { field: 'say' });
     assert.deepEqual(sent(page), []);
     page.press('Send to the coordinator');
-    assert.deepEqual(page.desk.sent.map(({ do: what, text }) => [what, text]), [['say', 'Does Returns portal have to wait for Halden?']]);
+    assert.deepEqual(page.desk.sent.map(({ do: what, words }) => [what, words]), [['say', 'Does Returns portal have to wait for Halden?']]);
     assert.ok(!page.says(NAMES_HALDEN));
-  }
-});
-
-test('#second-key: it is offered once, after the first answer, and the present key vouches for the new one', () => {
-  for (const device of EACH) {
-    const page = reach('second-key', device);
-    page.press('second-key');
-    page.finger();
-    assert.equal(page.wanted.at(-1).want, 'new-key');
-    page.event({ what: 'key-made', key: 'a new key' });
-    page.finger();
-    assert.deepEqual([page.desk.sent.at(-1)?.do, page.says('You have one key.')], ['vouch', false]);
-    const no = reach('second-key', device);
-    no.press('no-second-key');
-    no.give();
-    assert.ok(!no.says('You have one key.'));
-  }
-});
-
-test('#page-differs: a page that nobody can vouch for says so above the talk, with the hour and the computer', () => {
-  for (const device of EACH) {
-    assert.ok(reach('page-differs', device).says('Since 10:38 this page differs from the one Studio knows.'));
-    assert.ok(!reach('page-differs', device, 'omar').says('Studio'), 'only whoever runs the page hears the name of a computer');
   }
 });
 

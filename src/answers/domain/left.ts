@@ -1,11 +1,11 @@
-import { needsFinger, type Asked } from '../../questions/offers.ts';
+import { isFinal, type Asked } from '../../questions/offers.ts';
 import { isMoment, latest } from '../../shared/domain/moment.ts';
 import { isAskedBack, isClearing } from './state.ts';
 import { endedBy, placedIn, type Answer, type Book } from './book.ts';
 
 /** Whether it orders an act that nobody has begun and nobody has stopped. A refusal orders nothing. */
 function isUnused({ way, text: { pick }, question }: Answer): boolean {
-  return way.state === 'sent' && way.use === null && pick !== null && needsFinger(question) && !(question.kind === 'consent' && pick !== 1) && way.n !== null;
+  return way.state === 'sent' && way.use === null && pick !== null && isFinal(question) && !(question.kind === 'consent' && pick !== 1) && way.n !== null;
 }
 /** Whether an agent has still to hear of it: the answer itself, that it was taken back, or that a doubt is over. */
 function isOnItsWay({ way }: Answer): boolean {
@@ -28,6 +28,7 @@ export function laterFor(book: Book, person: string, item: string, now: string):
 }
 /** The words with which somebody last answered a question and chose nothing. */
 export function wroteLast(book: Book, item: string): { at: string; person: string; words: string } | null {
-  const one = placedIn(book, item).map(({ one }) => one).filter(({ text, way }) => text.pick === null && text.words !== null && way.state === 'sent').toSorted((a, b) => a.at.localeCompare(b.at)).at(-1);
+  /** The place in the journal says which is the later one, for a clock may be set back. */
+  const one = book.answers.findLast(({ text, way }) => text.item === item && text.pick === null && text.words !== null && way.state === 'sent');
   return one ? { at: one.at, person: one.person, words: one.text.words ?? '' } : null;
 }

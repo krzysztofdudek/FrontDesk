@@ -36,9 +36,9 @@ const rewrittenOf = (row) => ({ says: ['rewritten'], shape: 'ok', acts: row === 
 /** Where a final answer stands that has arrived. */
 function finalOf(entry, said) {
   const consent = isConsent(entry);
-  const signed = consent ? [act('signed', 'seeSigned', entry.id)] : [];
-  if (said.done && said.too_late === true) return { says: [consent ? 'tooLateConsent' : 'tooLate'], time: said.done, shape: 'bad', acts: signed };
-  if (said.done) return { says: [consent ? 'wentOut' : 'done'], time: said.done, shape: 'ok', acts: signed };
+  const sent = consent ? [act('sent-text', 'seeAgreed', entry.id)] : [];
+  if (said.done && said.too_late === true) return { says: [consent ? 'tooLateConsent' : 'tooLate'], time: said.done, shape: 'bad', acts: sent };
+  if (said.done) return { says: [consent ? 'wentOut' : 'done'], time: said.done, shape: 'ok', acts: sent };
   if (said.lost === true) return { says: [consent ? 'lostConsent' : 'lost'], shape: 'dunno', look: 'am' };
   if (said.begun) return { says: [said.by_area ? 'begunBy' : 'begun'], area: said.by_area ?? null, time: said.begun, shape: 'way' };
   if (entry.pick === null) return { says: ['unreadAlone'], shape: 'way' };
@@ -55,11 +55,6 @@ function ordinaryOf(entry, said) {
 }
 
 const againOrCopy = (entry, code) => [act('open-again', 'answerAgain', entry.id), act('copy-for-agent', 'copyForAgent', ['front-desk', code, entry.id].join(' '))];
-/** The desk takes nothing that lies further ahead of its hour than this. */
-const LEADS_MS = 60_000;
-/** Until the desk has come near the hour of the other answer, nothing dated after it is taken. The full minute after it is good on every device, also on one that never heard of it. */
-const olderThan = (after, at) => Date.parse(after) - at < LEADS_MS ? { says: ['older'] } : { says: ['older', 'againFrom'], time: new Date(Math.ceil(Date.parse(after) / LEADS_MS) * LEADS_MS).toISOString() };
-
 /** Why an answer did not count, or did not go out. */
 const REFUSED = {
   answered: (entry, tells) => ({ says: ['first'], person: entry.said.person, time: entry.said.at, pick: entry.said.pick, shape: 'bad', acts: toTell(entry, tells, 'writeAbout') }),
@@ -67,15 +62,9 @@ const REFUSED = {
   gone: () => ({ says: ['gone'], shape: 'wait', look: 'am' }),
   used: () => ({ says: ['usedUp'], shape: 'bad' }),
   'went-back': (entry, tells) => ({ says: ['wentBack'], shape: 'wait', look: 'am', acts: toTell(entry, tells) }),
-  /** The page on which it was given was another one than the computers know. */
-  'page-differed': (entry, _tells, row) => ({ says: ['notCounted', 'doubt', 'nobodyKnowsShown', ...row === null ? [] : ['waitsAgain']], doubt: entry.not_signed, shape: 'wait', look: 'am', acts: row === null ? [] : [act('open', 'openQuestion', row)] }),
-  'bad-signature': (entry) => ({ says: ['badSignature'], shape: 'bad', acts: [act('open-again', 'answerAgain', entry.id)] }),
-  'wrong-hour': (entry, _tells, _row, at) => ({ ...entry.after ? olderThan(entry.after, at) : { says: ['wrongHour'] }, shape: 'bad', acts: [act('open-again', 'answerAgain', entry.id)] }),
   'bad-call': (entry) => ({ says: ['badCall'], shape: 'bad', acts: againOrCopy(entry, 'bad-call') }),
-  /** Its question waits here again, unless another answer stands there. While that is open, it says all this itself. */
-  'key-ended': (entry, _tells, row) => entry.key && (row !== null || entry.before)
-    ? { says: ['didNotGoOut', isConsent(entry) ? 'consentKeyEnded' : 'keyEnded', ...row === null ? [] : ['waitsAgain']], key: entry.key, time: entry.key.at, shape: 'wait', look: 'am', acts: row === null ? [] : [act('open', 'openQuestion', row)] }
-    : { says: ['didNotGoOut'], shape: 'wait', look: 'am' },
+  /** A desk of 0.1.8 keeps back what a key signed that has ended. Its question waits here again, unless another answer stands there, which then says all this itself. */
+  'key-ended': (entry, _tells, row) => ({ says: ['didNotGoOut', ...row === null ? [] : ['waitsAgain']], shape: 'wait', look: 'am', acts: row === null ? [] : [act('open', 'openQuestion', row)] }),
 };
 
 const isOver = ({ begun, done, lost }) => Boolean(begun || done || lost);
@@ -95,7 +84,7 @@ function found(entry, { at, tells, row = null, again = null }) {
     case 'unsure': return { says: ['unsureThere'], shape: 'dunno', look: 'am' };
     /** What is done is done, also when somebody took it back at the same time. */
     case 'taken-back': return entry.said?.done ? finalOf(entry, { ...entry.said, too_late: true }) : { says: [consent ? 'nothingWent' : 'nothingDone', 'hearsBack'], shape: 'ok', off: true };
-    case 'refused': return Object.hasOwn(REFUSED, entry.code) ? REFUSED[entry.code](entry, tells, row, at) : { says: ['newReason'], shape: 'bad', acts: againOrCopy(entry, `refused ${entry.code}`) };
+    case 'refused': return Object.hasOwn(REFUSED, entry.code) ? REFUSED[entry.code](entry, tells, row) : { says: ['newReason'], shape: 'bad', acts: againOrCopy(entry, `refused ${entry.code}`) };
     case 'arrived': return !entry.said ? null : again === 'rewritten' ? rewrittenOf(row) : again === 'replied' && !isOver(entry.said) ? repliedOf(entry, row) : isFinal(entry) ? finalOf(entry, entry.said) : ordinaryOf(entry, entry.said);
     default: return null;
   }
@@ -104,19 +93,6 @@ function found(entry, { at, tells, row = null, again = null }) {
 /** What became of an answer, with `row` where its question waits and does not stand open beside it: the sentences, their values, the sign, and what can be pressed. A state without words here is told as one. */
 export const becameOf = (entry, around) => ({ acts: [], look: '', off: false, ...found(entry, around) ?? { says: ['unknown'], shape: 'dunno', look: 'am' } });
 
-const DOUBTS = ['cannot-check', 'page-differs'];
-/** The computer counts no key of this person, or not this one. Its agent does nothing then, whatever was answered, until the digits are typed there. */
-const NEW_KEY = ['unknown-key', 'no-keys'];
-/** Whether an answer without a signature works, does not say so by itself, or is one of which nobody can tell. */
-const worksOf = (entry, why) => why === 'unknown-key' ? 'waits' : !isFinal(entry) ? 'works' : why === null || entry.pick === null ? 'said' : 'unsure';
-/** Everything beside the answer that must not be quiet: no signature, or a doubt about the page. */
-export function marksOf(entry, became) {
-  if (entry.state !== 'arrived' || became.off) return [];
-  const why = entry.not_signed && NEW_KEY.includes(entry.not_signed.why) ? { ...entry.not_signed, why: 'unknown-key' } : entry.not_signed;
-  const inDoubt = why && DOUBTS.includes(why.why);
-  if (inDoubt && isFinal(entry) && !isRefusal(entry) && entry.pick !== null && !isOver(entry.said ?? {})) return [{ kind: 'waits', ...why }];
-  return entry.signed === true ? [] : [{ kind: 'not-signed', works: worksOf(entry, why?.why ?? null), ...why ?? { why: null, on: null, since: null, at: entry.said?.at ?? null } }];
-}
 /** Whether an answer can still be stopped, as far as the desk has said. */
 export const canStop = (entry, around) => becameOf(entry, around).acts.some(({ act: name }) => name === 'stop');
 /** The person has stopped it here, and nobody has heard of it yet. */

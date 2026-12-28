@@ -1,12 +1,12 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
-// Desk and carrier in one: the desk of this folder, and the letters and the comparison for the computer on which it runs.
+// Desk and carrier in one: the desk of this folder, and the letters for the computer on which it runs.
 //   service.ts <folder of the desk>     with desk.json in that folder
 //   service.ts                          the carrier alone, on every other computer where agents work
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { carrier, letters } from '../apps/carrier.ts';
+import { letters } from '../apps/carrier.ts';
 import { copier } from '../apps/copier.ts';
-import { desk, isBarred, misfit, tellDesk } from '../apps/desk.ts';
+import { desk, tellDesk } from '../apps/desk.ts';
 import { pageFrom } from '../apps/page.ts';
 import { deskAt } from '../asking/adapters/desk/https.ts';
 import { t3Threads } from '../asking/adapters/threads/t3.ts';
@@ -22,25 +22,23 @@ import { written } from '../doors/letters.ts';
 import { log } from '../doors/service.ts';
 import { BESIDE, besideOf, type Beside } from '../people/forms/beside.ts';
 import { DESK, lineIn, opensWith, readDesk, standsAlone, type DeskSettings } from '../people/forms/desk.ts';
-import { pageFolders } from '../print/adapters/page-files/folders.ts';
-import { askPage } from '../print/adapters/served-page/phone.ts';
+import { pageFolders } from '../served/adapters/page-files/folders.ts';
 import { REPLY_MOST } from '../questions/forms/wire.ts';
 import { randomChance } from '../shared/adapters/chance/random.ts';
 import { systemClock } from '../shared/adapters/clock/system.ts';
-import { keyFile } from '../shared/adapters/computer-key/file.ts';
+import { ownKey } from '../shared/adapters/computer-key/own.ts';
 import { folderStore } from '../shared/adapters/file-store/folder.ts';
+import { led, ownPath, ownStore, placeNow, sentenceFiles } from '../shared/adapters/file-store/own.ts';
 import { fileJournal } from '../shared/adapters/journal/file.ts';
+import { ownJournal } from '../shared/adapters/journal/own.ts';
 import { common } from '../words/sentences/common.js';
 import { news, trouble } from '../words/sentences/home.js';
 
 const [FAULT, NOT_STARTED] = [70, 1];
 const MINUTE_MS = 60_000;
 const [TO_THE_DESK, TO_ENGINE_ROOM, TO_T3, TO_A_PHONE] = [{ limitMs: 30_000, largest: REPLY_MOST }, { limitMs: 15_000, largest: 5_000_000 }, { limitMs: 60_000, largest: 50_000_000 }, { limitMs: 10_000, largest: 100_000 }];
-/** So much of one file of the page is read. How long it may take is said by whoever looks. */
-const PAGE_FILE_MOST = 5_000_000;
 const root = join(import.meta.dirname, '..', '..');
 const home = homedir();
-const own = join(home, '.config', 'front-desk');
 const atHome = (path: string) => path.startsWith('~/') ? join(home, path.slice(2)) : path;
 const [clock, chance] = [systemClock(), randomChance()];
 const says = (text: string) => { process.stdout.write(`${clock.now()} ${text}\n`); };
@@ -58,24 +56,21 @@ async function settingsIn(folder: string): Promise<{ settings: DeskSettings; tex
 }
 /** What `front-desk status` on this computer has to know of its desk. */
 async function tells(beside: Beside | null, address: string | null): Promise<void> {
-  const store = folderStore(own);
+  const store = ownStore(home);
   const lies = await store.get(COMPUTER);
   const read = typeof lies === 'string' ? null : readComputer(lies.text);
   const came = await tellDesk(store, beside, { address, asks: read?.ok && read.value.server ? [read.value.server.address, ...read.value.pages] : null });
-  if (beside !== null && came !== 'told') says(log.noBeside(join(own, BESIDE)));
+  if (beside !== null && came !== 'told') says(log.noBeside(await ownPath(home, BESIDE)));
 }
 async function opensDesk(folder: string): Promise<DeskSettings> {
   const { settings, text } = await settingsIn(folder);
-  const { name, address, network, port, engineRoom } = settings;
+  const { name, address, port, engineRoom } = settings;
   const store = folderStore(folder);
   const hold = await store.hold('desk');
   if (hold !== 'held') stops(hold === 'could not ask' ? log.noHold(folder) : log.otherService(folder));
   const journal = (what: string) => fileJournal(join(folder, `${what}.jsonl`));
   const journals = { people: journal('people'), questions: journal('questions'), answers: journal('answers'), talk: journal('talk') };
   const opens = opensWith(settings);
-  const wrong = await misfit(journals.people, opens);
-  const told = wrong && log.misfit(join(folder, DESK), lineIn(text, wrong.path), wrong);
-  if (told && isBarred(wrong)) return stops(told);
   /** Nothing is written before the port is this service's own, so a start that fails leaves no desk behind. */
   const stands = Promise.withResolvers<Behind>();
   const doors = await openDoors(port, stands.promise, failed, { isAlone: standsAlone(settings) }).catch((error) => error.code === 'EADDRINUSE' ? stops(log.portTaken(port)) : Promise.reject(error));
@@ -83,21 +78,20 @@ async function opensDesk(folder: string): Promise<DeskSettings> {
   const key = await callKeyIn(folderStore(join(folder, 'secrets')), { makes: isNew });
   if (key === 'none') return stops(log.isCopy(folder));
   if (key === 'could not ask') return stops(log.noCallKey(folder));
-  const itself = await folderStore(own).get(COMPUTER);
+  const itself = await ownStore(home).get(COMPUTER);
   const computer = typeof itself === 'string' ? null : readComputer(itself.text);
   const running = desk({ clock, chance, ...journals, files: folderStore(join(folder, 'files')), calls: store }, {
-    engineRoom: engineRoom && engineRoomBy(engineRoom, TO_ENGINE_ROOM), failed, noTalk: (why) => { says(log.noTalk(join(folder, 'talk.jsonl'), why)); }, room: (is) => { says(log.ROOM[is]); }, called: (is) => { says(log.CALLED[is]); },
+    engineRoom: engineRoom && engineRoomBy(engineRoom, TO_ENGINE_ROOM), failed, pageIs: (why) => { if (why !== null) says(log.PAGE[why](join(folder, DESK), settings.areas.length)); }, noTalk: (why) => { says(log.noTalk(join(folder, 'talk.jsonl'), why)); }, room: (is) => { says(log.ROOM[is]); }, called: (is) => { says(log.CALLED[is]); }, taken: (at) => { says(log.numberTaken(join(folder, DESK), lineIn(text, ['areas', at, 'first']), settings.areas[at]?.name ?? '')); },
     copies: { says: { ...common, ...trouble }, here: computer?.ok ? computer.value.name : null },
     calls: { push: pushServices({ key, page: address, clock, chance, limits: TO_A_PHONE }), key: key.public, says: { ...common, ...news, ...trouble } },
   }, opens);
-  const page = await pageFrom(pageFolders(root), network);
+  const page = await pageFrom(pageFolders(root));
   await running.start();
   stands.resolve({ desk: running, page });
   ends.push(doors.close);
   says(log.isOpen(name, address, doors.port));
-  if (told) says(told);
   for (const name of settings.passedOver) says(log.passedOver(join(folder, DESK), lineIn(text, [name]), name));
-  await tells(besideOf(folder, text, wrong), address);
+  await tells(besideOf(folder), address);
   return settings;
 }
 
@@ -111,36 +105,31 @@ async function fetches(way: Omit<Parameters<typeof copier>[0], 'foldersAt' | 've
   return begun.ok ? keeps : null;
 }
 
-/** Brings the letters of the threads on this computer, and compares the page. A desk goes on without it. */
+/** Brings the letters of the threads on this computer. A desk goes on without it. */
 async function carries(beside: DeskSettings | null): Promise<boolean> {
-  const [settings, file] = [folderStore(own), join(own, COMPUTER)];
+  const [settings, file] = [ownStore(home), await ownPath(home, COMPUTER)];
   const came = await settings.get(COMPUTER);
   if (came === 'could not ask') { says(log.badFile(file, null)); return false; }
   const read = came === 'nothing there' ? null : readComputer(came.text);
   if (read?.ok === false) { says(log.badFile(file, read.field)); return false; }
   if (!read?.value.server) { says(log.noFile(file)); return false; }
-  const { name, network, pages, copies, desk: called } = read.value;
-  const way = { clock, settings, keyIn: (path: string) => keyFile(atHome(path)), deskAt: deskAt(TO_THE_DESK) };
+  const { name, copies, desk: called } = read.value;
+  const way = { clock, settings, keyIn: (path: string) => ownKey(home, path), deskAt: deskAt(TO_THE_DESK), place: () => placeNow(home), home };
   const brings = letters({
-    ...way, chance, asked: fileJournal(join(own, 'asked.jsonl')), worded: fileJournal(join(own, 'worded.jsonl')), brought: fileJournal(join(own, 'brought.jsonl')), notTheirs: fileJournal(join(own, 'not-theirs.jsonl')), keys: fileJournal(join(own, 'keys.jsonl')), says: written,
+    ...way, chance, asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'), says: written,
     threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, TO_T3, handed)),
   });
-  const compares = network === null || pages.length === 0 ? null : carrier(
-    { clock, chance, pageFiles: pageFolders(root), servedPage: askPage(PAGE_FILE_MOST), journal: fileJournal(join(own, 'prints.jsonl')), doubts: settings },
-    { network, pages, desk: beside && { computers: beside.computers.map((one) => one.name).filter((one) => one !== name) } },
-  );
   await brings.start();
-  await compares?.start();
   /** A copy beside the desk itself would be lost with it. */
-  const keeps = beside === null && copies !== null ? await fetches(way, join(own, COPIES)) : null;
+  const keeps = beside === null && copies !== null ? await fetches(way, await ownPath(home, COPIES)) : null;
   let [last, lastCopy] = ['', ''];
   /** What stands in the way comes into the log once, when it begins and when it ends. */
   const looks = async () => {
-    const page = compares?.status();
-    const now = [log.letters(brings.status().trouble), ...page ? [log.compares(page.compares, page.trouble, page.pages.map(({ again }) => again).find((one) => one !== null))] : []].join(' ');
+    const file = await sentenceFiles(home);
+    const now = log.letters(file('computer.json'), brings.status().trouble);
     if (now !== last) says(last = now);
     const copy = keeps?.status();
-    const said = copy && copies !== null ? log.copies({ ...copy, about: copy.about ?? null, folder: copies, desk: called, computer: name }) : '';
+    const said = copy && copies !== null ? log.copies({ ...copy, about: copy.about ?? null, folder: copies, desk: called, computer: name, file }) : '';
     if (said !== lastCopy) says(lastCopy = said);
     clock.after(MINUTE_MS, looks);
   };
@@ -152,7 +141,7 @@ const ends: (() => Promise<void>)[] = [];
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, async () => { await Promise.all(ends.map((one) => one())); says(log.ended); process.exit(0); });
 try {
   const folder = process.argv[2];
-  const beside = folder === undefined ? null : await opensDesk(resolve(folder));
+  const beside = folder === undefined ? null : await opensDesk(await led(home, resolve(folder)));
   if (beside === null) await tells(null, null);
   if (!await carries(beside) && beside === null) process.exit(NOT_STARTED);
 } catch (error) {

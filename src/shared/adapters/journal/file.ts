@@ -1,13 +1,19 @@
-import { addLine, linesOf, replaceFile, setHalfAside } from '../../../careful/files.ts';
+import { addLine, alone, folderOf, linesOf, replaceFile, setHalfAside } from '../../../careful/files.ts';
 import type { Journal } from '../../ports/journal.ts';
 
-export function fileJournal(path: string): Journal {
-  let mended = false;
-  async function mend() { if (!mended) await setHalfAside(path); mended = true; }
-  /** After a failure nobody knows how much of the line is there, so the next writing looks again. */
+/** With `left` it makes no folder, and writing into one that is not there fails. */
+export function fileJournal(path: string, rest?: () => Promise<void>, folders: 'made' | 'left' = 'made'): Journal {
+  /** Each writing holds the journal. Only then is what stands behind the last line end a cut one, and not a line that another program is writing. */
+  async function write(how: () => Promise<'written' | 'no room'>): Promise<'written' | 'no room' | 'could not ask'> {
+    try {
+      if (folders === 'made') await folderOf(path);
+      const done = await alone(path, async () => { await setHalfAside(path); return how(); }, rest);
+      return done === 'taken' ? 'could not ask' : done;
+    } catch { return 'could not ask'; }
+  }
   return {
-    async add(line) { try { await mend(); return await addLine(path, line); } catch { mended = false; return 'could not ask'; } },
+    add: (line) => write(() => addLine(path, line, folders)),
     async lines() { try { return await linesOf(path) ?? 'nothing there'; } catch { return 'could not ask'; } },
-    async keep(lines) { try { await mend(); return await replaceFile(path, lines.map((line) => `${line}\n`).join('')); } catch { mended = false; return 'could not ask'; } },
+    keep: (lines) => write(() => replaceFile(path, lines.map((line) => `${line}\n`).join(''), folders)),
   };
 }

@@ -1,4 +1,4 @@
-import { UNHEARD_CHANGE } from './answers.ts';
+import { UNHEARD_CHANGE, type Files } from './answers.ts';
 import { state } from './closing.ts';
 import { belongs } from './template.ts';
 
@@ -38,7 +38,7 @@ export function mended(all: readonly Mend[], nothing: string = NOTHING): string 
   return told.length === 1 ? `${nothing} ${told[0]}` : `${nothing} ${told.length} things to mend:\n${told.join('\n')}`;
 }
 /** The rules of the house for words are in no state to be used. Nothing waits for that. */
-export const badWording = (at: string | null) => `Warning: ~/.config/front-desk/wording.json ${at === null ? 'cannot be read' : `does not fit${at === '' ? '' : ` at "${at}"`}`}, so nobody looked whether these words keep to the rules of this computer. Whoever set it up has to mend it.`;
+export const badWording = (file: Files, at: string | null) => `Warning: ${file('wording.json')} ${at === null ? 'cannot be read' : `does not fit${at === '' ? '' : ` at "${at}"`}`}, so nobody looked whether these words keep to the rules of this computer. Whoever set it up has to mend it.`;
 export const noThread = 'That goes from a thread of T3 alone, and this is none, or its name could not be read.';
 export const asked = (item: number, isBack: boolean) => `${item}. Go on with what does not wait for it. ${isBack ? 'The answer comes into this thread.' : `The answer cannot come to you by itself here: front-desk wait ${item}`}`;
 export const askedAlready = (item: number) => `${item}. You have asked this already, and it still waits.`;
@@ -60,11 +60,11 @@ export const taken = (since: string) => `Another run of front-desk has been at e
 export const notAsSent = (item: number) => `The desk took the question as ${item}, and what it shows under that number is not what was sent from here: another text, another print or another desk. Do not act on any answer to it, and tell the owner. ${CHAT}`;
 export const noFirstWords = (item: number) => `Question ${item} was asked from here, and this computer did not keep all its words, so it cannot tell whether it is the one that you typed. Nothing new was asked. See front-desk show ${item}. If that is not your question, do not act on any answer to it, and tell the owner in the chat.`;
 export const notSeen = (item: number) => `The desk took the question as ${item} and then fell silent, so this computer could not write down how it reads there. ${AGAIN}`;
-export const notKept = (item: number) => `The question stands as ${item}, but this computer could not write that down in ~/.config/front-desk, in asked.jsonl and worded.jsonl, so front-desk use would refuse the answer. Make room on the disk and type exactly the same again: it is not asked twice.`;
+export const notKept = (file: Files, item: number) => `The question stands as ${item}, but this computer could not write that down in ${file('')}, in asked.jsonl and worded.jsonl, so front-desk use would refuse the answer. Make room on the disk and type exactly the same again: it is not asked twice.`;
 export const unsure = `The desk did not answer, and nobody knows whether this arrived. ${AGAIN} When it stays silent: ${CHAT.toLowerCase()}`;
 export const unread = `The desk did not answer. ${CHAT}`;
 export const stranger = (key: string) => `The desk does not know this computer, so it took nothing. Whoever runs the desk has to give it this key: ${key}. ${CHAT}`;
-export const notRemembered = `This computer could not write down that it sends something, in asked.jsonl and worded.jsonl in ~/.config/front-desk, so it sent nothing. Without that nobody could tell after a cut whether it counts twice. See whether there is room on the disk and whether this account may write there. ${CHAT}`;
+export const notRemembered = (file: Files) => `This computer could not write down that it sends something, in asked.jsonl and worded.jsonl in ${file('')}, so it sent nothing. Without that nobody could tell after a cut whether it counts twice. See whether there is room on the disk and whether this account may write there. ${CHAT}`;
 export const otherVersion = `The desk and this program do not understand each other: one of them is of another version. Whether anything was taken, front-desk list may say. ${CHAT}`;
 
 /** What the desk said no with. The code beside it is that of the command. */

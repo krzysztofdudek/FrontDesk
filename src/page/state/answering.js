@@ -1,7 +1,7 @@
 import { apartOf, hoursOf, idOf, rowsOf } from './waits.js';
-import { answerable, isFinal, isTooSoon, openId, openNext, openRow } from './opening.js';
-import { touched, written } from './question.js';
-import { addTo, askFinger, askPresent, clear, draftOf, focus, isAlive, isLed, isPresent, isTalkLost, put, send, toast, want, fill } from './step.js';
+import { answerable, isTooSoon, openId, openNext, openRow } from './opening.js';
+import { isFinal, touched, written } from './question.js';
+import { addTo, clear, draftOf, focus, isAlive, isLed, isTalkLost, put, send, toast, want, fill } from './step.js';
 import { answersOf } from '../../shared/both/answers.js';
 import { own } from '../../shared/both/own.js';
 
@@ -17,20 +17,14 @@ export const entriesOf = (state) => {
 export const answerOf = (state, id) => entriesOf(state).find((one) => one.id === id && one.kind === 'answer') ?? null;
 export const rowIdOf = ({ question }) => idOf(question);
 
-/** The last answer to a question, when its key was removed before it went out. */
-export function cutOffOf(state, row) {
-  const last = entriesOf(state).findLast((one) => one.kind === 'answer' && one.question && rowIdOf(one) === row) ?? null;
-  return last?.state === 'refused' && last.code === 'key-ended' && last.key ? last : null;
-}
-
 /** Takes an answer to the desk, or keeps it here until there is a network. */
 export const goOut = (state, entry) => {
   const out = { ...entry, noRoom: false, state: state.network === true ? 'sending' : 'here' };
   const next = { ...state, sending: [...state.sending.filter(({ id }) => id !== entry.id), out] };
   if (state.network !== true) return next;
-  if (entry.kind === 'mine') return send(next, { do: 'say', id: entry.id, text: entry.text, files: entry.files });
-  const { id, item, print, pick, words, files, about, instead } = entry;
-  return send(next, { do: 'answer', id, item, print, pick, words, files, about, instead });
+  if (entry.kind === 'mine') return send(next, { do: 'say', id: entry.id, words: entry.text, files: entry.files });
+  const { id, question, pick, words, files, about, instead } = entry;
+  return send(next, { do: 'answer', id, about, instead, question, pick, words, files });
 };
 
 function answer(state, { row, pick, words, files, about, entry }) {
@@ -40,21 +34,17 @@ function answer(state, { row, pick, words, files, about, entry }) {
   const was = takes === null ? null : answerOf(state, takes);
   const out = {
     kind: 'answer', id: `${row.id} at ${state.at}`, row: row.id, project: item.project, item: item.item, print: item.print, question: item, pick, words: words === '' ? null : words, files, about,
-    at: new Date(state.at).toISOString(), signed: true, instead: takes, before: was && { pick: was.pick, words: was.words, at: was.at, signed: was.signed },
+    /** `signed` says nothing here. The page of 0.1.8 reads it after a way back. */
+    at: new Date(state.at).toISOString(), signed: true, instead: takes, before: was && { pick: was.pick, words: was.words, at: was.at, signed: true },
   };
   const left = { ...clear(state, row.id), pickedAt: state.at, topAt: state.at };
   return openNext(goOut(left, out));
 }
 
-export const afterFinger = { answer };
-
-/** An answer by touch, by a letter or in words. Asks for the finger where the question or the time that passed wants one. */
-function give(state, { pick, words, finger }) {
+/** An answer by touch, by a letter or in words. */
+function give(state, { pick, words }) {
   const row = state.open;
-  const then = { do: 'answer', row, pick, words, files: own(state.files, row.id) ?? [], about: own(state.about, row.id) ?? null, entry: row.entry };
-  const tried = { ...state, pickedAt: state.at };
-  if (finger !== null) return askFinger(tried, finger, then);
-  return isPresent(state) ? answer(tried, then) : askPresent(tried, then);
+  return answer({ ...state, pickedAt: state.at }, { row, pick, words, files: own(state.files, row.id) ?? [], about: own(state.about, row.id) ?? null, entry: row.entry });
 }
 
 function pick(state, n) {
@@ -123,11 +113,10 @@ export const seenIt = (state, one) => isAlive(state) ? send(hide(state, one), { 
 
 export const acts = {
   pick: (state, n) => pick(state, Number(n)),
-  sign: (state) => { const row = answerable(state); return row ? pick(state, answersOf(row.item).findIndex(({ code }) => code === 'approve') + 1) : state; },
+  agree: (state) => { const row = answerable(state); return row ? pick(state, answersOf(row.item).findIndex(({ code }) => code === 'approve') + 1) : state; },
   undo, unsend,
   change: (state, id) => { const entry = answerOf(state, id); return entry ? openRow(state, { id: rowIdOf(entry), item: entry.question }, { entry: id }) : state; },
   keep: (state) => openNext(state),
-  /** A finger is not needed to stop. */
   stop: (state, id) => sendStops({ ...state, stopping: { ...state.stopping, [id]: 'waits' } }),
   'open-again': (state, id) => {
     const entry = answerOf(state, id);
@@ -136,11 +125,10 @@ export const acts = {
     const isSending = state.sending.some((one) => one.id === id);
     return openId(isSending ? { ...words, sending: state.sending.filter((one) => one.id !== id) } : seenIt(words, entry), rowIdOf(entry));
   },
-  'take-over': (state, id) => { const entry = cutOffOf(state, id); return entry && answerable(state)?.id === id && draftOf(state, id).trim() === '' ? focus(refill(state, entry), id) : state; },
   'fill-about': (state, id) => { const entry = answerOf(state, id); return entry && hasLead(state, entry.question) ? sayAbout({ ...state, open: state.device === 'phone' ? null : state.open }, entry.question, '') : state; },
   /** For one of the agents that work in the area of this question. */
   'copy-for-area': (state, id) => { const entry = answerOf(state, id); return entry ? toast(want(state, { want: 'copy', text: `front-desk show ${entry.item}` }), 'copiedForArea', { area: entry.question.area }) : state; },
-  signed: (state, id) => ({ ...state, viewer: { signed: id } }),
+  'sent-text': (state, id) => ({ ...state, viewer: { sent: id } }),
   remark: (state, n) => { const row = answerable(state); if (!row) return state; const was = own(state.about, row.id); return focus({ ...state, about: put(state.about, row.id, was === Number(n) ? undefined : Number(n)) }, row.id); },
   when: (state) => ({ ...state, asksWhen: !state.asksWhen }),
   'put-off': (state, name) => { const row = answerable(state); const until = name === 'computer' ? name : own(hoursOf(state), name); return row && isAlive(state) && until ? putOff(state, row, until) : state; },

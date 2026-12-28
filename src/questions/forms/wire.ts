@@ -7,7 +7,7 @@ import { COPIED, WHOLE_COPY } from '../../shared/domain/whole-copy.ts';
  * All that goes between the desk and a computer that asks, carries letters or acts by an answer.
  *
  * A computer sends a call to `POST /computer`, signed like the request of a device: the headers `front-desk-device` (the public half of
- * its key), `front-desk-at` and `front-desk-signature`, over `readingText` of `shared/both/signed.js` with the door `computer`. The desk
+ * its key), `front-desk-at` and `front-desk-signature`, over `readingText` of `shared/both/text.js` with the door `computer`. The desk
  * answers with a `Reply` of the same `do`, or with a `Refused`. Whoever the desk does not know gets the bytes of a page that is not there.
  *
  * Every field is there, and `null` stands where there is nothing. A field more is refused, and `at` names the place that does not fit.
@@ -259,7 +259,7 @@ export const REPLIES = {
   /** The oldest first. `next` is null at the end. */
   answers: closed({ ...SAID, answers: list(HEARD, 100), next: orNull(PLACE) }, GONE_BACK),
   /** `open` is false while the desk takes no new question. */
-  status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }),
+  status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }, { /** Only for the computer of the desk: why the page opens for nobody, and the computers of other areas that the list of the desk does not name. */ page: only('no-list', 'no-address'), opens_on: list(closed({ computer: name, area: name, from: line }), 200) }),
   words: closed({ ...SAID, mark: wordsMark, person: name, at: moment, proof: PROOF }),
   /** `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
   round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, GONE_BACK),

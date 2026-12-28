@@ -1,4 +1,3 @@
-import { canBeTakenBack } from './question.js';
 import { isMine, rowsOf, waitingOf } from './waits.js';
 import { put } from './step.js';
 import { answersOf } from '../../shared/both/answers.js';
@@ -28,7 +27,8 @@ export const openNext = (state) => openRow({ ...state, ticks: {} }, state.device
 
 /** Where the talk and the question stand beside each other, one question is always open. */
 export function filled(state) {
-  if (state.device === 'phone' || state.open || state.door || !state.given) return state;
+  /** While the way to the Home Screen stands there nobody sees a question, so none counts as seen. */
+  if (state.device === 'phone' || state.open || state.homeFirst || !state.given) return state;
   const [first] = waitingOf(state);
   return first ? { ...openRow(state, first), list: state.list } : state;
 }
@@ -62,10 +62,9 @@ export function kept(state) {
 /** The question in which somebody can write or press now, or null. */
 export function answerable(state) {
   const { open } = state;
-  return open && !open.end && !state.list && !state.door && isMine(state, open) ? open : null;
+  return open && !open.end && !state.list && !state.homeFirst && isMine(state, open) ? open : null;
 }
 
 /** Half a second after a question appeared, and a little longer after an answer, no touch counts: it was meant for what stood there before. */
 const [APPEARED_MS, ANSWERED_MS] = [500, 700];
 export const isTooSoon = ({ at, shownAt, pickedAt }) => at - shownAt < APPEARED_MS || at - pickedAt < ANSWERED_MS;
-export const isFinal = (item) => !canBeTakenBack(item);

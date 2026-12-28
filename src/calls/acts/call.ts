@@ -77,7 +77,7 @@ export async function openCalls({ store, push, clock, tells }: { store: FileStor
     get book() { return book; },
     /** This browser wants to be called. One that has lost its memory comes under another name with the same keys; whoever has only the address of somebody's browser takes nobody off the list. */
     add: (one: { id: string; to: Device; zone: string; reasons: readonly Reason[] }): Promise<Result<null>> =>
-      book.some(({ id, to }) => id !== one.id && to.endpoint === one.to.endpoint && !(to.keys.p256dh === one.to.keys.p256dh && to.keys.auth === one.to.keys.auth)) ? Promise.resolve(refuse('bad-call')) : change((all) => add(all, one), true),
+      book.some(({ to }) => to.endpoint === one.to.endpoint && !(to.keys.p256dh === one.to.keys.p256dh && to.keys.auth === one.to.keys.auth)) ? Promise.resolve(refuse('bad-call')) : change((all) => add(all, one), true),
     remove: (id: string) => change((all) => without(all, id), true),
     /** Calls every device for which something new waits. */
     async round(around: Around): Promise<void> { await Promise.all(book.map((one) => calls(one, around))); },

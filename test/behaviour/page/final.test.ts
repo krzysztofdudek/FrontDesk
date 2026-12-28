@@ -26,8 +26,7 @@ test('#question-long-answers: the drawer opens over the text and closes again, a
   assert.equal(page.state.sheet, false);
   page.press('sheet');
   page.press('A flat price for a month');
-  page.finger();
-  assert.deepEqual([last(page)?.item, last(page)?.pick], [ROW.contract, 3]);
+  assert.deepEqual([last(page)?.question?.item, last(page)?.pick], [ROW.contract, 3]);
   assert.ok(reach('question-long-answers', 'computer').has('A price for each parcel'), 'beside the text there is room for all');
 });
 
@@ -44,85 +43,66 @@ test('#consent, #consent-files, #consent: the text stands letter for letter, wit
   }
 });
 
-test('#consent, #consent-short: reading comes before signing: until the end was on the screen the gold button reads on, and the other one works all the same', () => {
+test('#consent, #consent-short: reading comes before agreeing: until the end was on the screen the gold button reads on, and the other one works all the same', () => {
   for (const device of EACH) {
     const page = reach('consent', device);
-    assert.ok(page.has('read-on') && !golden(page, 'sign'));
+    assert.ok(page.has('read-on') && !golden(page, 'agree'));
     page.press('read-on');
-    assert.ok(!page.has('read-on') && golden(page, 'sign'));
-    page.event({ what: 'press', act: 'sign' });
+    assert.ok(!page.has('read-on') && golden(page, 'agree'));
+    page.event({ what: 'press', act: 'agree' });
     page.after(600);
-    page.event({ what: 'press', act: 'sign' });
-    assert.equal(page.state.finger.why, 'consent');
+    page.event({ what: 'press', act: 'agree' });
+    assert.deepEqual(did(page), ['answer']);
     const early = reach('consent', device);
-    early.press('sign');
-    early.finger();
+    early.press('agree');
     assert.equal(last(early)?.pick, 1);
     const short = reach('consent-short', device);
-    assert.ok(!short.has('read-on') && golden(short, 'sign'), 'a text whose end is there at once');
+    assert.ok(!short.has('read-on') && golden(short, 'agree'), 'a text whose end is there at once');
   }
 });
 
-test('for half a second after the end was reached no touch signs, because the buttons have moved', () => {
+test('for half a second after the end was reached no touch agrees, because the buttons have moved', () => {
   const page = reach('consent');
   page.press('read-on');
-  page.event({ what: 'press', act: 'sign' });
-  assert.equal(page.state.finger, null);
+  page.event({ what: 'press', act: 'agree' });
+  assert.deepEqual(did(page), []);
 });
 
-test('#consent-signing, #consent-given: only the finger signs; without it nothing goes out', () => {
+test('#consent-given: one touch of "Agree and send" agrees to the text that stood there; a second one sends nothing more', () => {
   for (const device of EACH) {
-    const page = reach('consent-signing', device);
-    assert.deepEqual([page.state.finger.why, did(page), page.buttons()], ['consent', [], []]);
-    page.finger(false);
-    assert.deepEqual([did(page), page.state.open.id], [[], ROW.mail]);
-    page.press('sign');
-    page.finger();
-    assert.deepEqual([last(page)?.do, last(page)?.pick, last(page)?.print], ['answer', 1, 'print of 122']);
+    const page = reach('consent', device);
+    page.press('read-on');
+    page.press('Agree and send');
+    for (const again of [0, 100, 600]) { page.after(again); page.event({ what: 'press', act: 'agree' }); }
+    assert.deepEqual([did(page), last(page)?.pick, last(page)?.question?.print], [['answer'], 1, 'print of 122']);
     const given = reach('consent-given', device);
-    assert.ok(given.says('Consent, signed') && given.says('Carrier rates has your consent. Nothing has gone out yet.'));
+    assert.ok(given.says('Consent') && given.says('Carrier rates has your consent. Nothing has gone out yet.'));
   }
 });
 
-test('whatever is no plain yes gives no finger', () => {
-  for (const given of [undefined, null, 1, 'yes', {}]) {
-    const page = reach('consent-signing');
-    page.event({ what: 'finger', given });
-    assert.deepEqual([did(page), page.state.finger], [[], null], String(given));
-  }
-});
-
-test('a finger that comes twice, or that nobody asked for, signs nothing more', () => {
-  const page = reach('consent-signing');
-  page.finger();
-  page.finger();
-  page.event({ what: 'finger', given: true });
-  assert.deepEqual(did(page), ['answer']);
-});
-
-test('no key signs, and no letter answers what cannot be undone without the finger', () => {
+test('no key agrees, and no letter answers what cannot be undone: only a touch does', () => {
   const page = reach('consent', 'computer');
+  page.press('read-on');
   for (const key of ['a', 'Enter', ' ', 'Enter']) page.key(key);
-  assert.deepEqual([did(page), page.state.finger], [[], null]);
+  assert.deepEqual(did(page), []);
   const money = reach('irreversible', 'computer');
-  money.key('a');
-  money.key('Enter');
-  assert.deepEqual([did(money), money.state.finger.why], [[], 'final']);
+  for (const key of ['a', 'Enter', ' ', 'Enter']) money.key(key);
+  assert.deepEqual(did(money), []);
 });
 
-test('#consent-remark: who writes about a paragraph cannot sign meanwhile, and the remark goes with its paragraph', () => {
+test('#consent-remark: who writes about a paragraph cannot agree meanwhile, and the remark goes with its paragraph', () => {
   for (const device of EACH) {
     const page = reach('consent-remark', device);
-    assert.ok(!page.has('sign') && page.has('Do not send it'));
+    assert.ok(!page.has('agree') && page.has('Do not send it'));
     assert.ok(page.says('Words alone decide nothing here. The agent reads them, and asks you again.'));
     page.press('Send');
-    if (page.state.finger) page.finger();
+
     assert.deepEqual([last(page)?.pick, last(page)?.words, last(page)?.about], [null, 'Give them one week more.', 2]);
     const back = reach('consent-remark', device);
     back.write(ROW.mail, '');
     back.press('remark');
     back.event({ what: 'press', act: 'remark', value: 0 });
-    assert.ok(back.has('sign'), 'without words and without a paragraph the button is back');
+    assert.ok(back.has('agree'), 'without words and without a paragraph the button is back');
   }
 });
 
@@ -134,9 +114,8 @@ test('#consent-again: a text that comes back is compared with what the person sa
     assert.ok(marked >= 3);
     assert.ok(page.says('Another file than the one you saw') && page.says('15 January') && page.says('22 January'));
     assert.ok(page.has('read-on'), 'it has to be read anew');
-    page.press('sign');
-    page.finger();
-    assert.equal(last(page)?.print, 'print of 122+');
+    page.press('agree');
+    assert.equal((last(page) as any)?.question.print, 'print of 122+');
   }
 });
 
@@ -157,7 +136,7 @@ test('a difference that only a look at every letter finds is marked too, and the
   }
 });
 
-test('of two files with one name the one that is gone is said, and so is what signing did before', () => {
+test('of two files with one name the one that is gone is said, and so is what an answer did before', () => {
   for (const device of EACH) {
     const page = open({ who: 'hanna', device });
     page.desk.changes(ROW.mail, (shown) => { shown.files.push({ ...shown.files[0]!, sha256: '7'.repeat(64) }); shown.does = 'Write to three carriers.'; });
@@ -174,35 +153,32 @@ test('of two files with one name the one that is gone is said, and so is what si
   }
 });
 
-test('#consent-refused: "Do not send it" asks for the finger too, and the project drops the text', () => {
+test('#consent-refused: "Do not send it" goes out by one touch, and the project drops the text', () => {
   for (const device of EACH) {
     const page = reach('consent', device);
     page.press('Do not send it');
-    assert.equal(page.state.finger.why, 'refuse');
-    page.finger();
     assert.equal(last(page)?.pick, 2);
     assert.ok(reach('consent-refused', device).says('Carrier rates drops the text. Nothing goes out.'));
   }
 });
 
-test('#consent-change: a consent can be answered anew until it begins; it can be refused or left, not signed once more', () => {
+test('#consent-change: a consent can be answered anew until it begins; it can be refused or left, not agreed to once more', () => {
   for (const device of EACH) {
     const page = reach('consent-change', device);
-    assert.ok(!page.has('sign') && page.has('Leave it as it was'));
+    assert.ok(!page.has('agree') && page.has('Leave it as it was'));
     page.press('Do not send it');
-    page.finger();
     assert.deepEqual([last(page)?.pick, last(page)?.instead], [2, page.desk.sent[0]?.id]);
   }
 });
 
-test('#consent-taken-back, #irreversible-taken-back: to stop needs no finger and no network session', () => {
+test('#consent-taken-back, #irreversible-taken-back: to stop is one touch, also hours later', () => {
   for (const device of EACH) for (const [given, after, says] of [
     ['consent-given', 'consent-taken-back', 'Nothing went out. Carrier rates hears that you took it back.'], ['irreversible-given', 'irreversible-taken-back', 'Nothing was done. Returns portal hears that you took it back.'],
   ] as const) {
     const page = reach(given, device);
     page.after(3 * 3_600_000);
     page.press('stop');
-    assert.deepEqual([page.state.finger, last(page)?.do], [null, 'take-back']);
+    assert.equal(last(page)?.do, 'take-back');
     assert.ok(page.says(says) && !page.has('stop') && !page.has('change'), after);
     assert.ok(reach(after, device).says(says));
   }
@@ -222,10 +198,10 @@ test('#consent-going, #consent-unknown, #irreversible-going, #irreversible-done,
   }
 });
 
-test('#consent-went-back, #consent-refused-went-back: nobody signs anything under a number from before Front Desk went back', () => {
+test('#consent-went-back, #consent-refused-went-back: nobody agrees to anything under a number from before Front Desk went back', () => {
   for (const device of EACH) {
     const closed = reach('consent-went-back', device);
-    assert.ok(closed.says('Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.') && !closed.has('sign') && !closed.has('Do not send it'), closed.lines().join('\n'));
+    assert.ok(closed.says('Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.') && !closed.has('agree') && !closed.has('Do not send it'), closed.lines().join('\n'));
     closed.press('Close');
     assert.ok(!closed.state.given.waits.some(({ item }: { item: string }) => item === ROW.mail));
     const refused = reach('consent-refused-went-back', device);
@@ -233,10 +209,10 @@ test('#consent-went-back, #consent-refused-went-back: nobody signs anything unde
   }
 });
 
-test('#consent-went, #consent-too-late: what was signed can be read again as it went out', () => {
+test('#consent-went, #consent-too-late: what was agreed to can be read again as it went out', () => {
   for (const device of EACH) for (const state of ['consent-went', 'consent-too-late']) {
     const page = reach(state, device);
-    page.press('See what you signed');
+    page.press('See what you agreed to');
     for (const says of ['Alder Parcel, Brook Express, Tern Post', 'Please send your price per parcel by 15 January, for each depot separately.', 'Volumes 2026.xlsx', 'Depots.pdf']) assert.ok(page.says(says), says);
     assert.ok(!page.says('Mail of last year.png'), 'what was only to look at did not go out');
     page.key('Escape');
@@ -244,22 +220,17 @@ test('#consent-went, #consent-too-late: what was signed can be read again as it 
   }
 });
 
-test('#irreversible, #irreversible-finger, #irreversible-given: it says that it cannot be undone and why, and each answer asks for the finger', () => {
+test('#irreversible, #irreversible-given: it says that it cannot be undone and why, and one touch answers', () => {
   for (const device of EACH) {
     const page = reach('irreversible', device);
     assert.ok(page.says('This cannot be undone. Money that was paid back stays with the customer.'));
-    const asked = reach('irreversible-finger', device);
-    assert.ok(asked.says('This answer needs you, because it cannot be undone.'));
-    asked.finger(false);
-    assert.deepEqual(did(asked), []);
     page.press('Always');
-    page.finger();
     assert.deepEqual([did(page), last(page)?.pick], [['answer'], 2]);
     assert.ok(reach('irreversible-given', device).says('Returns portal has your answer. Nothing has been done yet.'));
   }
 });
 
-test('#irreversible-words, #irreversible-only-words: words choose nothing there, not even with a letter in front, and the page says so', () => {
+test('#irreversible-only-words: words choose nothing there, not even with a letter in front, and the page says so', () => {
   const ALONE = 'Words alone decide nothing here. The agent reads them, and asks you again.';
   for (const device of EACH) {
     for (const words of ['Only for a whole order, if the lawyer agrees.', 'A, but only for this week.']) {
@@ -269,22 +240,19 @@ test('#irreversible-words, #irreversible-only-words: words choose nothing there,
       page.key('Enter', { field: ROW.money });
       assert.deepEqual([last(page)?.pick, last(page)?.words], [null, words]);
     }
-    /** From the touch until the finger it says what goes out, and after Cancel what it said before. */
-    const page = reach('irreversible-words', device);
-    const HELD = ['Goes out as A, with your words.', 'Words hold this up. Nothing is done until the agent has read them, and it may ask you again.'];
-    assert.deepEqual([...HELD, ALONE].map((one) => page.everything().includes(one)), [true, true, false]);
-    page.finger(false);
-    assert.deepEqual([...HELD, ALONE].map((one) => page.says(one)), [false, false, true]);
+    /** Before the touch it says that words hold an answer up, because the touch sends it at once. */
+    const page = reach('irreversible', device);
+    const HELD = 'Words hold this up. Nothing is done until the agent has read them, and it may ask you again.';
+    assert.ok(!page.says(HELD));
+    page.answer('but only for this week.');
+    assert.ok(page.says(HELD) && page.says(ALONE));
+    assert.deepEqual(did(page), []);
   }
 });
 
-test('an answer in what cannot be undone that was touched, with words beside it, needs the finger, and the words hold it up', () => {
+test('#irreversible-words: an answer in what cannot be undone that was touched, with words beside it, takes them along, and they hold it up', () => {
   for (const device of EACH) {
-    const page = reach('irreversible', device);
-    page.answer('but only for this week.');
-    page.press('Only for a whole order');
-    assert.deepEqual([did(page), page.state.finger.why], [[], 'final']);
-    page.finger();
+    const page = reach('irreversible-words', device);
     assert.deepEqual([last(page)?.pick, last(page)?.words], [1, 'but only for this week.']);
     page.pass(TEN_SECONDS);
     assert.ok(page.says('Arrived. Nothing is done until the agent has read your words.') && page.has('stop'));
@@ -296,7 +264,11 @@ test('a question that does not say it can be undone is one that cannot', () => {
     const page = go(open({ who: 'hanna', device: 'computer' }, (given) => { const item = ASKS.returns(); item.shown.permanent = permanent as never; given.waits = [item]; }), ROW.returns);
     assert.ok(page.says('This cannot be undone.'), String(permanent));
     page.press('30 days');
-    assert.deepEqual([did(page), page.state.finger.why], [[], 'final'], String(permanent));
+    assert.deepEqual([did(page), page.has('undo') || page.has('Take back')], [['answer'], true], String(permanent));
+    const keyed = go(open({ who: 'hanna', device: 'computer' }, (given) => { const item = ASKS.returns(); item.shown.permanent = permanent as never; given.waits = [item]; }), ROW.returns);
+    keyed.key('a');
+    keyed.key('Enter');
+    assert.deepEqual(did(keyed), [], String(permanent));
   }
 });
 
@@ -313,27 +285,6 @@ test('#irreversible-changed: both answers stand there with their hours', () => {
     const lines = page.lines().join('\n');
     assert.match(lines, /First, 10:12.*Only for a whole order.*Now, 10:31.*Always/);
     assert.deepEqual(did(page), ['answer', 'answer']);
-  }
-});
-
-test('#irreversible-not-checked, #consent-not-checked, #irreversible-page-differed, #page-differs-question: on a page that nobody can vouch for it waits, and says for what', () => {
-  for (const device of EACH) {
-    for (const state of ['irreversible-not-checked', 'consent-not-checked']) {
-      const page = reach(state, device);
-      assert.ok(page.says('This waits, but not for a signature') && page.says('Nobody can tell what this page showed you. So it waits until that computer has checked the page.'), state);
-      assert.ok(!page.says('Consent, signed'), 'nothing says that it is signed');
-    }
-    assert.ok(reach('irreversible-page-differed', device).says('This answer does not count. From 7:50 this page differed from the one Studio knows. Nobody can tell what this page showed you. The question waits for you again.'));
-    assert.ok(reach('page-differs-question', device).says('Your answer waits until that is clear. The agent may have to ask you again.'), 'said before the answer, not after it');
-  }
-});
-
-test('#answer-new-key, #consent-new-key: a key that the project does not know yet is said beside the answer, and leads to the keys', () => {
-  for (const device of EACH) for (const state of ['answer-new-key', 'consent-new-key']) {
-    const page = reach(state, device);
-    assert.ok(page.says('This waits for the digits of your key') && page.says('Studio does not know this key yet. Type its 20 digits there once.'), state);
-    page.press('Your keys');
-    assert.equal(page.state.place, 'keys');
   }
 });
 
@@ -370,13 +321,8 @@ test('#consent-long: a long text is drawn with its headings, its table and its c
   }
 });
 
-test('#consent-refusing, #irreversible-too-late, #area-took-consent: refusing asks for the finger, and what is gone cannot be stopped', () => {
+test('#irreversible-too-late, #area-took-consent: what is gone cannot be stopped', () => {
   for (const device of EACH) {
-    const page = reach('consent-refusing', device);
-    assert.ok(page.says('You refuse this text. Nothing goes out.') || page.everything().some((line) => line.includes('You refuse this text. Nothing goes out.')));
-    assert.deepEqual(did(page), []);
-    page.finger();
-    assert.deepEqual([did(page), last(page)?.pick], [['answer'], 2]);
     const late = reach('irreversible-too-late', device);
     assert.ok(late.says('Too late to take it back: Returns portal says it was done at 10:36.') && !late.has('stop'));
     const took = reach('area-took-consent', device);

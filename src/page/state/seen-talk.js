@@ -1,12 +1,11 @@
 import { dayOf } from '../../shared/both/hours.js';
 import { stripSeen } from './alarms.js';
 import { entriesOf, hasLead, rowIdOf } from './answering.js';
-import { becameOf, isConsent, marksOf, stopWaits } from './became.js';
+import { becameOf, isConsent, stopWaits } from './became.js';
 import { canBeTakenBack } from './question.js';
 import { noticeSeen } from './notice.js';
 import { awayOf, deskHour, draftOf, holdsUp, isAlive, isLed, isTalkLost, noRoomIn } from './step.js';
 import { areaNamed } from './talking.js';
-import { atRisk } from './keyring.js';
 import { apartOf, isCertain, rowsOf, waitingOf } from './waits.js';
 import { answersOf } from '../../shared/both/answers.js';
 import { own } from '../../shared/both/own.js';
@@ -19,14 +18,14 @@ export function bandSeen(state) {
   const away = awayOf(state);
   if (away) return [away];
   if (given === null) return [];
-  const out = given.full === true ? [holdsUp(state)] : [];
-  if (given.doubt?.why === 'page-differs' && given.doubt.until === null) out.push({ why: 'differs', since: given.doubt.since, computer: given.doubt.on, project: given.projects[0] ?? '' });
-  return out;
+  return given.full === true ? [holdsUp(state)] : [];
 }
 
-const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'new-key': 'am', 'went-back': 'am' };
+const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'went-back': 'am' };
+/** What a desk of 0.1.8 still says of keys, which this page knows nothing about. */
+const OF_KEYS = ['new-key', 'second-key'];
 /** What must not be missed stands above the talk until somebody opens it. A kind without words here is told as one. */
-const newsSeen = ({ given, hidden }) => given.news.filter(({ id }) => !Object.hasOwn(hidden, id)).map((one) => ({ ...one, known: Object.hasOwn(NEWS, one.code), look: one.weak === true ? 'am' : own(NEWS, one.code) ?? 'am' }));
+const newsSeen = ({ given, hidden }) => given.news.filter(({ id, code }) => !OF_KEYS.includes(code) && !Object.hasOwn(hidden, id)).map((one) => ({ ...one, known: Object.hasOwn(NEWS, one.code), look: one.weak === true ? 'am' : own(NEWS, one.code) ?? 'am' }));
 
 function pinSeen(state) {
   const rows = waitingOf(state);
@@ -51,16 +50,14 @@ const waitsAt = (state, entry) => { const id = rowIdOf(entry); return rowsOf(sta
 function answerSeen(state, entry) {
   const as = becameOf(entry, { at: deskHour(state), tells: hasLead(state, entry.question) ? 'coordinator' : !isLed(state) ? null : apartOf(state, entry.question) === null ? 'own-agent' : 'agent', row: waitsAt(state, entry), again: againOf(state, entry) });
   const became = own(state.stopping, entry.id) === 'waits' ? stopWaits(as, holdsUp(state)?.why) : as;
-  const marks = marksOf(entry, became);
   const asked = !canBeTakenBack(entry.question);
   const changing = state.open?.entry === entry.id;
-  const unsigned = entry.signed !== true && entry.state === 'arrived';
   return {
-    is: 'answer', id: entry.id, title: entry.question.shown.text, area: apartOf(state, entry.question), project: entry.project, consent: isConsent(entry), unsigned, off: became.off,
+    is: 'answer', id: entry.id, title: entry.question.shown.text, area: apartOf(state, entry.question), project: entry.project, consent: isConsent(entry), off: became.off,
     answer: answerText(entry), files: entry.files,
     /** One that never left took the place of nothing. */
-    before: entry.before && entry.code !== 'key-ended' && { answer: answerText({ ...entry, ...entry.before }), at: entry.before.at, both: asked && became.shape !== 'ring', signed: entry.before.signed === true, ranked: unsigned || entry.before.signed !== true },
-    at: entry.said?.at ?? entry.at, became: { ...became, acts: changing ? [] : became.acts }, marks: marks.map((mark) => ({ ...mark, project: entry.project })),
+    before: entry.before && entry.code !== 'key-ended' && { answer: answerText({ ...entry, ...entry.before }), at: entry.before.at, both: asked && became.shape !== 'ring' },
+    at: entry.said?.at ?? entry.at, became: { ...became, acts: changing ? [] : became.acts },
     replies: entry.replies ?? [],
   };
 }
@@ -74,22 +71,20 @@ function entrySeen(state, entry, isAnswered) {
     case 'working': return { is: 'working', id: entry.id };
     case 'answer': return answerSeen(state, entry);
     case 'put-off': return { is: 'put-off', id: entry.id, until: entry.until, title: entry.title, area: areaOf(state, entry) };
-    case 'second-key': return state.secondOffered ? null : { is: 'second-key', id: entry.id, risk: atRisk(state) };
+    case 'second-key': return null;
     default: return { is: 'unknown', id: entry.id };
   }
 }
 
-/** A list of answers begins with the newest, each under its day. The offer of a second key stays below the answer that it follows, so that it pushes nothing away. */
+/** A list of answers begins with the newest, each under its day. */
 function newestFirst(log) {
   const days = [];
   for (const one of log) {
     if (one.is === 'day' || days.length === 0) days.unshift({ head: one.is === 'day' ? [one] : [], all: [] });
     if (one.is === 'day') continue;
-    const { all } = days[0];
-    if (one.is === 'second-key' && all.length > 0) all[0].push(one);
-    else all.unshift([one]);
+    days[0].all.unshift(one);
   }
-  return days.flatMap(({ head, all }) => [...head, ...all.flat()]);
+  return days.flatMap(({ head, all }) => [...head, ...all]);
 }
 function logSeen(state) {
   const entries = entriesOf(state);

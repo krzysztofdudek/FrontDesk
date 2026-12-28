@@ -6,9 +6,9 @@ import { doorOf, DOORS } from './list.ts';
 export type Behind = { desk: Desk; page: { at(address: string): { status: number; headers: readonly (readonly [string, string])[]; bytes: Uint8Array } | null } };
 type Answer = { status: number; json?: unknown; bytes?: Uint8Array; headers?: readonly (readonly [string, string])[] };
 
-/** For a device of somebody who is in: a piece of a file with the line above it, or a question with everything that belongs to it. */
-const OF_A_DEVICE = { bytes: 9_000_000, atOnce: 8, ms: 120_000 };
-/** Nobody has said yet who all the others are. The largest thing that one of them may bring is a new key. */
+/** For the page and for a computer that the desk knows: a piece of a file with the line above it, or a question with everything that belongs to it. */
+const LARGE = { bytes: 9_000_000, atOnce: 8, ms: 120_000 };
+/** Nobody has said yet who all the others are, and a computer that the desk does not know has nothing to bring. */
 const OF_STRANGERS: Allows = { as: 'strangers', bytes: 8_000, atOnce: 40, ms: 10_000 };
 /** The same bytes for whatever is not there and for whatever somebody may not see. */
 const NOTHING: Answer = { status: 404 };
@@ -27,14 +27,17 @@ function written({ status, json, bytes, headers }: Answer): Reply {
 }
 const found = (json: unknown): Answer => json === null ? NOTHING : { status: 200, json };
 
+/** Whether this call gets past the head. The page, its files and its doors are shown only as the desk says; a door that was never there is as closed as they are. */
+function shown(desk: Pick<Desk, 'opens'>, { method, address, headers }: Head): boolean {
+  const door = doorOf(method, address)?.door;
+  return door?.who === 'computer' || door?.name === 'health' || desk.opens({ method, forwarded: headers['x-forwarded-for'] ?? null, origin: headers['origin'] ?? null });
+}
+
 /** Answers a request. Who may ask, the door says to the desk, and the desk asks it of the key every time. */
 export function answering({ desk, page }: Behind): (heard: Heard) => Promise<Reply> {
   const DOES: Record<(typeof DOORS)[number]['name'], (asked: Asked, rest: string) => Promise<Answer>> = {
     async page(_asked, rest) { const file = page.at(rest); return file ?? NOTHING; },
     health: async () => ({ status: 200, json: await desk.health() }),
-    enter: async (asked) => found(await desk.enter(asked)),
-    'ask-to-join': async (asked) => found(await desk.join(asked)),
-    'first-key': async (asked) => found(await desk.firstKey(asked)),
     look: async (asked) => found(await desk.look(asked)),
     'hand-in': async (asked) => found(await desk.handIn(asked)),
     bring: async (asked) => found(await desk.bring(asked)),
@@ -48,14 +51,20 @@ export function answering({ desk, page }: Behind): (heard: Heard) => Promise<Rep
   };
   return async ({ method, address, headers, body }) => {
     const came = doorOf(method, address);
-    if (!came) return written(NOTHING);
+    if (!came || !shown(desk, { method, address, headers })) return written(NOTHING);
     const [device, at, signature] = SIGNED_BY.map((name) => headers[name] ?? '') as [string, string, string];
-    return written(await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body }, came.rest));
+    return written(await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body, forwarded: headers['x-forwarded-for'] }, came.rest));
   };
 }
 
-/** How much may come in before anybody knows who sent it. The device is only named here; who it is, its signature says once the body is there. */
-export const allowing = (desk: Pick<Desk, 'knows'>) => ({ headers }: Head): Allows => { const device = headers[SIGNED_BY[0]] ?? ''; return desk.knows(device) ? { as: device, ...OF_A_DEVICE } : OF_STRANGERS; };
+/** How much may come in before anybody knows who sent it. A call to a door of the page is counted by the address from which it came, as the program in front of the desk says it last; one of a computer by the key that it names, and who sent it, its signature says once the body is there. */
+export const allowing = (desk: Pick<Desk, 'knows' | 'opens'>) => (head: Head): Allows | Reply => {
+  const { method, address, headers } = head;
+  if (!shown(desk, head)) return written(NOTHING);
+  const device = headers[SIGNED_BY[0]] ?? '';
+  if (doorOf(method, address)?.door.who === 'page') return { as: `page ${headers['x-forwarded-for']?.split(',').at(-1)?.trim() ?? ''}`, ...LARGE };
+  return desk.knows(device) ? { as: device, ...LARGE } : OF_STRANGERS;
+};
 
 const hearing = (behind: Behind, failed: (error: unknown) => void): Hears =>
   ({ allows: allowing(behind.desk), answer: answering(behind), failed(error) { failed(error); return written({ status: 500 }); } });

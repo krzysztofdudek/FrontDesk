@@ -18,7 +18,7 @@ const SAID = has({ said: isText, code: TEXT, standing: may(STANDING), orders: li
 export const aboutOf = (group) => group === null ? 'renting' : `group ${group}`;
 /** The rooms that show something of the computers. */
 const SHOWN_IN = ['more', 'computers'];
-export const isWatched = ({ place, given, door }) => door === null && given?.computers === true && SHOWN_IN.includes(place);
+export const isWatched = ({ place, given, homeFirst }) => !homeFirst && given?.computers === true && SHOWN_IN.includes(place);
 
 /** Where nothing knows how the computers stand there is no such room. */
 export const isThere = ({ given }, place) => place !== 'computers' || given?.computers === true;

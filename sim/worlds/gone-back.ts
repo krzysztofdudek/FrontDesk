@@ -31,10 +31,10 @@ export function newAttic(at: OpenHouse, { disk, root, title = null }: { disk: Di
 }
 
 /**
- * The desk of two areas with its real computers. Studio, of the area Home, keeps the copies, Attic is of the same area and runs the desk, and Mill, of Halden, may carry out the consents of Home. `first`: the computers that may print the digits for a first key.
+ * The desk of two areas with its real computers. Studio, of the area Home, keeps the copies, Attic is of the same area and runs the desk, and Mill, of Halden, may carry out the consents of Home.
  */
-export async function copiedHouse({ first = ['Attic'] }: { first?: readonly string[] } = {}) {
-  const { at } = await twoAreas({ copies: ['Studio'], answers: ['Studio'], 'first-keys': first }, undefined, undefined, [{ computer: 'Mill', area: 'Home' }]);
+export async function copiedHouse() {
+  const { at } = await twoAreas({ copies: ['Studio'], answers: ['Studio'] }, undefined, undefined, [{ computer: 'Mill', area: 'Home' }]);
   await at.own.writeSettings('Studio');
   const [studio, attic] = [await studioIn(at, { wants: { copies: ROOT }, folders: [ROOT] }), await studioIn(at, { called: 'Attic', wants: { coordinator: COORDINATOR.title } })];
   const mill = await studioIn(at, { called: 'Mill', area: 'Halden' });

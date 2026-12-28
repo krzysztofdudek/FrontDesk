@@ -74,8 +74,8 @@ export async function shipped(t: TestContext) {
   async function written(name: string, what: string) { while (!(await home.text(name))?.includes(what)) await setTimeout(LOOKS_MS); }
   const agent = new Agent({ ca: network.certificate, proxyEnv: { HTTPS_PROXY: network.server } });
   /** What a door says to somebody who brings nothing but these words. */
-  const door = (path: string, body?: string) => new Promise<number | undefined>((resolve, reject) => {
-    request(`${ADDRESS}${path}`, { agent, method: body === undefined ? 'GET' : 'POST' }, (came) => { came.resume().once('end', () => resolve(came.statusCode)); }).once('error', reject).end(body);
+  const door = (path: string, body?: string, headers: Record<string, string> = {}) => new Promise<number | undefined>((resolve, reject) => {
+    request(`${ADDRESS}${path}`, { agent, headers, method: body === undefined ? 'GET' : 'POST' }, (came) => { came.resume().once('end', () => resolve(came.statusCode)); }).once('error', reject).end(body);
   });
-  return { home, port, door, starts, written };
+  return { home, port, door, starts, written, from: network.from };
 }

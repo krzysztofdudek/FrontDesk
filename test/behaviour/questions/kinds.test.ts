@@ -4,15 +4,14 @@ import { consent, decision, file, steps } from '../../../sim/worlds/agents-ask.t
 import { canBeTakenBack } from '../../../src/page/state/question.js';
 import { isForNobody, isMine } from '../../../src/page/state/waits.js';
 import { seerOf } from '../../../src/people/domain/may.ts';
-import * as checker from '../../../src/people/domain/signed-checker.mjs';
 import { mayAnswer } from '../../../src/people/offers.ts';
-import { needsFinger, printOf } from '../../../src/questions/offers.ts';
-import { agreesTo, printOf as printFrom, printText } from '../../../src/shared/both/signed.js';
+import { isFinal, printOf } from '../../../src/questions/offers.ts';
+import { agreesTo, printOf as printFrom, printText } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 
 type Shown = ReturnType<typeof consent>;
 const asked = (shown: Shown, kind: string = shown.kind, whose: string | null = null) => ({ desk: 'attic', area: 'Home', item: '141', project: 'Returns portal', kind: kind as Shown['kind'], since: '2031-03-10T09:00:00.000Z', asks: null, for: whose, shown });
-const hanna = seerOf({ name: 'Hanna Wilk', runsThePage: true, projects: [], areas: ['Home'] }, null);
+const hanna = seerOf({ name: 'Hanna Wilk', runsThePage: true, projects: [], areas: ['Home'] });
 
 test('a consent is the strictest kind at every place that asks for the kind, and so is one that nobody here knows', () => {
   /** What each place says of it: a finger is needed, it can be taken back, it is hers when it names nobody, and when it names her. */
@@ -20,7 +19,7 @@ test('a consent is the strictest kind at every place that asks for the kind, and
     const [open, hers] = [asked(shown, kind), asked(shown, kind, 'Hanna Wilk')];
     const page = { given: { you: { name: 'Hanna Wilk' } } };
     assert.deepEqual([isMine(page, { item: open }), isMine(page, { item: hers }), isForNobody({ item: open })], [mayAnswer(hanna, open), mayAnswer(hanna, hers), !mayAnswer(hanna, open)]);
-    return [needsFinger(open), canBeTakenBack(open), mayAnswer(hanna, open), mayAnswer(hanna, hers)];
+    return [isFinal(open), canBeTakenBack(open), mayAnswer(hanna, open), mayAnswer(hanna, hers)];
   };
   const [strict, light] = [[true, false, false, true], [false, true, true, true]];
   assert.deepEqual([says(consent()), says(decision()), says(steps())], [strict, light, light]);
@@ -31,7 +30,8 @@ test('only a yes to a consent lets something go out, and its sum changes with th
   const [goes, stays] = [file('Volumes.xlsx', { goes_out: true, sha256: 'a'.repeat(64) }), file('Last year.png', { sha256: 'b'.repeat(64) })];
   const whole = consent({ files: [goes, stays] });
   const sent = agreesTo(asked(whole), 1)!;
-  assert.deepEqual([checker.agreedOf({ ...whole.agree, files: [goes.sha256] }).agreed, agreesTo(asked(whole), 2), agreesTo(asked(whole), null), agreesTo(asked(whole, 'riddle'), 1), agreesTo(asked(decision()), 1)], [sumOf(sent), null, null, null, null]);
+  assert.ok(sent.includes(goes.sha256) && !sent.includes(stays.sha256));
+  assert.deepEqual([agreesTo(asked(whole), 2), agreesTo(asked(whole), null), agreesTo(asked(whole, 'riddle'), 1), agreesTo(asked(decision()), 1)], [null, null, null, null]);
   const { agree } = whole;
   for (const other of [{ agree: { ...agree!, text: 'Pay them all.' } }, { agree: { ...agree!, place: 'By letter' } }, { agree: { ...agree!, to: 'Tern Post' } }, { files: [stays] }, { files: [goes, { ...stays, goes_out: true }] }]) assert.notEqual(agreesTo(asked({ ...whole, ...other }), 1), sent);
   assert.equal(agreesTo(asked({ ...whole, files: [stays, goes] }), 1), sent);

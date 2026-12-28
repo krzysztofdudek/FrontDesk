@@ -5,7 +5,7 @@ import { COPIED, readCopied } from '../forms/copied.ts';
 import { DESK, readDesk } from '../forms/desk.ts';
 
 /** The desk of this computer. `folder`: null when the file that names it cannot be read, so nobody finds its copy either. `keeper`: the computer that its settings name for the copy, as they stand there now, or null. */
-export type DeskHere = { folder: string | null; added: Beside['added']; copy: Copy; keeper: string | null };
+export type DeskHere = { folder: string | null; copy: Copy; keeper: string | null };
 
 /**
  * What `front-desk status` on this computer has to know of its desk. It is the one to which the questions of this computer go, so one that somebody tries out here at another address leaves the file alone,
@@ -18,13 +18,22 @@ export async function tellDesk(settings: Pick<FileStore, 'hold' | 'isHeld' | 'pu
   return await settings.hold(writes) === 'held' && await settings.put(BESIDE, writeBeside(beside)) === 'written' ? 'told' : 'left alone';
 }
 
+/** The folder in which a desk of this computer lies, as long as one does or nobody can look into it. `could not ask`: nobody knows which folder that is. */
+export async function deskLies(settings: Pick<FileStore, 'get'>, folderAt: (path: string) => Pick<FileStore, 'get'>): Promise<{ folder: string } | null | 'could not ask'> {
+  const lies = await settings.get(BESIDE);
+  if (lies === 'nothing there') return null;
+  const beside = lies === 'could not ask' ? null : readBeside(lies.text);
+  if (beside === null) return 'could not ask';
+  return await folderAt(beside.desk).get(DESK) === 'nothing there' ? null : { folder: beside.desk };
+}
+
 /** Null on a computer where no desk stands. */
 export async function deskHere(settings: Pick<FileStore, 'get'>, folderAt: (path: string) => Pick<FileStore, 'get'>, now: string): Promise<DeskHere | null> {
   const lies = await settings.get(BESIDE);
   if (lies === 'nothing there') return null;
   const beside = lies === 'could not ask' ? lies : readBeside(lies.text);
-  if (beside === 'could not ask' || beside === null) return { folder: null, added: null, keeper: null, copy: { is: 'unknown', why: beside === null ? 'damaged' : 'closed' } };
+  if (beside === 'could not ask' || beside === null) return { folder: null, keeper: null, copy: { is: 'unknown', why: beside === null ? 'damaged' : 'closed' } };
   const [said, written] = [await folderAt(beside.desk).get(COPIED), await folderAt(beside.desk).get(DESK)];
   const read = typeof written === 'string' ? null : readDesk(written.text);
-  return { folder: beside.desk, added: beside.added, keeper: read?.ok ? read.value.copies : null, copy: copyOf(typeof said === 'string' ? said : readCopied(said.text), now) };
+  return { folder: beside.desk, keeper: read?.ok ? read.value.copies : null, copy: copyOf(typeof said === 'string' ? said : readCopied(said.text), now) };
 }

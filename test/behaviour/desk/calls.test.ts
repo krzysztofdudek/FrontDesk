@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Browser, OpenHouse } from '../../../sim/house.ts';
 import type { Item } from '../../../sim/things/given.ts';
-import { ring } from '../../../sim/things/key-window.ts';
+import { ring } from '../../../sim/things/computer-keys.ts';
 import { ASKS, clock, ROW, type Name } from '../../../sim/worlds/hanna-asks.ts';
 import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
 import { iconOf } from '../../../src/page/state/icon.js';
 import { waitingOf } from '../../../src/page/state/waits.js';
-import { writePeople } from '../../../src/people/offers.ts';
 
 const [SOON, MINUTE, HOUR] = [2_000, 60_000, 3_600_000];
 const SWITCH = 'Notifications on this device';
@@ -121,40 +120,27 @@ test('from 23:00 to 7:00 by the clock of the device only what cannot wait calls,
   assert.deepEqual(page.calls.map(({ item }) => item), ['142', '141']);
 });
 
-test('nobody is called for what they may not see or cannot answer, and of another area only its name is said', async () => {
+test('nobody is called for what is not open to whoever runs the page, and of another area only its name is said', async () => {
   const at = await house([]);
-  const [hanna, omar] = [await away(at), await away(at, 'Omar Lind')];
-  await asks(at, 'recipes');
-  await asks(at, 'returns', { for: 'Hanna Wilk' });
-  await at.pass(GATHERED);
-  assert.deepEqual([omar.calls, hanna.calls.length], [[], 1]);
-  await asks(at, 'label', { for: 'Omar Lind' });
-  await at.pass(GATHERED);
-  assert.deepEqual([omar.calls.length, hanna.calls.length], [1, 1]);
+  const open = (areas: string[]) => [{ name: 'Hanna Wilk', runsThePage: true, projects: [], areas }];
+  at.own.settled = open(['Home']);
+  await at.own.start();
+  const hanna = await away(at);
   await asks(at, 'halden', { asks: 'Depots • Lead' });
+  await at.pass(GATHERED);
+  assert.equal(hanna.calls.length, 0);
+  at.own.settled = open(['Home', 'Halden']);
+  await at.own.start();
   await at.pass(GATHERED);
   assert.deepEqual([texts(hanna).at(-1), hanna.calls.at(-1)!.item], [['Halden', 'A question waits for you.'], ROW.halden]);
   const all = JSON.stringify([...at.services.came.values()]) + at.disk.files.get('desk/calls.json');
   for (const { project, shown } of [ASKS.halden()]) for (const word of [project, shown.short, shown.text]) assert.ok(!all.includes(word), word);
-  assert.equal(omar.calls.length, 1);
 });
 
-test('#page-differs-calls: another page than the one that a computer knows calls at night too, once', async () => {
-  const at = await house(['label'], [], { ...HERE, now: clock('23:42') });
+test('a desk that starts anew calls for nothing that it called for before, also while no computer answers', async () => {
+  const at = await house([]);
   const page = await away(at);
-  const studio = at.own.computer('Studio');
-  studio.doubt = { why: 'page-differs', since: at.clock.now(), until: null };
-  await at.pass(GATHERED);
-  assert.deepEqual(texts(page), [['Front Desk', 'Since 23:42 this page differs from the one Studio knows.']]);
-  studio.doubt = { ...studio.doubt, until: at.clock.now() };
-  await at.pass(GATHERED);
-  assert.equal(page.calls.length, 1);
-});
-
-test('a desk that starts anew calls for nothing that it called for before, as long as no computer has said anything', async () => {
-  const at = await house(['label'], [], { ...HERE, now: clock('23:42') });
-  const page = await away(at);
-  at.own.computer('Studio').doubt = { why: 'page-differs', since: at.clock.now(), until: null };
+  await asks(at, 'returns');
   await at.pass(GATHERED);
   for (const one of at.own.computers.values()) one.silent = true;
   await at.own.start();
@@ -164,20 +150,17 @@ test('a desk that starts anew calls for nothing that it called for before, as lo
   assert.equal(page.calls.length, 1);
 });
 
-test('whoever switches it off, or loses the key, is called no more, and the desk forgets where', async () => {
+test('whoever switches it off on a device is called there no more, the desk forgets where, and the other devices are still called', async () => {
   const at = await house([]);
-  const [hanna, omar] = [await away(at), await away(at, 'Omar Lind')];
+  const [hanna, other] = [await away(at), await away(at)];
   assert.equal(kept(at).length, 2);
   await hanna.reload(); await hanna.room('more');
   await hanna.press(SWITCH);
   assert.deepEqual([isOn(hanna), kept(at).length, hanna.notices.place], [false, 1, null]);
   hanna.close();
-  const [key] = at.own.keys.filter(({ person }) => person === 'Omar Lind');
-  at.disk.files.set('desk/people.jsonl', `${at.disk.files.get('desk/people.jsonl')}${writePeople({ kind: 'end', at: at.clock.now(), key: key!.made.id, end: { form: 'front-desk/end/1', person: 'Omar Lind', key: key!.made.id, by: key!.made.id, at: at.clock.now(), signed: { key: key!.made.id, proof: { authenticatorData: '', clientDataJSON: '', signature: '' }, session: null } } })}\n`);
-  await at.own.start();
   await asks(at, 'returns');
   await at.pass(GATHERED);
-  assert.deepEqual([kept(at).length, at.services.came.size], [0, 0]);
+  assert.deepEqual([kept(at).length, hanna.calls.length, other.calls.length], [1, 0, 1]);
 });
 
 test('a person who says no is not asked again by the page, and nothing is said that is not so', async () => {
@@ -198,24 +181,30 @@ test('a person who says no is not asked again by the page, and nothing is said t
   assert.deepEqual([page.notices.asked, kept(at)], [3, []]);
 });
 
-test('a place that the browser or the desk made anew comes to the desk at the next opening, and so does the zone of a journey', async () => {
+test('a place that the browser or the desk made anew comes to the desk at the next opening, and so does the zone of a journey, and the old place goes once its service says that it is gone', async () => {
   const at = await house([]);
   const page = await away(at);
   const [first] = kept(at);
   page.notices.place = { ...page.notices.place!, endpoint: `${page.notices.place!.endpoint}-anew` };
   await page.reload(); await at.pass(SOON);
-  const [second] = kept(at);
-  assert.ok(second!.to.endpoint !== first!.to.endpoint);
+  const places = () => kept(at).map(({ to }) => to.endpoint);
+  const second = page.notices.place!.endpoint;
+  assert.deepEqual(places(), [first!.to.endpoint, second]);
   at.own.newCallKey();
   await at.own.start();
   await page.reload(); await at.pass(SOON);
-  const [third] = kept(at);
-  assert.ok(third!.to.endpoint !== second!.to.endpoint && kept(at).length === 1);
+  const third = page.notices.place!.endpoint;
+  assert.ok(third !== second && places().at(-1) === third);
   page.travels('UTC');
   await page.reload(); await at.pass(SOON);
-  assert.deepEqual(kept(at).map(({ zone }) => zone), ['UTC']);
+  assert.equal(kept(at).at(-1)!.zone, 'UTC');
   await page.room('more');
   assert.ok(isOn(page));
+  page.close();
+  for (const gone of [first!.to.endpoint, second]) at.services.gone.add(gone);
+  await asks(at, 'returns');
+  await at.pass(GATHERED);
+  assert.deepEqual([places(), page.calls.length], [[third], 1]);
 });
 
 test('the offer to be called is made once on each device, and "Not now" counts after the page was closed too', async () => {
@@ -251,13 +240,14 @@ test('a service that is silent is asked again, one that refuses switches it off 
   assert.equal(at.services.asked, asked);
   await page.reload(); await page.room('more'); await at.pass(SOON);
   assert.ok(!isOn(page));
+  const refused = page.notices.place!.endpoint;
   await page.press(SWITCH);
   assert.ok(isOn(page));
   page.close();
   at.services.gone.add(page.notices.place!.endpoint);
   await asks(at, 'merge');
   await at.pass(GATHERED);
-  assert.deepEqual(kept(at), []);
+  assert.deepEqual(kept(at).map(({ to }) => to.endpoint), [refused], 'the one that was refused stays written, and nobody calls there');
   assert.deepEqual(at.called, ['silent', 'sent', 'refused', 'gone']);
 });
 
@@ -313,34 +303,6 @@ test('what cannot be seen or turns the writing is marked in a call as it is on t
   assert.deepEqual(texts(page), [['Returns portal', 'Pay [U+202E]00.01[U+202C] now[U+200B]?']]);
 });
 
-test('nobody is called for a question that waits again because their own answer did not go out', async () => {
-  const at = await house([]);
-  const old = ring('her old laptop');
-  await at.own.lets('Hanna Wilk', old, 'computer');
-  at.own.writePeopleDown();
-  await at.own.start();
-  const [page, laptop] = [await away(at), await at.browser('Hanna Wilk', 'computer', { keys: old })];
-  await asks(at, 'returns');
-  await at.pass(12_000);
-  await laptop.go('141');
-  await laptop.press('30 days');
-  await laptop.room('keys');
-  const phone = await at.browser('Hanna Wilk');
-  await phone.room('keys');
-  const { key } = laptop.memory.get('me') as { key: string };
-  await phone.press(phone.buttons().find((one) => one.act === 'ask-remove' && one.value === key)!);
-  await phone.press('remove-key');
-  await at.pass(12_000);
-  for (const one of [phone, laptop]) await one.sight(false);
-  await at.pass(10 * MINUTE);
-  await phone.sight(true);
-  assert.deepEqual([at.projects['returns']!.answers, page.calls], [[], []]);
-  /** It counts among what waits, though. */
-  await asks(at, 'money');
-  await at.pass(GATHERED);
-  assert.deepEqual(page.calls.map(({ item, waits }) => [item, waits]), [['142', 2]]);
-});
-
 test('a question that waits again after its agent answered the words calls nobody', async () => {
   const at = await house([]);
   const page = await away(at);
@@ -389,7 +351,7 @@ test('the number on the icon follows the page: with each answer, taking back and
   assert.equal(page.notices.number, 2, 'whatever another call has set meanwhile');
 });
 
-test('while the desk is not heard, or before the person is in, the page leaves the number alone', async () => {
+test('while the desk is not heard, the page leaves the number alone', async () => {
   const at = await house(['mail', 'returns']);
   const page = await at.browser('Hanna Wilk');
   await at.pass(SOON);
@@ -403,10 +365,6 @@ test('while the desk is not heard, or before the person is in, the page leaves t
   at.own.silent = false;
   await at.pass(MINUTE);
   assert.equal(page.notices.number, 2);
-  const stranger = await at.browser(null);
-  stranger.notices.number = 5;
-  await at.pass(MINUTE);
-  assert.equal(stranger.notices.number, 5);
 });
 
 test('an answer given while nobody hears the desk, and one taken back there, leaves the number alone until the desk is heard', async () => {
@@ -415,11 +373,11 @@ test('an answer given while nobody hears the desk, and one taken back there, lea
   await at.pass(SOON);
   await page.go(ROW.returns);
   await at.pass(2_000);
-  const signs = page.pressNow('30 days');
   await page.network(false);
-  await signs;
+  await page.answer('Forty days, please.');
+  await page.press('Send');
   page.notices.number = 7;
-  await page.press('Take back');
+  await page.press('unsend');
   assert.deepEqual([page.state.sending, waitingOf(page.state).length, page.notices.number], [[], 2, 7], 'the page counts one more, and cannot know what else has come');
   at.own.silent = true;
   await page.network(true);

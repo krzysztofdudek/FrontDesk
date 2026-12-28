@@ -10,7 +10,7 @@ answer=
 if [ -x "$program" ]; then
   IFS= read -r -t 2 answer < <("$program" hook "$moment" "$host" 2>/dev/null)
   case $answer in '{'*'}') printf '%s\n' "$answer"; exit 0 ;; esac
-elif [ ! -e "$HOME/.config/front-desk/computer.json" ]; then
+elif [ ! -e "$HOME/.oma/front-desk/config/computer.json" ] && [ ! -e "$HOME/.config/front-desk/computer.json" ]; then
   exit 0
 fi
 

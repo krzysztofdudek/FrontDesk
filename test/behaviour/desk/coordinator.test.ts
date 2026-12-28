@@ -67,15 +67,6 @@ test('the coordinator puts a text into the talk from its own thread, once, and n
   assert.deepEqual(logOf(page).map(({ kind, text }) => [kind, text]), [['coordinator', 'It is all out.'], ['coordinator', 'It is all out.']]);
 });
 
-test('only whoever runs the page has the talk, and nobody has one where nobody coordinates', async () => {
-  const { at } = await twoAreas();
-  at.coordinator.tells('It is all out.');
-  const [hanna, omar, lena] = [await at.browser('Hanna Wilk'), await at.browser('Omar Lind'), await at.browser('Lena Falk')];
-  await at.pass(MINUTE);
-  const has = (page: Browser) => [page.state.given.you.coordinator, logOf(page).length, page.all().some(({ field }) => field === 'say')];
-  assert.deepEqual([hanna, omar, lena].map(has), [[true, 1, true], [false, 0, false], [false, 0, false]]);
-});
-
 test('a talk that nobody can read stops only the talk: questions and answers go on, nothing is written behind the damage, and no file of it is cleared', async () => {
   const at = await house(['returns']);
   const page = await at.browser('Hanna Wilk');
@@ -99,8 +90,6 @@ test('a talk that nobody can read stops only the talk: questions and answers go 
   assert.equal((await at.own.computer('Attic').call('say', { thread: { id: 'thread-home', title: COORDINATOR.title }, text: 'It is all out.' }))!.refused, 'no-disk');
   assert.equal(at.disk.files.get(file), damaged);
   assert.ok([...at.disk.files.values()].includes('one, two'));
-  /** Another person hears nothing of a talk, nor of its damage. */
-  assert.equal((await at.browser('Omar Lind')).state.given.noTalk, null);
 });
 
 test('when a computer began to write words into the thread and says nothing more, the page cannot tell whether they arrived, also after the coordinator spoke, until it hears', async () => {

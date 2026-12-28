@@ -115,20 +115,10 @@ test('the copy is told beside any other trouble, and never hides that no questio
   assert.deepEqual([code, /Questions stay in the chat\./.test(says), says.includes(`${COPIED} holds something`)], [3, true, true], says);
 });
 
-test('a key that the desk passed over stands in status, with its line, and is no fault', async () => {
-  const [none, some] = [await deskComputer().types('status'), await deskComputer({ told: JSON.stringify(beside) }).types('status')];
-  assert.deepEqual([none.code, some.code], [0, 0]);
-  assert.doesNotMatch(none.says, /desk\.json/);
-  assert.ok(some.says.includes(`\n${FOLDER}/desk.json, line 31: the key "tablet" of Hanna Wilk was not there at the first start of this desk, and none comes in later, so it opens nothing. Take it out again, and add the device on the page: More, Your keys, Add a device. This stands here until the service of the desk starts again.\n`), some.says);
-});
-
-test('the service writes down where its desk is, and of what does not fit only the key that it passes over', () => {
-  const settings = JSON.stringify({ people: [{ name: 'Hanna Wilk', keys: [{ id: 'one' }, { id: 'two' }] }] }, null, 2);
-  const wrong = { person: 'Hanna Wilk', key: 'tablet', before: '', path: ['people', 0, 'keys', 1] } as const;
-  const added = besideOf(FOLDER, settings, { ...wrong, why: 'new-key' });
-  assert.deepEqual(added, { desk: FOLDER, added: { person: 'Hanna Wilk', key: 'tablet', line: 9 } });
-  assert.deepEqual(readBeside(writeBeside(added)), { form: 1, ...added });
-  for (const one of [null, { ...wrong, why: 'no-key-yet' }] as const) assert.deepEqual(besideOf(FOLDER, settings, one), { desk: FOLDER, added: null });
+test('the service writes down where its desk is, in the form that a version before reads', () => {
+  const beside = besideOf(FOLDER);
+  assert.deepEqual(beside, { desk: FOLDER, added: null });
+  assert.deepEqual(readBeside(writeBeside(beside)), { form: 1, ...beside });
 });
 
 /** A desk that somebody tries out begins while the first one is down, so nothing holds the file at that moment. */

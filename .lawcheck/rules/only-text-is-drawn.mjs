@@ -1,5 +1,6 @@
 // What an agent wrote reaches the screen as text. No file of the page makes elements out of a text, and an address that an
 // agent wrote goes through one file, which lets only https out and never into the page.
+import { letsIn } from './lib/lets-in.mjs';
 import { PAGE_WAYS } from './lib/project.mjs';
 import { child, textIn, walk } from './lib/tree.mjs';
 
@@ -16,7 +17,7 @@ export async function check({ files: [file] }) {
   const text = textIn(file);
   const all = [...walk(root)];
   const worker = file.path === PAGE_WAYS.notices ? all.find(({ node }) => node.type === 'call_expression' && text(node).replace(/\s+/g, ' ') === WORKER)?.node : undefined;
-  return all.flatMap(({ node, parent }) => {
+  return [...letsIn(all, text), ...all.flatMap(({ node, parent }) => {
     const at = { line: node.line };
     if (/identifier/.test(node.type) && text(node) === 'trustedTypes' && !(worker && node.start >= worker.start && node.end <= worker.end)) return [{ ...at, message: `uses trustedTypes, which can let a text run; ${PAGE_WAYS.notices} alone does, once, as ${WORKER}` }];
     if (/identifier/.test(node.type) && MAKES.has(text(node)) && !(parent?.type === 'pair' && node.field === 'key' && /^write/.test(text(node)))) return [{ ...at, message: `uses ${text(node)}, which makes elements or code out of a text; describe the element, and ${PAGE_WAYS.screen} makes it` }];
@@ -34,5 +35,5 @@ export async function check({ files: [file] }) {
     if (key === 'tag' && /^['"`](object|embed|script|base|meta|link)['"`]$/.test(text(value))) return [{ ...at, message: `draws ${text(value)}, which can load or run something; the page has no use for it` }];
     if (!LEADS.test(key) || value.type === 'string' || HARMLESS[key]?.test(text(value)) || (value.type === 'call_expression' && /^(outside|fileOf)$/.test(text(child(value, 'function'))))) return [];
     return [{ ...at, message: `gives ${key} a value that an agent could have written; take it from outside(…) or fileOf(…) of ${PAGE_WAYS.address}` }];
-  });
+  })];
 }
