@@ -294,7 +294,7 @@ test('what goes out is held against the question that was signed, whatever quest
     const came = await behind(heard);
     if (came?.status !== 200 || JSON.parse(new TextDecoder().decode(heard.body)).do !== 'show') return came;
     const said = JSON.parse(new TextDecoder().decode(came.bytes));
-    said.question.shown = { ...said.question.shown, text: 'Can the other mail go out?', agree: { ...said.question.shown.agree, text: OTHER } };
+    said.question.shown = { ...said.question.shown, text: 'Can the other mail go out?', details: 'The other mail is the newer one.', agree: { ...said.question.shown.agree, text: OTHER } };
     return { status: 200, bytes: new TextEncoder().encode(JSON.stringify(said)) };
   };
   const [code, told] = await types('use', '142', '--for', 'the mail', '--text', 'other.txt');
@@ -484,7 +484,7 @@ test('an agent answers beside an answer, tells of a trouble, speaks as the coord
 test('older questions are found by their words, and one goes on from the last', async () => {
   const { says, types } = await studio();
   await says(141, { pick: 1 });
-  assert.match((await types('find', 'contract', 'with'))[1], /^141 .*Returns portal: Days for a return\n +30 days\nThis only finds/);
+  assert.match((await types('find', 'contract', 'with'))[1], /^141 .*Returns portal: Days for a return\n {5}141\/1 {2}30 days\nThis only finds/);
   assert.match((await types('find', 'contract', '--before', '141'))[1], /Nothing with these words/);
   for (const words of [['find'], ['find', 'a', '--before', 'x']]) assert.equal((await types(...words))[0], 2);
 });

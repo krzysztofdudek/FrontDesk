@@ -13,7 +13,6 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 - Several people on one page, each with their own projects.
 - Whether a computer is healthy, which Loading Dock knows.
 - A small program on the computer shows how many questions wait.
-- Questions of Whycheck about a product, on the same list.
 - The words of the page in another language.
 - Whether an agent has begun to read.
 - A computer that joins when its agent is told the address of the page.
@@ -89,7 +88,7 @@ Work that has stopped comes first, then the heavier, then the older.
 
 ## 4. A question
 
-It comes from an agent in a thread, most often a project's lead.
+It comes from an agent in a thread, most often a project's lead. One that hangs in the repository of a product, from Whycheck, comes the same way and looks the same (part 10).
 
 | Kind | What a person can press |
 |---|---|
@@ -479,8 +478,8 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | `reply 141 "…"` | Your words stand beside question 141, which waits again. They call nobody. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
-| `show 141` | the question, the exact words, and "The signature is that of Hanna Wilk, checked on this computer." Words from the talk are "never a consent." |
-| `find <words>` | earlier answers, with number and day |
+| `show 141` | the question, its technical details, the exact words, and "The signature is that of Hanna Wilk, checked on this computer." Words from the talk are "never a consent." |
+| `find <words>` | earlier answers, with number, day and mark |
 | `files 141 <folder>` | puts the answer's files there |
 | `status` | where questions go, whether the desk answers, and whether this computer can look into its threads |
 | `say <file>`, `close 141 --cites 96` | for the coordinator: puts words into the talk; closes a question that was answered before |
@@ -555,6 +554,83 @@ To check it: front-desk show 141
 The coordinator gets the words from the talk: "Answer. These are words, and never a consent. The last message of this turn stands on the page." (not built yet) And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."
 
 **Letters come one at a time,** answers before words. None comes while the thread waits for an answer in its own window. When the thread of a lead is closed, the letter goes to the newest open one of its project with the same title.
+
+### Questions of Whycheck
+
+Whycheck keeps sentences in the repository of a product that say how it works, and a question to a person hangs on one of them. The agent there asks it like any other, and the answer goes back into the repository. **The person sees nothing new:** it stands on the one list and looks like any question.
+
+**Only where one area alone works in a repository** do they come to the page, for every computer that has it reads the answers. No agent can find that out, as a computer hears nothing of another area. So whoever knows the computers writes these words into `AGENTS.md` there, into `CLAUDE.md` too where Claude Code works, and takes them out before a second area gets the repository. Without them the questions stay in the chat:
+
+> Questions of Whycheck go to Front Desk. One area alone works in this repository. At the start of a session, look there for answers that are not in yet, as the skill front-desk says.
+
+**The line.** "Technical details" begins with the product, the sentence and its question, letter for letter. The product is the last part of the address of `origin`, without `.git` and in small letters, so every copy has the same:
+
+```
+whycheck/returns-portal: time for a return: Does the day of the purchase count?
+```
+
+| `whycheck owner`, each `question` | The question on the page |
+|---|---|
+| `asks`, `context`, `today` | `text`, `short` and `context`, in the language of the person. `context` ends with "Your words go into the files of Returns portal as you write them.", and with "Everybody can read them there." where that is so |
+| `options`, `recommend` | two to four `options`, whatever their number there. Each choice says the whole decision by itself: "On the day after the purchase", never "No" |
+| `stands`, `until` | `stands` with its `weight`, and `without` |
+| `sentence`, `asks` | the line in `details` |
+| | `"permanent": false`, for a sentence can be changed again |
+
+**At the start of a session, and before it asks,** the agent looks at `whycheck owner` in the main branch, brought up to date, and at all that the desk has of this product, twenty at a time. A thread that another agent started leaves that to the other one.
+
+```
+$ front-desk find whycheck/returns-portal:
+151  2026-12-28  Returns portal: Who pays for the parcel  (no answer)
+147  2026-12-26  Returns portal: The first of the 30 days
+     147/1  On the day after the purchase | say so on the form too
+This only finds. Before you act on one: front-desk show <number> checks its signature.
+```
+
+`front-desk show` prints the line of each and what became of it. The rows go from top to bottom, and the first that fits holds:
+
+| What the agent sees | What it does |
+|---|---|
+| an answer that settles it and is not in | puts it in |
+| the coordinator closed it with an earlier answer, which `show` names | when that one settles it and this sentence does not quote it yet, puts it in here, under its own mark. Else the last row holds, and the question says why it is not enough |
+| it waits, and the repository has another line by now, or none | the thread that asked changes it, or takes it back |
+| it hangs in the repository, and none waits with its line | asks it. When an answer to the same line is in already, it says what is new |
+
+At most three of a product wait at a time, first those that hold something up.
+
+**An answer is in** when a sentence quotes a source with its mark, or a file in `.whycheck/cuts` has the mark in its name. There `147/1` reads `147 1`. This looks at both, and prints nothing when it is not in:
+
+```
+$ { cat .whycheck/graph/*.yaml; ls .whycheck/cuts 2>/dev/null; } | grep -w "147 1"
+```
+
+**To put it in,** `front-desk show 147` has to end with 0. The words come from files, for the shell changes a `$50` between double quotes:
+
+```
+$ whycheck add "Hanna Wilk" "time for a return, 147/1" --where "Front Desk, 147/1" \
+    --answers "$(cat asked.txt)" < words.txt
+kept as   sources/2026-12-28 Hanna Wilk, time for a return, 147 1.md
+unread    On the day after the purchase say so on the form too
+```
+
+`asked.txt` holds the question as the person saw it. `words.txt` holds the choice and, on the next line, what they wrote, letter for letter. In the same commit the agent quotes it in the sentence that says it now, and changes that. `asks` goes out only when the answer settles that very question.
+
+**The later word of the person holds.** `show` gives the hour of an answer, and its source only the day of writing. When the sentence already stands on a later word, the older answer goes into a cut that quotes the later one. When nobody can tell which is later, the agent asks.
+
+**Words without a choice settle it when they say what shall hold:** "from the day after, please". A question or "looks fine" goes its usual way (part 4). The skill says so, for elsewhere such words agree to nothing.
+
+**No answer gets lost.** It stays at the desk for good, and every session there looks for it, also when the thread that asked has ended or its computer is off. A letter whose mark is in asks for nothing.
+
+**The signature stays at the desk,** and covers the question with its line. The repository keeps the name, the words and the mark, never the area or the address of the page. In another area `find` and `show` know nothing of it (part 7).
+
+What waits for later:
+
+- What an agent chose without a yes, and stories, the two other kinds of `whycheck owner`, stay in the chat.
+- Two threads that look at the same moment both ask. So does one that finds words which settle nothing before the first has replied.
+- When the thread that asked is gone for good, only the coordinator can close its question. Until then it is one of the three, and the page says that nobody has read the answer, even when it is in.
+- An answer in a branch is put in once more from the main one.
+- When an answer is taken back that is in, the thread that asked hangs the question there anew. Without that thread nobody notices.
+- A file beside an answer stays at the desk, until 90 days after the end of the question.
 
 ## 11. When it does not work
 

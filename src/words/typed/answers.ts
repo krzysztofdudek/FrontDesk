@@ -8,7 +8,7 @@ type Judged = {
   ended: { at: string; why: 'taken-back' | 'replaced' } | null; inDoubt: { words: string | null; files: readonly { name: string }[] } | null;
   use: { at: string; on: string; what: string | null; late: boolean; done: { at: string; known: boolean } | null } | null; replies: readonly { at: string; words: string }[];
 };
-type Asked = { item: string; project: string; kind: 'decision' | 'consent' | 'steps'; shown: { text: string; agree: { place: string; to: string } | null; files: readonly { name: string; sha256: string; goes_out: boolean }[] } };
+type Asked = { item: string; project: string; kind: 'decision' | 'consent' | 'steps'; shown: { text: string; details: string | null; agree: { place: string; to: string } | null; files: readonly { name: string; sha256: string; goes_out: boolean }[] } };
 type Ended = { at: string; why: 'answered' | 'answered-before' | 'withdrawn' | 'settled-in-a-chat'; says: string | null; quotes: string | null; cites: number | null } | null;
 type Shown = { question: Asked; ended: Ended; answers: readonly Judged[]; holds: Judged | null; compares: boolean; isAskedHere: boolean; isAsAsked: boolean; vain: Vain | null };
 
@@ -105,6 +105,7 @@ export function shown({ question, ended, answers, holds, compares, isAskedHere, 
   return lines(
     `Question ${question.item}, ${question.project}: ${question.shown.text}`,
     question.shown.agree && `The text goes to ${question.shown.agree.to}: ${question.shown.agree.place}`,
+    question.shown.details !== null && `Technical details:\n${indented(question.shown.details)}`,
     ended === null && 'It waits. Nobody has answered it for good.', vain && `No answer to it counts any more. ${askAnew(question.item, vain)}`,
     ended !== null && ended.why !== 'answered' && lines(`${OVER[ended.why]}, ${when(ended.at)}.${ended.says === null ? '' : ` ${ended.says}`}`, ended.cites !== null && `That answer, with its signature: front-desk show ${ended.cites}`, ended.quotes !== null && `Their words, as an agent wrote them down, and not signed:\n${indented(ended.quotes)}`),
     ended?.why === 'answered' && holds === null && `It was answered, and that answer was taken back. ${DO_NOT}`,
@@ -226,7 +227,7 @@ export const released = (mark: string) => `${mark} goes out once more.`;
 type Found = { item: number; project: string; short: string; since: string; answered: { mark: string; person: string; choice: string | null; words: string | null } | null };
 const shortened = (text: string) => { const flat = text.replace(/\s+/g, ' '); return flat.length > 160 ? `${flat.slice(0, 160)}…` : flat; };
 export const found = (all: readonly Found[], more: boolean) => all.length === 0 ? 'Nothing with these words.' : lines(
-  ...all.map(({ item, project, short, since, answered }) => `${item}  ${since.slice(0, 10)}  ${project}: ${short}${answered ? `\n     ${[answered.choice, answered.words].filter((one) => one !== null).map(shortened).join(' | ')}` : '  (no answer)'}`),
+  ...all.map(({ item, project, short, since, answered }) => `${item}  ${since.slice(0, 10)}  ${project}: ${short}${answered ? `\n     ${[answered.mark, [answered.choice, answered.words].filter((one) => one !== null).map(shortened).join(' | ')].filter(Boolean).join('  ')}` : '  (no answer)'}`),
   more && `There are older ones: --before ${all.at(-1)?.item}`,
   'This only finds. Before you act on one: front-desk show <number> checks its signature.',
 );

@@ -88,7 +88,8 @@ These travel as letters: an answer (`141/2` is the second to question 141); the 
 
 | The agent types | What this computer does |
 |---|---|
-| `show 141` | fetches the answer, checks it (below), and says yes or no with the reason. Words of the talk are never a consent |
+| `show 141` | fetches the answer, checks it (below), and says yes or no with the reason. Words of the talk are never a consent. The technical details stand under the question, and like its text only when it reads as it was asked |
+| `find <words>` | hands on what the desk finds in this area: questions, each with the answer that holds, its mark before it. It checks no signature |
 | `use 141 --pick A`, or for a consent `--text` and a `--file` for each file | the same, and has the desk use the answer up. No, when another choice was picked, when anything else is about to go out, or when words or files stand beside the pick: it prints them, and only then `--words-read` counts, for this very answer |
 | `done 141`, or `--unknown` | says that the act is done, or that nobody can tell. Refused before anybody has begun. Only the computer that took the answer can say "done"; the asker can say `--unknown` for it |
 | `use 144 --text … --place … --to … --file …` | the same, for a consent of another area (part 5) |
@@ -150,6 +151,8 @@ After two seconds the script lets go. Without the command or `computer.json` the
 
 Its skill `front-desk` says how to write a question that can be answered on a phone. Claude Code, Codex and Copilot come first, then Cursor and Antigravity (not built yet).
 
+A part of the skill says how a question of Whycheck comes to the page, and its answer into the repository (design, part 10). The text at the start of a session says nothing of it: the words in `AGENTS.md` of that repository send the agent to the skill.
+
 ## 4. The page
 
 | Folder | What it holds |
@@ -205,6 +208,8 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 
 **A gap must not tell either.** Each area counts its questions in a row of its own, from a number in the settings. A file counts as here only for whoever may see it or brought it, or its sum alone would fetch it.
 
+**What is written into a repository is outside this wall:** whoever has the repository reads it, of whatever area. So an answer goes into one only where one area alone works. No computer can find that out, for it hears nothing of another area. Whoever knows them all says it in the repository.
+
 **`use` from another area is told** the text, the place, the recipient and the files, letter for letter. When one is missing or does not fit, the answer is that of a number that never was. When all fit, a no has its reason: refused, taken back or begun; the words of a refusal stay. A yes comes as it was signed, with the person's words and the names of added files. What is in those, only the asker can say. The computer checks it before it takes this very answer. The settings name only a computer on which that area may be read.
 
 **What this does not stop.** The page opens the questions of every area. Changed for minutes, it could send them all away, and the comparison of part 6 finds that only afterwards.
@@ -224,6 +229,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | `network` in `computer.json` | this computer cannot compare the page: `cannot-check` (part 6) |
 | `doubts.json` | the same. Where the desk names no other computer, its carrier writes there every minute that nobody compares |
 | `coordinator` in `computer.json` | this computer takes no words and brings no talk |
+| the words about Whycheck in `AGENTS.md` of a repository | its questions stay in the chat. The agent keeps to this, and no code does |
 | a part of the desk's settings, or it cannot be read | the service does not start, and says which line |
 
 ### `computer.json`
@@ -351,6 +357,7 @@ Any other counts when somebody already trusted typed its 20 digits. Until then t
 | **the coordinator** of an area, a lead | letters. Of a turn in which the person wrote, the carrier brings back what they typed in the thread and the last message, with keys and passwords of known shapes blacked out before they leave. None of it is shown as signed | after a minute the page says what the words wait for. They go in by themselves, once |
 | **Engine Room**, which shares out the computers | the desk runs its command on the same computer: `status --json` gives the whole state, every 5 seconds while somebody looks; `out`, `in` and `rent` pause, resume and switch renting, and answer in words for people. Such an act is done when it ends with 0, whatever the state shows, for two equal pauses look like one. It is refused when its words say that nothing changed, and else nobody knows. The state is asked for right after it. `in` lets a group in for everybody, so the desk looks once more before it, and does not send it while a program holds the group. One act goes at a time, by the name of the whole group, and once more within the minute when nobody knows | the last state, with its hour, and no buttons |
 | **the services that wake a phone** | the desk sends each notification encrypted for that device | the questions wait on the page |
+| **Whycheck**, which keeps in a repository how its product works | not at all: the program does not know it and never calls it. An agent carries the question here with `front-desk ask`, and the answer back with `whycheck add` | the answer stays at the desk, and the next session there finds it |
 | **any other program** on a computer named for it | `front-desk answers --since <moment> --json` gives each answer of its area with its signature, and the keys to check it with | |
 
 ### What another program gets
@@ -511,6 +518,8 @@ With a server the address is one name that never changes, because every key is t
 **One simulator** runs the real desk, the real carriers, the real command and the real page, except its drawing on glass, in one process. `sim/` holds the invented side of every port and what they share: phones, threads with agents, computers that sleep. Among its worlds are one computer alone, two areas, and a day on which every program around is silent or lies.
 
 **No test waits, and none can hang on the speed of the computer.** The clock is a port, for the page too, and a test moves it. A test of behaviour starts no program and opens no port. `test/run.mjs` counts processor time and programs, and fails a test that stands still. The container takes only exact versions (`container-is-pinned`).
+
+**One test for questions of Whycheck**, with two areas. Studio asks with the line of the design in the details. Hanna answers, and once more while the thread is closed. Attic, of the same area, finds the mark of the second answer by the product, and `show` gives it line and answer. The coordinator closes a second question with that answer, and `show` names the first one there. Mill, of the other area, hears of both what it hears of a question that never was.
 
 **From outside,** in `test/outside/`: the shipped service is started once, and every kind of asker tries every door. Then the command as it is typed, and the script of the plugin.
 

@@ -1,6 +1,6 @@
 ---
 name: front-desk
-description: How to put a question to the owner on their page, Front Desk, with the command front-desk, and what to do with the answer. Use it before you ask the owner for a decision, for a yes to a text, or for something only they can do, in a turn that they did not start; when a message that begins with [front-desk …] comes into your thread; before you act on "the owner agreed"; and when front-desk refuses something or gives no answer.
+description: How to put a question to the owner on their page, Front Desk, with the command front-desk, and what to do with the answer. Use it before you ask the owner for a decision, for a yes to a text, or for something only they can do, in a turn that they did not start; when a message that begins with [front-desk …] comes into your thread; before you act on "the owner agreed"; in a repository whose AGENTS.md or CLAUDE.md sends the questions of Whycheck to Front Desk; and when front-desk refuses something or gives no answer.
 ---
 
 # Front Desk
@@ -59,6 +59,91 @@ A message that begins with `[front-desk 141/2]` belongs to question 141.
 - **They took an answer back, or gave another:** the last one holds. When you had already acted, say at once what is done and what can still be undone.
 - **They put it off:** leave it. Do not ask again.
 - **`[front-desk 141] Ask anew …` comes though nobody has answered.** The page had been changed, and no answer to these words counts any more. Do what the letter says, in its order, and give the question other words with `front-desk change`: the same ones stay in doubt.
+
+## Questions of Whycheck
+
+Whycheck keeps sentences in the repository of a product that say how it works. A question to a person hangs on one of them, and `whycheck owner` prints it. You ask it like any other, and put the answer back into the repository.
+
+**Only where these words stand in `AGENTS.md` or `CLAUDE.md`** do such questions go to the page. Without them they stay in the chat:
+
+> Questions of Whycheck go to Front Desk. One area alone works in this repository. At the start of a session, look there for answers that are not in yet, as the skill front-desk says.
+
+Never add them by yourself. Every computer that has the repository reads the answers, and yours hears nothing of another area. Whoever knows all the computers says that one area alone works there; then write the words into `AGENTS.md`, and into `CLAUDE.md` too where Claude Code works. They go out before a second area gets the repository.
+
+With them, the table under "Where to ask" still holds: while the owner is in the talk, you ask in the chat. Of what `whycheck owner` prints, only the kind `question` goes to the page. `choice` and `stories` stay in the chat.
+
+### Look first
+
+At the start of a session, and before you ask, look at three things. When another agent started your thread, leave this to that agent.
+
+1. `whycheck owner`, in the main branch, brought up to date.
+2. `front-desk find whycheck/<product>:`, all that the desk has of this product. It prints twenty at a time; `--before <number>` goes on. The product is the last part of the address of `origin`, without `.git` and in small letters: `returns-portal`.
+3. `front-desk show <number>` of each. It prints the line of the question under "Technical details", and what became of it. "(no answer)" in `find` may also mean that it was closed or taken back.
+
+```
+$ front-desk find whycheck/returns-portal:
+151  2026-12-28  Returns portal: Who pays for the parcel  (no answer)
+147  2026-12-26  Returns portal: The first of the 30 days
+     147/1  On the day after the purchase | say so on the form too
+This only finds. Before you act on one: front-desk show <number> checks its signature.
+```
+
+`147/1` is the mark of the answer. Go through these rows from top to bottom for each question; the first that fits holds:
+
+| What you see | What you do |
+|---|---|
+| an answer that settles it and is not in | put it in |
+| the coordinator closed it with an earlier answer, which `show` names | `front-desk show` that one. When it settles this question too, and this sentence does not quote it yet, put it in here, under its own mark. Else the last row holds, and your question says why that answer is not enough |
+| it waits, and the repository has another line by now, or none | the thread that asked changes it with `front-desk change`, or takes it back with `front-desk withdraw`. When that is not yours, tell it |
+| it hangs in the repository, and none waits with its line | ask it. When an answer to the same line is in already, say in the question what is new |
+
+**At most three of a product wait at a time,** first those that hold something up. One whose thread is gone for good counts too, until the coordinator closes it.
+
+**An answer is in** when a sentence quotes a source with its mark, or a file in `.whycheck/cuts` has the mark in its name. There `147/1` reads `147 1`. This looks at both, in the main branch, and prints nothing when it is not in:
+
+```
+{ cat .whycheck/graph/*.yaml; ls .whycheck/cuts 2>/dev/null; } | grep -w "147 1"
+```
+
+### Ask it
+
+It is a `decision`. "Technical details" begins with this line, by which every session finds it again: the product, the sentence and its question, letter for letter as `whycheck owner` prints them.
+
+```
+whycheck/returns-portal: time for a return: Does the day of the purchase count?
+```
+
+| `whycheck owner` | The question on the page |
+|---|---|
+| `asks`, `context`, `today` | `text`, `short` and `context`, in the language of the person. `context` ends with "Your words go into the files of Returns portal as you write them.", with the name of your product, and with "Everybody can read them there." where that is so |
+| `options`, `recommend` | two to four `options`, whatever their number there. Each choice says the whole decision by itself: "On the day after the purchase", never "No" |
+| `stands`, `until` | `stands` with its `weight`, and `without` |
+| `sentence`, `asks` | the line, first in `details` |
+| | `"permanent": false`, for a sentence can be changed again |
+
+When you change the question on the page, the line stays the first in `details`.
+
+### Put the answer in
+
+1. **`front-desk show 147` has to end with 0.** Else leave it, and do what it says. No `front-desk use` is needed.
+2. Write two files outside the repository. `asked.txt` holds the question as the person saw it. `words.txt` holds the choice without its letter and, on the next line, what they wrote, letter for letter, without the two spaces that `show` puts before each line. The words come from files, for the shell changes a `$50` between double quotes.
+3. In the main branch, or in one that goes into it at once, with the name that `show` gives, the sentence and the mark:
+
+   ```
+   $ whycheck add "Hanna Wilk" "time for a return, 147/1" --where "Front Desk, 147/1" \
+       --answers "$(cat asked.txt)" < words.txt
+   kept as   sources/2026-12-28 Hanna Wilk, time for a return, 147 1.md
+   unread    On the day after the purchase say so on the form too
+   ```
+
+   Not with `whycheck say`, which `whycheck owner` names: it leaves out the mark, and the next session would put the answer in once more.
+4. In the same commit, quote that source in the sentence that says it now, and change the sentence. Take `asks` out only when the answer settles that very question. What `whycheck check` still calls unread gets its place too, as the skill whycheck says.
+
+- **The later word of the person holds.** `show` gives the hour of an answer, and a source in the repository only the day on which it was written. When the sentence already stands on a later word, change nothing in it. The older answer goes into `.whycheck/cuts/<name of its source>.yaml`, and quotes the later one: `- { quote: "<the older words>", why: { source: "<name of the later source>", quote: "<the later words>" } }`. When nobody can tell which is later, ask.
+- **Words without a choice settle it here when they say what shall hold:** "from the day after, please". `words.txt` then holds them alone. Elsewhere such words agree to nothing. A question back, or "looks fine", goes the usual way: `front-desk reply`, or `front-desk change` when the question needs other words.
+- **A letter whose mark is in** asks for nothing more. An answer that is only in a branch is not in.
+- **They took back an answer that is in:** the thread that asked hangs the question under its sentence again.
+- **The repository keeps the name, the words and the mark.** Never write the area or the address of the page there. The signature stays at the desk, and so does a file beside the answer: `front-desk files 147 <folder>` brings it, until 90 days after the end of the question.
 
 ## Before a text goes out, or something is done for good
 
