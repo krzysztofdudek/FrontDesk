@@ -31,7 +31,7 @@ test('the letter that brings words says what they count for, and all that closes
   const [first, words, last, ...more] = at.letters[0]!.text.split('\n');
   assert.match(first!, /^\[front-desk W1\] Answer\. Hanna Wilk wrote to you on their page, .+\.$/);
   assert.deepEqual([words, more], ['Print it.', []]);
-  assert.equal(last, 'These words count as if typed in the chat. They are no yes for a client\'s systems, and a text that goes out is better asked as a consent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W1 "..."');
+  assert.equal(last, 'These words count as if typed in the chat. They are no yes for a client\'s systems, and a text that goes out is better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W1 "..."');
 });
 
 test('a later answer to words goes to the desk from the thread that says it', async () => {

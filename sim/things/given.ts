@@ -54,10 +54,17 @@ export type Given = {
   /** Whether anything here knows how the computers stand. */
   computers: boolean;
   agents?: Agents | null; agent?: Talked | null;
+  /** What agents sent on a consent of this person. */
+  sent?: SentText[];
   /** Keys that every computer has confirmed as ended, with those computers. */
   removed: { id: string; name: string | null; device: string; confirmed: Place[] }[];
   /** A project that does not know a first key yet. Only whoever runs the page is told the computers. */
   unknownKey: { project: string | null; digits: string; computers: { name: string; has: boolean }[] } | null;
+};
+/** One text that went out, or may have, on a consent of this person. */
+export type SentText = {
+  id: string; item: string; project: string; area: string; title: string; to: string; place: string; text: string;
+  files: { name: string; sha256: string; bytes: number; type: string; says: string | null; gone: boolean }[]; agreed: string; begun: string; done: string | null; lost: boolean;
 };
 /** The threads with which the page may talk, and the one that is open on it. */
 export type AgentRow = { on: string; thread: string; title: string; lead: boolean; works: string | null; talked: string | null; answered: string | null; closed: boolean; twin: boolean; coordinator?: boolean; old?: boolean };

@@ -4,6 +4,7 @@ import { home, said } from '../../words/sentences/home.js';
 import { became } from '../../words/sentences/became.js';
 import { alarmLine } from './alarms.js';
 import { rowOf } from './list.js';
+import { tabs } from './tabs.js';
 import { b, button, div, el, icon, link, note, p, press, shape, span, strip } from './parts.js';
 import { prose } from './prose.js';
 import { say } from './say.js';
@@ -25,7 +26,7 @@ const nameRow = (row, now) => {
 export function agentsScreen(seen) {
   const { agentsList: shown, now } = seen;
   return el('section', 'talk', [
-    el('header', 'head', [el('h2', '', [agents.title]), press('go', 'more', 'tap', [common.more])]),
+    el('header', 'head', [tabs('home'), press('go', 'more', 'tap', [common.more])]),
     bandOf(seen), shown.alarm ? alarmLine(shown.alarm, now) : null, shown.news.map((one) => newsLine(one, now)), shown.pin ? pinOf(shown.pin, now) : null, shown.offer ? offerOf() : null,
     div('scr agents', [
       shown.loading ? [div('sk', [], { style: 'height: 52px' }), div('sk', [], { style: 'height: 52px' }), shown.silent.map(({ on, since }) => p('fine', say(agents.silent, { computer: on, time: atOf(since, now) })))] : null,

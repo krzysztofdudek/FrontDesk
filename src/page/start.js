@@ -11,6 +11,7 @@ import * as keyboard from './state/keyboard.js';
 import { isWatched } from './state/computers.js';
 import { begin, next } from './state/page.js';
 import { joined, partsNamed } from './state/parts.js';
+import { isSentPlace } from './state/sent.js';
 import { fileIn, seen } from './state/seen.js';
 import { WHOLE_MOST } from './state/seen-ask.js';
 import { toKeep } from './state/kept.js';
@@ -61,6 +62,7 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     shown();
     numbers(event);
     if (state.agent !== before.agent && state.agent) work(look());
+    if (isSentPlace(state) && !isSentPlace(before)) work(look());
     if (['hadAgents', 'drafts', 'saw', 'sending', 'stopping', 'offered', 'stayed'].some((name) => state[name] !== before[name])) work(keep());
     return wants.length > 0 || Object.keys(after).some((name) => name !== 'at' && after[name] !== before[name]);
   }
@@ -182,8 +184,8 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     const about = sought ?? (state.called?.startsWith('talk ') ? null : state.called) ?? state.open?.id ?? null;
     /** The talk of before with the coordinator names no thread, and the desk marks what stands there as read. */
     const old = state.place === 'coordinator' ? state.given?.agents?.groups.flatMap(({ rows }) => rows).find((row) => row.old === true) : null;
-    const talk = state.place === 'home' ? state.agent : old ? { on: old.on, thread: '' } : null;
-    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked }, ...about === null ? {} : { about }, ...talk ? { talk } : {} });
+    const talk = state.place === 'home' || (state.device === 'computer' && isSentPlace(state)) ? state.agent : old ? { on: old.on, thread: '' } : null;
+    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked }, ...about === null ? {} : { about }, ...talk ? { talk } : {}, ...isSentPlace(state) ? { sent: true } : {} });
     if (came === null || came.nothing || came.door) return lost();
     if (state.network !== true) tell({ what: 'network', there: true });
     if (came.look) {

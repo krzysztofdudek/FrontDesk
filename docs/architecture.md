@@ -894,7 +894,7 @@ So a copy of the desk (part 9) holds no conversation. After a new start of the d
 
 **The coordinator** on a computer with `talks` is a thread like any other, and its carrier sends no `talk` any more. What `talk.jsonl` has from before shows once, by the id of the message. On a computer without the word all stays as it is, and the page has one row for that coordinator.
 
-**(not built yet) Sent needs nothing new.** `answers.jsonl` has every consent with its text, what used it up and what came of it. One view over it, `src/answers/views/sent.ts`, takes a `Seer` like all others.
+**Sent needs nothing new.** `answers.jsonl` has every consent with its text, what used it up and what came of it. One view over it, `src/answers/views/sent.ts`, takes a `Seer` like all others.
 
 ### The load
 
@@ -922,7 +922,7 @@ Each file fits a type that is there, so the law stays as it is.
 | `src/questions/forms/wire.ts` | the forms above |
 | `src/talk/domain/`, `acts/`, `views/` | the lists in memory, words to a thread, `heard`; the agents and one talk, for a `Seer` |
 | `src/page/state/agents.js`, `src/page/draw/agents.js` | the screens |
-| `src/answers/views/sent.ts` | (not built yet) Sent |
+| `src/answers/views/sent.ts` | Sent |
 | `src/questions/views/bubble.ts`, `src/doors/list.ts` | part 15 |
 
 ### What holds it

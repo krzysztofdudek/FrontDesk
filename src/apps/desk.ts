@@ -1,6 +1,7 @@
 import { afterAnswers, answerNamed, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
 import { answersTo, heardOf, lettersFor, markedFor, shortFor, standsFor } from '../answers/views/carried.ts';
 import { answersFor, ownFor } from '../answers/views/log.ts';
+import { sentFor } from '../answers/views/sent.ts';
 import { filled, isDevice, isNight, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
@@ -367,7 +368,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** Whether this file lies beside a question that this person may see. */
   function isBeside(who: Seer, sha256: unknown): sha256 is string {
     if (!isSum(sha256)) return false;
-    const own = opened().answers.book.answers.filter(({ person }) => isOwn(who, person)).map(({ question }) => question);
+    const own = everyAnswer(opened().answers.book).filter(({ person }) => isOwn(who, person)).map(({ question }) => question);
     return [...openFor(who, opened().questions.book).map(({ asked }) => asked), ...own.filter((one) => maySee(who, one))].some((one) => one.shown.files.some((file) => file.sha256 === sha256));
   }
   /** Whether this person has sent this file. */
@@ -673,7 +674,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       if (who.name === null) return nothingFor(who);
       const alone = clock.passed() - looked >= MINUTE;
       looked = clock.passed();
-      const { place, about, talk: open, ...has } = handedIn(asked) ?? {};
+      const { place, about, talk: open, sent, ...has } = handedIn(asked) ?? {};
       const { on, thread } = (open ?? {}) as { on?: unknown; thread?: unknown };
       const want = who.runsThePage && isText(on) && isText(thread) ? { on: `${on}`, thread: `${thread}` } : null;
       const calledHere = placeOf(place);
@@ -681,7 +682,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       if (alone) goRound(0);
       await isFull();
       if (want) await opensTalk(who, want);
-      return answeredTo(who, lookOf(who, { ...partsFor(who, place, about), ...talksFor(who, want) }), has);
+      return answeredTo(who, lookOf(who, { ...partsFor(who, place, about), ...talksFor(who, want), ...sent === true && { sent: sentFor(who, opened().answers.book, (sha256) => outworn.has(sha256)) } }), has);
     },
     async handIn(asked: Asked) {
       const who = whoIs(asked);

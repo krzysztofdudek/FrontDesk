@@ -5,11 +5,13 @@ import { askSeen, fileSeen, listSeen } from './seen-ask.js';
 import { roomSeen } from './seen-room.js';
 import { bandSeen, talkSeen } from './seen-talk.js';
 import { waitingOf } from './waits.js';
+import { isSentPlace, sentFiles } from './sent.js';
 
 /** A file by its sum. */
-export function fileIn({ open, given }, sum) {
+export function fileIn(state, sum) {
+  const { open, given } = state;
   const items = [...open ? [open.item] : [], ...given?.waits ?? []];
-  return items.flatMap(({ shown }) => shown.files).find(({ sha256 }) => sha256 === sum) ?? null;
+  return [...items.flatMap(({ shown }) => shown.files), ...sentFiles(state)].find(({ sha256 }) => sha256 === sum) ?? null;
 }
 function viewerSeen(state) {
   const { viewer } = state;
@@ -30,7 +32,8 @@ export function seen(state) {
   if (homeFirst) return { ...base, homeFirst: true, waits: null };
   const rows = waitingOf(state);
   const agentsHome = agentsOn(state) && state.place === 'home';
-  const talking = agentsHome && state.agent !== null;
+  /** Beside what was sent, on a computer, the talk that was open stays. */
+  const talking = state.agent !== null && (agentsHome || (device === 'computer' && agentsOn(state) && isSentPlace(state)));
   const asks = state.list || state.open !== null;
   return {
     ...base, homeFirst: false,

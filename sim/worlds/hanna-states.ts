@@ -1,5 +1,5 @@
 import type { Device, Page } from '../page.ts';
-import type { Answer, Given, Item } from '../things/given.ts';
+import type { Answer, Given, Item, SentText } from '../things/given.ts';
 import { COMPUTERS } from './computers-states.ts';
 import { agentsOf, MARKS, TALKS, withAgents, type More, type Thread } from './hanna-agents.ts';
 import { clock as at } from './hanna-asks.ts';
@@ -85,6 +85,28 @@ const lost = (code: string, said: Parameters<Page['desk']['refuses']>[2], letter
 const H: Who[] = ['hanna'];
 const HO: Who[] = ['hanna', 'omar'];
 const own = (reach: (around: Around) => Page, who = HO): State => ({ who, reach });
+
+/** One that went out, or may have, on a consent for this question. `n`: the number of its question. */
+function sentText(name: 'mail' | 'terms' | 'pay', n: number, more: Pick<SentText, 'agreed' | 'begun'> & Partial<SentText>): SentText {
+  const { project, area, shown } = ASKS[name]();
+  const agree = shown.agree!;
+  const files = shown.files.filter((one) => one.goes_out).map(({ name: file, sha256, bytes, type, says: said }) => ({ name: file, sha256, bytes, type, says: said, gone: false }));
+  return { id: `${n} sent`, item: `${n}`, project, area, title: shown.text, to: agree.to, place: agree.place, text: agree.text, files, done: null, lost: false, ...more };
+}
+const depots = (): SentText => ({ ...sentText('pay', 90002, { agreed: clock('14:00', -4), begun: clock('14:01', -4), done: clock('14:01', -4) }), area: 'Halden', project: 'Depots', title: 'May this list of depots go to the driver?', to: 'the driver of the north round', text: 'The depots of the north round, in the order of the day.' });
+const SENT = (): SentText[] => [
+  sentText('mail', 144, { agreed: clock('10:21'), begun: clock('10:35'), done: clock('10:36') }),
+  sentText('terms', 139, { agreed: clock('9:55'), begun: clock('9:58') }),
+  sentText('pay', 131, { agreed: clock('16:05', -1), begun: clock('16:12', -1), lost: true }),
+  depots(),
+];
+/** The list of what was sent, from the agents. */
+const sentOnes = (sent: () => SentText[], opens: string | null = null): State => own((around) => {
+  const page = withAgents(around, { agents: agentsOf(), change: (given) => { given.sent = sent(); } });
+  page.press('Sent');
+  if (opens !== null) page.event({ what: 'press', act: 'letter', value: opens });
+  return page;
+}, H);
 
 /** With agents. A function, for the world of the talks reads from this one. */
 function AGENTS_STATES(): Record<string, State> {
@@ -235,6 +257,7 @@ export const STATES: Record<string, State> = {
   'area-no-thread': own((around) => answered(around, 'halden', 'The one from May', { held: CLOSED }), H),
   'area-took-consent': own((around) => says('mail', { begun: clock('10:33'), by_area: 'Halden' })(agreed(around)), H),
   'area-words': own((around) => { const page = open(around); page.write('say', 'Does Returns portal have to wait for Halden?'); return page; }, H),
+  sent: sentOnes(SENT), 'sent-text': sentOnes(SENT, '144 sent'), 'sent-none': sentOnes(() => []),
   ...COMPUTERS,
   ...AGENTS_STATES(),
 };

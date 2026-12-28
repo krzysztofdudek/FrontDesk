@@ -110,6 +110,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
   .p.on { box-shadow: inset 0 0 0 1.5px var(--gold-dim); }
   .p .rep { display: block; margin-bottom: 4px; font-size: 14px; }
 }
+.raw > .md { font-size: inherit; line-height: inherit; }
 .files .row { min-height: 60px; }
 .old .raw { border-left-color: var(--gray2); color: var(--gray); }
 .differs { margin-left: -2px; padding: 1px 5px; border-radius: 6px; background: var(--amber-wash); box-shadow: inset 0 0 0 1px var(--amber-line); color: var(--bone); }
@@ -137,6 +138,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .agents .label { padding: 0 4px 7px; }
 .agents .row { min-height: 52px; padding-block: 8px; b { font-weight: 550; } &.lead b { font-weight: 650; } &.new { border-radius: 6px; } &.new b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--gold); } &[aria-pressed=true] { background: var(--gold-wash); b { color: var(--gold); } } }
 .agents .sk { min-height: 52px; }
+.tabs { display: flex; gap: 2px; margin-left: -10px; button { min-height: 44px; padding: 0 10px; color: var(--gray); font-size: 16px; font-weight: 600; } button[aria-pressed=true] { color: var(--bone); box-shadow: inset 0 -2px 0 var(--gold); } }
 .head.two { justify-content: flex-start; min-height: 56px; > .gr { flex: 1; } h2 { line-height: 1.3; } small { display: block; overflow: hidden; color: var(--gray); font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; } }
 .head.two .back { margin: 0; }
 .me > .by { display: block; color: var(--gray); font-size: 13px; line-height: 1.4; }

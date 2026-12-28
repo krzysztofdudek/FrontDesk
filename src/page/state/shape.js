@@ -54,6 +54,11 @@ export const agentsOf = (agents) => AGENTS(agents) ? agents : null;
 /** An entry that lacks something stands there as one that the page has no words for. */
 export const agentOf = (agent) => AGENT(agent) ? { ...agent, entries: agent.entries.map((one) => TALK_ENTRIES.get(one?.kind)?.(one) ? one : { kind: 'unknown' }) } : null;
 
+const SENT_FILE = has({ name: isText, sha256: isText, bytes: Number.isFinite, type: isText, says: may(isText) });
+const SENT = has({ id: isText, item: isText, project: isText, area: isText, title: isText, to: isText, place: isText, text: isText, files: listOf(SENT_FILE), agreed: isMoment, begun: isMoment, done: may(isMoment) });
+/** One that lacks something stands there as one that the page has no words for. */
+export const sentOf = (list) => Array.isArray(list) ? list.map((one, n) => SENT(one) ? one : { unknown: true, id: isText(one?.id) ? one.id : `sent ${n}` }) : null;
+
 const LISTS = {
   projects: isText, areas: isText, log: () => true, alarms: has({ id: isText, area: isText, from: isText, text: isText, since: isMoment, over: AT, opened: AT }), news: has({ id: isText, code: isText, at: AT }),
   ended: has({ says: may(isText), quotes: may(isText), answered: AT, at: AT }), odd: isObject,

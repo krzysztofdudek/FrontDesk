@@ -20,7 +20,7 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 
 ## 1. What a person does every day
 
-- **Talk with any agent that they see in T3** (part 15), (not built yet) and see what was sent in their name. On a page without T3, the rest of this list holds as it stands.
+- **Talk with any agent that they see in T3** (part 15), and see what was sent in their name. On a page without T3, the rest of this list holds as it stands.
 - **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all projects. Above it one card says how many questions wait, and shows the first. `#home` `#home-loading` `#home-empty` `#home-first` `#home-full` Without a coordinator "Your answers" stands there, newest on top. After each answer it is back at the top, with **Take back** in sight. `#home-answers` `#home-answers-undo` `#home-answers-none`
 - **Answer with one touch.** A question takes the whole screen of a phone. It has two to four answers, each with what it leads to. The advised one is gold and says why. `#question`
 - **Answer in words.** "A, but show the last day as a date too" goes out as A with those words. Only a comma, colon or bracket after the letter makes it a choice: "a.m. is better" is words. `#question-words`
@@ -1058,7 +1058,7 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 | the computers have not answered since the desk started | two empty rows; after a minute the name of each silent one `#agents-loading` |
 | some words in the field | every thread with all these words in its name, also closed ones and those that another agent started, each saying so `#agents-find` `#agents-find-none` |
 
-**Agents, Sent and More** stand at the top, Sent (not built yet). More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
+**Agents, Sent and More** stand at the top. More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
 
 **On a phone** a talk or a question takes the whole screen. **On a tablet, and in a window of 600 to 1180 points,** the question stands above and the agents below, and a talk, or a text that was sent, takes all. **On a computer** the agents stand on the left, and on the right the one thing that is open: a question or a talk. When a talk is open, the card on the left says what waits.
 
@@ -1117,12 +1117,12 @@ What the agent reads:
 ```
 [front-desk W12] Answer. Hanna Wilk wrote to you on their page, 28 December, 10:41.
 Print it on all three printers and tell me which is best.
-These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W12 "..." Files from them: 1. front-desk files W12 <folder> brings them.
+These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W12 "..." Files from them: 1. front-desk files W12 <folder> brings them.
 ```
 
 - **The first line says where they came from,** and Front Desk alone writes such a line for this computer: `front-desk show W12` says whether it is true, to the thread that got them alone, and an agent asks it before it acts on a yes.
 - **They count like words that the person typed in the chat of T3,** for the page is a window on the same talk. So "yes, send it" is the person's yes to an exact text that the agent showed there before. What the page did not show, nobody has agreed to: a text that stood in the middle of a turn, was cut at its length, or had something blacked out.
-- **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this. (not built yet) With Sent the letter says so too: "…better asked as a consent, for then it stands under Sent."
+- **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this. With Sent the letter says so too: "…better asked as a consent, for then it stands under Sent."
 - **`front-desk use W12` is refused,** and says why: "NO. W12 is words from a talk, and `use` takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent."
 - **They are no yes for a client's systems.** There only what was typed in T3 itself counts. What was spoken to Maya is the person's ordinary message in T3: "yes, go on" counts there, but not as that typed yes, and not as one to a text that goes out.
 - **They begin with a bracket,** so no program that runs an agent takes them for one of its own commands.
@@ -1133,7 +1133,7 @@ These words count as if typed in the chat. They are no yes for a client's system
 
 ### Sent
 
-**(not built yet).** `#sent` **What agents sent in the person's name, the latest on top:** to whom, on which question, and when. Opened, it shows where it went, the exact text, the files, and the yes: "You agreed at 10:21, to question 144." `#sent-text` Any word in it finds it. Everything since the first consent on this desk is there.
+`#sent` **What agents sent in the person's name, the latest on top:** to whom, on which question, and when. Opened, it shows where it went, the exact text, the files, and the yes: "You agreed at 10:21, to question 144." `#sent-text` Any word in it finds it. Everything since the first consent on this desk is there.
 
 | What the agent said | What stands there |
 |---|---|
@@ -1171,7 +1171,7 @@ The page does not talk with the agents of this computer. "talks": true in ~/.oma
    - What the person did last stands where it stands today, in the talk with the coordinator or under Your answers, and the page opens there after an answer, so **Take back** is before their eyes.
    - A closed thread says "This thread is closed." and has no field.
    - From 600 to 1180 points the page is arranged as on a phone.
-2. (not built yet) **Sent.** It needs nothing of the first piece.
+2. **Sent,** which is built. It needs nothing of the first piece.
 3. (not built yet) **For Maya:** the bubble's calls and the links.
 4. (not built yet) **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet.
 5. (not built yet) **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.

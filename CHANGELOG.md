@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.15 (2026-12-28)
+
+### Before you upgrade
+- The way back from 0.1.15 leads only to 0.1.14.
+
+### For the agent that updates
+- **Why:** the page shows what agents sent on the person's consent, under Sent.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.14 and no older version.
+- **Only when:** always for the update. Nothing has to be written into a config file.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- The page has Sent. It lists what agents sent on your consent, the latest on top, also from consents you gave before this version. Open one to see where it went, the exact text, its files and your yes. You can search it by any word. Where the page talks with agents, Sent is a tab beside Agents. Elsewhere it stands under More.
+- Sent says what it cannot know. It does not show what went out in another way, or on a yes in a talk. That something went out, and when, is what the agent said.
+
+### Changed
+- The note an agent gets with your words now says that a text sent on a consent stands under Sent.
+
 ## 0.1.14 (2026-12-28)
 
 ### Before you upgrade

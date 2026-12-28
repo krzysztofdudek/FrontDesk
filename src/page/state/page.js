@@ -2,6 +2,7 @@ import * as alarms from './alarms.js';
 import * as answering from './answering.js';
 import * as talks from './agents.js';
 import * as computers from './computers.js';
+import * as sent from './sent.js';
 import * as talking from './talking.js';
 import { answerable, filled, isTooSoon, kept, openCalled, openOver, openId, openRow } from './opening.js';
 import { put, draftOf, focus, isAlive, noRoomFor, restingOf, toast, want, fill, addTo } from './step.js';
@@ -18,6 +19,8 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   glass: device, wide: device === 'computer', agent: null, unsaying: {}, agentsNone: null,
   /** This is an iPhone, the page is not on its Home Screen, and nobody has said to go on without it. */
   homeFirst: homeFirst && !stayed,
+  /** What was sent, once the desk has told it, and which of it is open. */
+  sent: null, letter: null,
   given: null, desk: 'answers', network: true, heard: null,
   place: 'home', alarm: null, open: null, list: false, sheet: false, asksWhen: false, mark: null,
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
@@ -27,7 +30,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
-const PLACES = ['home', 'more', 'computers', 'answers', 'messages', 'coordinator'];
+const PLACES = ['home', 'more', 'computers', 'answers', 'messages', 'coordinator', 'sent'];
 const step = (state, by) => {
   const rows = waitingOf(state);
   if (!rows.length || !state.open) return state;
@@ -36,7 +39,7 @@ const step = (state, by) => {
 };
 
 const ACTS = {
-  ...answering.acts, ...talking.acts, ...computers.acts, ...alarms.acts, ...talks.acts,
+  ...answering.acts, ...talking.acts, ...computers.acts, ...alarms.acts, ...talks.acts, ...sent.acts,
   open: (state, id) => openId(state.device === 'phone' ? { ...state, place: 'home' } : state, id),
   close: (state) => ({ ...state, open: null, list: false }),
   list: (state) => ({ ...state, list: true }),
@@ -95,7 +98,7 @@ function pressedKey(state, event) {
   if (field !== null) {
     if (key === 'Escape') return want(state, { want: 'blur' });
     if (key !== 'Enter' || shift) return state;
-    if (field === 'find') return want(state, { want: 'blur' });
+    if (field === 'find' || field === 'find-sent') return want(state, { want: 'blur' });
     return press(state, { act: 'send', value: field });
   }
   if (state.viewer) return key === 'Escape' ? { ...state, viewer: null } : state;
@@ -106,7 +109,7 @@ function pressedKey(state, event) {
   if (key === 'ArrowRight' || key === 'ArrowLeft') return state.open && !state.list ? step(state, key === 'ArrowRight' ? 1 : -1) : state;
   if (key !== 'Escape') return state;
   if (state.list) return { ...state, list: false };
-  if (state.place !== 'home') return ACTS.go(state, state.place === 'alarm' ? 'messages' : 'home');
+  if (state.place !== 'home') return ACTS.go(state, state.place === 'alarm' ? 'messages' : state.place === 'letter' ? 'sent' : state.place === 'sent' && !talks.agentsOn(state) ? 'more' : 'home');
   if (state.agent && !state.open) return { ...state, agent: null };
   return state.device === 'phone' ? ACTS.close(state) : state;
 }
@@ -132,7 +135,7 @@ function given(state, { given: raw, about }) {
   const has = new Set(now.log.map(({ id }) => id));
   const known = new Set([...has, ...now.news.map(({ id }) => id), ...alarms.readNames(now.alarms)]);
   const next = {
-    ...state, given: now, heard: state.at, desk: 'answers', woke: false, ahead: aheadOf(state, raw),
+    ...state, given: now, sent: now.sent ?? state.sent, heard: state.at, desk: 'answers', woke: false, ahead: aheadOf(state, raw),
     sending: state.sending.filter(({ id }) => !has.has(id) && !now.agent?.entries.some((one) => one.id === id)),
     hidden: Object.fromEntries(Object.entries(state.hidden).filter(([id]) => known.has(id))),
   };
