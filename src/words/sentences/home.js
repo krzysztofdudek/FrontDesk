@@ -63,3 +63,9 @@ export const more = {
 export const gate = {
   homeFirst: 'Put this page on your Home Screen first', homeCalls: 'Only from there it can call you when something waits.', tapShare: 'Tap Share, then “Add to Home Screen”', openThere: 'Open Front Desk from there', goOnHere: 'Go on in the browser',
 };
+/** A link that leads to nothing. */
+export const missing = {
+  question: 'This question is not here.', questionWhy: 'There is none of this number for you. Front Desk may no longer have it.',
+  agent: 'This agent is not here.', agentWhy: 'Its computer may be asleep, or it does not let this page talk with its agents.',
+  looking: 'Looking for this agent…', lookingWhy: 'Its computer has not said what it has yet.',
+};

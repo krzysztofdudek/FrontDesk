@@ -48,8 +48,8 @@ const heardFrom = (book: Book, { opened, now }: Pick<Around, 'opened' | 'now'>) 
 
 const NEVER_OLD: { old?: true } = {};
 
-/** The threads with which the page may talk, in the groups of T3, or null when no computer lets it. */
-export function agentsFor(who: Seer, book: Book, around: Around) {
+/** The threads with which the page may talk, in the groups of T3 and in the order of the page, or null when no computer lets it. */
+function groupsOf(who: Seer, book: Book, around: Around) {
   const { memory, lead, silent } = around;
   if (!who.runsThePage || memory.talks.size === 0) return null;
   const lists = [...memory.lists].filter(([on]) => memory.talks.has(on));
@@ -61,7 +61,7 @@ export function agentsFor(who: Seer, book: Book, around: Around) {
     const isIt = (one: Want) => one.on === on && one.thread === row.id;
     const talked = written.filter(isIt).reduce<string | null>((last, { at }) => last === null ? at : latest(last, at), row.talked);
     return {
-      group: row.group, value: {
+      group: row.group, asks: silent(on) === null && row.asks, value: {
         on, thread: row.id, title: row.title, lead: row.lead, works: silent(on) === null ? row.working : null, talked,
         answered: unread.filter(isIt).at(-1)?.at ?? null, closed: row.closed, twin: shown.some((other) => other.row !== row && other.row.title === row.title),
         ...isCoordinator && { coordinator: true }, ...NEVER_OLD,
@@ -72,20 +72,40 @@ export function agentsFor(who: Seer, book: Book, around: Around) {
   if (lead && !rows.some(({ value }) => 'coordinator' in value)) {
     const talked = book.words.filter((one) => isOwn(who, one.person) && one.to === null).at(-1)?.at ?? null;
     const answered = [...heardFrom(book, around), ...unread.filter(({ on, title }) => on === lead.on && title === lead.title)].map(({ at }) => at).toSorted().at(-1) ?? null;
-    rows.push({ group: null, value: { on: lead.on, thread: '', title: lead.title, lead: true, works: null, talked, answered, closed: false, twin: false, coordinator: true, old: true } });
+    rows.push({ group: null, asks: false, value: { on: lead.on, thread: '', title: lead.title, lead: true, works: null, talked, answered, closed: false, twin: false, coordinator: true, old: true } });
   }
   type One = (typeof rows)[number]['value'];
   const latestFirst = (one: One, other: One) => (other.talked ?? '').localeCompare(one.talked ?? '');
   const order = (one: One, other: One) => Number(other.lead) - Number(one.lead) || latestFirst(one, other) || one.title.localeCompare(other.title);
   const groups = [...new Set(rows.map(({ group }) => group?.id ?? null))].map((id) => {
     const these = rows.filter(({ group }) => (group?.id ?? null) === id);
-    return { id, name: these[0]?.group?.name ?? null, talked: these.map(({ value }) => value.talked ?? '').toSorted().at(-1) ?? '', rows: these.map(({ value }) => value).toSorted(order) };
+    return { id, name: these[0]?.group?.name ?? null, talked: these.map(({ value }) => value.talked ?? '').toSorted().at(-1) ?? '', rows: these.toSorted((one, other) => order(one.value, other.value)) };
   }).toSorted((one, other) => Number(one.id === null) - Number(other.id === null) || other.talked.localeCompare(one.talked));
+  return { lists, groups };
+}
+
+export function agentsFor(who: Seer, book: Book, around: Around) {
+  const came = groupsOf(who, book, around);
+  if (came === null) return null;
+  const { memory, silent } = around;
   return {
-    read: lists.map(([, { at }]) => at).toSorted()[0] ?? null,
+    read: came.lists.map(([, { at }]) => at).toSorted()[0] ?? null,
     silent: [...memory.talks.keys()].flatMap((on) => { const since = silent(on); return since === null ? [] : [{ on, since }]; }),
-    groups: groups.map(({ name, rows: inside }) => ({ name, rows: inside })),
+    /** A link to a talk names the computer as T3 does. */
+    computers: [...memory.talks].map(([on, environment]) => ({ on, environment, listed: memory.lists.has(on) })),
+    groups: came.groups.map(({ name, rows }) => ({ name, rows: rows.map(({ value }) => value) })),
   };
+}
+/** The same list for a program beside the page. The row that only leads to an older talk is no thread of T3. */
+export function listedFor(who: Seer, book: Book, around: Around) {
+  const { memory, silent } = around;
+  const groups = (groupsOf(who, book, around)?.groups ?? []).map(({ id, name, rows }) => ({
+    id, name, rows: rows.flatMap(({ asks, value }) => 'old' in value && value.old ? [] : [{
+      environment: memory.talks.get(value.on)!, thread: value.thread, computer: value.on, title: value.title, lead: value.lead,
+      works: value.works !== null, asks, talked: value.talked, closed: !(value.closed === false), silent: silent(value.on) !== null,
+    }]),
+  }));
+  return { form: 1, groups: groups.filter(({ rows }) => rows.length > 0) };
 }
 
 /** What Maya puts under a message of the person, which the page does not show. */

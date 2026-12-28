@@ -10,6 +10,7 @@ import { isLed } from './step.js';
 export function roomSeen(state) {
   const { given, place } = state;
   const base = { place, tabs: agentsOn(state), led: isLed(state), runs: given?.you.runs === true, owner: given?.runs ?? null };
+  if (place === 'missing') return { ...base, what: state.missing };
   if (given === null) return { ...base, loading: true };
   if (place === 'answers') return { ...base, ...answersSeen(state) };
   if (place === 'sent') return { ...base, ...sentSeen(state) };

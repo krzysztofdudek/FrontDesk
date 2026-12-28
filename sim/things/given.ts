@@ -68,7 +68,7 @@ export type SentText = {
 };
 /** The threads with which the page may talk, and the one that is open on it. */
 export type AgentRow = { on: string; thread: string; title: string; lead: boolean; works: string | null; talked: string | null; answered: string | null; closed: boolean; twin: boolean; coordinator?: boolean; old?: boolean };
-export type Agents = { read: string | null; silent: { on: string; since: string }[]; groups: { name: string | null; rows: AgentRow[] }[] };
+export type Agents = { read: string | null; silent: { on: string; since: string }[]; computers?: { on: string; environment: string; listed: boolean }[]; groups: { name: string | null; rows: AgentRow[] }[] };
 export type Way = { state: string; since: string; on: string };
 export type TalkEntry =
   | { kind: 'mine'; id: string; at: string; text: string; by: string; way: Way | null; files?: { name: string }[] }

@@ -110,6 +110,7 @@ export function agentTalk(seen) {
       shown.replaced ? line('replaced', say(agents.replaced, { day: dateOf(shown.replaced, now) })) : null,
       shown.replaced && shown.older ? p('lt none', [link('agent', shown.older, [agents.openOlder])], { key: 'older' }) : null,
       empty ? div('empty', [el('h1', '', [agents.noTalkYet]), p('', [agents.whatYouWrite])]) : null,
+      shown.nowhere ? p('lt none', [agents.notHere], { key: 'nowhere' }) : null,
       entriesDrawn(shown, now),
     ])], { scrolls: 'log' }),
     shown.foot ? footOf(shown.foot, now) : null,

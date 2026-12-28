@@ -25,4 +25,5 @@ export const agents = {
   replaced: 'This thread took the place of an older one of the same name on {day}.',
   openOlder: 'Open the older talk', movedAway: 'This thread has moved. Nobody has read it.',
   cut: 'The rest stands only in T3.',
+  notHere: 'This thread is not here.',
 };

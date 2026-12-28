@@ -15,6 +15,10 @@ export const DOORS = [
   { name: 'clicked', path: '/clicked/', how: 'GET', who: 'page' },
   /** How the computers stand, and what somebody wants of them. */
   { name: 'computers', path: '/computers', how: 'POST', who: 'page' },
+  /** What a program beside the page asks: what waits, an answer to it, and the list of the threads. */
+  { name: 'waiting', path: '/waiting', how: 'POST', who: 'page' },
+  { name: 'answer', path: '/answer', how: 'POST', who: 'page' },
+  { name: 'agents', path: '/agents', how: 'POST', who: 'page' },
   /** All that a computer asks, carries and does, in the form of `questions/forms/wire.ts`. */
   { name: 'computer', path: '/computer', how: 'POST', who: 'computer' },
   /** A piece of a file that lies beside a question, to the desk and from it. */

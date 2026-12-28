@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.16 (2026-12-28)
+
+### Before you upgrade
+- The way back from 0.1.16 leads only to 0.1.15.
+
+### For the agent that updates
+- **Why:** a program beside the page can ask what waits, answer a question and list your agents, and a link can open a talk or Sent.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.15 and no older version.
+- **Only when:** always for the update. Nothing has to be written into a config file.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- A program beside the page can show which questions wait for you. It can answer one that needs a single choice or your own words, and you can take that answer back for ten seconds. Consents, steps, questions with files and whatever cannot be undone are answered on the page.
+- Such a program can list your agents in the order of the page. The list holds no message of a talk.
+- A link that ends in `#agent/<environment>/<thread>` opens the talk with that agent, and one that ends in `#sent` opens Sent.
+
+### Fixed
+- A link to a question that is not there opened nothing and gave no reason. The page now says that the question is not here.
+
 ## 0.1.15 (2026-12-28)
 
 ### Before you upgrade

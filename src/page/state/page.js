@@ -26,7 +26,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
   /** Of what was on its way when the page closed nobody knows whether it arrived. */
   sending: sending.map((one) => one.state === 'sending' ? { ...one, state: 'unknown' } : one),
-  computers: null, steering: {}, viewer: null, toast: null, notice: null, called: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
+  computers: null, steering: {}, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
@@ -81,7 +81,7 @@ function press(state, { act, value }) {
   if (!Object.hasOwn(ACTS, act) || restingOf(state).includes(act)) return state;
   if (IN_QUESTION.includes(act) && value !== 'say' && state.at - state.endAt < MOVED_MS) return state;
   /** Whoever has gone on by themselves is not taken anywhere afterwards. */
-  return ACTS[act]({ ...state, called: null }, value);
+  return ACTS[act]({ ...talks.unlinked(state), called: null }, value);
 }
 
 /** A letter only marks an answer that can be taken back, and Enter sends it. Whatever is typed after it goes into the field, the letter too, so nobody answers by writing. */
@@ -102,6 +102,7 @@ function pressedKey(state, event) {
     return press(state, { act: 'send', value: field });
   }
   if (state.viewer) return key === 'Escape' ? { ...state, viewer: null } : state;
+  if (key === 'Escape' && state.linked !== null) return talks.unlinked(state);
   if (meta || state.homeFirst) return state;
   if (state.mark !== null && key === 'Enter') return isTooSoon(state) ? state : press({ ...state, mark: null }, { act: 'pick', value: state.mark.n });
   if (state.mark !== null && key === 'Escape') return { ...state, mark: null };
@@ -129,6 +130,9 @@ function touched(state) {
   return openCalled(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : now.alarms.some(({ id }) => id === called) ? alarms.openAlarm(next, called) : openOver(next, called) ?? state);
 }
 
+/** The desk was asked about the question of a link or a notification, and has none of that number. */
+const isNowhere = ({ called, given: now }) => called !== null && /^\d+$/.test(called) && now !== null && now.waits !== null && !now.waits.some(({ item }) => item === called);
+
 /** What the desk says lies beside what stands here. Whatever it has taken over is no longer this device's. */
 function given(state, { given: raw, about }) {
   const now = sorted(raw, state.at);
@@ -141,9 +145,10 @@ function given(state, { given: raw, about }) {
   };
   const stops = Object.entries(next.stopping).filter(([id]) => { const one = answering.answerOf(next, id); return one !== null && canStop(one, { at: state.at }); });
   const sorts = (now.computers ? (one) => one : computers.gone)(heardOf({ ...next, stopping: Object.fromEntries(stops) }));
-  const came = touched(kept(alarms.stays(talks.heardAgents(sorts))));
+  const came = talks.follows(touched(kept(alarms.stays(talks.heardAgents(sorts)))));
+  if (about !== undefined && about !== came.called) return came;
   /** The desk was asked about this name and told of nothing that bears it, so nothing opens later under it. */
-  return about === undefined || about === came.called ? { ...came, called: null } : came;
+  return isNowhere(came) ? talks.missing(came, 'question') : { ...came, called: null };
 }
 /** A call was lost on the way, and nobody knows whether it did its work. The same is sent until somebody says. */
 function cut(state, { id }) {
@@ -186,10 +191,14 @@ const EVENTS = {
   /** The desk has taken words to a thread. They stand in the talk with it, which may not be open. */
   taken: (state, { id }) => ({ ...state, sending: state.sending.filter((one) => one.id !== id) }),
   /** Somebody touched a notification. What the person was writing stays where it is. */
-  called: (state, { item, unheard = false }) => {
+  called: (before, { item, unheard = false }) => {
+    const state = talks.unlinked(before);
+    if (item === '#sent') return ACTS.go({ ...state, called: null }, 'sent');
+    if (item.startsWith('#agent/')) return talks.linkedTo(state, item);
     const next = touched({ ...state, called: item });
     /** It stays wanted only until the desk has been heard about it. */
-    return unheard || state.given === null ? next : { ...next, called: null };
+    if (unheard || state.given === null) return next;
+    return isNowhere(next) ? talks.missing(next, 'question') : { ...next, called: null };
   },
   cut, refused, 'no-room': noRoom,
   'took-back': (state, { id }) => {

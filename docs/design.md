@@ -1149,6 +1149,8 @@ A consent that nobody has used yet is not here but under Your answers. Files go 
 
 Maya shows this page in a window of about 700 points. **It is the same page, and it does not know where it is:** the same look, light or dark as the Mac has it, and the arrangement of its width. Only two things differ, as in any browser of that kind: notifications cannot be turned on there, for the bubble tells how many questions wait; and what opens outside opens in the browser of the Mac.
 
+A link to what is not there says so: "This question is not here.", "This agent is not here." or "This thread is not here."
+
 A link opens the page at one question, one agent, or Sent. What it names and what is not there says so: "This question is not here any more." "This agent is not here."
 
 ### Without T3, and with one computer
@@ -1172,7 +1174,7 @@ The page does not talk with the agents of this computer. "talks": true in ~/.oma
    - A closed thread says "This thread is closed." and has no field.
    - From 600 to 1180 points the page is arranged as on a phone.
 2. **Sent,** which is built. It needs nothing of the first piece.
-3. (not built yet) **For Maya:** the bubble's calls and the links.
+3. **For Maya:** the bubble's calls and the links.
 4. (not built yet) **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet.
 5. (not built yet) **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
 6. (not built yet) **Search** for closed threads and those that another agent started, and "Show earlier".

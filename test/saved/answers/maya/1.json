@@ -1,0 +1,42 @@
+{
+  "waiting": [
+    { "form": 1, "known": null },
+    { "form": 1, "known": "5f2c" }
+  ],
+  "same": { "form": 1, "same": true },
+  "waits": {
+    "form": 1, "state": "81ab", "count": 2, "waits": [
+      { "item": 141, "print": "1:aaaa", "area": null, "from": "Returns portal", "kind": "decision", "title": "How should the last day for a return be shown?", "short": "Last day for a return", "stopped": true, "since": "2031-03-10T10:21:00.000Z", "by": null, "how": "pick",
+        "options": [ { "pick": 1, "choice": "As a date", "leads": "The page says the day.", "recommended": "Nobody has to count." }, { "pick": 2, "choice": "As days left", "leads": "The page counts down.", "recommended": null } ],
+        "link": "https://desk.example.com/#question/141" },
+      { "item": 142, "print": "1:bbbb", "area": "Shop", "from": "Returns portal", "kind": "consent", "title": "May this mail go out?", "short": "Mail to the carrier", "stopped": false, "since": "2031-03-10T10:30:00.000Z", "by": "2031-03-11T16:00:00.000Z", "how": "page", "options": [], "link": "https://desk.example.com/#question/142" }
+    ]
+  },
+  "answer": [
+    { "form": 1, "id": "b7c1-0000-0000-0001", "item": 141, "print": "1:aaaa", "pick": 1, "words": null },
+    { "form": 1, "id": "b7c1-0000-0000-0002", "item": 141, "print": "1:aaaa", "pick": null, "words": "As a date, with the weekday." }
+  ],
+  "take_back": { "form": 1, "take_back": "b7c1-0000-0000-0001" },
+  "answered": [
+    { "form": 1, "ok": true, "until": "2031-03-10T10:41:17.000Z" },
+    { "form": 1, "ok": true, "until": null }
+  ],
+  "refused": [
+    { "form": 1, "ok": false, "why": "changed" },
+    { "form": 1, "ok": false, "why": "gone" },
+    { "form": 1, "ok": false, "why": "answered" },
+    { "form": 1, "ok": false, "why": "page-only" },
+    { "form": 1, "ok": false, "why": "too-late" },
+    { "form": 1, "ok": false, "why": "no-room" },
+    { "form": 1, "ok": false, "why": "no-search" },
+    { "form": 1, "ok": false, "why": "bad-call" }
+  ],
+  "agents": [ { "form": 1, "find": false } ],
+  "listed": {
+    "form": 1,
+    "groups": [
+      { "id": "group-shop", "name": "Shop", "rows": [ { "environment": "environment-studio", "thread": "thread-returns", "computer": "Studio", "title": "Returns portal • Lead", "lead": true, "works": false, "asks": true, "talked": "2031-03-10T10:38:00.000Z", "closed": false, "silent": false } ] },
+      { "id": null, "name": null, "rows": [ { "environment": "environment-studio", "thread": "thread-notes", "computer": "Studio", "title": "Release notes", "lead": false, "works": true, "asks": false, "talked": null, "closed": false, "silent": true } ] }
+    ]
+  }
+}

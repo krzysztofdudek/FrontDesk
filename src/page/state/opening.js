@@ -43,11 +43,13 @@ function endOf(state, { item }) {
   return { why: end.device === null ? 'by-other' : 'elsewhere', person: end.person, device: end.device, answer: { kind: item.kind, options: answersOf(item), option: answersOf(item)[end.pick - 1] ?? null }, at: end.at };
 }
 
-/** Opens a question that had ended before anybody opened it, as the desk gave it for its name. Null while the desk has not. */
+const hasEnded = ({ given }, name) => (given.ended ?? []).some(({ item }) => item === name);
+/** Opens a question that is not in the list, as the desk gave it for its name: one that had ended, or one that an answer which was not taken keeps out. Null while the desk has given neither. */
 export function openOver(state, name) {
-  const { over, ended } = state.given;
-  if (over?.item !== name || !(ended ?? []).some(({ item }) => item === name)) return null;
-  return openRow({ ...state, place: 'home', viewer: null }, { id: name, item: over }, { end: endOf(state, { item: over }), late: true });
+  const { over } = state.given;
+  if (over?.item !== name) return null;
+  const how = hasEnded(state, name) ? { end: endOf(state, { item: over }), late: true } : { aside: true };
+  return openRow({ ...state, place: 'home', viewer: null }, { id: name, item: over }, how);
 }
 
 /** Lays what the desk says now beside what stands open. */
@@ -59,6 +61,7 @@ export function kept(state) {
   if (open.end) return row?.item.print === open.item.print ? { ...state, open: { ...open, end: null }, endAt: state.at } : state;
   if (!row) {
     if (open.from !== null) return { ...state, open: null };
+    if (open.aside === true && !hasEnded(state, open.item.item)) return state;
     return { ...state, open: { ...open, end: endOf(state, open) }, mark: null, endAt: state.at };
   }
   if (row.item.print !== open.item.print) return { ...state, open: { ...open, end: { why: 'changed' } }, mark: null, endAt: state.at };

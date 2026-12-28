@@ -923,7 +923,7 @@ Each file fits a type that is there, so the law stays as it is.
 | `src/talk/domain/`, `acts/`, `views/` | the lists in memory, words to a thread, `heard`; the agents and one talk, for a `Seer` |
 | `src/page/state/agents.js`, `src/page/draw/agents.js` | the screens |
 | `src/answers/views/sent.ts` | Sent |
-| `src/questions/views/bubble.ts`, `src/doors/list.ts` | part 15 |
+| `src/answers/forms/maya.ts`, `domain/maya.ts`, `views/maya.ts`, `src/talk/views/agents.ts`, `src/doors/list.ts` | part 15 |
 
 ### What holds it
 
@@ -943,7 +943,7 @@ Each file fits a type that is there, so the law stays as it is.
 
 ## 15. The page beside Maya
 
-**(not built yet).** This part stands alone, for whoever builds Maya. Maya is a program on the person's Mac with a bubble that is always there. She can listen and speak. Front Desk is a page on the network of the person: questions of agents wait there, and the person talks there with the threads of T3.
+This part stands alone, for whoever builds Maya. Maya is a program on the person's Mac with a bubble that is always there. She can listen and speak. Front Desk is a page on the network of the person: questions of agents wait there, and the person talks there with the threads of T3.
 
 **Each works without the other.** Maya writes to T3 and reads from it herself. Neither passes on a message of the other, and neither keeps a copy of a conversation: T3 is the only place. Which agents both show, and in what order, says "The list" in part 14.
 
@@ -982,7 +982,7 @@ Each file fits a type that is there, so the law stays as it is.
 | `by` | until when an answer is of use, or `null` |
 | `how` | `pick`: it can be answered by the next call. `page`: only the link helps, and `options` is empty. That is so for a consent, steps, a question with files, and whatever cannot be undone |
 
-A new question shows within about five seconds. A call that finds nothing new costs the desk one comparison, so there is no held connection. The bubble shows the choices only when the person opens the question there.
+A new question shows within about five seconds. A call that finds nothing new costs the desk little, so there is no held connection. The bubble shows the choices only when the person opens the question there. `waits` holds what the page counts: what waits for this person or for nobody by name, without what they put off. Asking it is no look at the page, so it wakes no computer to read T3. A call that does not fit is refused as `bad-call`, here and at the other two, in the form of the refusals below, with status 200.
 
 ### Giving an answer
 
@@ -1006,10 +1006,40 @@ A new question shows within about five seconds. A call that finds nothing new co
 | `gone`, `answered` | it is closed, or answered elsewhere: put it away |
 | `page-only` | open the link |
 | `too-late` | it is with the agent. It can be changed on the page |
-| `no-room` | the desk takes nothing now: say so, and try later |
+| `no-room` | the desk takes nothing now, also when it cannot read what it has written: say so, and try later |
 | `bad-call` | a fault in Maya. Nothing was written |
 
 Silence is no answer: the same call goes again. A field that is not named here is refused, and in a reply one that is not known is passed over.
+
+- **All six fields of an answer are there,** with `null` where there is nothing. `words` that are empty or of spaces alone are none: beside a `pick` they count as `null`, and without one the answer is `bad-call`.
+- **The same `id` again** gets what became of the first: `until` while the answer is held, `null` after that, or why it was not taken. The same `id` with another question or print is `bad-call`. After the answer was taken back, the same `id` is `gone`.
+- **`take_back` can succeed after `until`,** as on the page, while no computer has begun to carry the answer. An `id` that the desk does not know is `gone`, and an answer that this call could not have given, one of the page with files of its own among them, is `page-only`.
+- **`answered` when somebody was quicker** leaves the words on the page, under what was not taken.
+- **Where the agent answered beside the question** and it waits again, the new answer takes the place of the one before, as on the page.
+
+### The list of the threads
+
+`POST <address>/agents`, when the list on the bubble opens, at most once in five seconds while it is open:
+
+```json
+{ "form": 1, "find": false }
+
+{ "form": 1,
+  "groups": [
+    { "id": "…", "name": "Shop",
+      "rows": [
+        { "environment": "…", "thread": "…", "computer": "Studio", "title": "Returns portal • Lead",
+          "lead": true, "works": false, "asks": true,
+          "talked": "2031-03-10T10:38:00.000Z", "closed": false, "silent": false } ] },
+    { "id": null, "name": null, "rows": [] } ] }
+```
+
+- **Groups and rows are those of the page,** in its order, of all areas that it shows, from the same view. The group without a name comes last. A group without rows is left out.
+- **`asks`:** T3 holds a question open there. **`talked`:** when the person last talked there, or `null`. **`silent`:** the computer does not answer now. The row stays, and `works` and `asks` are `false`.
+- **The row that only leads to an older talk** with the coordinator is not there, for it is no thread of T3.
+- **(not built yet) `find: true`** searches. Until the page has a search of its own it is refused: `{ "form": 1, "ok": false, "why": "no-search" }`.
+- **An asked list keeps the computers reading T3 for a minute,** as an open page does. So the first reply after a quiet hour, or after a new start of the desk, can lack rows that the next one has.
+- **No text of any message is in it.** Where no computer has `"talks": true`, `groups` is empty.
 
 ### The page in her window
 
@@ -1019,7 +1049,7 @@ Silence is no answer: the same call goes again. A field that is not named here i
 | `<address>/#agent/<id of the T3 environment>/<id of the thread>` | the talk with one agent |
 | `<address>/#sent` | what was sent |
 
-What is not there says so on the page. The page keeps its own look and does not know that it is in her window. It needs: light or dark as the Mac has it, a storage that lasts, for unsent words lie there, a file chooser, downloads, and the browser of the Mac for links that lead outside. Notifications are not turned on there. The window loads the address itself; the page refuses to stand in the frame of another page.
+The two ids of a talk are those of `/agents`, each written as a part of an address. What is not there says so on the page: "This question is not here.", "This agent is not here." and "This thread is not here." A talk whose computer has not sent its list yet says "Looking for this agent…", for at most a minute. A closed thread of which the desk knows nothing counts as not there. A link to a talk with a part that could be no id, blank or longer than 200 characters, says at once that the agent is not here, and asks the desk nothing. The looking ends as soon as the person goes anywhere else. A question that the desk still has opens as it stands, also when an answer that was not taken keeps it out of the list. The page keeps its own look and does not know that it is in her window. It needs: light or dark as the Mac has it, a storage that lasts, for unsent words lie there, a file chooser, downloads, and the browser of the Mac for links that lead outside. Notifications are not turned on there. The window loads the address itself; the page refuses to stand in the frame of another page.
 
 ### Where a message began
 
@@ -1049,4 +1079,4 @@ She takes them out of what she shows, and the page hides them too: only as the l
 
 ### What holds it
 
-A contract in `test/contracts/` has each call and each reply above as a saved example, and both programs can test against them. `form` stays 1 as long as fields are only added to replies.
+`test/saved/answers/maya/1.json` has each call and each reply above as a saved example, and both programs can test against them. The forms of `src/answers/forms/maya.ts` say what fits, and `test/behaviour/desk/maya.test.ts` reads both. `form` stays 1 as long as fields are only added to replies.

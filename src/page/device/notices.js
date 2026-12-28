@@ -39,11 +39,12 @@ export async function numbers({ waits, stands }) {
 }
 
 const AT = '#question/';
-/** The question of the notification that opened this page, or null. It stands in the address only once. */
+/** The question of the notification that opened this page, a link to a talk or to what was sent, as it stands, or null. It stands in the address only once. */
 export function openedBy() {
   const { hash } = location;
-  if (!hash.startsWith(AT)) return null;
+  if (!hash.startsWith(AT) && !hash.startsWith('#agent/') && hash !== '#sent') return null;
   history.replaceState(history.state, '', '/');
+  if (!hash.startsWith(AT)) return hash;
   try { return decodeURIComponent(hash.slice(AT.length)); } catch { return null; }
 }
 /** Somebody touched a notification, or followed a link to a question, while the page was open. */

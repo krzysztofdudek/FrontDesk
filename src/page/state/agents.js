@@ -35,6 +35,25 @@ export function heardAgents(state) {
   return state.at - since < GRACE_MS ? { ...state, agentsNone: since } : { ...state, hadAgents: false, agentsNone: null, agent: null, place: state.place === 'coordinator' ? 'home' : state.place };
 }
 
+/** `#agent/<environment>/<thread>`, the computer as T3 names it. Until its list is here the page says that it looks, and after a while that the agent is not here. */
+export function linkedTo(state, link) {
+  const [, environment, thread] = link.split('/').map((one) => { try { return decodeURIComponent(one); } catch { return ''; } });
+  if (!isId(environment) || !isId(thread)) return missing(state, 'agent');
+  return follows({ ...missing(state, 'looking'), linked: { environment, thread, since: state.at } });
+}
+const isId = (one) => typeof one === 'string' && one.trim() !== '' && one.length <= 200;
+/** The person goes elsewhere, so nothing is looked for any more. */
+export const unlinked = (state) => state.linked === null ? state : { ...state, linked: null, place: state.place === 'missing' ? 'home' : state.place };
+export const missing = (state, what) => ({ ...state, place: 'missing', missing: what, linked: null, called: null, open: null, agent: null, list: false, sheet: false, viewer: null });
+export function follows(state) {
+  const { linked } = state;
+  if (linked === null) return state;
+  if (state.place !== 'missing') return unlinked(state);
+  const computer = state.given?.agents?.computers?.find((one) => one.environment === linked.environment);
+  if (computer?.listed === true) return openAgent({ ...state, linked: null }, { on: computer.on, thread: linked.thread });
+  return state.at - linked.since < GRACE_MS ? state : missing(state, 'agent');
+}
+
 export const fieldOf = (agent) => `to ${keyOfAgent(agent)}`;
 export const agentOfField = (field) => { const [on, thread] = JSON.parse(field.slice(3)); return { on, thread }; };
 export const openAgent = (state, agent) => ({ ...state, agent, place: 'home', list: false, sheet: false, open: state.device === 'phone' ? null : state.device === 'computer' ? null : state.open, viewer: null });
@@ -143,10 +162,12 @@ export function talkWithSeen(state) {
   }).filter((one) => one.kind !== 'asks' || one.row);
   const movedTo = came.movedTo;
   const writes = came.state !== 'closed' && came.state !== 'moved';
+  /** A link led to a thread of which nobody knows anything. */
+  const nowhere = came.state === 'gone' && entries.length === 0;
   return {
-    ...head, loading: false, entries, movedTo: movedTo ? keyOfAgent(movedTo) : null, replaced: came.replaced, older: came.older ? keyOfAgent(came.older) : null,
+    ...head, loading: false, entries, nowhere, movedTo: movedTo ? keyOfAgent(movedTo) : null, replaced: came.replaced, older: came.older ? keyOfAgent(came.older) : null,
     state: came.state,
-    foot: {
+    foot: nowhere ? null : {
       asOf: came.asOf, stopped: stopped?.at ?? null, isShut: came.state === 'closed',
       field: writes && !coordinator ? { id: field, text: draftOf(state, field), files: [], arrow: draftOf(state, field).trim() !== '' } : null,
       toCoordinator: coordinator ? footSeen(state) : null,

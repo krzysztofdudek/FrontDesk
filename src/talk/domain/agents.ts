@@ -59,6 +59,7 @@ export function heardIn(book: Book, turns: readonly Turn[], { on, thread, lead, 
   return lines;
 }
 
+const isThreadId = (one: string) => one.trim() !== '' && one.length <= 200;
 /** So long the desk asks for the turns of words whose turn is not known to have ended. */
 const ASKED_MS = 7 * 24 * 60 * MINUTE;
 /** The threads of a computer whose turns the desk asks for: those open on a page, and those with words that have no known end. */
@@ -68,5 +69,6 @@ export function wanted(book: Book, open: readonly { on: string; thread: string }
     const isDone = one.post.state === 'taken-back' || one.post.lost !== null || book.heard.some((each) => each.mark === markOf(n) && each.end !== 'stopped');
     return its?.on !== on || its.thread === null || isDone || later(one.at, ASKED_MS) <= now ? [] : [its.thread];
   });
-  return [...new Set([...open.filter((one) => one.on === on).map(({ thread }) => thread), ...unended])].slice(0, 100);
+  /** A page may name anything, and a computer refuses the whole reply for one thread that no reply can carry. */
+  return [...new Set([...open.filter((one) => one.on === on).map(({ thread }) => thread), ...unended])].filter(isThreadId).slice(0, 100);
 }

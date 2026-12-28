@@ -1,7 +1,8 @@
-import { afterAnswers, answerNamed, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
+import { AGENTS, ANSWER, TAKE_BACK, WAITING, afterAnswers, answerNamed, isPickable, saidIn, whyNot, type Why as NotTaken, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, isAskedBack, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
 import { answersTo, heardOf, lettersFor, markedFor, shortFor, standsFor } from '../answers/views/carried.ts';
 import { answersFor, ownFor } from '../answers/views/log.ts';
 import { sentFor } from '../answers/views/sent.ts';
+import { notTaken, takenSaid, waitingSaid } from '../answers/views/maya.ts';
 import { filled, isDevice, isNight, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
@@ -34,7 +35,7 @@ import type { Clock } from '../shared/ports/clock.ts';
 import type { FileStore } from '../shared/ports/file-store.ts';
 import type { Journal, Written } from '../shared/ports/journal.ts';
 import { afterTalk, alarm, carriedWords, ends, filesUnheard, FORGOTTEN, hear, isTheirThread, keyOf, listed, listens, NO_TALK, over, readIn, readTalk, readUntil, replied, rowIn, say, takeBackWords, tell, threadOf, unreadable, wanted, wordsByMark, wordsIn, writeTalk, type Memory, type Talk } from '../talk/offers.ts';
-import { agentFor, agentsFor, callsFor, unreadIn, unreadOld, type Want } from '../talk/views/agents.ts';
+import { agentFor, agentsFor, listedFor, callsFor, unreadIn, unreadOld, type Want } from '../talk/views/agents.ts';
 import { alarmsFor } from '../talk/views/alarms.ts';
 import { isWhereTheyTalk, oneOf, wordLettersFor, wordsOf } from '../talk/views/heard.ts';
 import { talkFor } from '../talk/views/talk.ts';
@@ -130,6 +131,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const opened = (): Books => { if (!books) throw fault('somebody asked a desk that has not started'); return books; };
   /** When somebody looked last, by the time that runs whatever the clock on the wall was set to. */
   let looked = -Infinity;
+  /** When the list of threads was last asked for, by the same time. */
+  let listAsked = -Infinity;
   /** When each device looked last, by the same time. */
   const lookedAt = new Map<string, number>();
   /** Which round comes next. An older one that wakes up finds that it is no longer meant. */
@@ -264,11 +267,14 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** The files of this person that wait here, for an agent or for the coordinator. */
   const filesFrom = (who: Seer) => { const isTheirs = (person: string) => isOwn(who, person); return [...filesWaitingFor(opened().answers.book, isTheirs), ...filesUnheard(opened().talk.book, isTheirs)]; };
   const takesFiles = (who: Seer) => (more: readonly { sha256: string; bytes: number }[]) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
+  function aroundFor(who: Seer) {
+    const at = now();
+    return { memory, lead: leading, now: at, silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(opened().people.book, who, news) !== null };
+  }
   /** The threads and the open talk, for whoever runs the page. */
   function talksFor(who: Seer, want: Want | null) {
-    const { talk, people } = opened();
-    const at = now();
-    const around = { memory, lead: leading, now: at, silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(people.book, who, news) !== null };
+    const { talk } = opened();
+    const around = aroundFor(who);
     const asks = want ? unanswered(who).filter(({ thread, on }) => thread?.id === want.thread && on === want.on).map(({ asked }) => asked.item) : [];
     return { agents: agentsFor(who, talk.book, around), agent: agentFor(who, talk.book, around, want, asks) };
   }
@@ -357,6 +363,40 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     if (handed && work) return work(who, handed);
     const named = Object.entries(NAMED).find(([name]) => name === what)?.[1];
     return named && isText(id) ? named(who, `${id}`) : refuse('bad-call');
+  }
+
+  /** What came of it: taken, with until when it can be taken back, or why not. */
+  type Beside = { until: string | null } | { why: NotTaken };
+  /** An answer from beside the page goes the road of one of the page: what that one would hold, the desk fills in itself. */
+  async function answersBeside(who: Seer, { id, item, print, pick, words }: Of<typeof ANSWER>): Promise<Beside> {
+    const { answers, questions } = opened();
+    const named = `${item}`;
+    const told = (one: Answer) => one.way.code !== null && one.way.state === 'refused' ? { why: whyNot(one.way.code) } : { until: one.way.until };
+    const same = answerNamed(answers.book, id);
+    if (same) {
+      if (same.text.item !== named || same.text.print !== print || !isOwn(who, same.person)) return { why: 'bad-call' };
+      return same.way.state === 'taken-back' ? { why: 'gone' } : told(same);
+    }
+    const asked = asksNow(who, named);
+    if (!asked) return { why: questionFor(who, questions.book, named)?.ended?.cites != null ? 'answered' : 'gone' };
+    if (asked.print !== print) return { why: 'changed' };
+    if (!isPickable(asked)) return { why: 'page-only' };
+    const before = standingOf(answers.book, asked);
+    const instead = before && isOwn(who, before.person) && isAskedBack(before.way) ? before.id : null;
+    const came = await does(who, { do: 'answer', id, about: null, instead, question: asked, pick, words: saidIn(words), files: [] });
+    if (!came.ok) return { why: whyNot(came.refused) };
+    const made = answerNamed(answers.book, id);
+    return made ? told(made) : { why: 'bad-call' };
+  }
+  async function takesBackBeside(who: Seer, id: string): Promise<Beside> {
+    const { answers } = opened();
+    const one = answerNamed(answers.book, id);
+    if (!one || !isOwn(who, one.person) || one.way.state === 'refused') return { why: 'gone' };
+    if (one.way.state === 'taken-back') return { until: null };
+    if (!isPickable(one.question) || one.text.files.length > 0) return { why: 'page-only' };
+    const came = await takeBack(answers, who, id, now());
+    if (!came.ok) return { why: whyNot(came.refused) };
+    return answerNamed(answers.book, id)?.way.late === true ? { why: 'too-late' } : { until: null };
   }
 
   /** What a person can ask of the computers. Whatever else came only looks. */
@@ -580,7 +620,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     for (const [key, one] of openTalks) if (clock.passed() - one.at >= MINUTE) openTalks.delete(key);
     const read = wanted(opened().talk.book, [...openTalks.values()].map(({ want }) => want), { on, lead: leading, now: now() }).map((thread) => ({ thread, turns: 20, after: null }));
     /** A computer sends its list only when it has changed, so one whose list this desk has not is told to stop first, and forgets the sum of what it sent. */
-    const list = clock.passed() - looked < MINUTE && (talks?.list === null || memory.lists.has(on)) ? 'open' as const : 'no' as const;
+    const list = clock.passed() - Math.max(looked, listAsked) < MINUTE && (talks?.list === null || memory.lists.has(on)) ? 'open' as const : 'no' as const;
     return { list, read, next_ms: read.length > 0 ? SECOND : 5 * SECOND };
   }
   /** A consent of another area that this computer may carry out, when all that is about to go out is what was asked, to the letter. Otherwise it hears nothing, not even that there is such a question. */
@@ -683,6 +723,28 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       await isFull();
       if (want) await opensTalk(who, want);
       return answeredTo(who, lookOf(who, { ...partsFor(who, place, about), ...talksFor(who, want), ...sent === true && { sent: sentFor(who, opened().answers.book, (sha256) => outworn.has(sha256)) } }), has);
+    },
+    async waiting(asked: Asked) {
+      const who = whoIs(asked);
+      if (who.name === null) return nothingFor(who);
+      const call = handedIn(asked);
+      return WAITING(call) ? notTaken(who, 'bad-call') : waitingSaid(who, ownParts(who).waiting.waits, pages[0], (call as Of<typeof WAITING>).known);
+    },
+    async answer(asked: Asked) {
+      const who = whoIs(asked);
+      if (who.name === null) return nothingFor(who);
+      const call = handedIn(asked, Infinity);
+      const came = !TAKE_BACK(call) ? await takesBackBeside(who, (call as Of<typeof TAKE_BACK>).take_back) : ANSWER(call) ? { why: 'bad-call' as const } : await answersBeside(who, call as Of<typeof ANSWER>);
+      return 'why' in came ? notTaken(who, came.why) : takenSaid(who, came.until);
+    },
+    async agents(asked: Asked) {
+      const who = whoIs(asked);
+      if (who.name === null) return nothingFor(who);
+      const call = handedIn(asked);
+      if (AGENTS(call)) return notTaken(who, 'bad-call');
+      if ((call as Of<typeof AGENTS>).find) return notTaken(who, 'no-search');
+      if (who.runsThePage) listAsked = clock.passed();
+      return listedFor(who, opened().talk.book, aroundFor(who));
     },
     async handIn(asked: Asked) {
       const who = whoIs(asked);

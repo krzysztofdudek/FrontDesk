@@ -313,6 +313,18 @@ for (const kind of EACH) {
     assert.deepEqual(page.wrong, []);
   });
 
+  test(`${kind}: a link to what was sent, to a talk and to a number that is not there is read from the address, in an open page and in a new one`, async (t) => {
+    const page = await opened(t, kind, { device: 'phone' });
+    for (const [link, says] of [['#sent', 'Nothing yet.'], ['#question/9999', 'This question is not here.'], ['#agent/environment-nowhere/thread-nothing', 'Looking for this agent…']] as const) {
+      for (const goes of [() => page.page.evaluate((hash) => { location.hash = hash; }, link), async () => { await page.page.goto('about:blank'); await page.page.goto(`${PAGE}/${link}`); }]) {
+        await goes();
+        await page.page.getByText(says).waitFor();
+        await page.settled();
+      }
+    }
+    assert.deepEqual(page.wrong, []);
+  });
+
   test(`${kind}: a list of answers stays where somebody reads it when a new one comes on top, and goes back there with an answer of their own`, async (t) => {
     const page = await opened(t, kind, { device: 'phone', noLead: true, asks: ['returns', 'merge', 'label', 'photos', 'money'] });
     const other = await page.house.browser(HANNA);

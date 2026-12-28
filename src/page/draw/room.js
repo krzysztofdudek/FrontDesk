@@ -1,6 +1,6 @@
 import { common } from '../../words/sentences/common.js';
 import { calls } from '../../words/sentences/calls.js';
-import { alarms, given, home, more } from '../../words/sentences/home.js';
+import { alarms, given, home, missing, more } from '../../words/sentences/home.js';
 import { became } from '../../words/sentences/became.js';
 import { computers } from '../../words/sentences/computers.js';
 import { choiceOf } from './answer.js';
@@ -29,7 +29,9 @@ function moreRoom({ tabs: hasTabs, last, messages, computers: machines, notice, 
   ];
 }
 
+const missingRoom = ({ what }) => [p('fine', [own(missing, `${what}Why`)])];
 const ROOMS = {
+  missing: { title: ({ what }) => own(missing, what), back: null, inside: missingRoom },
   sent: { title: null, back: ['more', common.more], inside: sentList, look: 'scr agents' },
   letter: { title: ({ one }) => one?.title ?? sent.title, back: ['sent', sent.title], inside: letterText },
   more: { title: () => common.more, back: null, inside: moreRoom },
