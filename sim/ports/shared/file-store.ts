@@ -1,8 +1,13 @@
 import type { FileStore } from '../../../src/shared/ports/file-store.ts';
 import { makeDisk, type Disk } from '../../things/disk.ts';
 
-/** The disk holds texts, so bytes lie there with one letter for each. */
-const kept = (what: string | Uint8Array) => typeof what === 'string' ? what : Array.from(what, (one) => String.fromCharCode(one)).join('');
+/** The disk holds texts. Bytes that are none lie there behind this mark, with one letter for each. */
+const NO_TEXT = '\udcff';
+export function kept(what: string | Uint8Array): string {
+  if (typeof what === 'string') return what;
+  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(what); } catch { return `${NO_TEXT}${Array.from(what, (one) => String.fromCharCode(one)).join('')}`; }
+}
+export const bytesIn = (text: string): Uint8Array => text.startsWith(NO_TEXT) ? Uint8Array.from(text.slice(1), (one) => one.charCodeAt(0)) : new TextEncoder().encode(text);
 
 /** `program` stands for the one that asks. */
 export const invented = (disk: Disk = makeDisk(), folder = 'store', program: object = {}): FileStore => ({
@@ -20,7 +25,7 @@ export const invented = (disk: Disk = makeDisk(), folder = 'store', program: obj
     return beside === 'written' ? disk.change(path, () => { disk.files.set(path, text); disk.files.delete(`${path}.new`); }) : beside;
   },
   async get(name) { const text = disk.files.get(`${folder}/${name}`); return disk.isBlind(`${folder}/${name}`) || disk.isShut(folder) ? 'could not ask' : text === undefined ? 'nothing there' : { text }; },
-  async bytes(name) { const text = disk.files.get(`${folder}/${name}`); return disk.isBlind(`${folder}/${name}`) || disk.isShut(folder) ? 'could not ask' : text === undefined ? 'nothing there' : Uint8Array.from(text, (one) => one.charCodeAt(0)); },
+  async bytes(name) { const text = disk.files.get(`${folder}/${name}`); return disk.isBlind(`${folder}/${name}`) || disk.isShut(folder) ? 'could not ask' : text === undefined ? 'nothing there' : bytesIn(text); },
   async names() { return disk.isBlind(folder) || disk.isShut(folder) ? 'could not ask' : [...disk.files.keys()].flatMap((path) => path.startsWith(`${folder}/`) ? [path.slice(folder.length + 1)] : []); },
   async drop(name) { return disk.drop(`${folder}/${name}`); },
   async room() { return disk.isShut(folder) ? 'could not ask' : disk.full ? 0 : disk.free; },

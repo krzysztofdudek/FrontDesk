@@ -23,6 +23,8 @@ export type DeskSettings = {
   answers: readonly string[]; alarms: readonly string[];
   /** The computers that may print the eight digits for a first key, and take all keys of whoever runs the page away for it: that of the desk, as a rule. */
   firstKeys: readonly string[];
+  /** The one computer that may copy the whole desk, of every area. Null: nobody may. */
+  copies: string | null;
   /** The command on this computer that knows how the computers stand, with what always stands before the rest. Without it the page has nothing about them. */
   engineRoom: { program: string; given: readonly string[] } | null;
   /** Fields that an earlier version asked for and this one passes over, so that a desk with such settings still opens. */
@@ -55,7 +57,7 @@ const PASSED_OVER = ['moves', 'answers_from'] as const;
 const FIELDS: Readonly<Record<string, Field>> = {
   form: { why: 'unknown-form', fits: (one) => one === FORM, needed: true },
   desk: { why: 'no-name', fits: isName(120), needed: true }, address: { why: 'no-address', fits: isAddress, needed: true }, network: { why: 'no-network', fits: isNetwork, needed: true }, port: { why: 'no-port', fits: isWholeFrom(1, 65_535), needed: true },
-  areas: needed(LIST), computers: needed(LIST), people: needed(LIST), confirms: LIST, answers: LIST, alarms: LIST, first_keys: LIST, engine_room: OBJECT,
+  areas: needed(LIST), computers: needed(LIST), people: needed(LIST), confirms: LIST, answers: LIST, alarms: LIST, first_keys: LIST, copies: NAME, engine_room: OBJECT,
   ...Object.fromEntries(PASSED_OVER.map((name) => [name, { why: 'unknown-field', fits: () => true } as const])),
 };
 const ENGINE_ROOM: Readonly<Record<string, Field>> = { program: { why: 'no-program', fits: (one) => isName(1000)(one) && !`${one}`.startsWith('-'), needed: true }, given: { why: 'no-list', fits: listOf(isText) } };
@@ -97,7 +99,7 @@ function twice(all: readonly Says[], name: string, path: Path): Wrong | null {
 type Written = {
   desk: string; address: string; network: string; port: number;
   areas: readonly { name: string; first: number; coordinator?: { on: string; title: string } | null }[]; computers: DeskSettings['computers'];
-  confirms?: readonly Other[]; answers?: readonly string[]; alarms?: readonly string[]; first_keys?: readonly string[];
+  confirms?: readonly Other[]; answers?: readonly string[]; alarms?: readonly string[]; first_keys?: readonly string[]; copies?: string;
   engine_room?: { program: string; given?: readonly string[] } | null;
   people: readonly { name: string; runs_the_page: boolean; projects?: readonly string[]; areas?: readonly string[]; keys: readonly { id: string; public: string; from: string; device: string; site?: string; name?: string | null; keeper?: string | null; copies?: boolean }[] }[];
 };
@@ -105,7 +107,7 @@ type Written = {
 const entryOf = ({ address, network }: Pick<Written, 'address' | 'network'>, { id, public: whole, from }: { id: string; public: string; from: string }) => ({ id, public: whole, site: network, pages: [address], from, until: null });
 
 /** Whether the parts fit each other. Whoever names something that is not there has most often misspelt it. */
-function wrongTogether({ address, network, port, areas, computers, confirms = [], people, ...rights }: Written): Wrong | null {
+function wrongTogether({ address, network, port, areas, computers, confirms = [], people, copies, ...rights }: Written): Wrong | null {
   const of = (name: string) => computers.find((one) => one.name === name);
   const isArea = (name: string) => areas.some((one) => one.name === name);
   const keys = people.flatMap((one, n) => one.keys.map((key, at) => ({ person: one.name, key, path: ['people', n, 'keys', at] as Path })));
@@ -129,6 +131,9 @@ function wrongTogether({ address, network, port, areas, computers, confirms = []
     }),
     ...confirms.map(({ computer, area }, n) => () => of(computer) === undefined ? { path: ['confirms', n, 'computer'], why: 'unknown-computer' as const } : isArea(area) ? null : { path: ['confirms', n, 'area'], why: 'unknown-area' as const }),
     ...(['answers', 'alarms', 'first_keys'] as const).flatMap((right) => (rights[right] ?? []).map((name, n) => () => of(name) === undefined ? { path: [right, n], why: 'unknown-computer' as const } : null)),
+    () => copies === undefined || of(copies) !== undefined ? null : { path: ['copies'], why: 'unknown-computer' },
+    /** It would lie beside what it is a copy of. */
+    () => copies !== undefined && isAlone(address) ? { path: ['copies'], why: 'only-one' } : null,
     ...people.flatMap(({ areas: open = [] }, n) => open.map((name, at) => () => isArea(name) ? null : { path: ['people', n, 'areas', at], why: 'unknown-area' as const })),
     () => people.filter((one) => one.runs_the_page === true).length === 1 ? null : { path: ['people'], why: 'not-one-runs-the-page' },
     ...keys.map(({ key: { site = network }, path }) => () => site === network ? null : { path: [...path, 'site'], why: 'other-site' as const }),
@@ -144,8 +149,8 @@ const openTo = ({ runs_the_page: runs, areas }: Written['people'][number], all: 
 export const standsAlone = ({ address }: Pick<DeskSettings, 'address'>) => isAlone(address);
 
 /** What the desk opens with, out of the settings. The names of its keys and of its pages are the ones that every signature carries. */
-export const opensWith = ({ name, areas, computers, answers, alarms, firstKeys, confirms, network, address, people }: DeskSettings) =>
-  ({ name, areas, computers, rights: { answers, alarms, 'first-keys': firstKeys }, confirms, site: network, pages: [address] as const, people });
+export const opensWith = ({ name, areas, computers, answers, alarms, firstKeys, copies, confirms, network, address, people }: DeskSettings) =>
+  ({ name, areas, computers, rights: { answers, alarms, 'first-keys': firstKeys, copies: copies === null ? [] : [copies] }, confirms, site: network, pages: [address] as const, people });
 
 /** The settings of a desk that begins: one area, one person who runs the page and has no key yet, and `own`, the computer of the desk, which lets the first key in. */
 export const writeDesk = ({ desk, address, network, port, area, own, others, person }: { desk: string; address: string; network: string; port: number; area: string; own: { name: string; key: string }; others: readonly { name: string; key: string }[]; person: string }) =>
@@ -153,6 +158,14 @@ export const writeDesk = ({ desk, address, network, port, area, own, others, per
     form: FORM, desk, address, network, port, areas: [{ name: area, first: 1 }], computers: [own, ...others].map((one) => ({ ...one, area })),
     first_keys: [own.name], people: [{ name: person, runs_the_page: true, keys: [] }],
   }, null, 2)}\n`;
+
+/** The settings of a copied desk that goes on at another computer: `key` is the new one of the computer of this name, and the numbers of every area begin so much higher, so each row keeps its length and its place. All else stays. */
+export function writeMoved(text: string, { name, key, step }: { name: string; key: string; step: number }): string {
+  const said = JSON.parse(text.replace(/^\ufeff/, '')) as Written;
+  return `${JSON.stringify({
+    ...said, areas: said.areas.map((one) => ({ ...one, first: one.first + step })), computers: said.computers.map((one) => one.name === name ? { ...one, key } : one),
+  }, null, 2)}\n`;
+}
 
 /** On which line of `desk.json` something stands. */
 export const lineIn = lineOf;
@@ -165,7 +178,7 @@ export function readDesk(text: string): ReadDesk {
   const alone = wrongIn(said, FIELDS, []);
   if (alone) return refuse(alone);
   const written = said as Written;
-  const { desk: name, address, network, port, areas, computers, confirms = [], answers = [], alarms = [], first_keys: firstKeys = [], people, engine_room: engineRoom = null } = written;
+  const { desk: name, address, network, port, areas, computers, confirms = [], answers = [], alarms = [], first_keys: firstKeys = [], copies = null, people, engine_room: engineRoom = null } = written;
   const wrong = first([
     () => each(areas, AREA, ['areas']), ...areas.map((one, n) => () => one.coordinator == null ? null : wrongIn(one.coordinator, COORDINATOR, ['areas', n, 'coordinator'])),
     () => each(computers, COMPUTER, ['computers']), () => each(confirms, CONFIRMS, ['confirms']), () => engineRoom === null ? null : wrongIn(engineRoom, ENGINE_ROOM, ['engine_room']), () => each(people, PERSON, ['people']), ...people.map((one, n) => () => each(one.keys, KEY, ['people', n, 'keys'])),
@@ -174,7 +187,7 @@ export function readDesk(text: string): ReadDesk {
   if (wrong) return refuse(wrong);
   return {
     ok: true, value: {
-      name, address, network, port, computers, confirms, answers, alarms, firstKeys, areas: areas.map(({ coordinator = null, ...one }) => ({ ...one, coordinator })),
+      name, address, network, port, computers, confirms, answers, alarms, firstKeys, copies, areas: areas.map(({ coordinator = null, ...one }) => ({ ...one, coordinator })),
       passedOver: PASSED_OVER.filter((name) => Object.hasOwn(written, name)), engineRoom: engineRoom && { program: engineRoom.program, given: engineRoom.given ?? [] },
       people: people.map((one) => ({
         person: { name: one.name, runsThePage: one.runs_the_page, projects: one.projects ?? [], areas: openTo(one, areas) },

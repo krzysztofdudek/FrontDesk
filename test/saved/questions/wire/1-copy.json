@@ -1,0 +1,831 @@
+{
+ "calls": [
+  {
+   "do": "copy",
+   "form": 1
+  },
+  {
+   "do": "copied",
+   "form": 1,
+   "held": true,
+   "copied": "2031-03-12T00:03:00.000Z",
+   "where": "/srv/copies/front-desk"
+  },
+  {
+   "do": "copied",
+   "form": 1,
+   "held": false,
+   "copied": null,
+   "where": "/srv/copies (2)/Hanna's desk"
+  }
+ ],
+ "replies": [
+  {
+   "of": "copy",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "at": "2031-03-12T00:03:00.000Z",
+    "parts": [
+     {
+      "of": "talk",
+      "bytes": 81234,
+      "lines": 412,
+      "sha256": "ce7611e7481e75f085f6902050b40918b0e8374634eeb803ad3e340e90267d6a"
+     },
+     {
+      "of": "answers",
+      "bytes": 402117,
+      "lines": 1530,
+      "sha256": "677fe21b65f4a6cf1d105853d51f4f0a562698aa6374cb4d279d46a99dd3e6a3"
+     },
+     {
+      "of": "questions",
+      "bytes": 650021,
+      "lines": 612,
+      "sha256": "17d5efa695de036a7acb616c0b2c4db21b71f34962c3a1ecfa3ed77ef97d7822"
+     },
+     {
+      "of": "people",
+      "bytes": 20410,
+      "lines": 96,
+      "sha256": "c9022680f888674e2b2274758755bfa07dea729b68d71cde5c521ed70ef261bf"
+     },
+     {
+      "of": "settings",
+      "bytes": 1840,
+      "lines": null,
+      "sha256": "cde0fb0dec1400c54a0f7e7eafa73624c53e4da258bbd34b3380a0defeba95c1"
+     }
+    ],
+    "files": [
+     {
+      "sha256": "081f8b0e296b975a2a1a93194c38fae7448ffcbb4d56065d3292100ca7d85032",
+      "bytes": 48000
+     },
+     {
+      "sha256": "0dbcbfcb732170fa6ce14ee15cb1e8628e1b2e77ce4982dfedff01822f64826f",
+      "bytes": 120000
+     }
+    ]
+   }
+  },
+  {
+   "of": "copied",
+   "reply": {
+    "form": 1,
+    "ok": true
+   }
+  }
+ ],
+ "refused": [
+  {
+   "form": 1,
+   "ok": false,
+   "refused": "went-back",
+   "at": null,
+   "why": null,
+   "files": [],
+   "holder": null
+  }
+ ],
+ "pieces": [
+  {
+   "form": 1,
+   "of": "answers",
+   "sha256": null,
+   "from": 8000000,
+   "bytes": 8000000
+  },
+  {
+   "form": 1,
+   "of": "file",
+   "sha256": "081f8b0e296b975a2a1a93194c38fae7448ffcbb4d56065d3292100ca7d85032",
+   "from": 0,
+   "bytes": 48000
+  }
+ ],
+ "went_back": [
+  {
+   "of": "show",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "question": {
+     "desk": "attic",
+     "area": "Home",
+     "item": "141",
+     "project": "Returns portal",
+     "kind": "decision",
+     "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+     "since": "2031-03-10T09:00:00.000Z",
+     "asks": null,
+     "for": "Hanna Wilk",
+     "shown": {
+      "kind": "decision",
+      "short": "Days for a return",
+      "text": "How long can a customer send things back?",
+      "context": "The form tells a customer how many days are left. The contract with the warehouse allows up to 60.",
+      "details": "### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.",
+      "options": [
+       {
+        "choice": "30 days",
+        "leads": "A later return goes to a person.",
+        "recommended": "Nine of ten come within 21 days.",
+        "preview": [
+         [
+          "On the label",
+          "until 9 April"
+         ]
+        ]
+       },
+       {
+        "choice": "14 days",
+        "leads": "The shortest the law allows.",
+        "recommended": null,
+        "preview": []
+       }
+      ],
+      "agree": null,
+      "steps": [],
+      "does": null,
+      "files": [
+       {
+        "name": "The form.png",
+        "sha256": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da",
+        "bytes": 48000,
+        "type": "image/png",
+        "says": "The form as a customer sees it",
+        "goes_out": false
+       }
+      ],
+      "links": [],
+      "weight": 3,
+      "stands": "The returns form waits for this.",
+      "stands_short": "the returns form",
+      "meanwhile": "The rest of the form is being built.",
+      "without": "The form stays closed.",
+      "permanent": false,
+      "permanent_says": null,
+      "by": null,
+      "was": "121"
+     }
+    },
+    "thread": {
+     "id": "thread-returns",
+     "title": "Returns portal • Lead"
+    },
+    "answers": [
+     {
+      "mark": "141/1",
+      "person": "Hanna Wilk",
+      "at": "2031-03-10T10:33:00.000Z",
+      "question": {
+       "desk": "attic",
+       "area": "Home",
+       "item": "141",
+       "project": "Returns portal",
+       "kind": "decision",
+       "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+       "since": "2031-03-10T09:00:00.000Z",
+       "asks": null,
+       "for": "Hanna Wilk",
+       "shown": {
+        "kind": "decision",
+        "short": "Days for a return",
+        "text": "How long can a customer send things back?",
+        "context": "The form tells a customer how many days are left. The contract with the warehouse allows up to 60.",
+        "details": "### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.",
+        "options": [
+         {
+          "choice": "30 days",
+          "leads": "A later return goes to a person.",
+          "recommended": "Nine of ten come within 21 days.",
+          "preview": [
+           [
+            "On the label",
+            "until 9 April"
+           ]
+          ]
+         },
+         {
+          "choice": "14 days",
+          "leads": "The shortest the law allows.",
+          "recommended": null,
+          "preview": []
+         }
+        ],
+        "agree": null,
+        "steps": [],
+        "does": null,
+        "files": [
+         {
+          "name": "The form.png",
+          "sha256": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da",
+          "bytes": 48000,
+          "type": "image/png",
+          "says": "The form as a customer sees it",
+          "goes_out": false
+         }
+        ],
+        "links": [],
+        "weight": 3,
+        "stands": "The returns form waits for this.",
+        "stands_short": "the returns form",
+        "meanwhile": "The rest of the form is being built.",
+        "without": "The form stays closed.",
+        "permanent": false,
+        "permanent_says": null,
+        "by": null,
+        "was": "121"
+       }
+      },
+      "proof": {
+       "text": {
+        "form": "front-desk says 1",
+        "desk": "attic",
+        "item": "141",
+        "kind": "decision",
+        "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+        "pick": 1,
+        "words": "but show the date.",
+        "files": [],
+        "agreed": null,
+        "person": "Hanna Wilk",
+        "key": "EXAMPLE-key",
+        "at": "2031-03-10T10:33:00Z",
+        "area": "Home"
+       },
+       "signed": {
+        "key": "EXAMPLE-key",
+        "proof": {
+         "authenticatorData": "EXAMPLE",
+         "clientDataJSON": "EXAMPLE",
+         "signature": "EXAMPLE"
+        },
+        "session": null
+       }
+      },
+      "ended": null,
+      "use": null,
+      "replies": [
+       {
+        "at": "2031-03-10T10:40:00.000Z",
+        "words": "The date now stands beside the number of days."
+       }
+      ],
+      "went_back": {
+       "at": "2031-03-12T16:40:00.000Z",
+       "copy": "2031-03-12T00:03:00.000Z"
+      }
+     }
+    ],
+    "ended": {
+     "at": "2031-03-10T10:33:10.000Z",
+     "why": "answered",
+     "says": null,
+     "quotes": null,
+     "cites": null
+    },
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    },
+    "question_went_back": true
+   }
+  },
+  {
+   "of": "show",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "question": {
+     "desk": "attic",
+     "area": "Home",
+     "item": "141",
+     "project": "Returns portal",
+     "kind": "decision",
+     "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+     "since": "2031-03-10T09:00:00.000Z",
+     "asks": null,
+     "for": "Hanna Wilk",
+     "shown": {
+      "kind": "decision",
+      "short": "Days for a return",
+      "text": "How long can a customer send things back?",
+      "context": "The form tells a customer how many days are left. The contract with the warehouse allows up to 60.",
+      "details": "### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.",
+      "options": [
+       {
+        "choice": "30 days",
+        "leads": "A later return goes to a person.",
+        "recommended": "Nine of ten come within 21 days.",
+        "preview": [
+         [
+          "On the label",
+          "until 9 April"
+         ]
+        ]
+       },
+       {
+        "choice": "14 days",
+        "leads": "The shortest the law allows.",
+        "recommended": null,
+        "preview": []
+       }
+      ],
+      "agree": null,
+      "steps": [],
+      "does": null,
+      "files": [
+       {
+        "name": "The form.png",
+        "sha256": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da",
+        "bytes": 48000,
+        "type": "image/png",
+        "says": "The form as a customer sees it",
+        "goes_out": false
+       }
+      ],
+      "links": [],
+      "weight": 3,
+      "stands": "The returns form waits for this.",
+      "stands_short": "the returns form",
+      "meanwhile": "The rest of the form is being built.",
+      "without": "The form stays closed.",
+      "permanent": false,
+      "permanent_says": null,
+      "by": null,
+      "was": "121"
+     }
+    },
+    "thread": {
+     "id": "thread-returns",
+     "title": "Returns portal • Lead"
+    },
+    "answers": [
+     {
+      "mark": "141/1",
+      "person": "Hanna Wilk",
+      "at": "2031-03-10T10:33:00.000Z",
+      "question": {
+       "desk": "attic",
+       "area": "Home",
+       "item": "141",
+       "project": "Returns portal",
+       "kind": "decision",
+       "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+       "since": "2031-03-10T09:00:00.000Z",
+       "asks": null,
+       "for": "Hanna Wilk",
+       "shown": {
+        "kind": "decision",
+        "short": "Days for a return",
+        "text": "How long can a customer send things back?",
+        "context": "The form tells a customer how many days are left. The contract with the warehouse allows up to 60.",
+        "details": "### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.",
+        "options": [
+         {
+          "choice": "30 days",
+          "leads": "A later return goes to a person.",
+          "recommended": "Nine of ten come within 21 days.",
+          "preview": [
+           [
+            "On the label",
+            "until 9 April"
+           ]
+          ]
+         },
+         {
+          "choice": "14 days",
+          "leads": "The shortest the law allows.",
+          "recommended": null,
+          "preview": []
+         }
+        ],
+        "agree": null,
+        "steps": [],
+        "does": null,
+        "files": [
+         {
+          "name": "The form.png",
+          "sha256": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da",
+          "bytes": 48000,
+          "type": "image/png",
+          "says": "The form as a customer sees it",
+          "goes_out": false
+         }
+        ],
+        "links": [],
+        "weight": 3,
+        "stands": "The returns form waits for this.",
+        "stands_short": "the returns form",
+        "meanwhile": "The rest of the form is being built.",
+        "without": "The form stays closed.",
+        "permanent": false,
+        "permanent_says": null,
+        "by": null,
+        "was": "121"
+       }
+      },
+      "proof": {
+       "text": {
+        "form": "front-desk says 1",
+        "desk": "attic",
+        "item": "141",
+        "kind": "decision",
+        "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+        "pick": 1,
+        "words": "but show the date.",
+        "files": [],
+        "agreed": null,
+        "person": "Hanna Wilk",
+        "key": "EXAMPLE-key",
+        "at": "2031-03-10T10:33:00Z",
+        "area": "Home"
+       },
+       "signed": {
+        "key": "EXAMPLE-key",
+        "proof": {
+         "authenticatorData": "EXAMPLE",
+         "clientDataJSON": "EXAMPLE",
+         "signature": "EXAMPLE"
+        },
+        "session": null
+       }
+      },
+      "ended": null,
+      "use": null,
+      "replies": [
+       {
+        "at": "2031-03-10T10:40:00.000Z",
+        "words": "The date now stands beside the number of days."
+       }
+      ]
+     }
+    ],
+    "ended": {
+     "at": "2031-03-10T10:33:10.000Z",
+     "why": "answered",
+     "says": null,
+     "quotes": null,
+     "cites": null
+    },
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    }
+   }
+  },
+  {
+   "of": "look",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "stands": "agreed",
+    "at": "2031-03-10T10:41:00.000Z",
+    "answer": {
+     "mark": "142/1",
+     "person": "Hanna Wilk",
+     "at": "2031-03-10T10:41:00.000Z",
+     "proof": {
+      "text": {
+       "form": "front-desk says 1",
+       "desk": "attic",
+       "item": "142",
+       "kind": "consent",
+       "print": "1:d3399ad83fe31e8b73505e84710c76dbd64f7d71d19c6d93717ea5a6ed6ef225",
+       "pick": 1,
+       "words": null,
+       "files": [],
+       "agreed": "aa8fec97680b7116883d7a93a50ae0e494807fac7d1580b35886609abf1ebc83",
+       "person": "Hanna Wilk",
+       "key": "EXAMPLE-key",
+       "at": "2031-03-10T10:41:00Z",
+       "area": "Home"
+      },
+      "signed": {
+       "key": "EXAMPLE-key",
+       "proof": {
+        "authenticatorData": "EXAMPLE",
+        "clientDataJSON": "EXAMPLE",
+        "signature": "EXAMPLE"
+       },
+       "session": null
+      }
+     },
+     "went_back": {
+      "at": "2031-03-12T16:40:00.000Z",
+      "copy": "2031-03-12T00:03:00.000Z"
+     }
+    },
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    }
+   }
+  },
+  {
+   "of": "look",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "stands": "over",
+    "at": "2031-03-12T16:40:00.000Z",
+    "answer": null,
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    }
+   }
+  },
+  {
+   "of": "find",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "found": [
+     {
+      "item": 141,
+      "project": "Returns portal",
+      "kind": "decision",
+      "short": "Days for a return",
+      "text": "How long can a customer send things back?",
+      "since": "2031-03-10T09:00:00.000Z",
+      "asks": null,
+      "was": "121",
+      "answered": {
+       "mark": "141/1",
+       "person": "Hanna Wilk",
+       "at": "2031-03-10T10:33:00.000Z",
+       "choice": "30 days",
+       "words": "but show the date.",
+       "went_back": {
+        "at": "2031-03-12T16:40:00.000Z",
+        "copy": "2031-03-12T00:03:00.000Z"
+       }
+      }
+     }
+    ],
+    "more": false
+   }
+  },
+  {
+   "of": "answers",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "answers": [
+     {
+      "mark": "141/1",
+      "person": "Hanna Wilk",
+      "at": "2031-03-10T10:33:00.000Z",
+      "question": {
+       "desk": "attic",
+       "area": "Home",
+       "item": "141",
+       "project": "Returns portal",
+       "kind": "decision",
+       "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+       "since": "2031-03-10T09:00:00.000Z",
+       "asks": null,
+       "for": "Hanna Wilk",
+       "shown": {
+        "kind": "decision",
+        "short": "Days for a return",
+        "text": "How long can a customer send things back?",
+        "context": "The form tells a customer how many days are left. The contract with the warehouse allows up to 60.",
+        "details": "### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.",
+        "options": [
+         {
+          "choice": "30 days",
+          "leads": "A later return goes to a person.",
+          "recommended": "Nine of ten come within 21 days.",
+          "preview": [
+           [
+            "On the label",
+            "until 9 April"
+           ]
+          ]
+         },
+         {
+          "choice": "14 days",
+          "leads": "The shortest the law allows.",
+          "recommended": null,
+          "preview": []
+         }
+        ],
+        "agree": null,
+        "steps": [],
+        "does": null,
+        "files": [
+         {
+          "name": "The form.png",
+          "sha256": "ee439ee2b8db5768f2489fcb88747474c2bb4bec353dbbfe836e3a932e9a85da",
+          "bytes": 48000,
+          "type": "image/png",
+          "says": "The form as a customer sees it",
+          "goes_out": false
+         }
+        ],
+        "links": [],
+        "weight": 3,
+        "stands": "The returns form waits for this.",
+        "stands_short": "the returns form",
+        "meanwhile": "The rest of the form is being built.",
+        "without": "The form stays closed.",
+        "permanent": false,
+        "permanent_says": null,
+        "by": null,
+        "was": "121"
+       }
+      },
+      "proof": {
+       "text": {
+        "form": "front-desk says 1",
+        "desk": "attic",
+        "item": "141",
+        "kind": "decision",
+        "print": "1:256db3c81bf29fcdc00ba2941455444b29de549d6ddf8a87799016061d30978c",
+        "pick": 1,
+        "words": "but show the date.",
+        "files": [],
+        "agreed": null,
+        "person": "Hanna Wilk",
+        "key": "EXAMPLE-key",
+        "at": "2031-03-10T10:33:00Z",
+        "area": "Home"
+       },
+       "signed": {
+        "key": "EXAMPLE-key",
+        "proof": {
+         "authenticatorData": "EXAMPLE",
+         "clientDataJSON": "EXAMPLE",
+         "signature": "EXAMPLE"
+        },
+        "session": null
+       }
+      },
+      "ended": null,
+      "use": null,
+      "replies": [
+       {
+        "at": "2031-03-10T10:40:00.000Z",
+        "words": "The date now stands beside the number of days."
+       }
+      ],
+      "went_back": {
+       "at": "2031-03-12T16:40:00.000Z",
+       "copy": "2031-03-12T00:03:00.000Z"
+      }
+     },
+     {
+      "mark": "W12",
+      "person": "Hanna Wilk",
+      "at": "2031-03-10T10:33:10.000Z",
+      "question": null,
+      "to": {
+       "id": null,
+       "title": "Attic"
+      },
+      "proof": {
+       "text": {
+        "form": "front-desk says 1",
+        "desk": "front-desk",
+        "item": "say",
+        "kind": "say",
+        "print": "1:0000000000000000000000000000000000000000000000000000000000000000",
+        "pick": null,
+        "words": "What went out yesterday?",
+        "files": [],
+        "agreed": null,
+        "person": "Hanna Wilk",
+        "key": "EXAMPLE-key",
+        "at": "2031-03-10T10:50:00Z"
+       },
+       "signed": {
+        "key": "EXAMPLE-key",
+        "proof": {
+         "authenticatorData": "EXAMPLE",
+         "clientDataJSON": "EXAMPLE",
+         "signature": "EXAMPLE"
+        },
+        "session": null
+       }
+      },
+      "ended": null,
+      "use": null,
+      "replies": []
+     },
+     {
+      "mark": "142/1",
+      "person": "Hanna Wilk",
+      "at": "2031-03-10T10:41:00.000Z",
+      "question": null,
+      "to": null,
+      "proof": null,
+      "ended": {
+       "at": "2031-03-10T10:42:00.000Z",
+       "why": "taken-back"
+      },
+      "use": null,
+      "replies": [],
+      "went_back": {
+       "at": "2031-03-12T16:40:00.000Z",
+       "copy": "2031-03-12T00:03:00.000Z"
+      }
+     }
+    ],
+    "next": {
+     "at": "2031-03-10T10:42:00.000Z",
+     "mark": "142/1"
+    },
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    }
+   }
+  },
+  {
+   "of": "round",
+   "reply": {
+    "form": 1,
+    "ok": true,
+    "at": "2031-03-10T11:00:00.000Z",
+    "letters": [
+     {
+      "kind": "closed",
+      "mark": "C144",
+      "at": "2031-03-12T16:40:00.000Z",
+      "to": {
+       "id": "thread-returns",
+       "title": "Returns portal • Lead"
+      },
+      "way": {
+       "state": "waits",
+       "at": "2031-03-12T16:40:00.000Z",
+       "on": null,
+       "by": null,
+       "thread": null
+      },
+      "item": 144,
+      "title": "This mail goes out",
+      "why": null,
+      "quotes": null,
+      "cites": null,
+      "went_back": {
+       "at": "2031-03-12T16:40:00.000Z",
+       "copy": "2031-03-12T00:03:00.000Z"
+      }
+     },
+     {
+      "kind": "back",
+      "mark": "141/2",
+      "at": "2031-03-10T10:33:10.000Z",
+      "to": {
+       "id": "thread-returns",
+       "title": "Returns portal • Lead"
+      },
+      "way": {
+       "state": "begun",
+       "at": "2031-03-10T10:50:00.000Z",
+       "on": "Studio",
+       "by": "carrier",
+       "thread": {
+        "id": "thread-returns",
+        "title": "Returns portal • Lead"
+       }
+      },
+      "item": 141,
+      "title": "How long can a customer send things back?",
+      "person": "Hanna Wilk",
+      "of": "141/1"
+     }
+    ],
+    "keys": [
+     {
+      "person": "Hanna Wilk",
+      "entry": {
+       "id": "EXAMPLE-key",
+       "public": "EXAMPLE",
+       "site": "desk.example.com",
+       "pages": [
+        "https://desk.example.com:8443"
+       ],
+       "from": "2031-03-01T08:00:00Z",
+       "until": null
+      }
+     }
+    ],
+    "talk": {
+     "title": "Attic",
+     "since": "2031-03-10T10:53:00.000Z"
+    },
+    "went_back": {
+     "at": "2031-03-12T16:40:00.000Z",
+     "copy": "2031-03-12T00:03:00.000Z"
+    }
+   }
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import type { Proof } from '../../people/offers.ts';
 import { isWhole, needsFinger, type Answer, type Asked } from '../../questions/offers.ts';
 import { canonical } from '../../shared/both/signed.js';
 import { sumOf } from '../../shared/domain/sum.ts';
+import type { WentBack } from '../../shared/domain/went-back.ts';
 import { askedAs, askedAtAll, askedFirst, askedSince, cameBefore, foundGood, isOvertaken, isWords, type Line, type Worded } from './asked.ts';
 import { firstSeen, type Line as Weighed } from './not-theirs.ts';
 import { hasKeyOf, hourOf, signedBy, type OwnKeys, type WrongHour } from './keys.ts';
@@ -25,6 +26,8 @@ export type Judged = {
   inDoubt: Pick<Judged, 'means' | 'choice' | 'pick' | 'words' | 'files'> | null;
   proof: Proof; /** The sum of what was signed. */ sum: string;
   ended: Answer['ended']; use: Answer['use']; replies: Answer['replies'];
+  /** The return of the desk to a copy that held this answer, or null. Nobody acts by it any more, for a later one may be lost. */
+  wentBack: WentBack | null;
 };
 /** `until` is null while it lasts, `again` too, and `since` when nobody ever saw the page right. `silent`: only a file of the page stayed away. `leaves`: the address of a page that was changed and is right again, which a phone may still have. */
 export type Doubted = { why: string; since: string | null; until: string | null; again: string | null; silent: boolean; leaves: string | null };
@@ -111,9 +114,9 @@ function oddIn(question: Asked, { text }: Proof, item: number, { memory, desk, a
   if (isOvertaken(memory, question, text.at)) return 'overtaken';
   return needs ? 'finger-needed' : null;
 }
-type Handed = Pick<Answer, 'mark' | 'proof' | 'ended' | 'use' | 'replies'>;
+type Handed = Pick<Answer, 'mark' | 'proof' | 'ended' | 'use' | 'replies' | 'went_back'>;
 /** `odd`: why the signature, a finger or an open session, says nothing about what somebody asked for. `read`: what was signed means this. */
-function judgedBy({ mark, proof: given, ended, use, replies }: Handed, own: Own, { since = null, isOurs, odd, read, lacks = () => false }: { /** When the question was asked, where this computer knows it. */ since?: string | null; /** Whether this computer asked it, or hears it. */ isOurs: boolean; odd(proof: Proof, strength: Signed['strength']): Odd | null; /** Whether it needed a finger and has none. */ lacks?(strength: Signed['strength'], text: Proof['text']): boolean; read(text: Proof['text']): Pick<Judged, 'means' | 'choice' | 'pick'> | null }): Judged {
+function judgedBy({ mark, proof: given, ended, use, replies, went_back: back }: Handed, own: Own, { since = null, isOurs, odd, read, lacks = () => false }: { /** When the question was asked, where this computer knows it. */ since?: string | null; /** Whether this computer asked it, or hears it. */ isOurs: boolean; odd(proof: Proof, strength: Signed['strength']): Odd | null; /** Whether it needed a finger and has none. */ lacks?(strength: Signed['strength'], text: Proof['text']): boolean; read(text: Proof['text']): Pick<Judged, 'means' | 'choice' | 'pick'> | null }): Judged {
   const proof = given as unknown as Proof;
   const [sum, { text }] = [sumOfText(proof), proof];
   const said = vouched(proof, own, sum);
@@ -127,7 +130,7 @@ function judgedBy({ mark, proof: given, ended, use, replies }: Handed, own: Own,
   const isEarlier = said.ok && other === 'not-as-asked' && askedFirst(linesIn(own), text, text.print) !== null;
   return {
     mark, person: String(text['person']), at: String(text['at']), words: why === null ? text.words : null, files: why === null ? text.files : [],
-    why, isEarlier, hour: why === null && typeof own.keys !== 'string' ? hourOf(own.keys, text, since) : null, strength: said.ok ? said.strength : null, page: said.ok ? said.page : null, doubt: other === null ? doubt : null, ofPage: !isOurs ? NOT_ASKED_HERE : isGoodForIt ? doubt && { why: doubt.why, since: doubt.since, until: doubt.until } : NOT_JUDGED, means: means?.means ?? null, choice: means?.choice ?? null, pick: means?.pick ?? null, inDoubt: why === null || meant === null ? null : { ...meant, words: text.words, files: text.files }, proof, sum, ended, use, replies,
+    why, isEarlier, hour: why === null && typeof own.keys !== 'string' ? hourOf(own.keys, text, since) : null, strength: said.ok ? said.strength : null, page: said.ok ? said.page : null, doubt: other === null ? doubt : null, ofPage: !isOurs ? NOT_ASKED_HERE : isGoodForIt ? doubt && { why: doubt.why, since: doubt.since, until: doubt.until } : NOT_JUDGED, means: means?.means ?? null, choice: means?.choice ?? null, pick: means?.pick ?? null, inDoubt: why === null || meant === null ? null : { ...meant, words: text.words, files: text.files }, proof, sum, ended, use, replies, wentBack: back ?? null,
   };
 }
 const linesIn = ({ memory }: Own) => typeof memory === 'string' ? [] : memory;
@@ -169,4 +172,4 @@ export const judgedWords = (words: Pick<Answer, 'mark' | 'proof'>, own: Own): Ju
 export type Here = Pick<Judged, 'why' | 'strength' | 'page' | 'hour'> & { since: string | null; until: string | null; doubt: OfPage | null };
 export const hereOf = ({ why, doubt, ofPage, strength, page, hour }: Judged): Here => ({ why, since: doubt?.since ?? null, until: doubt?.until ?? null, strength: why === null ? strength : null, page: why === null ? page : null, hour, doubt: ofPage });
 /** Whether somebody may act by it. A decision in words is an answer; words to a consent or to steps are none. */
-export const isYes = (question: Asked, { why, means }: Judged): boolean => why === null && means !== null && means !== 'declines' && (means !== 'words' || (question.kind === 'decision'));
+export const isYes = (question: Asked, { why, means, wentBack }: Judged): boolean => why === null && wentBack === null && means !== null && means !== 'declines' && (means !== 'words' || (question.kind === 'decision'));

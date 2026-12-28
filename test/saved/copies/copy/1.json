@@ -1,0 +1,49 @@
+{
+ "form": 1,
+ "version": "0.1.8",
+ "desk": "attic",
+ "at": "2031-03-12T00:03:00.000Z",
+ "went_back": null,
+ "parts": [
+  {
+   "of": "talk",
+   "bytes": 81234,
+   "lines": 412,
+   "sha256": "ce7611e7481e75f085f6902050b40918b0e8374634eeb803ad3e340e90267d6a"
+  },
+  {
+   "of": "answers",
+   "bytes": 402117,
+   "lines": 1530,
+   "sha256": "677fe21b65f4a6cf1d105853d51f4f0a562698aa6374cb4d279d46a99dd3e6a3"
+  },
+  {
+   "of": "questions",
+   "bytes": 650021,
+   "lines": 612,
+   "sha256": "17d5efa695de036a7acb616c0b2c4db21b71f34962c3a1ecfa3ed77ef97d7822"
+  },
+  {
+   "of": "people",
+   "bytes": 20410,
+   "lines": 96,
+   "sha256": "c9022680f888674e2b2274758755bfa07dea729b68d71cde5c521ed70ef261bf"
+  },
+  {
+   "of": "settings",
+   "bytes": 1840,
+   "lines": null,
+   "sha256": "cde0fb0dec1400c54a0f7e7eafa73624c53e4da258bbd34b3380a0defeba95c1"
+  }
+ ],
+ "files": [
+  {
+   "sha256": "081f8b0e296b975a2a1a93194c38fae7448ffcbb4d56065d3292100ca7d85032",
+   "bytes": 48000
+  },
+  {
+   "sha256": "0dbcbfcb732170fa6ce14ee15cb1e8628e1b2e77ce4982dfedff01822f64826f",
+   "bytes": 120000
+  }
+ ]
+}

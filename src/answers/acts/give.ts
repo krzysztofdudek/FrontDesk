@@ -6,7 +6,8 @@ import { agreesTo } from '../../shared/both/signed.js';
 import { later, SECOND } from '../../shared/domain/moment.ts';
 import { done, refuse, type Result } from '../../shared/domain/result.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
-import { answerIn, hasLeft, lastTaken, nextLetter, sameIn, shortened, sizeOf, standingOf, waitingOf, type Answer, type Book, type Given, type Line } from '../domain/book.ts';
+import { isInCopy } from '../../shared/domain/went-back.ts';
+import { answerIn, hasLeft, lastTaken, nextLetter, sameIn, shortened, sizeOf, standingOf, waitingOf, wentBack, type Answer, type Book, type Given, type Line } from '../domain/book.ts';
 import { isHandedIn, type HandedIn } from '../domain/handed.ts';
 import { hasArrived, isHere, type First } from '../domain/state.ts';
 
@@ -26,6 +27,8 @@ const firstOf = ({ text, person }: Answer): First => ({ at: text.at, person, pic
 function why(book: Book, who: Seer, { text }: Given, instead: Answer | null, question: Asked | null): { code: string; first: First | null } | null {
   if (question === null || !maySee(who, question)) return { code: 'gone', first: null };
   if (question.print !== text.print) return { code: 'changed', first: null };
+  /** It may have been answered after the copy and done since, so nobody orders it once more under this number. */
+  if (needsFinger(question) && isInCopy(wentBack(book), text.item)) return { code: 'went-back', first: null };
   const standing = standingOf(book, text);
   if (standing !== null && standing !== instead) return { code: 'answered', first: firstOf(standing) };
   if (instead === null) return null;

@@ -3,10 +3,10 @@ import type { Push } from '../src/calls/offers.ts';
 import { answering } from '../src/doors/http.ts';
 import { DOORS } from '../src/doors/list.ts';
 import { join } from '../src/page/start.js';
-import type { Person } from '../src/people/offers.ts';
-import { writePeople } from '../src/people/offers.ts';
+import { opensWith, readDesk, writePeople, type Person } from '../src/people/offers.ts';
 import { textOf } from '../src/shared/both/bytes.js';
-import { momentOf, readingText } from '../src/shared/both/signed.js';
+import { readingText } from '../src/shared/both/signed.js';
+import { later } from '../src/shared/domain/moment.ts';
 import { sumOf } from '../src/shared/domain/sum.ts';
 import { common } from '../src/words/sentences/common.js';
 import { news, trouble } from '../src/words/sentences/home.js';
@@ -20,7 +20,7 @@ import { invented as clock, type HeldClock } from './ports/shared/clock.ts';
 import { invented as fileStore } from './ports/shared/file-store.ts';
 import { invented as journal } from './ports/shared/journal.ts';
 import { contentOf, leadOf, makeComputer, withFiles, type InventedComputer, type Question } from './things/computer.ts';
-import { makeDisk } from './things/disk.ts';
+import { makeDisk, type Disk } from './things/disk.ts';
 import { makeRoom, type InventedRoom, type Written } from './things/engine-room.ts';
 import type { Item } from './things/given.ts';
 import { printOf, QUESTION, writeQuestions } from '../src/questions/offers.ts';
@@ -51,6 +51,8 @@ type Reply = { status: number; bytes: Uint8Array; headers: Record<string, string
 const HOME: Settings['areas'] = [{ name: 'Home', first: 141, coordinator: null }];
 function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms, people, projects: described, engineRoom: written = null }: HouseOf, own: HeldClock, services: Services) {
   const disk = makeDisk();
+  /** Where the desk lies that runs at the address of the page. `settles`: it goes by the `desk.json` in its folder, as the shipped one does. */
+  let on: { disk: Disk; folder: string; files: string; settles: boolean } = { disk, folder: 'desk', files: 'files', settles: false };
   const engineRoom: InventedRoom | null = written && makeRoom(written);
   const computers: Map<string, InventedComputer> = new Map([...new Set(described.map(({ computer }) => computer))].map((one) => [one, makeComputer(one, async (address, what) => house.ask({ address: `/${address}`, ...await request(address.replace('/', '-'), what, own.now(), await pairFor(`the computer ${one}`)) }))]));
   const projects = Object.fromEntries(described.map(({ key, name: called, computer }) => [key, makeProject(key, called, computers.get(computer)!)])) as Record<string, Project>;
@@ -87,7 +89,13 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     computer(one: string): InventedComputer { const found = computers.get(one); if (!found) throw new Error(`there is no computer ${one}`); return found; },
     /** From the next start on the desk calls with another key. */
     newCallKey() { callKey = `${CALL_KEY.slice(0, -1)}A`; },
-    disk, clock: own,
+    get disk() { return on.disk; },
+    clock: own,
+    /** From the next start on the desk at this address is the one in this folder of another computer, with a key of its own for its calls. Without a word it is the first one again, as it was left. */
+    standsOn(other?: { disk: Disk; folder: string }) {
+      on = other ? { ...other, files: `${other.folder}/files`, settles: true } : { disk, folder: 'desk', files: 'files', settles: false };
+      callKey = other ? `${CALL_KEY.slice(0, -1)}A` : CALL_KEY;
+    },
     /** Every request that came, by its door, with the device that asked. */
     heard: [] as { door: string; to: string | undefined; asked: Uint8Array; reply: Reply }[],
     get desk() { return running; },
@@ -112,6 +120,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     ownFiles: undefined as number | undefined,
     /** From the next start on the settings name these people. */
     settled: undefined as Settings['people'],
+    /** The name of the computer on which the desk runs, as far as it knows one. */
+    here: 'Attic' as string | null,
     /** The computer sleeps. */
     silent: false,
     /** From the next start on this program serves the desk, such as that of the version before. */
@@ -120,11 +130,14 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
     async start() {
       const mine = starts += 1;
       const known = await Promise.all([...computers.keys()].map(async (name) => ({ name, area: areaOf(name), key: (await keyFrom(await pairFor(`the computer ${name}`))).public })));
+      const { disk, folder } = on;
       if (disk.isCut()) disk.mend();
+      const written = on.settles ? readDesk(disk.files.get(`${folder}/desk.json`) ?? '') : null;
+      if (written?.ok === false) throw new Error(`no desk starts there: ${written.field} is ${written.why}`);
       /** What an earlier start had waiting is gone with it. */
       const time: Clock = { ...own, after: (ms, what) => own.after(ms, async () => { if (mine === starts) await disk.orCut(what()); }) };
-      running = program({ clock: time, chance: chance(7), people: journal(disk, 'desk/people.jsonl'), questions: journal(disk, 'desk/questions.jsonl'), answers: journal(disk, 'desk/answers.jsonl'), talk: journal(disk, 'desk/talk.jsonl'), files: fileStore(disk, 'files'), calls: fileStore(disk, 'desk') },
-        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled });
+      running = program({ clock: time, chance: chance(7), people: journal(disk, `${folder}/people.jsonl`), questions: journal(disk, `${folder}/questions.jsonl`), answers: journal(disk, `${folder}/answers.jsonl`), talk: journal(disk, `${folder}/talk.jsonl`), files: fileStore(disk, on.files), calls: fileStore(disk, folder) },
+        { calls: { push: pushTo(services), key: callKey, says: { ...common, ...news, ...trouble } }, copies: { says: { ...common, ...trouble }, here: house.here }, engineRoom: engineRoom && engineRoomOf(engineRoom, own.now), noTalk: (why) => { house.noTalk.push(why); }, room: (is) => { house.room.push(is); }, called: (is) => { house.called.push(is); }, failed: (error) => { house.failed.push(error); } }, { name, areas: apart, computers: known, rights, confirms, site, pages: [page], words: house.words, ownFiles: house.ownFiles, people: house.settled, ...written && opensWith(written.value) });
       doors = answering({ desk: running, page: { at: () => null } });
       await running.start();
       hurry();
@@ -134,8 +147,8 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
       const door = heard.address.slice(1);
       const held = house.holds.get(door);
       if (held) { house.holds.delete(door); held.reached(); await held.go; }
-      if (house.silent || disk.isCut() || starts === 0) return null;
-      const came = await disk.orCut(doors(heard));
+      if (house.silent || on.disk.isCut() || starts === 0) return null;
+      const came = await on.disk.orCut(doors(heard));
       if (came === 'cut') return null;
       const change = house.changed.get(door);
       if (change && came.status === 200) { const said = JSON.parse(new TextDecoder().decode(came.body)); change(said); came.body = new TextEncoder().encode(JSON.stringify(said)); }
@@ -155,13 +168,23 @@ function makeHouse({ page, site, name = 'attic', apart = HOME, rights, confirms,
   }
   const keys: { person: string; made: { id: string; public: string }; kind: string; copies: boolean; keeper: string | null }[] = [];
   function writePeopleDown(all = keys) {
-    const at = '2026-10-01T08:00:00.000Z';
-    const lines = [...people.map((person) => writePeople({ kind: 'person', at, person })), ...all.map(({ person, made, kind, copies, keeper }) => writePeople({ kind: 'key', at, person, entry: { id: made.id, public: made.public, site, pages: [page], from: momentOf(Date.parse(at)), until: null }, about: { device: kind, name: null, keeper, copies }, waits: false }))];
+    const at = later(SINCE, 0);
+    const lines = [...people.map((person) => writePeople({ kind: 'person', at, person })), ...all.map(({ person, made, kind, copies, keeper }) => writePeople({ kind: 'key', at, person, entry: { id: made.id, public: made.public, site, pages: [page], from: SINCE, until: null }, about: { device: kind, name: null, keeper, copies }, waits: false }))];
     disk.files.set('desk/people.jsonl', lines.map((line) => `${line}\n`).join(''));
     for (const { made } of all) for (const one of computers.values()) one.counts.set(made.id, null);
   }
-  return Object.assign(house, { lets, keys, writePeopleDown });
+  /** `desk.json` as whoever installed this desk would have written it, with the keys that were there at its first start. The invented desk itself does not read it. */
+  async function writeSettings(copies: string | null): Promise<void> {
+    const known = await Promise.all([...computers.keys()].map(async (one) => ({ name: one, key: (await keyFrom(await pairFor(`the computer ${one}`))).public, area: areaOf(one) })));
+    disk.files.set('desk/desk.json', JSON.stringify({
+      form: 1, desk: name, address: page, network: site, port: 4600, areas: apart, computers: known, confirms, answers: rights?.answers, alarms: rights?.alarms, first_keys: rights?.['first-keys'], ...copies === null ? {} : { copies },
+      people: people.map((one) => ({ name: one.name, runs_the_page: one.runsThePage, projects: one.projects, areas: one.areas, keys: keys.filter(({ person }) => person === one.name).map(({ made, kind, copies: goes, keeper }) => ({ id: made.id, public: made.public, from: SINCE, device: kind, keeper, copies: goes })) })),
+    }, null, 2));
+  }
+  return Object.assign(house, { lets, keys, writePeopleDown, writeSettings });
 }
+/** Since when the people here have their keys. */
+const SINCE = '2026-10-01T08:00:00Z';
 const COMES = { quick: 2000, quiet: 45_000, hurried: 15_000 };
 
 /** The thread of a project, or that of whoever else asks there. */

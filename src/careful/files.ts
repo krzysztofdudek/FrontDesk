@@ -37,11 +37,15 @@ export async function addLine(path: string, line: string): Promise<'written' | '
   }
 }
 
-/** So many bytes this account may still write into the folder. A part of a disk is often kept for the system alone. */
-export async function roomAt(folder: string): Promise<number> {
-  await mkdir(folder, { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
+/** So many bytes this account may still write into a folder that is there. A part of a disk is often kept for the system alone. */
+export async function roomIn(folder: string): Promise<number> {
   const { bavail, bsize } = await statfs(folder);
   return bavail * bsize;
+}
+/** The same, and the folder is made when nobody has made it yet. */
+export async function roomAt(folder: string): Promise<number> {
+  await mkdir(folder, { recursive: true, mode: FOR_ONE_ACCOUNT.folder });
+  return roomIn(folder);
 }
 
 export const textOf = (path: string): Promise<string | null> => orNothing(readFile(path, 'utf8'));
@@ -51,6 +55,21 @@ export const bytesOf = async (path: string): Promise<Uint8Array | null> => { con
 export const namesIn = async (folder: string): Promise<readonly string[]> => await orNothing(readdir(folder)) ?? [];
 /** It is no loss when the power fails before the disk has it: whoever asks again finds it and takes it away again. */
 export const dropFile = (path: string): Promise<void> => rm(path, { force: true });
+
+/** What lies in a folder, each with whether it is a folder itself, or null when the folder is not there. */
+export async function insideOf(folder: string): Promise<readonly { name: string; isFolder: boolean }[] | null> {
+  const all = await orNothing(readdir(folder, { withFileTypes: true }));
+  return all && all.map((one) => ({ name: one.name, isFolder: one.isDirectory() }));
+}
+/** Both names are in the same folder. One that is taken stays as it is. */
+export async function renameFolder(from: string, to: string): Promise<'renamed' | 'taken'> {
+  if (await orNothing(stat(to)) !== null) return 'taken';
+  await rename(from, to);
+  await keepName(to);
+  return 'renamed';
+}
+/** Takes a folder away with everything in it. */
+export const dropFolder = (path: string): Promise<void> => rm(path, { recursive: true, force: true });
 
 /** A journal grows for years, so it is never read in one piece: a text has a longest length, and one beyond it would keep the program from starting. */
 const PART = 1_000_000;
@@ -97,8 +116,20 @@ export async function setHalfAside(path: string): Promise<void> {
 
 /** Written beside and renamed in one move, so whoever reads finds the whole file before or the whole new one. */
 export async function replaceFile(path: string, what: string | Uint8Array): Promise<'written' | 'no room'> {
-  const beside = `${path}.new`;
   await folderOf(path);
+  return replaced(path, what);
+}
+/** The same, and at most the one folder of the file is made. When the one above it is missing this fails: the disk to which both belong may only be taken out. */
+export async function replaceFileInOne(path: string, what: string | Uint8Array): Promise<'written' | 'no room'> {
+  const folder = dirname(path);
+  try {
+    await mkdir(folder, { mode: FOR_ONE_ACCOUNT.folder });
+    await keepName(folder);
+  } catch (error) { if (codeOf(error) !== 'EEXIST') return noRoom(error); }
+  return replaced(path, what);
+}
+async function replaced(path: string, what: string | Uint8Array): Promise<'written' | 'no room'> {
+  const beside = `${path}.new`;
   try {
     await writeFile(beside, what, { flush: true, mode: FOR_ONE_ACCOUNT.file });
     await rename(beside, path);

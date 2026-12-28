@@ -1,4 +1,4 @@
-import { bring, broughtHere, byThread, callDesk, CARRIES, countsOf, hear, keepsOldWords, leadOf, learn, nothingAsked, nothingHeard, nothingTold, LETTERS as STANDS, ownOf, reach, remembered, tellsInVain, whereTo, writeLetters, type Around as Way, type Brought, type Threads, type Went } from '../asking/offers.ts';
+import { bring, broughtHere, byThread, callDesk, CARRIES, countsOf, hear, keepsOldWords, leadOf, learn, nothingAsked, nothingHeard, nothingLost, nothingTold, LETTERS as STANDS, ownOf, reach, remembered, tellsInVain, tellsLost, whereTo, writeLetters, type Around as Way, type Brought, type Threads, type Went } from '../asking/offers.ts';
 import { againAt, begin, compare, comparedIn, doubtOf, DOUBTS, doubtsAt, readAgain, readDoubts, tellUnlike, writeAlone, type Book, type Doubt, type PageFiles, type ReadAgain, type Seen, type ServedPage } from '../print/offers.ts';
 import type { ReplyTo } from '../questions/offers.ts';
 import { MINUTE, SECOND } from '../shared/domain/moment.ts';
@@ -117,8 +117,8 @@ export function carrier(ports: Ports, { pages, network, desk, compares: wanted =
 /** The carrier says to the desk that it has a letter under this name. It is alone on its computer, so it finds its own again after a restart. */
 const NAME = 'carrier';
 const [COMES, COMES_LATER] = [5 * SECOND, 30 * SECOND];
-/** What stands in the way of letters here: the desk cannot be reached, a file of this computer cannot be read or written, or nobody can look into the threads. `other-lead` and `closed-talk` stop only the talk with the coordinator: the desk names another thread than `computer.json` does, or nobody can read what was said there. */
-export type Trouble = 'no-desk' | 'no-lock' | 'another-writer' | 'no-answer' | 'closed-list' | 'damaged-list' | 'no-memory' | 'closed-threads' | 'not-taken' | 'no-asker' | 'other-lead' | 'closed-talk';
+/** What stands in the way of letters here: the desk cannot be reached, what answers there is older than the one that went back to a copy, or nobody can write down which one that is, a file of this computer cannot be read or written, or nobody can look into the threads. `other-lead` and `closed-talk` stop only the talk with the coordinator: the desk names another thread than `computer.json` does, or nobody can read what was said there. */
+export type Trouble = 'no-desk' | 'old-desk' | 'closed-return' | 'no-lock' | 'another-writer' | 'no-answer' | 'closed-list' | 'damaged-list' | 'no-memory' | 'closed-threads' | 'not-taken' | 'no-asker' | 'other-lead' | 'closed-talk';
 /** With one of these the answers still come, so nobody waits longer for them. */
 const ONLY_THE_TALK: readonly (Trouble | null)[] = ['other-lead', 'closed-talk'];
 export type LettersStatus = { trouble: Trouble | null; since: string | null };
@@ -137,6 +137,8 @@ export function letters(ports: LetterPorts) {
   const listened = nothingHeard();
   /** Whose question was open while the page was another one, as far as they were told. */
   const warned = nothingTold();
+  /** What the threads have lost by a return of the desk. */
+  const losing = nothingLost();
   /** Of which questions it still looks for the words. */
   const wordless = nothingAsked();
   let works = false;
@@ -154,11 +156,13 @@ export function letters(ports: LetterPorts) {
     const doubt = pages.map(stands).find((one) => one !== null) ?? null;
     unknownSince = doubt !== null && doubt.since === null ? unknownSince ?? now : null;
     const came = await callDesk(to, 'round', { counts: typeof before === 'string' ? [] : countsOf(before).slice(-COUNTS_MOST), doubt: doubt && { why: doubt.why, since: doubt.since ?? unknownSince ?? now, until: doubt.until }, working: coordinator === null ? null : works });
-    if (!came.ok) return 'no-answer';
+    if (!came.ok) return came.not.is === 'old-desk' || came.not.is === 'closed-return' ? came.not.is : 'no-answer';
     /** The end of a key is taken in before anything that this key signed. */
     const list = await learn(keys, came.value.keys, { pages, now });
     if (list === 'could not ask' || list === 'not written') return 'closed-list';
     const { letters: some, talk } = came.value;
+    const known = await remembered(asked);
+    const lost = desk === null || typeof known === 'string' ? [] : await tellsLost({ settings, to, memory: known, desk, threads, lasting, passed: clock.passed(), says }, losing);
     const named = coordinator !== null && some.some(({ kind }) => kind === 'words') ? await threads.named({ id: null, title: coordinator }) : [];
     const lead = coordinator === null || named === 'could not ask' ? null : leadOf(coordinator, named);
     const all = await Promise.all(byThread(some, lead).map(async (some) => {
@@ -179,7 +183,7 @@ export function letters(ports: LetterPorts) {
     const own = await ownOf({ keys, asked, worded, notTheirs }, { pages, desk, area, coordinator }, clock.now(), about);
     const words = await keepsOldWords(worded, { own, passed: clock.passed(), open: waiting }, wordless);
     const inVain = await tellsInVain({ threads, own, lasting, passed: clock.passed(), open: waiting, says }, warned);
-    const met = [...all.flat(), ...inVain];
+    const met = [...lost, ...all.flat(), ...inVain];
     /** It is asked before a letter waits, for the person hears of it only when one stays on its way. */
     isReached = !met.includes('closed-threads') && (isReached || await threads.answers() === 'yes');
     const lettersStay = (['no-memory', 'closed-threads', 'not-taken', 'no-asker'] as const).find((one) => met.includes(one)) ?? (words !== 'written' ? 'no-memory' : !isReached ? 'closed-threads' : list === 'damaged' ? 'damaged-list' : null);

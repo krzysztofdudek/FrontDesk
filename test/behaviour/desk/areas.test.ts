@@ -37,7 +37,7 @@ test('a computer learns nothing of another area: whatever it asks, the answer is
     reply: (item) => ({ mark: `${item}/1`, words: 'Done.' }), use: (item) => ({ mark: `${item}/1`, agreed: null, answer: sumOf(''), what: 'The act.' }), look: (item) => ({ item, agreed: sumOf('') }), done: (item) => ({ mark: `${item}/1`, known: true }),
     release: (item) => ({ mark: `${item}/1` }), letter: (item) => ({ mark: `${item}/1`, became: 'read', by: 'carrier', thread, doubt: null }), over: (item) => ({ name: item === theirs ? 'disk' : 'never' }),
     list: { questions: [] }, find: { found: [] }, status: { waits: 0 }, answers: { answers: [] }, round: { letters: [] },
-    alarm: 'for its own area', say: 'to its own area', 'first-key': 'only with a right', talk: 'the talk of its own area', words: 'the talk of its own area',
+    alarm: 'for its own area', say: 'to its own area', 'first-key': 'only with a right', copy: 'only with a right', copied: 'only with a right', talk: 'the talk of its own area', words: 'the talk of its own area',
   } satisfies Record<Call['do'], ((item: number) => object) | object | string>;
   const asks: Partial<Record<Call['do'], object>> = { list: { project: null, thread: null, after: null }, find: { words: 'Alder', before: null }, status: {}, answers: { since: '2026-01-01T00:00:00.000Z', after: null }, round: { counts: [], doubt: null, working: false } };
   for (const computer of [studio, attic]) for (const [name, tries] of Object.entries(calls) as [Call['do'], (typeof calls)[Call['do']]][]) {

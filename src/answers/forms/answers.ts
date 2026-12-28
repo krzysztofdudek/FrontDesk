@@ -1,6 +1,7 @@
 import { BECAME } from '../../shared/domain/letter.ts';
 import { anObject, isOf, isText, isWhole, isYesOrNo, listOf, oneOf, orNull, type Fields } from '../../shared/domain/fits.ts';
 import { linesOf } from '../../shared/domain/lines.ts';
+import { isMoment } from '../../shared/domain/moment.ts';
 import type { Line } from '../domain/book.ts';
 
 export const FORM = 1;
@@ -23,4 +24,5 @@ export const { write: writeLine, read: readLine } = linesOf<Line>(FORM, {
   now: { person: isText, item: isText },
   note: { ...NAMED, area: isText, what: isText },
   clear: { ...NAMED, n: isWhole }, 'clear-letter': { ...NAMED, ...CAME },
+  'went-back': { copy: isMoment, last: isWhole },
 });

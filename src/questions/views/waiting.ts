@@ -1,6 +1,7 @@
 import { maySee, type Seer } from '../../people/offers.ts';
 import { HOUR, later } from '../../shared/domain/moment.ts';
-import { openFor, type Book } from '../domain/book.ts';
+import { isInCopy } from '../../shared/domain/went-back.ts';
+import { isEndedByReturn, openFor, type Book } from '../domain/book.ts';
 import { inOrder, isWhole } from '../domain/question.ts';
 import type { Asked } from '../forms/wire.ts';
 
@@ -13,9 +14,9 @@ const ENDED_MS = 24 * HOUR;
 export function waitingFor(who: Seer, book: Book, { hides, later: until, gave }: Own, now: string) {
   const mine = openFor(who, book).map(({ asked }) => asked);
   const { whole = [], odd = [] } = Object.groupBy(mine, (one) => isWhole(one) ? 'whole' : 'odd');
-  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [{ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null }] : []);
+  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [{ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null }] : []);
   return {
-    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); return { ...item, now: { later: at === null ? null : { person: null, until: at } } }; }),
+    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); return { ...item, now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
     odd: odd.map(({ project, since }) => ({ why: 'print', project, at: since })), ended,
   };
 }

@@ -1,0 +1,11 @@
+{
+  "form": 1,
+  "server": { "address": "https://desk.example.com", "key_file": "~/.config/front-desk/key" },
+  "name": "Studio",
+  "network": "example.com",
+  "pages": ["https://desk.example.com"],
+  "desk": "attic",
+  "area": "Home",
+  "lasting": " • Lead",
+  "copies": "/srv/copies/front-desk"
+}

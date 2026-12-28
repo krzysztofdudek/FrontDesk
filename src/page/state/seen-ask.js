@@ -88,7 +88,7 @@ export function askSeen(state) {
     final: item.kind !== 'consent' && !canBeTakenBack(item) ? { says: shown.permanent_says ?? null } : null,
     doubt: end ? null : doubtOf(state, item), area: apartOf(state, item), project: item.project,
     end: end && { ...end, ...endWords(state, end, text) },
-    waitsFor: mine ? null : item.for, nobody: !mine && isForNobody(open) ? { find: ['front-desk', item.item, 'for-nobody'].join(' ') } : null, mine, print: item.print, later: later && end === null ? later : null,
+    waitsFor: mine ? null : item.for, nobody: !mine && isForNobody(open) ? { find: ['front-desk', item.item, 'for-nobody'].join(' ') } : null, mine, print: item.print, later: later && end === null ? later : null, copied: item.now.copied === true && mine && end === null && redo === null,
     spoke: end || redo ? null : spokeOf(state, id),
     text: seenText && { ...seenText, about, canRemark: canAnswer, unseen: unseenIn([shown.agree.text, shown.agree.to, shown.agree.place, ...shown.files.filter(goesOut).map(({ name }) => name)].join('\n')) },
     files: shown.files.map((file) => ({ ...fileSeen(state, file), differs: seenText?.files.has(file) === true, old: item.now.gone?.includes(file.sha256) === true })),

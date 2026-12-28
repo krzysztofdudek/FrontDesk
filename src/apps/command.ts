@@ -1,7 +1,8 @@
 import {
-  allWrong, askedAs, askedSince, asksSomething, asSent, callDesk, CARRIES, completed, differs, distrust, doubted, ENTRY, free, givenKeys, hasKeyOf, heard, heardBy, hereOf, isAskerOf, isChild, isForThePage, isAsAsked, isYes, inVain, judged, judgedFromAfar, judgedWords, keepsDoubted, keepsGood, keepsWords, lacksWords, LETTERS, nameOf, note, noteWords, ownKeys, ownOf, pickNamed, projectOf, reach, readLetters, remembered, setUp, safeName, settle, sumAgreed, take, TALK, threadsIn, trust, typeOf, unfit, usedFor, usedLast, useUp, wasPrinted, wereAskedUnder, whereTo, wordedIn, wordingOf,
-  type Around as Way, type SetUp, type Wanted, type Beside, type DeskThere, type Distrusted, type Free, type GivenKey, type Here, type Judged, type Look, type Lost, type Memory, type Mend, type NoList, type NotTaken, type Other, type Own, type Reached, type Stands, type Taken, type Threads, type Vain, type Where,
+  allWrong, askedAs, askedSince, asksSomething, asSent, callDesk, CARRIES, completed, differs, distrust, doubted, ENTRY, free, givenKeys, hasKeyOf, heard, heardBack, heardBy, hereOf, isAskerOf, isChild, isForThePage, isAsAsked, isYes, inVain, judged, judgedFromAfar, judgedWords, keepsDoubted, keepsGood, keepsWords, lacksWords, LETTERS, lostOutside, nameOf, note, noteWords, ownKeys, ownOf, pickNamed, projectOf, reach, readLetters, remembered, setUp, safeName, settle, sumAgreed, take, TALK, threadsIn, trust, typeOf, unfit, usedFor, usedLast, useUp, wasPrinted, wereAskedUnder, whereTo, wordedIn, wordingOf,
+  type Around as Way, type SetUp, type Wanted, type Beside, type DeskThere, type Distrusted, type Free, type GivenKey, type Here, type Judged, type Look, type Lost, type LostHere, type Memory, type Mend, type NoList, type NotTaken, type Other, type Own, type Reached, type Stands, type Taken, type Threads, type Unbelieved, type Vain, type Where,
 } from '../asking/offers.ts';
+import { copiesHere, type FoldersAt, type Kept } from '../copies/offers.ts';
 import { DESK, deskHere, readDesk, writeDesk, type BadDesk, type DeskHere, type Entry } from '../people/offers.ts';
 import { doubtsAt, unlikeNow, type Doubts, type Seen } from '../print/offers.ts';
 import { CALL, isWhole, type Heard, needsFinger, PIECE_MOST, printOf, type Asked, type Call, type CallOf, type Question, type Refused, type ReplyTo } from '../questions/offers.ts';
@@ -10,6 +11,7 @@ import { canonical } from '../shared/both/signed.js';
 import { MINUTE, SECOND } from '../shared/domain/moment.ts';
 import { isAlone } from '../shared/domain/spelled.ts';
 import { sumOf } from '../shared/domain/sum.ts';
+import type { WentBack } from '../shared/domain/went-back.ts';
 import type { Chance } from '../shared/ports/chance.ts';
 import type { Clock } from '../shared/ports/clock.ts';
 import type { NoKey } from '../shared/ports/computer-key.ts';
@@ -34,6 +36,8 @@ export type Ports = Way & {
   given: Pick<FileStore, 'bytes' | 'put'>;
   /** Another folder of this computer, by its whole path. */
   folderAt: (path: string) => Pick<FileStore, 'get'>;
+  /** The folder where this computer keeps copies of its desk, as `computer.json` names it. */
+  foldersAt: FoldersAt;
 };
 /** Where the desk listens when nobody names a port. Only the web server on the same computer knocks there. */
 const PORT = 4600;
@@ -62,7 +66,7 @@ export type DeskSet = { is: 'set'; file: string; desk: string; address: string; 
  * question and shows another one. `reads-otherwise`: a question that was asked here reads otherwise now. `no-first-words`: a question that was changed since, and this computer kept nothing of how it read first. `not-seen`: it fell silent before it showed it. `not-kept`: it was asked, and this computer could not write that down. `not-noted`: the desk took
  * an answer as used, and this computer could not write that down, so nobody heard a yes.
  */
-export type Not = { is: 'mend'; mends: readonly Mend[] } | { is: 'child' | 'unknown-thread' } | { is: 'not-reached'; look: Status } | { is: Lost | 'not-remembered' | 'not-noted' | 'other-version' } | { is: 'not-as-sent' | 'reads-otherwise' | 'no-first-words' | 'not-seen' | 'not-kept'; item: number } | { is: 'taken'; taken: Taken } | { is: 'refused'; refused: Refused };
+export type Not = { is: 'mend'; mends: readonly Mend[] } | { is: 'child' | 'unknown-thread' } | { is: 'not-reached'; look: Status } | { is: Lost | 'not-remembered' | 'not-noted' | 'other-version' } | { is: 'not-as-sent' | 'reads-otherwise' | 'no-first-words' | 'not-seen' | 'not-kept'; item: number } | { is: 'taken'; taken: Taken } | Unbelieved | { is: 'refused'; refused: Refused };
 export type Came<T> = { ok: true; value: T } | { ok: false; not: Not };
 export type Shown = {
   question: Asked; ended: ReplyTo<'show'>['ended']; answers: readonly Judged[];
@@ -78,15 +82,17 @@ export type Shown = {
   isYes: boolean;
   /** Why no answer to it can count any more, while it waits. */
   vain: Vain | null;
+  /** The return of the desk to a copy that held this question, or null. */
+  wentBack: WentBack | null;
 };
 /** What is about to be done by an answer. `pick`: the answer that it carries out, by its letter or its words. `text`, `place`, `to` and `files`: what goes out, where and to whom. `wordsRead`: whoever acts has read what stands beside the answer. */
 export type Act = { mark: string | null; what: string; pick: string | null; text: string | null; place: string | null; to: string | null; files: readonly string[]; wordsRead: boolean };
 /**
  * What became of an attempt to use an answer up. `needless`: it can be taken back, so nothing has to be used up. `cut`: a run used it up and was cut, before its yes or after.
- * `stopped`: a call took it whose yes nobody heard, and then the person wanted it back. `elsewhere`: a consent of another area that nobody can take now, and `stands` says why.
+ * `went-back`: the desk went back to a copy that held it, and nobody knows whether it was used since. `stopped`: a call took it whose yes nobody heard, and then the person wanted it back. `elsewhere`: a consent of another area that nobody can take now, and `stands` says why.
  */
 export type Used = {
-  is: 'used' | 'needless' | 'no-answer' | 'not-the-last' | 'not-signed' | 'declined' | 'only-words' | 'words-beside' | 'other-pick' | 'not-asked-here' | 'not-as-asked' | 'used-before' | 'stopped' | 'cut' | 'elsewhere' | Other['is'];
+  is: 'used' | 'needless' | 'no-answer' | 'not-the-last' | 'not-signed' | 'declined' | 'only-words' | 'words-beside' | 'other-pick' | 'not-asked-here' | 'not-as-asked' | 'used-before' | 'went-back' | 'stopped' | 'cut' | 'elsewhere' | Other['is'];
   /** Of what question. `out`: so many files go out. `isAfar`: another area asked it, and `area` names that once its answer is known to be signed. */
   of: { item: string; kind: Asked['kind']; agree: { place: string; to: string } | null; out: number; isAfar: boolean; area: string | null; /** What it is about in short, as it was signed. Null from afar, where only the desk says it. */ short: string | null };
   answer: Judged | null; /** What differs from that to which they agreed. */ other: Other | null;
@@ -110,7 +116,7 @@ const isSilence = (one: Not) => one.is === 'unknown' || (one.is === 'not-reached
 const shown = ({ where, key, desk }: Look): Status => ({ where, desk, key: key !== null && typeof key === 'object' ? { public: key.public } : key });
 
 /** What the command `front-desk` does on a computer where agents work. It says what came of it; the words are made at the door. */
-export function command({ chance, threads, asked, worded, brought, notTheirs, keys, given, folderAt, ...way }: Ports, { thread }: Around) {
+export function command({ chance, threads, asked, worded, brought, notTheirs, keys, given, folderAt, foldersAt, ...way }: Ports, { thread }: Around) {
   const { clock, settings, keyIn } = way;
   const memory: Memory = { journal: asked, chance, now: clock.now };
 
@@ -226,7 +232,7 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     const there = await reads(to, 'show', { item });
     if (!there.ok) return there;
     const own = await ownWith(to.computer);
-    const { question, ended, answers } = there.value;
+    const { question, ended, answers, went_back: back, question_went_back: isOfTheCopy } = there.value;
     const all = answers.map((one) => judged(one, item, own));
     await keepsGood(asked, own, question, all);
     const place = { desk: own.desk ?? question.desk, item: String(item) };
@@ -238,7 +244,7 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     const holds = ended?.why === 'answered' ? all.findLast((one) => one.ended === null) ?? null : null;
     /** Each answer was held against the question that came with it. This is the one that stands above them. */
     const isAsAsked = isWhole(question) && question.item === place.item && (print ?? question.print) === question.print && (holds === null || holds.why !== null || holds.proof.text.print === question.print);
-    return came({ question, ended, answers: all, holds, compares: own.compares, isAskedHere, isAsAsked, isYes: isAsAsked && holds !== null && isYes(question, holds), vain });
+    return came({ question, ended, answers: all, holds, compares: own.compares, isAskedHere, isAsAsked, isYes: isAsAsked && holds !== null && isYes(question, holds), vain, wentBack: isOfTheCopy === true && back ? back : null });
   }
   async function said(to: Reached, mark: string): Promise<Came<Judged>> {
     const there = await reads(to, 'words', { mark });
@@ -284,9 +290,12 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     return refused === 'used' ? ends('used-before', { before: await usedBy() }) : refused === 'stopped' ? ends('stopped') : used;
   }
   /** An answer to a question of this area. Everything is fetched and checked first, and it is used up last. */
-  async function usesOwn(to: Reached, { question, holds: answer, isAskedHere, isAsAsked }: Shown, { mark, what, pick, text, place, to: whom, files, wordsRead }: Act): Promise<Came<Used>> {
+  async function usesOwn(to: Reached, { question, holds: answer, isAskedHere, isAsAsked, wentBack }: Shown, { mark, what, pick, text, place, to: whom, files, wordsRead }: Act): Promise<Came<Used>> {
     const { kind, desk, item, shown: { agree } } = question;
     const ends = endsFor({ item, kind, agree, out: question.shown.files.filter(({ goes_out }) => goes_out).length, isAfar: false, area: null, short: question.shown.short }, answer);
+    /** Before anything that this computer knows by itself: it may have forgotten nothing, and the desk has. Only an answer that was given since, to what can be undone, still counts. */
+    const back = answer?.wentBack ?? (wentBack && (needsFinger(question) || (answer === null && mark !== null)) ? wentBack : null);
+    if (back !== null) return answer?.use && answer.use.at !== back.at ? ends('used-before', { before: answer.use }) : ends('went-back');
     if (answer === null) return ends('no-answer');
     if (mark !== null && mark !== answer.mark) return ends('not-the-last');
     if (answer.why !== null) return ends('not-signed');
@@ -327,8 +336,9 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     const agreed = sumAgreed({ text: asSent(text), place, to: whom }, leaving.value.map(({ sha256 }) => ({ sha256, goes_out: true })));
     const there = await reads(to, 'look', { item, agreed });
     if (!there.ok) return there;
-    const { stands, at, answer: handed } = there.value;
+    const { stands, at, answer: handed, went_back: back } = there.value;
     const of = { item: String(item), kind: 'consent' as const, agree: { place, to: whom }, out: files.length, isAfar: true, short: null };
+    if (back && stands === 'over' && at === back.at) return endsFor({ ...of, area: null }, null)('went-back');
     if (handed === null || stands !== 'agreed') return stands === 'agreed' ? not({ is: 'other-version' }) : endsFor({ ...of, area: null }, null)('elsewhere', { stands: { as: stands, at } });
     const own = await ownWith(to.computer);
     const answer = judgedFromAfar(handed, { item: String(item), agreed }, own);
@@ -394,12 +404,16 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     /** The desk of this computer does not answer. */
     async isSilent(): Promise<boolean> { const there = await reach(way); return 'not' in there && there.not.desk?.answers === false; },
     /** Where questions go, and what the desk says of itself when it can be reached. */
-    async status(): Promise<Status & { said: Came<ReplyTo<'status'>> | null; checks: 'yes' | 'no-keys' | NoList; letters: Stands | null; /** Nothing here names a thread, and nobody finds T3: whoever asks fetches the answer. */ isWithoutThreads: boolean; stops: Stopped; again: ReturnType<Doubts['again']>; unlike: readonly Seen[]; /** Null where no desk stands. */ beside: DeskHere | null }> {
+    async status(): Promise<Status & { said: Came<ReplyTo<'status'>> | null; checks: 'yes' | 'no-keys' | NoList; letters: Stands | null; /** Nothing here names a thread, and nobody finds T3: whoever asks fetches the answer. */ isWithoutThreads: boolean; stops: Stopped; again: ReturnType<Doubts['again']>; unlike: readonly Seen[]; /** Null where no desk stands. */ beside: DeskHere | null; /** Null where nobody keeps copies of the desk. `why` is `own-desk` where the desk itself runs, for its service fetches none. */ keeps: (Omit<Kept, 'why'> & { why: Kept['why'] | 'own-desk'; folder: string; desk: string | null; computer: string | null }) | null; /** The last return of the desk that was heard of here. */ wentBack: WentBack | null }> {
       const [there, where] = [await reach(way), await whereTo(settings)];
       const list = await ownKeys(keys, where.is === 'desk' ? where.computer.pages : []);
       const [service, stands] = [await carried(), await doubtsAt(settings, clock.now())];
       const unlike = where.is === 'desk' ? await unlikeNow(settings, where.computer.pages) : [];
-      const own = { unlike, beside: await deskHere(settings, folderAt, clock.now()), stops: where.is === 'desk' ? await stopping(service, where.computer.desk) : [], letters: service.letters, isWithoutThreads: service.letters?.trouble === 'closed-threads' && thread === null && where.is === 'desk' && where.computer.lasting === null && where.computer.coordinator === null, checks: typeof list === 'string' ? list : hasKeyOf(list) ? 'yes' as const : 'no-keys' as const, again: where.is === 'desk' ? where.computer.pages.map(stands.again).find((one) => one !== null) ?? null : null };
+      const heardOf = where.is !== 'desk' || where.computer.desk === null ? null : await heardBack(settings, where.computer.desk);
+      const [beside, folder] = [await deskHere(settings, folderAt, clock.now()), where.is === 'desk' ? where.computer.copies : null];
+      const kept = folder === null ? null : await copiesHere(settings, foldersAt(folder), clock.now());
+      const keeps = kept === null || folder === null || where.is !== 'desk' ? null : { ...kept, why: beside === null ? kept.why : 'own-desk' as const, folder, desk: where.computer.desk, computer: where.computer.name };
+      const own = { unlike, wentBack: heardOf === 'could not ask' ? null : heardOf, beside, keeps, stops: where.is === 'desk' ? await stopping(service, where.computer.desk) : [], letters: service.letters, isWithoutThreads: service.letters?.trouble === 'closed-threads' && thread === null && where.is === 'desk' && where.computer.lasting === null && where.computer.coordinator === null, checks: typeof list === 'string' ? list : hasKeyOf(list) ? 'yes' as const : 'no-keys' as const, again: where.is === 'desk' ? where.computer.pages.map(stands.again).find((one) => one !== null) ?? null : null };
       return 'not' in there ? { ...own, ...shown(there.not), said: null }
         : { ...own, where: { is: 'desk', computer: there.to.computer, passedOver: there.to.passedOver }, key: { public: there.to.key.public }, desk: { answers: true, apart: there.to.apart }, said: await reads(there.to, 'status', {}) };
     },
@@ -545,7 +559,7 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
     /** The coordinator closes a question that was answered before, at the question `cites`. */
     close: async (item: number, cites: number) => written('close', { item, thread: await whoTypes(), cites }),
     /** What nobody has decided, of the project whose lead types, or of everybody. The desk gives it in parts, and a part that brings nothing further is no end of it. */
-    async list(all: boolean): Promise<Came<{ project: string | null; questions: ReplyTo<'list'>['questions']; /** Those that do not read as this computer asked them. */ otherwise: ReadonlySet<number> }>> {
+    async list(all: boolean, { tells = false }: { /** Whoever typed it reads what is told. */ tells?: boolean } = {}): Promise<Came<{ project: string | null; /** What a return of the desk took from here outside every thread, once. */ lost: (WentBack & { lost: readonly LostHere[] }) | null; questions: ReplyTo<'list'>['questions']; /** Those that do not read as this computer asked them. */ otherwise: ReadonlySet<number> }>> {
       const { mine, project } = all ? { mine: null, project: null } : await own();
       return toDesk(async (to) => {
         const questions: ReplyTo<'list'>['questions'][number][] = [];
@@ -557,7 +571,8 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
           questions.push(...said.value.questions);
           if (said.value.more) continue;
           const lines = await remembered(asked);
-          return came({ project, questions, otherwise: new Set(typeof lines === 'string' ? [] : questions.flatMap((one) => isAsAsked(lines, one, to.computer) === false ? [one.item] : [])) });
+          const lost = tells && thread === null && to.computer.desk !== null && typeof lines !== 'string' ? await lostOutside({ settings, to, memory: lines, desk: to.computer.desk }) : null;
+          return came({ project, lost, questions, otherwise: new Set(typeof lines === 'string' ? [] : questions.flatMap((one) => isAsAsked(lines, one, to.computer) === false ? [one.item] : [])) });
         }
       });
     },
@@ -565,7 +580,7 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
      * Every answer of this area that came or ended since then, as the desk has it, for a program that checks each by itself, with the keys for that. `here`: what this computer makes of it at
      * this moment, out of its own files. The desk is asked for nothing more, and nothing is written down.
      */
-    answers: (since: string): Promise<Came<{ answers: readonly (Heard & { here: Here | null })[]; keys: readonly GivenKey[] | null }>> => toDesk(async (to) => {
+    answers: (since: string): Promise<Came<{ went_back?: WentBack; answers: readonly (Heard & { here: Here | null })[]; keys: readonly GivenKey[] | null }>> => toDesk(async (to) => {
       const all: Heard[] = [];
       let after: { at: string; mark: string } | null = null;
       for (;;) {
@@ -576,7 +591,7 @@ export function command({ chance, threads, asked, worded, brought, notTheirs, ke
         if (next === null) {
           const own = await ownWith(to.computer);
           const here = (one: Heard) => one.proof === null ? null : hereOf('to' in one ? judgedWords({ mark: one.mark, proof: one.proof }, own) : judged(one, Number(one.question.item), own));
-          return came({ answers: all.map((one) => ({ ...one, here: here(one) })), keys: await givenKeys(keys, to.computer.pages) });
+          return came({ ...said.value.went_back ? { went_back: said.value.went_back } : {}, answers: all.map((one) => ({ ...one, here: here(one) })), keys: await givenKeys(keys, to.computer.pages) });
         }
         if (after !== null && (next.at < after.at || (next.at === after.at && next.mark <= after.mark))) return not({ is: 'other-version' });
         after = next;

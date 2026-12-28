@@ -28,6 +28,7 @@ const COMMANDS: readonly Line[] = [
   ['doubts', 'which answers this computer does not take for theirs, since when and what to do; it ends with 0 only when there is nothing. --settled <letter> --why "..." takes one off the list, once somebody has found out what it was'],
   ['setup --desk <address> --name <name>', 'sets this computer up for the first time: which desk is its own, and its key; it says what comes next. For whoever installs Front Desk'],
   ['setup <folder> --person <name>', 'then, on the computer of the desk, the settings of the desk; --computer <name>=<key>@<area> for each other computer, as that one printed it, --port <port>'],
+  ['go-back <copies> <folder>', 'on a new computer, after that of the desk is lost: makes the desk out of the last good copy; --name <name of the computer of the desk>, and --keys <digits> or --keys none for the keys that stay. Without --keys it only says what lies there. For whoever installs Front Desk'],
   ['key', 'makes the key of this computer when it has none, and prints what the desk has to know of it'],
   ['hook', 'what the plugin asks when a session, a helper or the end of a turn comes: start, child or end, and then claude, codex or copilot'],
 ];

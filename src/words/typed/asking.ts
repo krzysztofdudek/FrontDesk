@@ -86,6 +86,7 @@ export const REFUSED = {
   full: `Too many questions of this computer wait already. Withdraw what no longer matters, or ask in the chat.`,
   closed: `The desk takes no new question now. ${CHAT}`,
   'no-disk': `The desk could not write it down, so it did not take it. ${CHAT}`,
+  'went-back': 'The desk went back to a copy that held this, and nobody knows what became of it since. Look whether it was done already, then ask anew.',
 } as const;
 
 export const noNumber = 'It takes the number of a question, such as 141.';

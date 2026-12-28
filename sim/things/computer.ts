@@ -45,8 +45,10 @@ export function makeComputer(name: string, asks: Asks) {
     /** The next name of a call. Whoever repeats a call gives its name. */
     nextId,
     said,
-    call: <Do extends Call['do']>(what: Do, more: Free<Do>, id = nextId()): Promise<Told | null> => said({ do: what, form: 1, ...['list', 'show', 'look', 'find', 'answers', 'status', 'left', 'round', 'letter', 'talk', 'words'].includes(what) ? {} : { id }, ...more }),
+    call: <Do extends Call['do']>(what: Do, more: Free<Do>, id = nextId()): Promise<Told | null> => said({ do: what, form: 1, ...['list', 'show', 'look', 'find', 'answers', 'status', 'copy', 'copied', 'left', 'round', 'letter', 'talk', 'words'].includes(what) ? {} : { id }, ...more }),
     bring: (file: string, part = 0, content = contentOf(file)) => said(new Uint8Array([...bytesOf(`${JSON.stringify({ form: 1, sha256: sumOf(content), part })}\n`), ...content]), 'computer/bring'),
+    /** The bytes of a piece of a copy of the whole desk, or null when nothing is there. */
+    copyPiece: async (one: { of: string; sha256: string | null; from: number; bytes: number }) => { const came = await asks('computer/piece', { form: 1, ...one }); return came?.status === 200 ? came.bytes : null; },
     piece: async (sha256: string, from = 0, bytes = 1000) => { const came = await asks('computer/piece', { form: 1, sha256, from, bytes }); return came?.status === 200 ? new TextDecoder().decode(came.bytes) : null; },
     /** Asks as an agent does: brings the files that the desk names, and asks once more with the same name. */
     async ask(question: Question, more: Partial<Free<'ask'>> = {}): Promise<Told | null> {

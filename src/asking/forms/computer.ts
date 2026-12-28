@@ -1,4 +1,4 @@
-import { ALONE, isAddress, isAlone, isName, isNetwork } from '../../shared/domain/spelled.ts';
+import { ALONE, FOLDER, isAddress, isAlone, isName, isNetwork } from '../../shared/domain/spelled.ts';
 import type { Bad, Computer } from '../domain/computer.ts';
 
 /** The file that says where the questions of this computer go. `form` and `server` were agreed with Engine Room, whose own file has them too; whoever sets a computer up writes it, by hand or with `front-desk setup`. Nothing else here writes it, and nothing changes one that is there. */
@@ -23,6 +23,7 @@ const OURS: Readonly<Record<string, Field>> = {
   area: { fits: isName(60), why: 'no-area-name', needed: false },
   lasting: { fits: (one) => typeof one === 'string' && /^[^\p{C}]{0,59}[^\s\p{C}]$/u.test(one), why: 'no-ending', needed: false },
   coordinator: { fits: isName(120), why: 'no-title', needed: false },
+  copies: { fits: (one) => isPath(one) && FOLDER.test(`${one}`), why: 'no-folder', needed: false },
 };
 
 function wrongIn(said: Says, fields: Readonly<Record<string, Field>>, asks: boolean, before = ''): Bad | null {
@@ -44,12 +45,12 @@ export function readComputer(text: string): Read {
   const server = Object.hasOwn(said, 'server') ? said['server'] : null;
   if (Object.hasOwn(said, 'server') && !isObject(server)) return refuse({ field: 'server', why: 'no-object' });
   const bad = (isObject(server) ? wrongIn(server, SERVER, true, 'server.') : null) ?? wrongIn(said, OURS, isObject(server));
-  const { name = null, network = null, pages = [], desk = null, area = null, lasting = null, coordinator = null } = said as { name?: string; network?: string; pages?: readonly string[]; desk?: string; area?: string; lasting?: string; coordinator?: string };
+  const { name = null, network = null, pages = [], desk = null, area = null, lasting = null, coordinator = null, copies = null } = said as { name?: string; network?: string; pages?: readonly string[]; desk?: string; area?: string; lasting?: string; coordinator?: string; copies?: string };
   const { address, key_file: keyFile } = (server ?? {}) as { address: string; key_file: string };
   const wrong = bad ?? (server === null ? null : wrongTogether(address, pages, network));
   if (wrong) return refuse(wrong);
   return {
-    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator },
+    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator, copies },
     passedOver: [...others(said, ['form', 'server', ...Object.keys(OURS)]), ...(isObject(server) ? others(server, Object.keys(SERVER), 'server.') : [])],
   };
 }

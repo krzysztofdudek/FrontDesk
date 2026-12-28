@@ -11,13 +11,13 @@ export const GONE_OUT = 10_000 + SOON;
 
 /**
  * A real computer in an invented house, Studio when nothing else is said: the command and the carrier as they ship, with the desk of that house. `trusts`: somebody has
- * typed the digits of Hanna's key there. `thread`: null for a terminal outside every thread. `title`: that of the thread in which somebody types. `late`: its clock is so many milliseconds behind that of the desk.
+ * typed the digits of Hanna's key there. `thread`: null for a terminal outside every thread. `title`: that of the thread in which somebody types. `folders`: what somebody has made there by hand. `late`: its clock is so many milliseconds behind that of the desk.
  */
-export async function studioIn(at: OpenHouse, { called = 'Studio', area = 'Home', trusts = true, wants = {} as object, thread = undefined as null | undefined, title = undefined as string | undefined, late = 0 } = {}) {
+export async function studioIn(at: OpenHouse, { called = 'Studio', area = 'Home', trusts = true, wants = {} as object, thread = undefined as null | undefined, title = undefined as string | undefined, folders = [] as readonly string[], late = 0 } = {}) {
   /** The invented computer of this name rests, for the real one has its key. */
   at.own.computer(called).silent = true;
   const pages = [at.own.page];
-  const studio = agentsComputer({ called, desk: { ask: at.own.ask, clock: late === 0 ? at.clock : { ...at.clock, now: () => new Date(Date.parse(at.clock.now()) - late).toISOString() } }, settings: { ...SET_UP, name: called, area, pages, ...wants }, ...thread === null ? { thread } : {}, ...title === undefined ? {} : { turn: { title } } });
+  const studio = agentsComputer({ called, folders, desk: { ask: at.own.ask, isOff: () => at.own.silent, clock: late === 0 ? at.clock : { ...at.clock, now: () => new Date(Date.parse(at.clock.now()) - late).toISOString() } }, settings: { ...SET_UP, name: called, area, pages, ...wants }, ...thread === null ? { thread } : {}, ...title === undefined ? {} : { turn: { title } } });
   const carrier = await studio.carries();
   await at.pass(SOON);
   const { made: { id, public: whole } } = at.own.keys[0]!;

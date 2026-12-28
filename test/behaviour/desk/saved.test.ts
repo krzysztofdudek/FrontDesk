@@ -23,6 +23,8 @@ import eachLine from '../../saved/desk/journals/1-each-line.json' with { type: '
 import withdrawn from '../../saved/desk/journals/1-withdrawn.json' with { type: 'json' };
 import whole from '../../saved/desk/journals/1.json' with { type: 'json' };
 import day from '../../saved/desk/journals/1-of-0.1.0.json' with { type: 'json' };
+import answersBack from '../../saved/answers/answers/1-went-back.json' with { type: 'json' };
+import questionsBack from '../../saved/questions/questions/1-went-back.json' with { type: 'json' };
 import answersThen from '../../saved/answers/answers/1-of-0.1.0.json' with { type: 'json' };
 import peopleThen from '../../saved/people/people/1-of-0.1.0.json' with { type: 'json' };
 import questionsThen from '../../saved/questions/questions/1-of-0.1.0.json' with { type: 'json' };
@@ -32,12 +34,12 @@ import coordinated from '../../saved/talk/talk/1-coordinator.json' with { type: 
 import alarms from '../../saved/talk/talk/1-alarms.json' with { type: 'json' };
 
 const MINUTE = 60_000;
-const FORMS = { people: { saved: [...people, ...away, ...compared, ...firstKey], read: readPeople, write: writePeople }, answers: { saved: [...answers, ...told, ...usedThere], read: readAnswers, write: writeAnswers }, questions: { saved: [...questions, ...closing], read: readQuestions, write: writeQuestions }, talk: { saved: [...talk, ...coordinated, ...alarms], read: readTalk, write: writeTalk } };
+const FORMS = { people: { saved: [...people, ...away, ...compared, ...firstKey], read: readPeople, write: writePeople }, answers: { saved: [...answers, ...told, ...usedThere, ...answersBack], read: readAnswers, write: writeAnswers }, questions: { saved: [...questions, ...closing, ...questionsBack], read: readQuestions, write: writeQuestions }, talk: { saved: [...talk, ...coordinated, ...alarms], read: readTalk, write: writeTalk } };
 /** `1-each-line.json` holds lines that the desk before the areas wrote in its own tests: every kind it had, with each field once empty and once filled where it wrote both. Every kind of line that these forms have. One that came later has its example in a file of its own. */
 const KINDS = {
   people: ['away', 'compared', 'device', 'digits', 'end', 'expects', 'first-key', 'gone', 'key', 'let-in', 'mine', 'person', 'read', 'second-key', 'thrown', 'wrong', 'wrong-digits'],
-  answers: ['back', 'clear', 'clear-letter', 'done', 'given', 'late', 'later', 'later-letter', 'later-told', 'letter', 'note', 'now', 'opened', 'refused', 'replied', 'sent', 'unsaid', 'used', 'used-there'],
-  questions: ['asked', 'changed', 'closing', 'news', 'same', 'withdrawn'],
+  answers: ['back', 'clear', 'clear-letter', 'done', 'given', 'late', 'later', 'later-letter', 'later-told', 'letter', 'note', 'now', 'opened', 'refused', 'replied', 'sent', 'unsaid', 'used', 'used-there', 'went-back'],
+  questions: ['asked', 'changed', 'closing', 'news', 'same', 'went-back', 'withdrawn'],
   talk: ['again', 'alarm', 'answered', 'got', 'letter', 'over', 'said', 'told', 'typed'],
 };
 /** What came later to a kind that was there. A line from before is read without it. */

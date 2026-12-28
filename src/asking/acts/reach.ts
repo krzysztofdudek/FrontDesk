@@ -1,12 +1,14 @@
 import { readingText } from '../../shared/both/signed.js';
 import { between, MINUTE } from '../../shared/domain/moment.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
+import type { WentBack } from '../../shared/domain/went-back.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
 import type { ComputerKey, NoKey, OpenKey } from '../../shared/ports/computer-key.ts';
 import type { FileStore } from '../../shared/ports/file-store.ts';
 import type { Where } from '../domain/computer.ts';
 import { APART_MOST } from '../domain/keys.ts';
 import type { DeskLine, Unheard } from '../ports/desk.ts';
+import { believed, type Unbelieved } from './believe.ts';
 import { whereTo } from './where.ts';
 
 export type Around = {
@@ -23,7 +25,7 @@ export type Look = { where: Where; key: OpenKey | NoKey | null; desk: DeskThere 
 /** What a call came to that never got an answer of the desk. `unknown`: nobody knows whether it arrived. */
 export type Lost = 'stranger' | 'unknown';
 /** `computer` and `passedOver` are as the file has them. */
-export type Reached = Pick<Extract<Where, { is: 'desk' }>, 'computer' | 'passedOver'> & { apart: number; key: OpenKey; send(door: string, body: Uint8Array): Promise<Uint8Array | Lost> };
+export type Reached = Pick<Extract<Where, { is: 'desk' }>, 'computer' | 'passedOver'> & { apart: number; key: OpenKey; send(door: string, body: Uint8Array): Promise<Uint8Array | Lost>; /** Null when a desk that says this of its last return is believed here. Whoever reads a reply asks it first. */ believes(said: WentBack | null): Promise<Unbelieved | null> };
 
 /** Whether a question can leave this computer now, and what is in its way. */
 async function look({ clock, settings, keyIn, deskAt }: Around): Promise<Look> {
@@ -44,7 +46,7 @@ export async function reach(around: Around): Promise<{ to: Reached } | { not: Lo
     const signature = await (key as OpenKey).vouch(readingText({ device, door, body: sumOf(body), at }));
     return line.send(door, { headers: { 'front-desk-device': device, 'front-desk-at': at, 'front-desk-signature': signature }, body });
   }
-  return { to: { computer: where.computer, passedOver: where.passedOver, apart: desk.apart, key, async send(door, body) {
+  return { to: { computer: where.computer, passedOver: where.passedOver, apart: desk.apart, key, believes: (said) => believed(around.settings, where.computer.desk, said), async send(door, body) {
     /** A call has a name that counts once, so one that got lost may go again. */
     const first = await once(door, body);
     const came = first === 'could not ask' ? await once(door, body) : first;

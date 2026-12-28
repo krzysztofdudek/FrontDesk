@@ -28,6 +28,7 @@ export const said = {
 export const news = {
   doesNotCount: 'Your answer does not count', notRead: 'Nobody has read your answer since {time}',
   newKey: 'A new key was added to yours: {key}', newKeyAt: 'Today, {time}. If it was not you, remove it.', newKeyBefore: '{time}. If it was not you, remove it.',
+  wentBack: 'This page went back to {time}.', wentBackMeans: 'What you answered, changed, wrote or removed after that is not here. See whether your last answers stand as you gave them.',
   unknown: 'Something new that this page has no words for',
 };
 
@@ -38,6 +39,9 @@ export const trouble = {
   deskSilent: 'Front Desk has not answered since {time}. The computer it runs on may be asleep. This page asks again by itself.',
   full: 'Front Desk cannot write anything down: the disk of the computer it runs on is full or out of order. What you send stays on this device and goes out by itself as soon as there is room.',
   differsRuns: 'Since {since} this page differs from the one {computer} knows.', differs: 'Since {since} this page differs from the one the computer of {project} knows.',
+  copyOld: 'The copy of Front Desk is too old\nThe last good one is of {time}, on {there}. If the disk of {here} fails now, all that came since is lost. An agent on {there} sees the reason with front-desk status.',
+  copyNone: 'There is no copy of Front Desk\n{there} should fetch one every day, and none has come since {time}. If the disk of {here} fails now, all that stands here is lost. An agent on {there} sees the reason with front-desk status.',
+  itsComputer: 'the computer it runs on',
   broken: { one: 'Something is broken.', many: '{n} messages that something is broken' },
   differsMeans: 'Most often that is a newer version. Ordinary answers work. What cannot be undone waits until that is clear.',
 };

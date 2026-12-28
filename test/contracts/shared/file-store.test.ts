@@ -31,6 +31,8 @@ function contract(side: string, make: (t: TestContext) => Promise<Place>) {
     const all = Uint8Array.from({ length: 256 }, (_one, at) => at);
     assert.equal(await store.put('a.bin', all), 'written');
     assert.deepEqual(await store.bytes('a.bin'), all);
+    await store.put('a.txt', 'caf\u00e9 \u2026');
+    assert.deepEqual(await store.bytes('a.txt'), new TextEncoder().encode('caf\u00e9 \u2026'), 'and those of a text as every program writes them');
   });
   test(`${side} file-store: names what lies there, and what was dropped is gone, also when nothing was there or no room is left`, async (t) => {
     const { store, text, full } = await make(t);

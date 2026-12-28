@@ -21,9 +21,9 @@ export type Turn = {
 
 /** So long after the last thing they wrote in a thread a person is still in the talk there. */
 export const TALK = 30 * MINUTE;
-/** What the carrier writes into a thread begins with its mark. A `W` stands before words that a person wrote on the page. */
+/** What the carrier writes into a thread begins with its mark. A `W` stands before words that a person wrote on the page, and `back` in the place of a mark tells of a return of the desk. */
 export const opening = (mark: string) => `[front-desk ${mark}]`;
-const LETTER = /^\[front-desk [CWQ]?\d/;
+const LETTER = /^\[front-desk (?:back\]|[CWQ]?\d)/;
 const FROM_THE_PAGE = /^\[front-desk W\d/;
 const FROM_THEM = /^\[front-desk (W\d|\d+\/\d)/;
 /** A letter with words or with an answer of the person: one that this computer has `brought`, by the sum of all that stands in it. Any agent can begin a message like one, or send a whole one on: that one has a sender, or it is the second of its kind. That a question was closed, or asked, is no word of theirs. */

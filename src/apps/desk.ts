@@ -1,23 +1,26 @@
-import { afterAnswers, answerIn, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, restsSince, send, standingOf, takeBack, use, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
+import { afterAnswers, answerIn, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
 import { answersTo, heardOf, lettersFor, markedFor, shortFor, standsFor } from '../answers/views/carried.ts';
 import { answersFor, ownFor } from '../answers/views/log.ts';
-import { isDevice, isNight, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
+import { filled, isDevice, isNight, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
 import { awaited, countsOn, heardFrom, saysOf, silentSince, unheardOf, watchComputers, worksSince, type Act, type EngineRoom } from '../computers/offers.ts';
 import { computersFor } from '../computers/views/computers.ts';
 import { doubtFor } from '../computers/views/heard.ts';
-import { addSecond, askerOf, afterPeople, comeIn, compare, confirmedBy, deviceOf, digitsIn, endKey, enter, everyKey, expect, firstKey, hasRight, isBarred, holderOf, isComputer, isCounting, isFromDevice, isEnd, isNewKey, isProof, isOfArea, isVouched, itWasMe, join, keyIn, letIn, maySee, misfitIn, NO_PEOPLE, noSecond, offerSecond, printDigits, read, readBy, readPeople, RIGHTS, stranger, tellDesk, notMine, whichComputer, whoAsks, writePeople, type Asked, type Comes, type Misfit, type People, type Right, type Seer } from '../people/offers.ts';
+import { addSecond, askerOf, COPIED, copiedBy, deskSeer, afterPeople, comeIn, compare, confirmedBy, deviceOf, digitsIn, endKey, enter, everyKey, expect, firstKey, hasRight, isBarred, holderOf, isComputer, isCounting, isFromDevice, isEnd, isNewKey, isProof, isOfArea, isVouched, itWasMe, join, keyIn, letIn, maySee, misfitIn, NO_PEOPLE, noSecond, offerSecond, printDigits, read, readBy, readCopied, readPeople, RIGHTS, stranger, tellDesk, notMine, whichComputer, whoAsks, writePeople, type Asked, type Comes, type Misfit, type People, type Right, type Seer } from '../people/offers.ts';
 import { cameWith, firstKeyFor } from '../people/views/first-key.ts';
 import { keysFor } from '../people/views/keys.ts';
 import { listedFor } from '../people/views/lists.ts';
 import { misfitFor } from '../people/views/misfit.ts';
 import { answeredTo, awaitedAs, bytesFor, doorFor, isKnown, joinedAs, lookOf, nothingFor, placeFor, repliedTo } from '../people/views/look.ts';
+import { consistsOf, copyStands, pieceNow, type WholeDesk } from '../copies/offers.ts';
+import { copyFor, pieceOfAll } from '../copies/views/given.ts';
 import { isDifferent } from '../print/offers.ts';
-import { ask, BRING, CALL, CALL_MOST, carriedEnd, change, close, closedBy, consentFor, itemOf, openFor, openQuestions, needsFinger, PIECE_OF, questionFor, withdraw, type Asked as Question, type Call, type CallOf, type Gives, type Heard, type Questions } from '../questions/offers.ts';
+import { ask, BRING, CALL, CALL_MOST, carriedEnd, change, close, closedBy, consentFor, COPY_PIECE, itemOf, openFor, openQuestions, needsFinger, PIECE_OF, questionFor, withdraw, type Asked as Question, type Call, type CallOf, type Gives, type Heard, type Questions } from '../questions/offers.ts';
 import { closingsFor, countFor, foundFor, listFor, toldTo, wholeFor, type Why } from '../questions/views/told.ts';
 import { waitingFor } from '../questions/views/waiting.ts';
 import { agreesTo } from '../shared/both/signed.js';
+import { wallOf } from '../shared/both/hours.js';
 import { clearOut, FILES_MOST, hasFile, isSum, partOf, PIECE, ROOM, roomIn, settles, takePiece, takesWords, together, wordFor, type Room } from '../shared/acts/files.ts';
 import { openBook } from '../shared/acts/open-book.ts';
 import type { Of } from '../shared/domain/closed.ts';
@@ -28,6 +31,7 @@ import { between, DAY, HOUR, later, MINUTE, SECOND } from '../shared/domain/mome
 import type { Once } from '../shared/domain/once.ts';
 import { done, refuse, type Refusal, type Result } from '../shared/domain/result.ts';
 import { sumOf } from '../shared/domain/sum.ts';
+import { saysOf as saysBack } from '../shared/domain/went-back.ts';
 import type { Chance } from '../shared/ports/chance.ts';
 import type { Clock } from '../shared/ports/clock.ts';
 import type { FileStore } from '../shared/ports/file-store.ts';
@@ -38,9 +42,9 @@ import { isWhereTheyTalk, oneOf, wordLettersFor, wordsOf } from '../talk/views/h
 import { talkFor } from '../talk/views/talk.ts';
 
 export { isBarred, tellDesk, type Asked };
-export type Ports = { clock: Clock; chance: Chance; people: Journal; questions: Journal; answers: Journal; talk: Journal; files: FileStore; /** The folder of `calls.json`. */ calls: FileStore };
+export type Ports = { clock: Clock; chance: Chance; people: Journal; questions: Journal; answers: Journal; talk: Journal; files: FileStore; /** The folder of the desk, with `calls.json`, `desk.json` and `copied.json`, in which the journals lie too. */ calls: FileStore };
 /** What stands behind the desk. */
-export type Behind = { /** What wakes the devices, with the public half of the key by which they know this desk. Without it nobody is called, and the page has no switch for it. */ calls: { push: Push; key: string; says: Sentences } | null; /** The queue for heavy jobs, which knows how the computers stand. Without it the page has no room for them. */ engineRoom?: EngineRoom | null; /** Hears of a failure that no form of an answer foresees. */ failed(error: unknown): void; /** Hears at the start why nobody can read the talk. */ noTalk?(why: string): void; /** Hears how it stands with the disk, once at each change. */ room?(is: Room): void; /** Hears what came of calling a device, and not which device. */ called(is: Outcome): void };
+export type Behind = { /** What wakes the devices, with the public half of the key by which they know this desk. Without it nobody is called, and the page has no switch for it. */ calls: { push: Push; key: string; says: Sentences } | null; /** The queue for heavy jobs, which knows how the computers stand. Without it the page has no room for them. */ engineRoom?: EngineRoom | null; /** What the desk says of its own copy, and the name of the computer on which it runs. Without it nobody hears on the page that the copy is too old. */ copies?: { says: Readonly<Record<'name' | 'copyOld' | 'copyNone' | 'itsComputer', string>>; here: string | null } | null; /** Hears of a failure that no form of an answer foresees. */ failed(error: unknown): void; /** Hears at the start why nobody can read the talk. */ noTalk?(why: string): void; /** Hears how it stands with the disk, once at each change. */ room?(is: Room): void; /** Hears what came of calling a device, and not which device. */ called(is: Outcome): void };
 export type Settings = {
   /** The name of this desk, which every question and every answer carries, so that none of them fits another one. */
   name: string;
@@ -68,23 +72,25 @@ type Handed = Record<string, unknown>;
 
 /** How often whoever has to be called is called: while somebody looks, and otherwise. */
 const [LOOKED_AT, ALONE] = [10 * SECOND, MINUTE];
-/** So long the files of a question stay here after nothing more came of it. */
-const KEPT_MS = 90 * DAY;
 /** An address of a page to click is good for this long, and once. */
 const TICKET_MS = MINUTE;
 /** Whatever a device says that is neither an answer nor words nor a file is shorter than this, and so is each name that the desk keeps. */
 const [SAID_MOST, NAME_MOST] = [64_000, 500];
 /** A page to click is small. Whatever is larger is fetched in parts. */
 const CLICKED_MOST = 5 * PIECE;
+/** What the desk says under this name is that its copy is too old. The wire takes no name with a space, so no computer can have an alarm that is called the same. */
+const COPY_ALARM = 'the copy';
+/** It looks at least once a minute. When that did not happen for so long, its computer slept. */
+const SLEPT_MS = 10 * MINUTE;
 /** So much goes to a computer in one reply. */
 const LETTERS_MOST = { at_a_time: 20, bytes: 8_000_000 };
 
 /** Whatever stands behind the desk may fail in a way of its own. Then nobody knows what became of the call, `failed` hears why, and nothing else stands still for it. */
-function heldApart({ calls, engineRoom = null, failed, room = () => {}, noTalk = () => {}, called }: Behind) {
+function heldApart({ calls, copies = null, engineRoom = null, failed, room = () => {}, noTalk = () => {}, called }: Behind) {
   const nobodyKnows = (error: unknown): 'could not ask' => { failed(error); return 'could not ask'; };
   const orNobodyKnows = <Asks extends unknown[], Says>(does: (...asks: Asks) => Promise<Says>) => (...asks: Asks): Promise<Says | 'could not ask'> => (async () => does(...asks))().catch(nobodyKnows);
   return {
-    calls: calls && { ...calls, push: { send: orNobodyKnows((device, call) => calls.push.send(device, call)) } satisfies Push }, room, noTalk, called,
+    calls: calls && { ...calls, push: { send: orNobodyKnows((device, call) => calls.push.send(device, call)) } satisfies Push }, copies, room, noTalk, called,
     engineRoom: engineRoom && { ask: orNobodyKnows(() => engineRoom.ask()), act: orNobodyKnows((act: Act) => engineRoom.act(act)) } satisfies EngineRoom,
   };
 }
@@ -216,7 +222,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const mine = round += 1;
     clock.after(ms, async () => {
       if (mine !== round) return;
-      try { await looksForRoom(); } finally { clock.after(0, callAll); if (mine === round) goRound(clock.passed() - looked < MINUTE ? LOOKED_AT : ALONE); }
+      try { await looksForRoom(); await looksAtCopy(); } finally { clock.after(0, callAll); if (mine === round) goRound(clock.passed() - looked < MINUTE ? LOOKED_AT : ALONE); }
     });
   }
 
@@ -342,20 +348,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     if (!isBeside(who, sha256) || !isWhole(from) || !isWhole(bytes) || Number(from) < 0 || Number(bytes) < 1 || Number(bytes) > PIECE) return null;
     return partOf(files, sha256, Number(from), Number(bytes));
   }
-  /** The files of a question stay for some time after its end, and those of the talk as long as the talk. */
-  function wornOut(): ReadonlySet<string> {
-    const { answers, questions, talk } = opened();
-    const before = later(now(), -KEPT_MS);
-    const over = new Set([...questions.book.questions.values()].filter(({ asked, ended }) => { const since = restsSince(answers.book, asked, ended?.at ?? null); return since !== null && since < before; }).map(({ asked }) => asked.item));
-    const all = [...[...questions.book.questions.values()].map(({ asked }) => ({ item: asked.item, files: asked.shown.files })), ...everyAnswer(answers.book).map(({ question, text }) => ({ item: text.item, files: [...question.shown.files, ...text.files] }))];
-    const sums = (one: typeof all) => one.flatMap(({ files }) => files.map(({ sha256 }) => sha256));
-    const needed = new Set([...sums(all.filter(({ item }) => !over.has(item))), ...talk.book.words.flatMap(({ text }) => text.files.map(({ sha256 }) => sha256))]);
-    return new Set(sums(all.filter(({ item }) => over.has(item))).filter((sha256) => !needed.has(sha256)));
-  }
+  /** The files that nobody needs any more now. */
+  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, talk.book.words.map(({ at, text }) => ({ at, files: text.files })), later(now(), -KEPT_MS)); };
   /** What nothing names goes too: it came for an answer that was never given. While nobody can read the talk, nobody knows which files it names. */
   async function clearsFiles(): Promise<void> {
     if (isTalkLost) return;
-    outworn = wornOut();
+    outworn = worn();
     for (const [sha256, at] of touched) if (clock.passed() - at > HOUR) touched.delete(sha256);
     await clearOut(files, (sha256, by) => touched.has(sha256) || (by === null && isKept(sha256) && !outworn.has(sha256)));
   }
@@ -373,6 +371,33 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const beside = everyAnswer(answers.book).filter(({ question }) => isOfArea(who, question.area)).map(({ text }) => text.files);
     const said = isTheirPlace(who) ? talk.book.words.map(({ text }) => text.files) : [];
     return [...own, ...beside, ...said].some((files) => files.some((file) => file.sha256 === sha256));
+  }
+  const allOfIt: WholeDesk = {
+    folder: ports.calls, files,
+    named() {
+      const { answers, questions, talk } = opened();
+      const all = everyAnswer(answers.book);
+      return [...talk.book.words.map(({ text }) => text), ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
+    },
+  };
+  /** The last good copy, by what the other computer said, and since when this desk waits for one. */
+  let [lastCopy, begun, began]: [string | null, string, number] = [null, now(), clock.passed()];
+  /** Since when it looks without a break, and when it looked last. */
+  let [awake, looksLast] = [began, began];
+  /** Says to whoever runs the page that the copy is too old, and that it is not any more. */
+  async function looksAtCopy(): Promise<void> {
+    const [there, area, passed] = [rights?.copies?.[0], apart[0]?.name, clock.passed()];
+    if (passed - looksLast > SLEPT_MS) awake = passed;
+    looksLast = passed;
+    if (!behind.copies || area === undefined) return;
+    const itself = deskSeer(name, area);
+    const stands = there === undefined ? null : copyStands({ copied: lastCopy, begun, waited: passed - began, awake: passed - awake, now: now() });
+    if (stands?.is === 'soon') return;
+    if (stands === null || stands.is === 'fine') { await over(opened().talk, itself, COPY_ALARM, now()); return; }
+    const { says, here } = behind.copies;
+    const { hour, minute } = wallOf(stands.since, clock.zone());
+    const time = `${new Intl.DateTimeFormat('en-GB', { timeZone: clock.zone(), day: 'numeric', month: 'long' }).format(new Date(stands.since))}, ${hour}:${String(minute).padStart(2, '0')}`;
+    await alarm(opened().talk, itself, { name: COPY_ALARM, from: says.name, since: stands.since, text: filled(stands.is === 'old' ? says.copyOld : says.copyNone, { time, there: there ?? '', here: here ?? says.itsComputer }), night: false }, now());
   }
   /** A piece of a file that is here already changes nothing, so it needs no room. Whoever may not know that it is here hears that there is none. */
   async function takesIn(who: Seer, piece: { sha256: string; part: number }, bytes: Uint8Array): Promise<Result<null>> {
@@ -397,6 +422,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     tickets.set(ticket, { bytes, until: later(now(), TICKET_MS) });
     return done({ ticket });
   }
+  /** That this desk went back to a copy, beside what it says. */
+  const back = () => saysBack(opened().questions.book.back);
   type Said = { ok: true; value: object } | (Refusal & Why);
   /** Everything that a computer can call. Nothing that it says is believed of a person: an answer comes from the page alone. */
   const CALLS: { [Do in Call['do']]?: (who: Seer, call: CallOf<Do>, once: Once) => Promise<Said> } = {
@@ -417,7 +444,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async close(who, call, once) {
       const { questions, answers } = opened();
       const before = questionFor(who, questions.book, `${call.cites}`) && shortFor(who, answers.book, `${call.cites}`);
-      const cited = before && { mark: before.mark, says: [before.choice, before.words].filter((one) => one !== null).join('\n') || null };
+      const cited = before && { mark: before.mark, isCopied: before.went_back !== undefined, says: [before.choice, before.words].filter((one) => one !== null).join('\n') || null };
       return quiet(await close(questions, who, once, call, { now: now(), isHeld: isBarred, isCoordinator: isCoordinator(who, call.thread?.title), cited }));
     },
     async answers(who, { since, after }) {
@@ -428,7 +455,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
         .filter(({ moment, heard }) => moment >= since && isBehind(moment, heard.mark)).toSorted((one, other) => one.moment < other.moment ? -1 : one.moment > other.moment ? 1 : one.heard.mark < other.heard.mark ? -1 : 1);
       const part = fitting(all, 100);
       const last = part.length < all.length ? part.at(-1) : undefined;
-      return done({ answers: part.map(({ heard }) => heard), next: last ? { at: last.moment, mark: last.heard.mark } : null });
+      return done({ answers: part.map(({ heard }) => heard), next: last ? { at: last.moment, mark: last.heard.mark } : null, ...back() });
     },
     async list(who, call) {
       const { answers } = opened();
@@ -436,7 +463,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       const questions = fitting(all, 100);
       return done({ questions, more: questions.length < all.length });
     },
-    async show(who, { item }) { const one = questionFor(who, opened().questions.book, `${item}`); const whole = one && wholeFor(who, one, answersTo(who, opened().answers.book, one.asked.item)); return whole ? done(whole) : refuse('gone'); },
+    async show(who, { item }) { const one = questionFor(who, opened().questions.book, `${item}`); const whole = one && wholeFor(who, one, answersTo(who, opened().answers.book, one.asked.item), opened().questions.book.back); return whole ? done(whole) : refuse('gone'); },
     async status(who) { return done({ at: now(), desk: name, area: who.area, computer: who.computer, open: true, waits: countFor(who, unanswered(who)) }); },
     async find(who, call) { return done(foundFor(who, opened().questions.book.questions.values(), call, (item) => shortFor(who, opened().answers.book, item))); },
     async say(who, call, { on, id }) { return who.area === lead?.area && isCoordinator(who, call.thread.title) ? quiet(await tell(opened().talk, { id: `${on} ${id}`, text: call.text }, { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
@@ -444,6 +471,17 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async words(who, { mark }) { const one = lead && oneOf(who, opened().talk.book, lead, mark); return one ? done(one) : refuse('gone'); },
     async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '', call.night) }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
+    /** The desk keeps nothing of a copy that is on its way. */
+    async copy(who) { return await copyFor(who, () => consistsOf(allOfIt, now())) ?? refuse('not-yours'); },
+    async copied(who, { held, copied, where }) {
+      if (!hasRight(who, 'copies')) return refuse('not-yours');
+      if (held && copied === null) return { ...refuse('bad-call'), at: 'copied', why: 'missing' };
+      const came = await ports.calls.put(COPIED, copiedBy(who.computer, { tried: now(), held, copied, where }));
+      if (came !== 'written') return refuse(came === 'no room' ? 'no-room' : 'no-disk');
+      lastCopy = copied;
+      await looksAtCopy();
+      return done({});
+    },
     async 'first-key'(who, { digits, again }, once) {
       if (!hasRight(who, 'first-keys')) return refuse('not-yours');
       const { people, answers } = opened();
@@ -458,14 +496,14 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       const item = itemOf(call.mark) ?? '';
       const own = questionFor(who, questions.book, item);
       const one = own ?? agreedTo(who, item, call.agreed);
-      return one ? quiet(await use(answers, once, call, { now: now(), area: own ? null : who.area, needsFinger: ({ question }) => needsFinger(question), print: one.ended === null || own && one.ended.cites !== null ? one.asked.print : null })) : refuse('gone');
+      return one ? quiet(await use(answers, once, call, { now: now(), area: own ? null : who.area, needsFinger, print: one.ended === null || own && one.ended.cites !== null ? one.asked.print : null })) : refuse('gone');
     },
     async done(who, call, once) {
       const { questions, answers } = opened();
       const own = questionFor(who, questions.book, itemOf(call.mark) ?? '');
       return own || hasTaken(answers.book, call.mark, who.computer) ? quiet(await did(answers, once, call, { now: now(), isAsker: own?.on === who.computer })) : refuse('gone');
     },
-    async look(who, { item, agreed }) { const one = agreedTo(who, `${item}`, agreed); const stands = one && standsFor(who, opened().answers.book, one); return stands ? done(stands) : refuse('gone'); },
+    async look(who, { item, agreed }) { const one = agreedTo(who, `${item}`, agreed); const stands = one && standsFor(who, opened().answers.book, one); return stands ? done({ ...stands, ...back() }) : refuse('gone'); },
     async release(who, { mark }) { return !isOurs(who, mark) ? refuse('gone') : quiet(await carried(who, mark, letGo(now(), who.computer))); },
     async letter(who, { mark, became, by, thread, doubt }) {
       if (isOfTheTalk(mark)) return isTheirPlace(who) ? quiet(await carried(who, mark, { became, at: now(), on: who.computer, by, thread, doubt })) : refuse('not-yours');
@@ -481,7 +519,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       const isMine = ({ text: { item, print } }: Answer) => { const one = questionFor(who, questions.book, item); return one !== null && one.ended === null && one.on === who.computer && one.thread !== null && one.asked.print === print; };
       const clearsUp = async (): Promise<Result<null>> => doubt === null ? clears(answers, isMine, now()) : done(null);
       for (const work of [keepsBack, endsKeys, clearsUp]) { const came = await work(); if (!came.ok) return came; }
-      return done({ at: now(), letters: fitting(lettersOf(who), LETTERS_MOST.at_a_time), keys: listedFor(who, people.book, new Set(counts.filter(({ why }) => why === null).map(({ key }) => key))), talk: lead && isTheirPlace(who) ? { title: lead.title, since: readUntil(opened().talk.book) } : null });
+      return done({ at: now(), letters: fitting(lettersOf(who), LETTERS_MOST.at_a_time), keys: listedFor(who, people.book, new Set(counts.filter(({ why }) => why === null).map(({ key }) => key))), talk: lead && isTheirPlace(who) ? { title: lead.title, since: readUntil(opened().talk.book) } : null, ...back() });
     },
   };
   /** A consent of another area that this computer may carry out, when all that is about to go out is what was asked, to the letter. Otherwise it hears nothing, not even that there is such a question. */
@@ -494,7 +532,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   function lettersOf(who: Seer) {
     const { people, questions, answers, talk } = opened();
     const words = lead ? wordLettersFor(who, talk.book, lead, ({ person, text }) => isCounting(people.book, person, text.key)) : [];
-    return [...words, ...lettersFor(who, answers.book, (item) => questionFor(who, questions.book, item), now()), ...closingsFor(who, questions.book.questions.values(), (mark) => markedFor(who, answers.book, mark))].toSorted((one, other) => one.at.localeCompare(other.at));
+    return [...words, ...lettersFor(who, answers.book, (item) => questionFor(who, questions.book, item), now()), ...closingsFor(who, questions.book.questions.values(), (mark) => markedFor(who, answers.book, mark), questions.book.back)].toSorted((one, other) => one.at.localeCompare(other.at));
   }
   /** What became of a letter to an asker. */
   function carried(who: Seer, mark: string, became: Became) { if (isOfTheTalk(mark)) return carriedWords(opened().talk, mark, became); const item = closedBy(mark); return item === null ? carriedAnswer(opened().answers, mark, became) : carriedEnd(opened().questions, who, item, became); }
@@ -529,6 +567,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
   /** Only what lies beside a question of its area or an answer to one; whatever else is here nobody hears of. */
   async function besideOne(who: Seer, handed: Handed | null): Promise<Uint8Array | null> {
+    if (COPY_PIECE(handed) === null) return pieceOfAll(who, () => pieceNow(allOfIt, handed as unknown as Of<typeof COPY_PIECE>));
     if (PIECE_OF(handed) || handed === null) return null;
     const { sha256, from, bytes } = handed as Of<typeof PIECE_OF>;
     return isBesideOwn(who, sha256) ? partOf(files, sha256, from, bytes) : null;
@@ -557,9 +596,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       books = { people: people.value, questions: questions.value, answers: answers.value, talk: talk.ok ? talk.value : unreadable(), calls };
       /** The questions and the answers do not need it, so they open all the same. */
       if (!talk.ok) { isTalkLost = true; behind.noTalk(talk.refused); }
+      const lies = await ports.calls.get(COPIED);
+      lastCopy = typeof lies === 'string' ? null : readCopied(lies.text)?.copied ?? null;
+      [begun, began, awake, looksLast] = [now(), clock.passed(), clock.passed(), clock.passed()];
       for (const one of answers.value.book.answers) holds(one);
       await looksForRoom();
-      if (!isTalkLost) outworn = wornOut();
+      if (!isTalkLost) outworn = worn();
       goesClearing(HOUR);
       goRound(0);
     },

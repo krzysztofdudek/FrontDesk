@@ -8,6 +8,7 @@ export const question = {
   details: 'Technical details',
   step: 'Step', open: 'Open', enlarge: 'Enlarge', toLookAt: 'To look at', links: 'Addresses to look at', outside: 'Opens outside this page',
   afterThat: 'After that', meanwhile: 'Meanwhile', without: 'Without an answer',
+  answerOnceMore: 'If you have answered this already, please answer again.',
   putOff: 'Put off until {until}.', putOffBy: '{person} put this off until {until}. You can still answer.',
   waitsFor: 'This waits for {person}. You can read it, and only {person} can answer.',
   enterSends: 'Enter sends it', advised: 'Advised: {reason}', advisedLetter: 'Advised: {letter}', answers: 'Answers',
@@ -27,6 +28,7 @@ export const closed = {
   changed: 'The project has changed this question. What you see is the old one, so it cannot be answered.', showNew: 'Show the new one', inWords: 'in words',
   settled: 'You settled this in a chat: “{quotes}”', byOther: '{person} answered at {time}: {answer}.',
   onLaptop: 'Answered on your laptop at {time}: {answer}.', onPhone: 'Answered on your phone at {time}: {answer}.', onTablet: 'Answered on your tablet at {time}: {answer}.',
+  wentBack: 'Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.',
   sendWords: 'Send these words to the coordinator', copyWords: 'Copy these words',
 };
 

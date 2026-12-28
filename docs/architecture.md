@@ -24,8 +24,9 @@ The names are those of the design. Hanna Wilk answers. Front Desk runs on Attic,
 | **The command** `front-desk` | every computer where agents work | asks, takes back, finds, and says whether an answer is good |
 | **The carrier** | the same | brings an answer into the thread that asked, once, and compares the page with the one it knows |
 | **The plugin** | the program that runs the agents | tells an agent at the start of a session that there is a page |
+| **The copier** | the one computer that the settings name for it | fetches the whole desk once a day, and makes a desk out of such a copy (part 9) |
 
-Attic has all of them, desk and carrier as one service.
+Attic has all but the copier, with desk and carrier as one service. Studio runs its copier beside the carrier.
 
 It is TypeScript that Node 24 runs without a build, and plain JavaScript for the page. A browser gets the file of the repository, byte for byte; only so can the page be compared (part 6). There is no package from outside.
 
@@ -121,15 +122,19 @@ An area owns all its layers. The path of a file says its type.
 | `computers` | what Engine Room says, pause and rent | `people` |
 | `calls` | whom to call, when, with which sentence | `people`, `words` |
 | `asking` | the computer that asks and acts: which desk is its own, its threads, the keys that count here, what it asked and saw | `people`, `questions` |
+| `copies` | of what a copy of the desk consists, when it is whole, which ones stay, what going back to one writes | `people`, `questions` |
 
-Four things are put together in `src/apps/`:
+Five things are put together in `src/apps/`:
 
 | Program | From |
 |---|---|
 | the desk | all areas but `asking` |
 | the page's files | `print`, `words` |
 | the carrier | `print`, `asking`, `people`, `questions` |
-| the command | the same |
+| the command | the same, and `copies` |
+| the copier | `copies`, `asking`, `people`, `questions`, `answers`, `talk` |
+
+The copier alone opens a folder with everything in it away from the desk. So the carrier still holds no `answers` and no `talk`. `front-desk go-back` and the service of the named computer start it, and nothing else does.
 
 The layers of an area are `domain/`, `forms/`, `ports/`, `acts/`, `views/`, `adapters/` and `offers.ts`. `src/careful/` holds the one way to start a program, to change a file, to ask another computer and to listen.
 
@@ -189,10 +194,13 @@ The page's own policy says the same to the browser. It ends with `require-truste
 - **What somebody may not see is not there.** No count includes it, and asking for it gets the answer of something that never was.
 - **Every door stands in `src/doors/list.ts`,** with who may ask. `anybody` is allowed for five: the page, whether it is up, signing in, the eight digits and a new device's wish to join.
 
-**A computer** signs each call with its own key, over the door, the moment and the bytes. The desk knows it by the public half in its settings and takes nothing that is over five minutes old. It can never answer. Four things only a computer may do that the settings name for each of them:
+**A computer** signs each call with its own key, over the door, the moment and the bytes. The desk knows it by the public half in its settings and takes nothing that is over five minutes old. It can never answer. Five things only a computer may do that the settings name for each of them:
 
 - send an alarm, and print the eight digits for a first phone;
-- take a consent of another area, and fetch all answers of its own.
+- take a consent of another area, and fetch all answers of its own;
+- fetch the copy of the whole desk.
+
+**The copy goes past every wall between the areas,** so it has a wall of its own. `"copies": "Studio"` in `desk.json` gives one computer the right `copies`. A name that is not among the computers, a list, or the field in the settings of a computer alone: the service does not start. Each view in `src/copies/views/` is one choice, `hasRight(who, 'copies') ? … : null`, and takes what reads the journals, not what was read. So nobody else gets a byte or makes the desk read one (`view-is-for-somebody`). Any other computer hears `not-yours`, and a piece is not there for it.
 
 ### Areas on one desk
 
@@ -201,6 +209,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | Who | sees of an area |
 |---|---|
 | a computer of it | its questions, answers, files and letters, and the keys of its people |
+| the computer named under `copies` | everything, of every area, in the copy. In every other call it sees its own area alone |
 | a computer of another | nothing. Where the settings allow it, `use` can take one consent, and it hears of the keys that sign there |
 | the coordinator of an area | the news of its questions (not built yet) |
 | a person | the areas in the settings for that person. One of them is the page's own, with the talk, which only whoever runs the page has. A question of any other says whose it is, and a notification of it only that |
@@ -228,6 +237,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | `pages` in `computer.json` | this computer can check no signature, and `status` says so |
 | `network` in `computer.json` | this computer cannot compare the page: `cannot-check` (part 6) |
 | `doubts.json` | the same. Where the desk names no other computer, its carrier writes there every minute that nobody compares |
+| `copies` in `desk.json` or in `computer.json` | no computer gets a copy, or this one fetches none |
 | `coordinator` in `computer.json` | this computer takes no words and brings no talk |
 | the words about Whycheck in `AGENTS.md` of a repository | its questions stay in the chat. The agent keeps to this, and no code does |
 | a part of the desk's settings, or it cannot be read | the service does not start, and says which line |
@@ -243,6 +253,8 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 ```
 
 No file, or no `server`: this computer has no desk, and questions stay in the chat. A bad file is never taken for a missing one. An unknown field is a warning in `front-desk status`. **Desk, area and the addresses on which a key may sign come from this file alone,** or a changed desk could name its own. So does `coordinator`, on its computer the title of the thread that coordinates the area: a changed desk could name any other and read its talk.
+
+`copies` is the folder for the copies, as a whole path or from `~/` on, such as `"copies": "/srv/copies/front-desk"`. A service that runs the desk itself fetches none, for the copy would lie beside what it is a copy of.
 
 ## 6. What the computers compare
 
@@ -404,6 +416,18 @@ Any other counts when somebody already trusted typed its 20 digits. Until then t
 - **The program compares `at` with the `since` of the question** when it wants more than `here.hour`: the checker sees no question.
 - **A change of address costs no old answer.** The entry with the old address is still given, from the lines in `keys.jsonl`. A computer that was set up after the change never had it, so a program keeps each entry that it has used.
 - **What stays on this computer:** the words with which somebody ended a key without another one, and the name of the computer where they were written down. Such a key has an `until` and no `ended`. A key that never counted here is not given either, and an answer under it has `unknown-key`.
+- **After the desk went back to a copy** `went_back` stands beside `answers`, and in each answer that the copy held:
+
+  ```json
+  { "form": 1, "went_back": { "at": "2031-03-12T16:40:00.000Z", "copy": "2031-03-12T00:03:00.000Z" },
+    "answers": [ { "mark": "141/2", "went_back": { "at": "…", "copy": "…" }, "person": "Hanna Wilk" } ], "keys": [], "more": false }
+  ```
+
+  Before a return the field is nowhere, not even as `null`. After it, it stands beside `answers` in every reply for good, with the last return; and in an answer whenever that one was in the copy, also one that had ended and words to the coordinator. An answer given since has none. `at` is when the desk went back, `copy` when that copy was begun.
+
+  **It says: this is what the person signed, and it orders nothing any more.** `here` goes on judging the signature alone, so `here.why` may be `null` beside it. The return itself takes back what no agent had, which then has `ended`, and counts each yes that nobody had used as used, with a `use` whose `done.known` is `false`.
+
+  A program that does not know the field passes over it, reads all others as before, and may take such an answer for one that still holds. One that knows it does three things when `went_back.at` beside `answers` is new to it. It asks once more from its very first moment, for an old answer does not come again by itself. It keeps what it had after `copy` and does not find now, for the desk has lost that. And it lets no act begin on an answer with the field. A mark comes twice only at the limit that part 9 names, so the program knows an answer by the sum of its signed text.
 - **Nothing else changes.** Only a computer that the settings name under `answers` gets any of it, and only of its own area. The command writes nothing down. The form stays 1, for no field goes away or means something else: a program passes over a field that it does not know, and one that finds no `keys` has an older Front Desk before it.
 
 **What Engine Room says** are facts and codes, and the page writes the sentences. Without Engine Room there is nothing about computers, without `may_steer` no button. Only whoever runs the page sees it.
@@ -411,6 +435,8 @@ Any other counts when somebody already trusted typed its 20 digits. Until then t
 An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
 
 **An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at night when it says that it may not wait.
+
+**The desk itself can send one,** when the copy of part 9 is too old. `src/people/domain/may.ts` makes the `Seer` for it, with the right `alarms` and the area of the page. Its name is `the copy`: with a space in it no computer can send it. The page writes its sentence, in the hours of whoever reads. It waits until 7:00.
 
 ## 9. Data
 
@@ -425,11 +451,11 @@ On the desk's computer, in one folder that only its account can open:
 | `calls.json` | where each device wants to be called, and what it was called for | until it is taken back |
 | `files/` | files by their sum | those of the talk with the talk, those of a question until 90 days after its end |
 | `secrets/` | the key for the calls | until it is made anew |
-| `copied.json` | what came of the last copy, written by the program that makes it | until the next copy |
+| `copied.json` | what came of the last copy, written by the program that makes it, or by the desk when its settings name `copies` | until the next copy |
 
-On each computer that acts, in `~/.config/front-desk/`: `computer.json`, `wording.json` and the key, written when it is set up; and `keys.jsonl`, `asked.jsonl` (what was asked there, which letters it brought and which answers it has seen), `worded.jsonl` (since when which words are asked there, by their sum), `brought.jsonl` (into which thread each letter went), `not-theirs.jsonl` (which answers it did not take for the word of a person, and what became of that), `prints.jsonl`, `doubts.json` and `unlike.json`, written by the program. On the desk's computer also `beside.json`: in which folder its desk is, and which key it passed over at its last start. Only a desk at an address that `computer.json` there names writes it, and of two such the first; so one that is tried out beside it changes nothing.
+On each computer that acts, in `~/.config/front-desk/`: `computer.json`, `wording.json` and the key, written when it is set up; and `keys.jsonl`, `asked.jsonl` (what was asked there, which letters it brought and which answers it has seen), `worded.jsonl` (since when which words are asked there, by their sum), `brought.jsonl` (into which thread each letter went), `not-theirs.jsonl` (which answers it did not take for the word of a person, and what became of that), `prints.jsonl`, `doubts.json` and `unlike.json`, written by the program. On the desk's computer also `beside.json`: in which folder its desk is, and which key it passed over at its last start. Only a desk at an address that `computer.json` there names writes it, and of two such the first; so one that is tried out beside it changes nothing. Where copies are kept there is also `copies.json`, and after a return of the desk `went-back.json`.
 
-**The form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`), held by its sum. **A new form is read one version before it is written,** so the version before can always take over. Whatever a version has written opens under the one before it, and the answers in it are signed there too: what is new stands where that version does not look, such as in a file of its own, until it can read it.
+**The form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`), held by its sum. **A new form is read one version before it is written,** so the version before can always take over. Whatever a version has written opens under the one before it, and the answers in it are signed there too: what is new stands where that version does not look, such as in a file of its own, until it can read it. One form breaks this on purpose: after a return the version before does not start (below).
 
 | What goes wrong | What happens |
 |---|---|
@@ -439,9 +465,9 @@ On each computer that acts, in `~/.config/front-desk/`: `computer.json`, `wordin
 | less than 200 MB free | nothing new is taken. An answer stays on the device. Reading goes on |
 | somebody sends without end | the desk keeps at most 5 MB of words and 500 MB of files of each computer and each person, and 300 open questions of one computer |
 
-**A copy of the whole (not built yet)** is made every day, while the desk runs, on another computer that may hold every area. First `talk.jsonl`, `answers.jsonl`, `questions.jsonl`, `people.jsonl`, each up to its last whole line, then `files/`, so whatever a line names is there. `secrets/` and `calls.json` stay out. A copy with fewer lines than the last one is put aside and told.
+### What came of the last copy
 
-Until the desk makes it itself, another program does, and tells the desk what came of it. **That program writes `copied.json` into the folder of the desk**, for the account of the desk to read. `front-desk status` on the desk's computer reads it, and nothing else does:
+As long as `desk.json` names no `copies`, a program of your own may make the copy and tell the desk what came of it. **That program writes `copied.json` into the folder of the desk**, for the account of the desk to read. `front-desk status` on the desk's computer reads it, and nothing else does:
 
 ```json
 { "form": 1, "tried": "2026-12-27T02:04:10.000Z", "held": true, "copied": "2026-12-27T02:00:00.000Z", "where": "Studio:/srv/copies/front-desk" }
@@ -453,7 +479,7 @@ Until the desk makes it itself, another program does, and tells the desk what ca
 | `tried` | when this try ended, well or not |
 | `held` | `true` only when the copy lies where it should, was opened there and found whole. Anything else is `false` |
 | `copied` | when the last copy that held was **begun**, for what came later is not in it. After a try that failed, the moment of the one before stays. `null` when none has ever held |
-| `where` | the path of the copy, at most 200 letters, digits, spaces and `. _ - ~ / \`, with the name of its computer and a colon before it when it lies on another |
+| `where` | the path of the copy, at most 200 letters, digits, spaces and `. _ - ~ / \`, with the name of its computer and a colon before it when it lies on another. `' ( ) [ ] & + ,` may stand there too, for disks have such names |
 
 - **When:** once for each try, at its very end: after the copy was opened and checked where it lies, or as soon as it is known that it failed. Never at the beginning, and never after the copying alone.
 - **How:** written beside under another name and renamed, so nobody reads half of it. All five fields and no other, at most 4096 letters. A moment is in UTC and has three digits behind the second, as `date -u +%Y-%m-%dT%H:%M:%S.000Z` writes it.
@@ -469,7 +495,152 @@ A program that has ended writes nothing, so its last copy grows old by itself an
 
 Other programs know how it stands by the beginning of that line: `The desk has a copy: `, `Nobody has told this desk of a copy`, `The copy of this desk ` and `Nobody knows whether the copy of this desk holds`. These stay as they are. What follows may change.
 
-**Going back to a copy (not built yet).** Today a desk that finds data and no `secrets/` knows that it stands on a copy, and does not start. Later it shows everything and sends nothing until the person who runs the page says with a finger that this is the page now. Then each key counts again only when that person has confirmed it, for it may have been taken away after the copy. A consent given before counts as used.
+### The copy of the whole
+
+Studio fetches, and the desk gives. The desk keeps no state of a copy that is on its way, so a cut on either side costs only the try.
+
+**What it consists of:** `talk.jsonl`, `answers.jsonl`, `questions.jsonl`, `people.jsonl`, `desk.json`, and every file that they name and of which all pieces lie in `files/`. The desk does not read these files for the list. One that is damaged there is in the list all the same, so that Studio finds it by its sum: a copy without it would look whole. `secrets/`, `calls.json` and `copied.json` stay out. The desk reads the journals in this order, each up to its last whole line, so whatever a line names is there.
+
+**Two calls** go to the door `computer` like any other (`CALL` in `src/questions/forms/wire.ts`), without an `id`, for twice is as good as once:
+
+```json
+{ "form": 1, "do": "copy" }
+
+{ "form": 1, "ok": true, "at": "2031-03-12T00:03:00.000Z",
+  "parts": [ { "of": "talk", "bytes": 81234, "lines": 412, "sha256": "…" }, { "of": "answers", … }, { "of": "questions", … }, { "of": "people", … },
+             { "of": "settings", "bytes": 1840, "lines": null, "sha256": "…" } ],
+  "files": [ { "sha256": "…", "bytes": 120000 } ] }
+
+{ "form": 1, "do": "copied", "held": true, "copied": "2031-03-12T00:03:00.000Z", "where": "/srv/copies/front-desk" }
+
+{ "form": 1, "ok": true }
+```
+
+`parts` has these five in this order, `files` at most 50,000. `at` is the hour of the desk when it began to read, and the name of the copy from then on: no hour of Studio stands in it. After `copied` the desk writes `copied.json` itself, in form 1: `tried` is its own hour now, and it puts "Studio:" before `where`. A letter in the name of that computer that cannot stand there becomes `-`.
+
+**A piece** comes through the door `computer-piece`, which takes a second closed form beside that of a file at a question. The reply is the bare bytes, fewer at the end, or nothing:
+
+```json
+{ "form": 1, "of": "answers", "sha256": null, "from": 8000000, "bytes": 8000000 }
+{ "form": 1, "of": "file", "sha256": "…", "from": 0, "bytes": 120000 }
+```
+
+The desk does not say that a journal changed meanwhile. Studio finds it by the sum: most journals only grow, and `answers.jsonl` is written anew when an answer that was taken back loses its words. Then Studio asks for a new list, three times in one try.
+
+**On Studio's disk:**
+
+```
+/srv/copies/front-desk/
+  files/                               every file of all copies, each once, as the desk keeps them
+  2031-03-12T00-03-00.000Z/            a copy: the four journals, desk.json, and copy.json written last
+  2031-03-13T00-02-00.000Z.coming/     no copy yet, or one that was cut. The next try takes it away. A copy that goes is called so first, too
+```
+
+```json
+{ "form": 1, "version": "0.1.8", "desk": "attic", "at": "2031-03-12T00:03:00.000Z", "went_back": null, "parts": [], "files": [] }
+```
+
+`parts` and `files` are those of the desk's reply. `version` is that of the program on Studio, which has read all of it. `went_back` is that of the last return in the copied questions, else `null`.
+
+**One try, in this order:**
+
+1. The folder of the settings is there. No step ever makes it: on a disk that is not plugged in, the copy would lie on the wrong one. At least 5 GB stay free after what is missing.
+2. The list, then the pieces, then the files that `files/` lacks, into `….coming/`.
+3. **Everything is read again from the disk,** also the files that lay there before: each sum fits. The copier opens the four journals with the readers of the desk, and `desk.json` as a start of the desk does, held against the people and keys. A file that lay there before and was damaged on Studio's disk is fetched once more and read again.
+4. No journal has fewer lines than in the last good copy with the same `went_back`. The first copy after a return is held against the one whose hour is in `went_back.copy`. Is there none to hold it against, it counts.
+5. `copy.json`, then the folder gets its name.
+6. `copied` to the desk, and `copies.json` in `~/.config/front-desk/`. A `copied` that did not arrive goes again with the next look.
+7. Only now do the copies beyond the fourteenth go, the oldest first, and then the files that no copy names.
+
+`copies.json` is `{ "form": 1, "tried": …, "why": null, "held": …, "told": true }`. `held` is the hour of the last good copy, or `null`; `why` is the word for the last failure: `no-folder`, `closed-folder`, `no-room`, `no-desk`, `not-yours`, `other-version`, `changes`, `wrong-sum`, `damaged`, `misfit` or `fewer-lines`. `front-desk status` there makes its line out of it, and looks for the folder itself. Where one thing was wrong, it stands under `about`, which may be missing: `{ "of": "file", "line": null, "sha256": "…", "name": "plan.png", "item": 141 }`. `of` is one of the five parts or `file`, `line` the line of a journal that cannot be read, and `item` a question that names the file.
+
+`missing` stands there too when the last good copy lacks a file: a list of `{ "sha256": "…", "name": "plan.png", "item": 141 }`, with `null` for `item` when only the talk names it. It stays until the next good copy, also when a try fails. Studio finds it out alone, from the journals that it has read back and the list of the desk. `src/answers/domain/files.ts` holds the rule by which the desk throws files away, and both sides use it. The last state of the journals is not enough: a late reply wakes a question whose files went long ago. So Studio follows the lines in their order, and what may have gone by the rule, and was not brought again since, is never called missing. In its last day before the 90 are over a file is not named either. `status` looks in each `copy.json` for the last copy that has the file, and reads the file once more.
+
+**When:** the copier looks every ten minutes. It begins when the last try held and ended on another day of Studio's own clock, or when that copy lies there no more. No hour of the desk is held against one of Studio, so a clock that is wrong brings one copy a day and no more. After a failure it begins again once an hour, and with each look while only the desk does not answer.
+
+**`fewer-lines` does not end by itself.** Somebody took lines out of a journal, or the disk lost them. Until somebody has looked, every good copy stays. When it was meant, they move the older copies to another place.
+
+**On the desk's computer** `front-desk status` reads `desk.json` beside `copied.json`. With `copies` there a missing `copied.json` is a fault too. The desk sends its alarm when the last good copy is over 50 hours old, or none came in the first 50 hours after a start, but never in the first two hours after a start: Studio needs that time when Attic was off.
+
+**A new port, `src/copies/ports/folders.ts`,** has what `file-store` lacks: whether a folder is there and empty, which folders lie in it, a store in one of them that makes that one folder and none above it, a new name for a folder, and taking one away. Its real side goes through `src/careful/files.ts`.
+
+**What this does not stop:** whoever reads Studio's disk reads every area. On a disk whose system knows no accounts, such as most sticks, every account of Studio does.
+
+### Going back to a copy
+
+A desk that finds data and no `secrets/` stands on a bare copy and does not start, as today. `front-desk go-back` makes a desk out of a copy, and does nothing to the copy.
+
+**One line says it, last of what was copied,** in `questions.jsonl` and the same in `answers.jsonl`:
+
+```json
+{ "form": 1, "at": "2031-03-12T16:40:00.000Z", "kind": "went-back", "copy": "2031-03-12T00:03:00.000Z", "last": 152 }
+```
+
+- **A question is of the copy when its number is at most `last`,** the highest that the copy held in any area. An answer is of the copy when it stands before the line. Neither hangs on a clock.
+- Both books forget there the names of all earlier calls. So a call that comes again is a new one, and never gets the yes of an earlier `use`.
+- The letters to each question up to `last` go on 100 higher, and by one more for each whole minute from `copy` to `at`, also where there was none yet. A mark has six digits, so a copy older than 694 days is refused.
+- With a second return there are two such lines. The last one says which return it was and what is of the copy, and each has moved the letters.
+- **The one limit:** when the desk went back twice to the same copy, and between the two it was asked more questions than minutes went by, the last of these numbers come again. A computer that knows such a number for other words does not take it (part 2), and the print of an old answer does not fit the new question.
+
+**The version before does not open a journal with this line,** and that is meant: it would take the answers of the copy for orders.
+
+**After it come lines of today,** worked out from what the copy held:
+
+| What stood there | What is written |
+|---|---|
+| an answer in its ten seconds, or whose letter waited | `back` without a number. An earlier answer that holds again is of the copy too |
+| an answer whose letter was begun, or had come in doubt | `back` with a number, so its thread hears it: it was told to wait |
+| then: an answer that `use` could still take | `used`, and `done` with `known: false`, both with the hour of the return, by which everybody knows them |
+| then: an open question that needs a finger and that nobody has decided, for each area by a `Seer` of it | `withdrawn` with a letter and without any reason. No other line looks like that, and the letter has its own sentence |
+| a key of the copy that `--keys` does not name | `digits` in `people.jsonl`, whose time is over |
+
+**`desk.json` changes in two places.** The new public half stands at the computer that `--name` names. And `first` of every area rises by the same step, so the rows keep their length and their order. With one area the step makes the next number `last` + 1,000 + the whole minutes since the copy + 1. With several it is rounded up to whole 10,000 before the minutes are added, or the first number of one area would tell how much another has asked.
+
+**The order of the writing:**
+
+1. All that is checked, before anything is written: the target folder is missing or empty; this computer has no `computer.json`, or the one that an earlier try of the same return wrote; the newest copy is whole, by the same reading as when it was made; its `version` is not above this one; it names `--name` and every key of `--keys`; the clock stands behind the copy; nobody answers as a desk at the address; `readDesk` takes the new `desk.json`, so no key stands there twice, as on the computer that kept the copies, and no `first` is too high; and whoever runs the page can open it with a key that stays, or a computer may let a first key in.
+2. The key of this computer and `computer.json`. A try that was cut finds them and takes them again.
+3. `~/desk.coming/`, anew each time: the journals with their lines, the files of this copy, `desk.json`, `secrets/`.
+4. The folder gets its name.
+
+**What the desk does from then on,** by the number alone: it takes no new answer to a question of the copy that needs a finger. It refuses `use` for every answer that the copy held and for every such question, `look` hears `over`, and it refuses a `change` that would make a finger necessary, and a `close` that cites an answer of the copy. An answer given since to what can be undone counts, also for `use`. The word is `went-back`, new among the refusals. For `use` it comes before the name of the call is looked up.
+
+**What it says on the wire** is one field that may be missing, `went_back: { "at", "copy" }`. `src/shared/domain/closed.ts` gets a form for that, `closed(shape, may)`, and it is used for nothing else:
+
+| Where | When |
+|---|---|
+| beside the rest in the replies to `round`, `show`, `look` and `answers` | always, once the desk has gone back |
+| in each answer, wherever one goes out, and in `answered` of the reply to `find` | when it is of the copy |
+| in the reply to `show`, as `question_went_back: true` | when the question is of the copy. It stands not in the question itself, for the print covers that |
+| in the letter `closed` | when the return closed it |
+
+A desk that never went back sends what it sends today, letter for letter. **After a return a computer with a version before this one takes no reply of the desk:** it brings nothing, and neither `show` nor `use` says yes.
+
+**What each computer does,** out of `went-back.json` in `~/.config/front-desk/`:
+
+```json
+{ "form": 1, "desk": "attic", "at": "2031-03-12T16:40:00.000Z", "copy": "2031-03-12T00:03:00.000Z", "told": ["<id of a thread>", null] }
+```
+
+- **It writes the file as soon as it hears of a return,** by the carrier or by a command, before it does anything with the reply. It counts for the desk of this name alone.
+- **An answer with the field is a no,** in `show`, `wait` and `use`. `use` says no as well to every number with `question_went_back` that needs a finger, whatever was answered since. All of this comes before the computer looks into its own lines or finds that nothing has to be used up.
+- **A desk that says nothing of a return, or an earlier one, is not the desk that went back.** Most often the old computer runs again. Nothing it gives is brought, nothing is a yes, the copier takes no copy of it (`old-desk`), and `status` ends with 5. When nobody can read or write `went-back.json`, no desk is believed either. Whoever wants that desk after all goes back to a copy of it.
+- **The carrier then tells each thread what it lost.** From an hour before `copy` on it takes what this computer asked, brought and used, and asks the desk with `show` for each. Lost is what is not there, and an answer that the return took back. Then it looks for the first line of the letter in the thread, writes it, and notes the thread in `told`. `null` there stands for what was asked outside every thread, which `list` prints.
+
+**The page** gets `went_back` with its own data, and the line above the talk until somebody opens it, by the same lines `read` as any news. It draws the amber line beside each question of the copy that waits.
+
+### Which version comes first
+
+A closed form refuses a new field, so the order counts.
+
+| Step | Why there |
+|---|---|
+| 1. this version on every computer without the desk | to a desk before it they are as before. Studio's copier hears `bad-call` and says `other-version` |
+| 2. on the desk's computer | from now on the desk knows the two calls |
+| 3. `copies` in `computer.json` on Studio, and a new start there | the version before only warns of the field |
+| 4. `copies` in `desk.json`, and a new start of the desk | the version before does not start with it |
+
+**Back to the version before, without a return:** first take `copies` out of `desk.json`, then the version on the desk's computer, then on the others. Copies and `copies.json` stay, and nobody reads them. **After a return there is no way back** to it: that desk does not start on the line `went-back`. A fault is mended forward. The copies from before the return stay good, for a second `go-back` with this version.
 
 ## 10. One laptop, and one server: the same program
 
@@ -494,7 +665,9 @@ With a server the address is one name that never changes, because every key is t
 | **Words never pick what cannot be undone** | `forbidden-use`: `page-state-final` cannot use what reads words | "A", "yes" and "A, but" are typed into every such question; no pick comes out | `use` takes only a pick |
 | **One consent orders one act** | | two computers, two threads of one, and a `use` from another area take the same one at once; the call is cut before and after each write, with and without an attempt to stop it; the desk forgets a use: one yes is heard at most. When the person answers anew between look and taking, the new words are printed first | computer and desk write the use down before the yes |
 | **An answer comes into the thread once, or the page says that nobody knows** | `decided-in-one-place` for the letter; `faults-reach-the-door` | the run is cut after every single write and call, the network is taken away, and it starts again: the thread holds one letter | `begun` is written first; the mark is looked for |
-| **The wall between areas and people** | `view-is-for-somebody`, `book-is-read-for-somebody`, `doors-in-one-list` | every text of a world carries a word of its own; after each move all bytes that went to a device or a computer are searched for words it may not have. Every door and call, by a computer of each area, named for something and not: a number, a mark or a file of the other area gets the same bytes, after the same reads, as one that never was. With one letter wrong no word of the person reaches a named computer | a door asks who it is, every time. **Limit:** part 5 |
+| **The wall between areas and people** | `view-is-for-somebody`, `book-is-read-for-somebody`, `doors-in-one-list`, `areas-apart` | every text of a world carries a word of its own; after each move all bytes that went to a device or a computer are searched for words it may not have. Every door and call, by a computer of each area, named for something and not: a number, a mark or a file of the other area gets the same bytes, after the same reads, as one that never was. With one letter wrong no word of the person reaches a named computer | a door asks who it is, every time. **Limit:** part 5 |
+| **After a return no answer of the copy orders an act** | | a consent is used, changed or taken back after the copy, on two computers, and the desk goes back: every command on each of them, with every mark and by every way to a yes, ends with no; so it does when the reply to `use` was lost before. The same after a second return, and when the old desk answers again | the desk refuses by the number of the question, before it looks at the name of the call; each computer refuses by `went_back`, before it looks at its own lines. **Limit:** what a thread had read and needed no `use`; and a computer whose `went-back.json` was deleted while the old desk runs again, for there an old yes counts |
+| **A copy is good only when it was read back** | | the copy is cut after every write and call, a byte of each file is changed on the disk, a line is taken out of each journal: `copy.json` is never there | the copier reads from the disk what it wrote |
 | **What an agent wrote is only text** | `only-text-is-drawn`, `page-asks-only-here` | a question full of tags, scripts and addresses is drawn as it is written | the policy of the page. **Limit:** a page to click can still send packets by WebRTC |
 | **Missing or unknown means closed** | `missing-means-closed` | every line is taken out of the settings, and every field out of a question, a letter and `computer.json`, in turn: nothing gets easier | the service does not start on settings it cannot read |
 | **The print covers what is seen** | `page-asks-only-here`, `nothing-from-outside` for doors | one byte of each file and each header is changed: another print each time | the desk serves only from its list |
@@ -521,6 +694,15 @@ With a server the address is one name that never changes, because every key is t
 
 **One test for questions of Whycheck**, with two areas. Studio asks with the line of the design in the details. Hanna answers, and once more while the thread is closed. Attic, of the same area, finds the mark of the second answer by the product, and `show` gives it line and answer. The coordinator closes a second question with that answer, and `show` names the first one there. Mill, of the other area, hears of both what it hears of a question that never was.
 
+**The copy and the way back** are played in the world of two areas. Studio keeps the copies, and in one test Mill asks for them. The copy is cut at every write and call and begun again, and so is `go-back`, after Attic died and a new computer got its address. Beside what part 11 names:
+
+- a journal is written anew between two pieces, a line cannot be read, the disk is not plugged in or full, a file is damaged on Attic;
+- the clock goes on for 51 hours, by day and by night, and Attic was off meanwhile;
+- two returns to one copy, a minute apart and a day apart: no number and no mark comes twice;
+- an answer had been in its ten seconds, on its way, begun, and in the thread in doubt when the copy was made;
+- a question whose asker never heard the number is asked again after the return;
+- Mill hears of the return nothing that tells how much Home has asked.
+
 **From outside,** in `test/outside/`: the shipped service is started once, and every kind of asker tries every door. Then the command as it is typed, and the script of the plugin.
 
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the key window, the locked frame, the worker, the policy, no network and back.
@@ -531,7 +713,7 @@ With a server the address is one name that never changes, because every key is t
 
 ## 13. The law
 
-`lawcheck check --full --strict` judges the repository, and `node .lawcheck/faults/plant.mjs` plants some 250 mistakes. The hook `.githooks/pre-commit` asks the law before every commit, and the job `check` at GitHub asks all of it again with the types and the tests (`checked-by-a-machine`). A looser rule or a new exception in `allowed.mjs` is a question for the owner of the project.
+`lawcheck check --full --strict` judges the repository, and `node .lawcheck/faults/plant.mjs` plants some 270 mistakes. The hook `.githooks/pre-commit` asks the law before every commit, and the job `check` at GitHub asks all of it again with the types and the tests (`checked-by-a-machine`). A looser rule or a new exception in `allowed.mjs` is a question for the owner of the project.
 
 **What each rule stops and why, and what each type may use,** stands in `.lawcheck/law.yaml` alone; `lawcheck explain <path>` says it for one file.
 

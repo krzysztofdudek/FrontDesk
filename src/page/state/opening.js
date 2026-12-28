@@ -38,6 +38,7 @@ function endOf(state, { item }) {
   const end = (state.given.ended ?? []).find((one) => one.item === item.item);
   if (end?.why === 'settled') return { why: 'settled', quotes: end.quotes, at: end.at };
   if (end?.why === 'answered-before') return { why: 'answered-before', quotes: end.quotes ?? null, at: end.answered ?? null };
+  if (end?.why === 'went-back') return { why: 'went-back' };
   if (end?.why !== 'answered') return { why: 'withdrawn', reason: end?.says ?? null };
   return { why: end.device === null ? 'by-other' : 'elsewhere', person: end.person, device: end.device, answer: { kind: item.kind, options: answersOf(item), option: answersOf(item)[end.pick - 1] ?? null }, at: end.at };
 }

@@ -53,4 +53,5 @@ ${new URL(address).hostname === 'localhost' ? stepsAlone(folder, address, person
 2. Start the desk: front-desk-service ${folder}
 3. Let the first key of ${person} in: front-desk first-key
 4. On each other computer: front-desk-service, and then front-desk trust with the 20 digits that the page shows.
+5. Let one of them keep a copy of the desk: docs/a-desk-of-your-own.md, "Copy your desk".
 A computer that comes later goes into "computers" of that file, and the desk is started again.`}`;

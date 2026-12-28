@@ -18,11 +18,12 @@ export const withdraw = (questions: Questions, who: Seer, call: Once, { item, th
   return isHeld(one.asked) ? refuse('answered') : done({ kind: 'withdrawn', at: now, once: call, item: `${item}`, why, quotes, cites: null, tells: !isOwn && one.thread !== null });
 });
 /** The coordinator closes a question that was answered before. `cited`: that answer, or null when there is none for this computer. */
-export const close = (questions: Questions, who: Seer, call: Once, { item, cites }: Pick<CallOf<'close'>, 'item' | 'cites'>, { now, isHeld, isCoordinator, cited }: Around & { cited: { mark: string; says: string | null } | null }): Promise<Result<Gives>> => once(questions, who, call, (book) => {
+export const close = (questions: Questions, who: Seer, call: Once, { item, cites }: Pick<CallOf<'close'>, 'item' | 'cites'>, { now, isHeld, isCoordinator, cited }: Around & { cited: { mark: string; says: string | null; /** It lay in the copy to which the desk went back. */ isCopied: boolean } | null }): Promise<Result<Gives>> => once(questions, who, call, (book) => {
   const one = questionFor(who, book, `${item}`);
   if (!one || one.ended) return refuse('gone');
   if (!(isCoordinator === true)) return refuse('not-yours');
   if (cited === null || cites === item) return refuse('gone:cites');
+  if (cited.isCopied) return refuse('went-back');
   return isHeld(one.asked) ? refuse('answered') : done({ kind: 'withdrawn', at: now, once: call, item: `${item}`, why: null, quotes: cited.says, cites: cited.mark, tells: one.thread !== null });
 });
 /** What became of the letter that says that a question was closed. */

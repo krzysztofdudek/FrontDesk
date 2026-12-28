@@ -4,9 +4,10 @@ import { moved, type Became } from '../../shared/domain/letter.ts';
 import { before, type Once } from '../../shared/domain/once.ts';
 import { done, refuse, type Result } from '../../shared/domain/result.ts';
 import type { Thread } from '../../shared/domain/thread.ts';
+import { isInCopy } from '../../shared/domain/went-back.ts';
 import type { Journal } from '../../shared/ports/journal.ts';
 import { after, EMPTY, keptFor, nextFor, openFor, questionFor, wordsOf, type Book, type Gives, type Line, type Question as Standing } from '../domain/book.ts';
-import { printed, printOf } from '../domain/question.ts';
+import { needsFinger, printed, printOf } from '../domain/question.ts';
 import { readLine, writeLine } from '../forms/questions.ts';
 import type { Asked, CallOf, Question } from '../forms/wire.ts';
 
@@ -70,6 +71,8 @@ export const change = (questions: Questions, who: Seer, call: Once, { item, prin
   if (!isAsker(one, call, thread)) return refuse('not-yours');
   if (one.asked.print !== print) return refuse('changed');
   if (isHeld(one.asked)) return refuse('answered');
+  /** An answer to it orders nothing any more, whatever it asks for from now on. */
+  if (needsFinger({ ...one.asked, kind: question.kind, shown: question }) && isInCopy(book.back, item)) return refuse('went-back');
   if (!isDue(question, now)) return refuse('bad-call:question.by');
   if (isFull) return refuse('no-room');
   const { print: _, ...before } = one.asked;

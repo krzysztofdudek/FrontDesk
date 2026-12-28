@@ -20,6 +20,7 @@ const WRONG: Readonly<Record<Bad['why'], (field: string) => string>> = {
   'no-area-name': (field) => `"${field}" has to be the name of the area as the desk knows it, on one line, in at most 60 characters`,
   'no-ending': (field) => `"${field}" has to be how the titles of the threads end that stay, those of leads, such as " • Lead"`,
   'no-title': (field) => `"${field}" has to be the whole title of the thread that coordinates the area, on one line, in at most 120 characters`,
+  'no-folder': (field) => `"${field}" has to be the whole path of a folder, from / or from ~/, in letters, digits, spaces and . _ - ~ ' ( ) [ ] & + ,`,
 };
 /** Where the questions of this computer go. */
 export const placeOf = (where: Where) => {
@@ -105,12 +106,14 @@ export const noChecks = (why: 'no-keys' | 'damaged' | 'could not ask') => why ==
 type Copy = { is: 'none' } | { is: 'unknown'; why: 'closed' | 'damaged' | 'ahead' } | { is: 'failed' | 'old' | 'holds'; tried: string; copied: string | null; where: string };
 const UNKNOWN = { closed: 'cannot be read', damaged: 'holds something that this version cannot read', ahead: 'names a moment that has not come yet' } as const;
 const GOES_ON = 'Questions go out all the same.';
-/** How it stands with the daily copy, on the computer of the desk alone. `folder`: that of the desk, or null when this computer cannot read where it is. */
-export const copy = (folder: string | null, one: Copy) => {
-  if (one.is === 'none') return `Nobody has told this desk of a copy, so everything it keeps lies in one folder, ${folder}, and goes with it. How a program that makes one says so: docs/architecture.md, "A copy of the whole".`;
-  if (one.is === 'unknown') return `Nobody knows whether the copy of this desk holds: ${folder === null ? '~/.config/front-desk/beside.json, which says where the desk is,' : `${folder}/copied.json`} ${UNKNOWN[one.why]}. ${folder === null ? 'The service of the desk writes it anew when it starts again.' : 'Whoever makes the copy has to look.'} ${GOES_ON}`;
+/** How it stands with the daily copy, on the computer of the desk alone. `folder`: that of the desk, or null when this computer cannot read where it is. `keeper`: the computer that its settings name for the copy. */
+export const copy = (folder: string | null, one: Copy, keeper: string | null) => {
+  const looks = keeper === null ? 'Whoever makes it has to look.' : `front-desk status on ${keeper} says why.`;
+  if (one.is === 'none' && keeper !== null) return `Nobody has told this desk of a copy, though ${folder}/desk.json names "${keeper}" for it. ${looks} ${GOES_ON}`;
+  if (one.is === 'none') return `Nobody has told this desk of a copy, so everything it keeps lies in one folder, ${folder}, and goes with it. How another computer keeps one: docs/a-desk-of-your-own.md, "Copy your desk".`;
+  if (one.is === 'unknown') return `Nobody knows whether the copy of this desk holds: ${folder === null ? '~/.config/front-desk/beside.json, which says where the desk is,' : `${folder}/copied.json`} ${UNKNOWN[one.why]}. ${folder === null ? 'The service of the desk writes it anew when it starts again.' : keeper === null ? 'Whoever makes the copy has to look.' : looks} ${GOES_ON}`;
   const last = one.copied === null ? 'None has held yet.' : `The last one that held was begun ${when(one.copied)}`;
   if (one.is === 'holds') return `The desk has a copy: ${last.replace(/^T/, 't')} and lies at "${one.where}".`;
   const lies = one.copied === null ? `${last} It should lie at "${one.where}".` : `${last}${one.is === 'old' ? ', more than two days ago' : ''}, and should lie at "${one.where}".`;
-  return `${one.is === 'old' ? 'The copy of this desk is too old.' : `The copy of this desk failed ${when(one.tried)}.`} ${lies} Whoever makes it has to look. ${GOES_ON}`;
+  return `${one.is === 'old' ? 'The copy of this desk is too old.' : `The copy of this desk failed ${when(one.tried)}.`} ${lies} ${looks} ${GOES_ON}`;
 };

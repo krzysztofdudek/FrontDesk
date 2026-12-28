@@ -3,6 +3,7 @@ import test from 'node:test';
 import { opensWith, readDesk } from '../../../src/people/forms/desk.ts';
 import { badDesk } from '../../../src/words/typed/service.ts';
 import saved from '../../saved/people/desk/1.json' with { type: 'json' };
+import withCopies from '../../saved/people/desk/1-copies.json' with { type: 'json' };
 
 type Settings = typeof saved;
 const NEEDED = ['form', 'desk', 'address', 'network', 'port', 'areas', 'computers', 'people'];
@@ -132,4 +133,16 @@ test('a text that is no object of JSON opens nothing, whatever stands in it', ()
   const twice = changed(() => {}).replace(/^( *)"port": .*$/m, '$&\n$1"port": "y",');
   const last = readDesk(twice);
   assert.match(lineIn(twice, last.ok ? 0 : last.line) ?? '', /^"port": "y"/);
+});
+
+test('one computer that the settings name may copy the whole desk, and no list, no unknown name and no computer alone', () => {
+  const [read, none] = [readDesk(JSON.stringify(withCopies)), readDesk(changed(() => {}))];
+  assert.ok(read.ok && none.ok);
+  assert.deepEqual([read.value.copies, opensWith(read.value).rights.copies, none.value.copies, opensWith(none.value).rights.copies], ['Studio', ['Studio'], null, []]);
+  for (const [copies, why] of [['Mill', 'unknown-computer'], ['studio', 'unknown-computer'], [['Studio'], 'no-name'], [null, 'no-name'], [true, 'no-name'], ['', 'no-name']] as const) {
+    const wrong = readDesk(changed((one) => { one.copies = copies; }));
+    assert.deepEqual(!wrong.ok && [wrong.why, wrong.field], [why, 'copies'], `${copies}`);
+  }
+  const lone = readDesk(changed((one) => { Object.assign(one, { address: 'http://localhost:4600', network: 'localhost', computers: [one.computers[0]], areas: [one.areas[0]], confirms: [], alarms: [], people: [{ name: 'Hanna Wilk', runs_the_page: true, keys: [] }], copies: 'Attic' }); }));
+  assert.deepEqual(!lone.ok && [lone.why, lone.field], ['only-one', 'copies']);
 });

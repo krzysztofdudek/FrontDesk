@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { agentsComputer, SET_UP } from '../../../sim/command.ts';
 import former from '../../saved/asking/computer/1.json' with { type: 'json' };
+import withCopies from '../../saved/asking/computer/1-copies.json' with { type: 'json' };
 import withLead from '../../saved/asking/computer/1-coordinator.json' with { type: 'json' };
 import letters from '../../saved/asking/letters/1.json' with { type: 'json' };
 
@@ -62,6 +63,17 @@ test('a bad file is never taken for a missing one: it names the field, and what 
     assert.match(came.says, says, JSON.stringify(settings));
     assert.match(came.says, /is bad: .*mend it.*ask in the chat/s);
   }
+});
+
+test('a computer may name the folder of its copies, by its whole path and in letters that can go into a terminal', async () => {
+  const says = async (settings: object) => { const { code, says } = await agentsComputer({ settings }).types('status'); return [code, says] as const; };
+  const plain = await says({ ...SET_UP });
+  for (const copies of ['/srv/copies/front-desk', '~/copies', "/srv/copies (2)/Hanna's desk", 'D:\\Copies']) assert.deepEqual(await says({ ...SET_UP, copies }), [5, `${plain[1]}\nNo copy of the desk "attic" yet: ${copies} is not there. Is its disk plugged in?`], copies);
+  for (const copies of ['copies', './copies', '~', '/', '', null, ['/srv/copies'], '/srv/\u001b[31m', '/srv/copies\n', '/srv/a:b']) {
+    const [code, said] = await says({ ...SET_UP, copies });
+    assert.deepEqual([code, /"copies" has to be the whole path of a folder/.test(said)], [5, true], JSON.stringify(copies));
+  }
+  assert.match((await says(withCopies))[1], new RegExp(`No copy of the desk .*: ${withCopies.copies} is not there`));
 });
 
 test('another form is a bad file, whatever else stands there, and nothing of it is read', async () => {

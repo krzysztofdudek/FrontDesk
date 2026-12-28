@@ -66,6 +66,7 @@ const REFUSED = {
   changed: (entry) => ({ says: ['changed'], shape: 'wait', look: 'am', acts: [act('open-again', 'openNew', entry.id)] }),
   gone: () => ({ says: ['gone'], shape: 'wait', look: 'am' }),
   used: () => ({ says: ['usedUp'], shape: 'bad' }),
+  'went-back': (entry, tells) => ({ says: ['wentBack'], shape: 'wait', look: 'am', acts: toTell(entry, tells) }),
   /** The page on which it was given was another one than the computers know. */
   'page-differed': (entry, _tells, row) => ({ says: ['notCounted', 'doubt', 'nobodyKnowsShown', ...row === null ? [] : ['waitsAgain']], doubt: entry.not_signed, shape: 'wait', look: 'am', acts: row === null ? [] : [act('open', 'openQuestion', row)] }),
   'bad-signature': (entry) => ({ says: ['badSignature'], shape: 'bad', acts: [act('open-again', 'answerAgain', entry.id)] }),

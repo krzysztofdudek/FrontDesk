@@ -35,13 +35,16 @@ export const AREAS = {
   computers: ['people'],
   calls: ['people', 'words'],
   asking: ['people', 'questions'],
+  copies: ['people', 'questions'],
 };
 /** The programs that are put together in src/apps/, each with the areas it is built from. */
 export const BUILT_FROM = {
-  desk: ['words', 'people', 'print', 'questions', 'answers', 'talk', 'computers', 'calls'],
+  desk: ['words', 'people', 'print', 'questions', 'answers', 'talk', 'computers', 'calls', 'copies'],
   page: ['print', 'words'],
   carrier: ['print', 'asking', 'people', 'questions'],
-  command: ['asking', 'people', 'questions', 'print'],
+  command: ['asking', 'people', 'questions', 'print', 'copies'],
+  /** Keeps the copies of a desk on another computer, and goes back to one. It alone opens a folder with everything in it away from the desk. */
+  copier: ['copies', 'asking', 'people', 'questions', 'answers', 'talk'],
 };
 
 /** Builds what is signed, and checks it. The checker is one file that any other program can take as it stands, so it holds the forms by itself. */
@@ -84,6 +87,8 @@ export const GIVES = 'src/apps/desk.ts';
 /** The one file that says whether a person may see something, and the type that proves it was asked. */
 export const MAY = 'src/people/domain/may.ts';
 export const SEER = 'Seer';
+/** The one place whose views give out what belongs to every area at once, with the right that the settings give one computer for it. Each of them asks for that right before anything else. */
+export const GIVES_ALL = { views: /^src\/copies\/views\//, asks: 'hasRight', right: 'copies' };
 
 /** The places where something is signed. A person's key lies in the device. The computer has a key of its own, and one with which it asks a service to wake a phone. */
 export const SIGNS_ON_THE_PAGE = ['src/page/device/passkey.js', 'src/page/device/session.js'];

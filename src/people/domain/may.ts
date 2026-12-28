@@ -21,8 +21,8 @@ export type Seer = {
   /** The other areas whose consents the settings let this computer carry out. */
   readonly confirms: readonly string[];
 };
-/** What only some computers may, each by its own list in the settings: hear the answers of its area for another program, send an alarm, and print the digits by which the first key of whoever runs the page comes in. */
-export const RIGHTS = ['answers', 'alarms', 'first-keys'] as const;
+/** What only some computers may, each by its own list in the settings: hear the answers of its area for another program, send an alarm, print the digits by which the first key of whoever runs the page comes in, and copy the whole desk, of every area. */
+export const RIGHTS = ['answers', 'alarms', 'first-keys', 'copies'] as const;
 export type Right = (typeof RIGHTS)[number];
 /** A computer as the settings name it. */
 export type Computer = { name: string; area: string; rights: ReadonlySet<Right>; confirms: readonly string[] };
@@ -36,6 +36,8 @@ export const seerOf = ({ name, runsThePage, projects, areas }: Person, device: S
 export const stranger = (): Seer => seer({ name: null, runsThePage: false, projects: [], areas: [], device: null, computer: null, area: null, rights: NONE, confirms: [] });
 /** A computer that the settings name asks for the agents that work there. */
 export const computerSeer = ({ name, area, rights, confirms }: Computer): Seer => seer({ name: null, runsThePage: false, projects: [], areas: [], device: null, computer: name, area, rights, confirms });
+/** The desk itself, by its own name, when it has something to say of itself. It sends an alarm to whoever runs the page, and nothing else is open to it. */
+export const deskSeer = (name: string, area: string): Seer => computerSeer({ name, area, rights: new Set<Right>(['alarms']), confirms: [] });
 export const isComputer = (who: Seer): who is Seer & { computer: string } => who.computer !== null;
 /** Whether something of this area is there for a computer. Of another area it learns nothing, not even that there is something. */
 export const isOfArea = (who: Seer, area: string): who is Seer & { computer: string } => isComputer(who) && who.area !== null && who.area === area;

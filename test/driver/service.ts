@@ -59,10 +59,10 @@ export async function shipped(t: TestContext) {
   t.after(network.close);
   await home.put('certificate.pem', network.certificate);
   await home.put('ahead.mjs', AHEAD);
-  const env = { PATH: process.env['PATH'], HOME: home.path(''), NODE_EXTRA_CA_CERTS: home.path('certificate.pem'), NODE_USE_ENV_PROXY: '1', HTTPS_PROXY: network.server };
-  /** Starts one of them, and hears what it says until it ends or says this. */
-  async function starts(name: string, words: readonly string[], { until, isLater = false }: { until?: RegExp; isLater?: boolean } = {}) {
-    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', ...isLater ? ['--import', home.path('ahead.mjs')] : [], program(name), ...words], { cwd: home.path(''), env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = { PATH: process.env['PATH'], NODE_EXTRA_CA_CERTS: home.path('certificate.pem'), NODE_USE_ENV_PROXY: '1', HTTPS_PROXY: network.server };
+  /** Starts one of them, and hears what it says until it ends or says this. `on`: the folder of another computer, which has a home of its own. */
+  async function starts(name: string, words: readonly string[], { until, isLater = false, on = '' }: { until?: RegExp; isLater?: boolean; on?: string } = {}) {
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', ...isLater ? ['--import', home.path('ahead.mjs')] : [], program(name), ...words], { cwd: home.path(on), env: { ...env, HOME: home.path(on) }, stdio: ['ignore', 'pipe', 'pipe'] });
     let said = '';
     const ended = new Promise<number | null>((resolve) => { child.once('close', resolve); });
     const heard = new Promise<void>((resolve) => { for (const one of [child.stdout, child.stderr]) one.setEncoding('utf8').on('data', (part) => { said += part; if (until?.test(said)) resolve(); }); });

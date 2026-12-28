@@ -1,6 +1,6 @@
 // Whatever leaves the server is made by a view, for one person. `Seer` is given out by one file, and only after it asked
 // what that person may see; so a view that takes it cannot be made without the question.
-import { GIVES, MAY, SEER, SEES_ALL } from './lib/project.mjs';
+import { GIVES, GIVES_ALL, MAY, SEER, SEES_ALL } from './lib/project.mjs';
 import { child, takenFrom, textIn, walk } from './lib/tree.mjs';
 
 const FUNCTIONS = ['function_declaration', 'arrow_function', 'function_expression'];
@@ -36,6 +36,17 @@ function given(all, text, views) {
   });
 }
 
+/** Where a whole desk goes out no area is asked for, so nothing but the right stands in the way: the function is one choice, and without the right it gives null. */
+function closedToOthers(one, first, text, fromPeople) {
+  const [body, returned] = [child(one, 'body'), resultsOf(one)];
+  const does = body?.type === 'statement_block' ? body.children.filter(({ named, type }) => named && type !== 'comment') : [];
+  const made = does.length > 1 ? null : bare(returned[0]);
+  const asks = made?.type === 'ternary_expression' ? bare(child(made, 'condition')) : null;
+  if (asks?.type !== 'call_expression' || !fromPeople.includes(GIVES_ALL.asks)) return false;
+  const given = child(asks, 'arguments')?.children.filter(({ named }) => named).map(text) ?? [];
+  return text(child(asks, 'function')) === GIVES_ALL.asks && given.length === 2 && given[0] === text(child(first, 'pattern')) && given[1] === `'${GIVES_ALL.right}'` && text(child(made, 'alternative')) === 'null';
+}
+
 export async function check({ files: [file] }) {
   const { root } = await file.tree();
   const text = textIn(file);
@@ -55,6 +66,7 @@ export async function check({ files: [file] }) {
   }
   if (file.path === GIVES) out.push(...given(all, text, views));
   if (!/\/views\//.test(file.path)) return out;
+  const fromPeople = GIVES_ALL.views.test(file.path) ? await takenFrom(file, (path) => path === 'src/people/offers.ts') : [];
   for (const { node } of all.filter(({ node: one }) => one.type === 'export_statement')) {
     const made = child(node, 'declaration');
     const given = made?.type === 'function_declaration' ? [made] : (made?.children ?? []).filter((one) => one.type === 'variable_declarator').map((one) => child(one, 'value')).filter((one) => FUNCTIONS.includes(one?.type));
@@ -63,6 +75,7 @@ export async function check({ files: [file] }) {
     for (const one of given) {
       const first = child(one, 'parameters')?.children.find(({ named }) => named);
       if (!new RegExp(`:\\s*${SEER}$`).test(text(first))) out.push({ line: one.line, message: `makes something that leaves the server and does not say for whom; its first parameter is a ${SEER}` });
+      else if (GIVES_ALL.views.test(file.path) && !closedToOthers(one, first, text, fromPeople)) out.push({ line: one.line, message: `gives out what belongs to every area; write it as ${GIVES_ALL.asks}(<the ${SEER}>, '${GIVES_ALL.right}') ? … : null` });
     }
   }
   return out;

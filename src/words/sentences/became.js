@@ -23,6 +23,7 @@ export const became = {
   writeAbout: 'Write about it',
   first: '{person} answered first, at {time}: {answer}. Your answer does not count.',
   changed: 'The question changed before your answer arrived, so your answer does not count.', openNew: 'Open the new one',
+  wentBack: 'Front Desk went back to a copy, and nobody knows whether this was already done. Nothing was done with your answer. Have it asked anew.',
   gone: 'The project withdrew the question before your answer arrived. Your answer does not count.',
   hasConsent: '{project} has your consent. Nothing has gone out yet.', hasAnswer: '{project} has your answer. Nothing has been done yet.',
   takeConsentBack: 'Take the consent back', takeAnswerBack: 'Take the answer back',

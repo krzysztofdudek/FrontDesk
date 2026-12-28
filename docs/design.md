@@ -227,7 +227,7 @@ $ front-desk setup ~/desk --person "Hanna Wilk" --computer "Laptop=BMicdnEYt...@
 ~/desk/desk.json says now: the desk "ask" at https://ask.hannawilk.example listens on port 4600 of this computer and takes questions from Attic, Laptop. Hanna Wilk runs the page.
 ```
 
-It goes on with what is left to do, in order: the web server with its certificate, the start, the first key, the other computers. What somebody typed wrong is named, and then nothing is written. So is a computer of another area than that of the desk: a new desk has one area, and what is kept apart never comes into it without a word. **A file that is there is never changed:** it ends with 1, and the same line typed again says the same as before. More areas, a coordinator and leads are written into the files by hand.
+It goes on with what is left to do, in order: the web server with its certificate, the start, the first key, the other computers, and the copy (part 12). What somebody typed wrong is named, and then nothing is written. So is a computer of another area than that of the desk: a new desk has one area, and what is kept apart never comes into it without a word. **A file that is there is never changed:** it ends with 1, and the same line typed again says the same as before. More areas, a coordinator and leads are written into the files by hand.
 
 **For a computer alone** nobody needs a name in a network or a certificate. The page stands at `http://localhost` and a port, on a computer that one person uses, and no phone and no other computer reaches it:
 
@@ -303,7 +303,7 @@ Halden is an area: work kept apart, on computers of its own.
 
 **The coordinator belongs to Hanna's own projects** and hears nothing of Halden. When her words to it name Halden, the page says so, and they go out only with **Send to the coordinator**. `#area-words` Where others have "Tell the coordinator", a question or an alarm of Halden has **Copy for an agent**. `#area-no-thread` `#area-fault`
 
-**The computers of one area learn nothing of the other.** A computer asks, reads, finds and gets letters for its own area alone, which the settings of the desk name. Any other number is "not here", and each area has its own numbers. Only a consent reaches across (part 10).
+**The computers of one area learn nothing of the other.** A computer asks, reads, finds and gets letters for its own area alone, which the settings of the desk name. Any other number is "not here", and each area has its own numbers. Only a consent reaches across (part 10). The one computer that keeps the copies of the desk can read every area (part 12).
 
 **This page opens the questions of every area.** Somebody who changed it for minutes could have read them, and the comparison finds that only afterwards.
 
@@ -701,20 +701,145 @@ The same two say it when the service that brings the letters has ended. What it 
 No answer comes into a thread of this computer: the service of Front Desk that brings them does not run. Whoever set this computer up has to start it, and they come by themselves. What was answered: front-desk show <number>
 ```
 
-**On the desk's computer** `front-desk status` ends with 5 as well when its daily copy is too old, when the last one failed, or when nobody can tell. Questions still go out, and it says so:
-
-```
-The copy of this desk is too old. The last one that held was begun 2026-12-25 02:00 UTC, more than two days ago, and should lie at "Studio:/srv/copies/front-desk". Whoever makes it has to look. Questions go out all the same.
-```
-
-Where all is well it says from when the copy is. A desk that nobody ever told of one says that in one line, and it is no fault:
-
-```
-Nobody has told this desk of a copy, so everything it keeps lies in one folder, /srv/front-desk, and goes with it. How a program that makes one says so: docs/architecture.md, "A copy of the whole".
-```
+**On the desk's computer** `front-desk status` ends with 5 as well when the copy of the desk is too old, when the last one failed, or when nobody can tell (part 12).
 
 A key that was added to the settings after the first start stands there too, with its line, and changes no end.
 
 The rest of `doubts` is no part of `front-desk status`: that one ends by whether questions and answers go through and the desk is safe, and a script that asks before it types would take an old doubt for a silent desk.
 
 A page that differs cannot be trusted to say so, so an agent says it in its chat first (not built yet). A computer that slept meanwhile does not notice. With one computer nobody compares. One that did so before goes on, and Your keys says "Only Attic compares this page, and Attic also serves it." (not built yet)
+
+## 12. The copy of the desk
+
+All that the desk keeps lies in one folder on one disk. So another computer fetches a copy every day.
+
+### Who keeps it
+
+Both say yes in their own file, by hand. In `desk.json` on Attic, where the desk runs, stands `"copies": "Studio"`, and in `computer.json` on Studio `"copies": "/srv/copies/front-desk"`. The service on Studio fetches the copy, and no other computer gets it. The folder has to be there already, for a disk may not be plugged in. Only the account of Front Desk can open what Studio writes there.
+
+### What a finder can do with it
+
+In it are the questions, the signed answers, the talk, the people with the public halves of their keys, the files, and `desk.json`. No key that signs or calls is in it, and no address of a device. On a disk that knows no accounts, such as most sticks, everybody on Studio can read it.
+
+**It is not locked: whoever finds it can read every question of every area, and can answer none.** So every area must be allowed on Studio, and the system there locks the disk. A lock would need a key that a person keeps for years, and nobody would notice its loss in time.
+
+### How it is made
+
+- **Once a day,** as soon after midnight as Studio is awake and the desk answers. After a failure it tries again every hour.
+- **Whole, while the desk goes on working.** The desk first says of what the copy consists, up to the last whole line, with the sum of each piece. When a piece changed on the way, Studio begins again with a new list.
+- **Tried every time.** Studio reads the copy back from its disk and holds every sum against it. It counts only when all four journals read whole, `desk.json` reads and fits their people and keys, and no line is missing against the one before, or the one from which the desk went on.
+- **Fourteen stay,** with each file once, also what the desk throws away meanwhile. An older one goes only when a new one has held. When less than 5 GB would stay free, there is no new one.
+- **When a line is missing that the last copy has, no copy holds any more,** and `status` on Studio says so. After somebody took a line out on purpose, they move the older copies to another place, and the next try begins anew.
+
+### Who hears of it
+
+**On the computer of the desk** `front-desk status` ends with 5 when the last good copy is older than 50 hours, when the last try failed, or when nobody can tell. It says from when the last good one is, where it should lie, and that questions go out all the same. When `desk.json` names Studio, it adds "front-desk status on Studio says why", and a copy that never came is a fault too.
+
+Else it says from when the copy is, or that nobody has told it of any, which is no fault.
+
+**On Studio** it says one of these, the second with 5. For a file that is damaged on Attic it gives its name, its sum and the question beside which it stands, for until that file is whole again no copy holds. When a file is missing on Attic, the copy counts without it, for otherwise none would ever hold again:
+
+```
+This computer keeps 14 copies of the desk "ask" in /srv/copies/front-desk. The last one is of 2026-12-28 00:03 UTC and was read back whole.
+On a disk that knows no accounts, such as most sticks, everybody on this computer can read them.
+
+No copy of the desk "ask" since 2026-12-28 00:03 UTC: /srv/copies/front-desk is not there. Is its disk plugged in?
+```
+
+**A file that is missing on Attic** is named under these lines, with its question and with the last copy that still has it whole. `status` ends with 5 until a new copy finds the file on Attic again:
+
+```
+The file "plan.png" of question 1001 is missing on the computer of the desk. The copy of 2026-12-27 00:02 UTC still has it, until 14 newer ones lie here: copy what begins with 5d1f… in /srv/copies/front-desk/files into the folder "files" of the desk.
+The file "list.png" of question 90001 is missing on the computer of the desk. No copy here has it.
+```
+
+What the desk threw away by its own rule is not missing: 90 days after the end of a question, or because an answer was taken back. Neither is a file that is still on its way in. Of an answer that the desk refused as it came nobody can tell whether its files ever arrived, so those are not named.
+
+**On the page** stands an alarm of the desk itself (part 9) once the copy is older than 50 hours, never at night. The next good copy ends it:
+
+```
+The copy of Front Desk is too old
+The last good one is of 25 December, 2:00, on Studio. If the disk of Attic fails now, all that came
+since is lost. An agent on Studio sees the reason with front-desk status.
+```
+
+When there never was a good copy, it says so, and since when the desk waits for one.
+
+### The way back
+
+Attic is dead. A new computer gets its address, the copies, and Front Desk in the version of Studio. One command does the rest:
+
+```
+$ front-desk go-back /srv/copies/front-desk ~/desk --name Attic
+The copy of 2026-12-28 00:03 UTC is whole: 152 questions, 148 answers, 31 files. Nothing is written yet.
+Here it is 2026-12-28 16:40 UTC. If not, set the clock first.
+These keys opened the page then:
+  4471  Hanna Wilk, Phone, last used 2026-12-27
+  8385  Hanna Wilk, Laptop, last used 2026-12-20
+  2206  Omar Lind, Phone, last used 2026-12-22
+One that was removed since would open it again. Ask who still has which, and type the same with --keys 4471,2206, or --keys none. Any other ends.
+
+$ front-desk go-back /srv/copies/front-desk ~/desk --name Attic --keys 4471,2206
+~/desk is the desk "ask" as it was 2026-12-28 00:03 UTC, and this computer is "Attic". New questions begin at 2150.
+2 answers had not reached their agent, and are taken back: 140, 149.
+2 open questions would order an act, and are closed: 144, 147.
+2 answers order an act and were not used: 146, 150. Nobody can use them now.
+3 open questions came from the old Attic, and no thread gets their answers: 139, 142, 151. Whoever leads their area withdraws them, and asks anew what is needed.
+
+Next:
+1. The old Attic never starts the desk with its disk again: end its service, or empty that disk.
+2. Start the desk: front-desk-service ~/desk
+3. Let each key count on this computer: front-desk trust, with the 20 digits that the page shows.
+4. On every other computer: front-desk distrust 8385 1174 6620 3391 5048 --quotes "..."
+5. Turn on notifications on each device.
+```
+
+It makes new keys, writes `computer.json` out of the copied `desk.json`, and puts the new public key there. After `--keys none` the third step is "Let the first key of Hanna Wilk in: front-desk first-key --again". With several areas it says for each where new questions begin.
+
+**In no copy** are the web server with its certificate, the start of the service, and Attic's own `lasting` and `wording.json`. With Caddy's `tls internal` every device and computer has to trust the new root first.
+
+It takes the newest copy that is whole, says so when a newer one is not, and gives the folder its name last. Typed again after a cut, it goes on with the key and the `computer.json` that it wrote; a cut one ends with 5. It writes nothing and ends with 1 without `--keys`, and when the folder holds something, this computer belongs to another desk or has the key of another computer of this one, new questions would begin above 1,000,000,000, the copy is of a newer version or does not know the name, the clock stands before the copy, a desk still answers at that address, or nobody who runs the page could open it with the keys that stay.
+
+### What came after the copy
+
+**No answer that the copy held is an order any more, on any computer.** It may have been used, changed or taken back since, and nobody can tell.
+
+- **`use` says NO** to every answer that the copy held, for good, and to every question of it that would order an act, whatever was answered since: "The desk went back to a copy, and nobody knows whether this was used or taken back. Look whether it was done already, then ask anew." When the copy knows for what it was used, it says that, as ever.
+- **`show` and `wait` end with 1.** They print the question, the words and the signature as before, and add: "This is of the copy of 2026-12-28 00:03 UTC. A later answer may be lost. To act on it, ask anew." `close --cites` takes no such answer.
+- **An open question whose answer would order an act is closed,** such as a consent, and its thread hears so. A yes that was not used counts as used, and the page says "Nobody knows whether it went out."
+- **An answer whose letter had not arrived, or had come in doubt, is taken back.**
+- **The desk takes no new answer to a question of the copy that would order an act,** such as a no that somebody turns into a yes. The page says: "Front Desk went back to a copy, and nobody knows whether this was already done. Nothing was done with your answer. Have it asked anew." `#consent-refused-went-back`
+- **Any other open question waits on,** and an answer given now counts, also for `use`. `change` cannot make a consent of it.
+- **The same words asked anew get a new number,** unless their question still waits.
+
+**No number is given out twice,** not after a second return to the same copy either. Questions go on 1,000 higher, the letters to a question 100, and both by one more for each minute since the copy: after 141/1 comes 141/1099.
+
+**Each computer tells its threads what they lost,** out of its own files, also days later. Without T3 Code `list` prints it.
+
+```
+[front-desk back] Look first. At 2026-12-28 16:40 UTC the desk went back to its copy of 2026-12-28 00:03 UTC. It has lost what this thread had since:
+141/2, an answer
+144/1, an answer, used here for "the mail"
+153, a question
+The answers still stand in this thread. Before you do what cannot be undone, look whether it was done already, then ask anew. front-desk list shows what waits: take back what you need no more.
+```
+
+**A computer that has heard of a return believes no desk that does not know it.** Most often the old computer runs again. Nothing is brought, nothing is a yes, no copy is made of it, and every command that needs an answer ends with 5, as `status` does: "The desk that answers now is older than the one that went back at 2026-12-28 16:40 UTC. Nothing it says counts here. Most likely the old computer runs again: end the desk there. Whoever wants that one after all goes back to a copy of it."
+
+**The person reads above the talk,** until opened: "This page went back to 28 December, 0:03. What you answered, changed, wrote or removed after that is not here. See whether your last answers stand as you gave them." `#home-went-back` Beside each question of the copy that waits, in amber: "If you have answered this already, please answer again." `#question-went-back` At one that was closed: "Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew." `#consent-went-back`
+
+### From a program of your own to this one
+
+A program that writes `copied.json` goes on as before until `desk.json` names "copies". To change over, let both run. End your own after two good copies on Studio, and after one `go-back` that worked, on a computer without a network. A version before this one does not start with "copies" in `desk.json`.
+
+What waits for later:
+
+- A copy with one computer alone. Its `status` still says that all lies in one folder.
+- `--day`, for an older copy.
+- Withdrawing what the dead computer had asked.
+- Counts in `status` on Studio.
+- A copy every hour.
+- A lock, for a folder that a cloud keeps.
+- A second computer that keeps copies.
+- Handing back the signed answers that the desk has lost.
+- Words to the coordinator whose number never comes twice.

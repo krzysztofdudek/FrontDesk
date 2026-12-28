@@ -7,7 +7,7 @@ import { byFinger, meIn, moment, waiting } from '../../../sim/past-the-page.ts';
 import { answers, GONE_OUT, SOON, studioIn } from '../../../sim/studio.ts';
 import { consent, decision } from '../../../sim/worlds/agents-ask.ts';
 import { house } from '../../../sim/worlds/hanna-house.ts';
-import * as before from '../../saved/programs/0.1.6.mjs';
+import * as before from '../../saved/programs/0.1.7.mjs';
 import type { Program } from '../../../sim/command.ts';
 
 const [MINUTE, HOUR, DAY] = [60_000, 3_600_000, 24 * 3_600_000];

@@ -13,6 +13,8 @@ type Whole = { sha256: string; bytes: number; by: string | null };
 
 export const isSum = (one: unknown): one is string => typeof one === 'string' && /^[\da-f]{64}$/.test(one);
 const nameOf = ({ sha256, part, by }: Piece) => by === null ? `${sha256}.${part}` : `${sha256}.${part}.${by}`;
+/** The names under which the pieces of a whole file lie. */
+export const piecesOf = ({ sha256, bytes }: { sha256: string; bytes: number }): readonly string[] => Array.from({ length: Math.ceil(bytes / PIECE) }, (_one, part) => nameOf({ sha256, part, by: null }));
 const BY = /^[\da-f]{16}$/;
 export const wordFor = (who: readonly (string | null)[]) => sumOf(JSON.stringify(who)).slice(0, 16);
 
@@ -22,7 +24,7 @@ export const FILES_MOST = 500_000_000;
 export const together = (files: readonly { sha256: string; bytes: number }[]) => [...new Map(files.map(({ sha256, bytes }) => [sha256, bytes])).values()].reduce((sum, bytes) => sum + bytes, 0);
 
 /** `isKept`: something that was taken names this file, so what lies here is right and nobody changes it any more. */
-export async function takePiece(store: FileStore, piece: Piece, bytes: Uint8Array, isKept = false): Promise<Result<null>> {
+export async function takePiece(store: Pick<FileStore, 'bytes' | 'put'>, piece: Piece, bytes: Uint8Array, isKept = false): Promise<Result<null>> {
   if (!isSum(piece.sha256) || !Number.isInteger(piece.part) || piece.part < 0 || piece.part >= PIECES_MOST || bytes.length > PIECE) return refuse('bad-call');
   if (isKept && typeof await store.bytes(nameOf(piece)) !== 'string') return done(null);
   const came = await store.put(nameOf(piece), bytes);
@@ -35,7 +37,7 @@ export const takesWords = (room: Room) => room === 'enough' || room === 'short';
 /** So much stays free for what has to be written also then: that an answer went out, that a key has ended. */
 const LEAST = 200_000_000;
 /** Below this no file comes any more, and what people and agents write still does. */
-const LITTLE = 5_000_000_000;
+export const LITTLE = 5_000_000_000;
 /** How it stands with the disk now. One that took nothing a moment ago is tried, for a number alone does not say that it takes something again. */
 export async function roomIn(store: FileStore, before: Room): Promise<Room> {
   const free = await store.room();
@@ -46,7 +48,7 @@ export async function roomIn(store: FileStore, before: Room): Promise<Room> {
 export const ROOM: Readonly<Record<Written, Room>> = { written: 'enough', 'no room': 'full', 'could not ask': 'closed' };
 
 /** Takes every piece of a file away for which nobody asks any more. What else lies there stays. */
-export async function clearOut(store: FileStore, stays: (sha256: string, by: string | null) => boolean): Promise<void> {
+export async function clearOut(store: Pick<FileStore, 'names' | 'drop'>, stays: (sha256: string, by: string | null) => boolean): Promise<void> {
   const names = await store.names();
   if (names === 'could not ask') return;
   for (const name of names) {
@@ -56,7 +58,7 @@ export async function clearOut(store: FileStore, stays: (sha256: string, by: str
 }
 
 /** Whether every piece is here and together they are the file that was signed. */
-export async function hasFile(store: FileStore, { sha256, bytes, by }: Whole): Promise<boolean> {
+export async function hasFile(store: Pick<FileStore, 'bytes'>, { sha256, bytes, by }: Whole): Promise<boolean> {
   if (!isSum(sha256) || bytes > PIECE * PIECES_MOST) return false;
   const sum = summing();
   let came = 0;
@@ -80,7 +82,7 @@ export async function settles(store: FileStore, { sha256, bytes, by }: Whole): P
   return put === all;
 }
 /** So many bytes of a file that lies here, from this place on, or null when it does not. At its end there are fewer. */
-export async function partOf(store: FileStore, sha256: string, from: number, bytes: number): Promise<Uint8Array | null> {
+export async function partOf(store: Pick<FileStore, 'bytes'>, sha256: string, from: number, bytes: number): Promise<Uint8Array | null> {
   const parts: Uint8Array[] = [];
   for (let at = from; at < from + bytes; at = (Math.floor(at / PIECE) + 1) * PIECE) {
     const piece = await store.bytes(nameOf({ sha256, part: Math.floor(at / PIECE), by: null }));

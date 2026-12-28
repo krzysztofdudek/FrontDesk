@@ -34,7 +34,7 @@ const DIFFERS = [
   { states: 'first-phone first-phone-wrong', more: ['4821 9035'], why: 'what stands in the field is no line of the prototype' },
   { states: 'answers-none', more: ['christmas'], why: 'what stands in the field is no line of the prototype' },
   { states: 'home-answers home-answers-undo', lost: ['In the thread of Returns portal since 17:05', 'In the thread of Carrier rates since 16:20'], more: ['In the thread of Returns portal since 19 December, 17:05', 'In the thread of Carrier rates since 19 December, 16:20'], why: 'an hour of another day is said with its day' },
-  { states: 'question-withdrawn question-closed answered-elsewhere', on: 'p', lost: ['6 questions wait'], more: ['5 questions wait'], why: 'one that has ended waits no more; the prototype counts it until it is closed' },
+  { states: 'question-withdrawn question-closed answered-elsewhere consent-went-back', on: 'p', lost: ['6 questions wait'], more: ['5 questions wait'], why: 'one that has ended waits no more; the prototype counts it until it is closed' },
   { states: 'question-changed', on: 'p', lost: ['How long can a customer send things back?'], more: ['How many days can a customer send things back?'], why: 'the card under the old question shows the new one' },
   { states: 'list', on: 'p', lost: ['Talk'], more: ['Question'], why: 'on a phone the list opens out of a question, and leads back to it' },
   { states: 'question-key-ended', on: 'p', more: ['AnswersAdvised: A'], why: 'with the note above it this question is longer than the screen, so its answers stand in a drawer; the prototype does not measure' },

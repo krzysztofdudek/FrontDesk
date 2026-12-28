@@ -1,12 +1,16 @@
 import { WHY_MOST, type Came, type Command, type Not, type Shown, type Status, type Used } from '../apps/command.ts';
+import type { WentBackTo, Wish } from '../apps/copier.ts';
 import { AGENTS, CHILD, SILENT, TO_THE_PAGE } from '../words/typed/agents.ts';
 import * as answers from '../words/typed/answers.ts';
 import * as asks from '../words/typed/asking.ts';
 import * as doubts from '../words/typed/doubts.ts';
 import * as closes from '../words/typed/closing.ts';
 import * as says from '../words/typed/computer.ts';
+import { copies } from '../words/typed/copies.ts';
+import * as goes from '../words/typed/go-back.ts';
 import * as setup from '../words/typed/setup.ts';
 import { keyAdded, wrongWith } from '../words/typed/service.ts';
+import * as back from '../words/typed/went-back.ts';
 import { HELP, NO_HOOK, notKnown, tooMuch } from '../words/typed/help.ts';
 import { KINDS, noTemplate, templateOf } from '../words/typed/template.ts';
 import { own } from '../shared/both/own.js';
@@ -21,7 +25,7 @@ import { hourIn, markIn, momentIn, numberIn, placed, type Line, type Takes } fro
 export const ENDS = { yes: 0, no: 1, mend: 2, chat: 3, unsure: 4, broken: 5 } as const;
 export type Reply = { code: number; says: string };
 /** What comes in beside the typed words: what another program hands in, and a file by its path, null when it cannot be had. */
-export type Beside = { heard(): Promise<string>; file(path: string): Promise<string | null> };
+export type Beside = { heard(): Promise<string>; file(path: string): Promise<string | null>; /** Makes a desk out of a copy. */ goesBack(wish: Wish): Promise<WentBackTo> };
 
 /** The line of a computer as `front-desk setup` prints it there: its name, its key and its area. A name and an area may hold any mark, and a key none of these two. */
 function computerIn(typed: string): { name: string; key: string; area: string | null } {
@@ -80,6 +84,8 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       case 'stranger': { const { key } = await command.status(); return { code: ENDS.chat, says: asks.stranger(key === null || typeof key === 'string' ? '' : key.public) }; }
       case 'not-noted': return { code: ENDS.broken, says: answers.notNoted };
       case 'not-remembered': return { code: ENDS.broken, says: asks.notRemembered };
+      case 'old-desk': return { code: ENDS.broken, says: back.oldDesk(not.went) };
+      case 'closed-return': return { code: ENDS.broken, says: back.closedReturn };
       case 'other-version': return { code: ENDS.broken, says: asks.otherVersion };
       case 'refused': {
         const { refused, at, why } = not.refused;
@@ -173,7 +179,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       return item === null || cites === null ? wrong(closes.noCites) : answer(await command.close(item, cites), () => closes.closed(item, cites));
     } },
     /** For a script it prints what the desk says, each question in the form `list` of the wire, and all of them at once. */
-    list: { words: ['--all', '--json'], async does({ words }) { return answer(await command.list(words.has('--all')), ({ questions, project, otherwise }) => words.has('--json') ? JSON.stringify({ form: 1, ok: true, more: false, questions }) : asks.waiting(questions, project, otherwise), 'reads'); } },
+    list: { words: ['--all', '--json'], async does({ words }) { return answer(await command.list(words.has('--all'), { tells: !words.has('--json') }), ({ questions, project, otherwise, lost }) => words.has('--json') ? JSON.stringify({ form: 1, ok: true, more: false, questions }) : lines(asks.waiting(questions, project, otherwise), lost && back.lostOutside(lost)), 'reads'); } },
     /** For a script alone: each answer in the form `HEARD` of the wire with what this computer says of it, and the keys. */
     answers: { words: ['--json'], values: ['--since'], async does({ words, values }) {
       const since = momentIn(values.get('--since') ?? '');
@@ -191,7 +197,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       if (!there.ok) return refusal(there.not, 'reads');
       const one = place.mark === null ? there.value.holds : there.value.answers.find(({ mark }) => mark === place.mark) ?? null;
       if (one === null && (place.mark !== null || line.words.has('--proof'))) return { code: ENDS.no, says: answers.elsewhere(place.item, place.mark ?? '') };
-      if (line.words.has('--proof') && one) return { code: one.why === null ? ENDS.yes : ENDS.no, says: JSON.stringify(one.proof) };
+      if (line.words.has('--proof') && one) return { code: one.why === null && one.wentBack === null ? ENDS.yes : ENDS.no, says: JSON.stringify(one.proof) };
       const { code, says: text } = await tells(there);
       return { code: one === there.value.holds ? code : ENDS.no, says: text };
     } },
@@ -262,16 +268,16 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       return typeof came === 'string' ? { code: came === 'no such key' ? ENDS.no : ENDS.broken, says: answers.NOT_ENDED[came] } : { code: came.is === 'shown' ? ENDS.no : ENDS.yes, says: answers.DISTRUST[came.is](came, answers.inFours(digits)) };
     } },
     status: { sends: true, async does() {
-      const { said, checks, letters, isWithoutThreads, stops, again, unlike, beside, ...status } = await command.status();
+      const { said, checks, letters, isWithoutThreads, stops, again, unlike, beside, keeps, wentBack, ...status } = await command.status();
       const twice = again && says.installedAgain(again);
-      const own = lines(...stops.map(says.stopped), twice, ...unlike.map(says.pageUnlike), status.where.is === 'desk' && checks !== 'yes' && says.noChecks(checks), ...beside === null ? [] : [beside.added && keyAdded(beside.folder, beside.added), says.copy(beside.folder, beside.copy)]);
-      const isCopied = beside === null || beside.copy.is === 'none' || beside.copy.is === 'holds';
+      const own = lines(...stops.map(says.stopped), twice, ...unlike.map(says.pageUnlike), status.where.is === 'desk' && checks !== 'yes' && says.noChecks(checks), ...beside === null ? [] : [beside.added && keyAdded(beside.folder, beside.added), says.copy(beside.folder, beside.copy, beside.keeper)], keeps && copies(keeps));
+      const isCopied = (beside === null || beside.copy.is === 'holds' || (beside.copy.is === 'none' && beside.keeper === null)) && (keeps === null || (keeps.why === null && keeps.lacks.length === 0));
       if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return { code, says: lines(told(status), why, warnings(status), own) }; }
       const here = status.where.is === 'desk' ? status.where.computer : null;
       const apart = (['desk', 'area'] as const).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [says.otherDesk(what, named, there)] : []; });
       if (apart.length > 0) return { code: ENDS.broken, says: lines(told(status), ...apart, warnings(status), own) };
       const fetches = status.desk?.answers === true && isWithoutThreads && says.FETCHES;
-      const none = status.desk?.answers === true && letters && !fetches ? says.noLetters(letters) : null;
+      const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn : says.noLetters(letters) : null;
       return { code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && twice === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(status), said?.value.open === false ? asks.REFUSED.closed : deskSays(status), none, fetches, warnings(status), own) };
     } },
     /** A guard asks it, so it ends with 0 only when nothing is in doubt here. */
@@ -296,6 +302,19 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const others = many.map(computerIn);
       if (folder === undefined || folder === '-' || person === undefined || isTyped('--desk', '--name', '--area', '--called', '--network')) return wrong(setup.noSetup);
       return setsDesk(folder.replace(/(?<=.)\/+$/, ''), { person, port: values.has('--port') ? Number(values.get('--port')) : null, others });
+    } },
+    'go-back': { given: 2, values: ['--name', '--keys'], async does({ given: [root, folder], values }) {
+      const [name, typedKeys] = [values.get('--name'), values.get('--keys')?.replace(/\s/g, '')];
+      if (root === undefined || folder === undefined || name === undefined) return wrong(goes.noGoBack);
+      if (typedKeys !== undefined && !/^(none|\d{4,20}(,\d{4,20})*)$/.test(typedKeys)) return wrong(goes.noKeys);
+      const at = { root, folder: folder.replace(/(?<=.)[\\/]+$/, ''), name };
+      const came = await beside.goesBack({ ...at, keys: typedKeys === undefined ? null : typedKeys === 'none' ? [] : typedKeys.split(',') });
+      switch (came.is) {
+        case 'back': return yes(goes.back(at, came));
+        case 'asks': return { code: ENDS.no, says: goes.asks(came) };
+        case 'cut': return { code: ENDS.broken, says: goes.cut(at, came) };
+        default: return { code: ENDS.no, says: goes.NOT_BACK[came.is](at, came as never) };
+      }
     } },
     key: { async does() {
       const { made, ...there } = await command.makeKey();

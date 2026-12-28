@@ -1,10 +1,11 @@
-import type { CallOf } from '../../questions/offers.ts';
+import type { Asked, CallOf } from '../../questions/offers.ts';
 import { canonical } from '../../shared/both/signed.js';
 import { holderOf, moved, type Became } from '../../shared/domain/letter.ts';
 import { before, type Once } from '../../shared/domain/once.ts';
 import { done, refuse, type Refusal, type Result } from '../../shared/domain/result.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
-import { byMark, inDoubt, isStopped, laterByMark, nextLetter, type Answer, type Book, type Line } from '../domain/book.ts';
+import { isInCopy } from '../../shared/domain/went-back.ts';
+import { byMark, inDoubt, isOfTheCopy, isStopped, laterByMark, nextLetter, orders, wentBack, type Answer, type Book, type Line } from '../domain/book.ts';
 import type { Answers } from './give.ts';
 
 const nameOf = ({ person, id }: Answer) => ({ person, id });
@@ -45,16 +46,20 @@ const once = (answers: Answers, call: Once, mark: string, how: (one: Answer, by:
 export const reply = (answers: Answers, call: Once, { mark, words }: CallOf<'reply'>, now: string): Promise<Result<null>> =>
   once(answers, call, mark, (one) => done({ kind: 'replied', at: now, ...nameOf(one), once: call, words }));
 
+/** Whether the desk went back to a copy that held this answer, or its question. Only one that can be undone may have been answered since. */
+const wasCopied = (book: Book, mark: string, needsFinger: (one: Asked) => boolean) => {
+  const one = byMark(book, mark)?.one;
+  return isInCopy(wentBack(book), mark.split('/')[0] as string) && (!one || isOfTheCopy(book, one) || needsFinger(one.question));
+};
 /**
  * Uses an answer up, just before the one act that it orders. `answer`: the sum of what was signed, so nobody takes another one than they
  * have checked. The same call gets the same yes again, for the first one may never have been heard, unless the person wanted to stop it meanwhile.
  * `print`: how its question reads now, or null when nobody asks it any more. `area`: that of the computer that takes it, when another one asked.
  */
-export const use = (answers: Answers, call: Once, { mark, agreed, answer, what }: CallOf<'use'>, { now, area, needsFinger, print }: { now: string; area: string | null; needsFinger(one: Answer): boolean; print: string | null }): Promise<Result<null>> => once(answers, call, mark, (one, by, book) => {
-  const { text, way, question } = one;
+export const use = (answers: Answers, call: Once, { mark, agreed, answer, what }: CallOf<'use'>, { now, area, needsFinger, print }: { now: string; area: string | null; needsFinger(one: Asked): boolean; print: string | null }): Promise<Result<null>> => wasCopied(answers.book, mark, needsFinger) ? Promise.resolve(refuse('went-back')) : once(answers, call, mark, (one, by, book) => {
+  const { text, way } = one;
   if (way.state !== 'sent' || by !== null) return refuse('ended');
-  /** Words alone order nothing, a refusal neither, and what can be undone needs no such permission. */
-  if (text.pick === null || !needsFinger(one) || (question.kind === 'consent' && text.agreed === null)) return refuse('no-consent');
+  if (!orders(one, needsFinger)) return refuse('no-consent');
   if (way.use) return refuse(isStopped(book, one) ? 'stopped' : 'used');
   if (print !== text.print) return refuse('changed');
   if (text.agreed !== agreed) return refuse('other-text');

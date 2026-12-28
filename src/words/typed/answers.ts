@@ -7,10 +7,11 @@ type Judged = {
   means: 'agrees' | 'declines' | 'picks' | 'done' | 'words' | null; choice: string | null; pick: number | null;
   ended: { at: string; why: 'taken-back' | 'replaced' } | null; inDoubt: { words: string | null; files: readonly { name: string }[] } | null;
   use: { at: string; on: string; what: string | null; late: boolean; done: { at: string; known: boolean } | null } | null; replies: readonly { at: string; words: string }[];
+  wentBack: { at: string; copy: string } | null;
 };
 type Asked = { item: string; project: string; kind: 'decision' | 'consent' | 'steps'; shown: { text: string; details: string | null; agree: { place: string; to: string } | null; files: readonly { name: string; sha256: string; goes_out: boolean }[] } };
 type Ended = { at: string; why: 'answered' | 'answered-before' | 'withdrawn' | 'settled-in-a-chat'; says: string | null; quotes: string | null; cites: number | null } | null;
-type Shown = { question: Asked; ended: Ended; answers: readonly Judged[]; holds: Judged | null; compares: boolean; isAskedHere: boolean; isAsAsked: boolean; vain: Vain | null };
+type Shown = { question: Asked; ended: Ended; answers: readonly Judged[]; holds: Judged | null; compares: boolean; isAskedHere: boolean; isAsAsked: boolean; vain: Vain | null; wentBack: { at: string; copy: string } | null };
 
 export const lines = (...some: readonly (string | null | false)[]) => some.filter((one) => one).join('\n');
 export const when = (at: string) => `${at.slice(0, 16).replace('T', ' ')} UTC`;
@@ -82,7 +83,8 @@ function meant({ kind }: Asked, { means, choice, pick, words }: Judged): string 
   if (means === 'done') return 'They say that the steps are done.';
   return kind === 'decision' ? 'They chose none of the answers and wrote instead.' : kind === 'consent' ? 'They wrote, and agreed to nothing. Do not send the text.' : 'They wrote, and did not say that the steps are done.';
 }
-const useOf = ({ use }: Judged) => use && `Used up ${when(use.at)} ${use.what === null ? `by ${use.on}` : `on ${use.on}, for: ${use.what}`}. ${use.late ? 'They wanted to stop it after that. ' : ''}${use.done === null ? 'Nobody has said yet whether it was done.' : use.done.known ? 'It was done.' : 'Nobody can tell whether it was done.'}`;
+/** What a return wrote down for one that nobody had used so far says nothing that anybody knows. */
+const useOf = ({ use, wentBack }: Judged) => use && use.at !== wentBack?.at && `Used up ${when(use.at)} ${use.what === null ? `by ${use.on}` : `on ${use.on}, for: ${use.what}`}. ${use.late ? 'They wanted to stop it after that. ' : ''}${use.done === null ? 'Nobody has said yet whether it was done.' : use.done.known ? 'It was done.' : 'Nobody can tell whether it was done.'}`;
 function one(question: Asked, answer: Judged): string {
   if (answer.why !== null) return lines(`Answer ${answer.mark}: ${notTheirs(answer.why, answer.doubt)}`);
   return lines(
@@ -94,11 +96,15 @@ function one(question: Asked, answer: Judged): string {
   );
 }
 const notChecked = (compares: boolean, isAskedHere: boolean) => `What nobody can check here: whether the desk holds back a later answer${compares ? '' : ', and whether the page was changed, for this computer does not compare it'}${isAskedHere ? '' : ', and whether the question still reads as it was asked, for another computer asked it'}.`;
+/** Of an answer that lay in a copy to which the desk went back. */
+export const ofTheCopy = ({ copy }: { copy: string }) => `This is of the copy of ${when(copy)}. A later answer may be lost. To act on it, ask anew.`;
+/** A return closed the question, so no reason stands there. */
+const closedByReturn = ({ at, copy }: { at: string; copy: string }) => `At ${when(at)} the desk went back to its copy of ${when(copy)}, and nobody knows whether this was answered in between. So it was closed. Look whether it was done already, then ask anew.`;
 const OVER = { withdrawn: 'It was withdrawn', 'settled-in-a-chat': 'It was settled in a chat', 'answered-before': 'The coordinator closed it, because it was answered before' } as const;
 const READS_OTHERWISE = (item: string) => `Question ${item} reads otherwise at the desk than it was asked, so its words are not repeated here.`;
 export const otherwise = (item: string) => `${READS_OTHERWISE(item)} ${UNHEARD_CHANGE('it')} Else do not act on any answer to it, and tell the owner in the chat.`;
 /** A question with all that became of it. What the desk shows in its place is not repeated: it could be anybody's. */
-export function shown({ question, ended, answers, holds, compares, isAskedHere, isAsAsked, vain }: Shown): string {
+export function shown({ question, ended, answers, holds, compares, isAskedHere, isAsAsked, vain, wentBack }: Shown): string {
   if (!isAsAsked && ended !== null && ended.why !== 'answered') return `${READS_OTHERWISE(question.item)} It is over, so nothing has to be done. Do not act on any answer to it.`;
   if (!isAsAsked) return lines(otherwise(question.item), ended === null && 'It waits. Nobody has answered it for good.', vain && `No answer to it counts any more. ${askAnew(question.item, vain)}`);
   const before = answers.filter((answer) => answer !== holds);
@@ -107,9 +113,9 @@ export function shown({ question, ended, answers, holds, compares, isAskedHere, 
     question.shown.agree && `The text goes to ${question.shown.agree.to}: ${question.shown.agree.place}`,
     question.shown.details !== null && `Technical details:\n${indented(question.shown.details)}`,
     ended === null && 'It waits. Nobody has answered it for good.', vain && `No answer to it counts any more. ${askAnew(question.item, vain)}`,
-    ended !== null && ended.why !== 'answered' && lines(`${OVER[ended.why]}, ${when(ended.at)}.${ended.says === null ? '' : ` ${ended.says}`}`, ended.cites !== null && `That answer, with its signature: front-desk show ${ended.cites}`, ended.quotes !== null && `Their words, as an agent wrote them down, and not signed:\n${indented(ended.quotes)}`),
+    ended !== null && ended.why !== 'answered' && (wentBack !== null && ended.at === wentBack.at ? closedByReturn(wentBack) : lines(`${OVER[ended.why]}, ${when(ended.at)}.${ended.says === null ? '' : ` ${ended.says}`}`, ended.cites !== null && `That answer, with its signature: front-desk show ${ended.cites}`, ended.quotes !== null && `Their words, as an agent wrote them down, and not signed:\n${indented(ended.quotes)}`)),
     ended?.why === 'answered' && holds === null && `It was answered, and that answer was taken back. ${DO_NOT}`,
-    holds && one(question, holds), holds?.why === null && notChecked(compares, isAskedHere),
+    holds && one(question, holds), holds !== null && holds.wentBack !== null && ofTheCopy(holds.wentBack), holds?.why === null && notChecked(compares, isAskedHere),
     before.length > 0 && `Before that: ${before.map(({ mark, ended: over }) => `${mark} ${over === null ? 'does not hold' : over.why === 'replaced' ? 'gave way to a later one' : 'was taken back'}`).join(', ')}.`,
   );
 }
@@ -133,7 +139,7 @@ export const some = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'
 type Other = { is: 'other-place' | 'other-to'; agreed: string } | { is: 'other-text'; line: number } | { is: 'other-file'; path: string } | { is: 'file-missing'; name: string };
 type Stands = 'refused' | 'words' | 'begun' | 'taken-back' | 'over' | 'waits';
 type Used = {
-  is: 'used' | 'needless' | 'no-answer' | 'not-the-last' | 'not-signed' | 'declined' | 'only-words' | 'words-beside' | 'other-pick' | 'not-asked-here' | 'not-as-asked' | 'used-before' | 'stopped' | 'cut' | 'elsewhere' | Other['is'];
+  is: 'used' | 'needless' | 'no-answer' | 'not-the-last' | 'not-signed' | 'declined' | 'only-words' | 'words-beside' | 'other-pick' | 'not-asked-here' | 'not-as-asked' | 'used-before' | 'went-back' | 'stopped' | 'cut' | 'elsewhere' | Other['is'];
   of: { item: string; kind: Asked['kind']; agree: { place: string; to: string } | null; out: number; isAfar: boolean; area: string | null; short: string | null };
   answer: Judged | null; other: Other | null; before: { at: string; on: string | null; what: string | null } | null; stands: { as: Stands; at: string | null } | null;
 };
@@ -191,6 +197,7 @@ export function used({ is, of, answer, other, before, stands }: Used, text = 'Th
     case 'not-asked-here': return `NO. Question ${item} was not asked from this computer, so nobody here can tell whether it still reads as it was asked. Its answer is used on the computer that asked.`;
     case 'not-as-asked': return `NO. ${otherwise(item)}`;
     case 'used-before': return before?.what === null ? `NO. ${before.on} took it ${when(before.at)}. ${ONCE}` : `NO. It was used${before ? ` ${when(before.at)}${before.on === null ? '' : ` on ${before.on}`}, for "${before.what}"` : ' already'}. One ${kind === 'consent' ? 'consent' : 'answer'} is one order.`;
+    case 'went-back': return 'NO. The desk went back to a copy, and nobody knows whether this was used or taken back. Look whether it was done already, then ask anew.';
     case 'stopped': return `NO. It was used before, and since then ${who} wanted to stop it. Do not do it.`;
     default: return `Nobody knows. A run of this program used it${before ? ` ${when(before.at)}, for "${before.what}"` : ''} and was cut, perhaps after its YES. It never says a second one. Look at the place itself whether it was done, and then: front-desk done ${item}, or with --unknown when nobody can tell. When it was surely not done, ask anew.`;
   }
@@ -224,10 +231,10 @@ export const NOT_ALARMED: Readonly<Record<string, string>> = {
 export const over = (was: boolean) => was ? 'Written down.' : 'Nothing was wrong under this name here, so nothing had to end.';
 export const released = (mark: string) => `${mark} goes out once more.`;
 
-type Found = { item: number; project: string; short: string; since: string; answered: { mark: string; person: string; choice: string | null; words: string | null } | null };
+type Found = { item: number; project: string; short: string; since: string; answered: { mark: string; person: string; choice: string | null; words: string | null; went_back?: { copy: string } | undefined } | null };
 const shortened = (text: string) => { const flat = text.replace(/\s+/g, ' '); return flat.length > 160 ? `${flat.slice(0, 160)}…` : flat; };
 export const found = (all: readonly Found[], more: boolean) => all.length === 0 ? 'Nothing with these words.' : lines(
-  ...all.map(({ item, project, short, since, answered }) => `${item}  ${since.slice(0, 10)}  ${project}: ${short}${answered ? `\n     ${[answered.mark, [answered.choice, answered.words].filter((one) => one !== null).map(shortened).join(' | ')].filter(Boolean).join('  ')}` : '  (no answer)'}`),
+  ...all.map(({ item, project, short, since, answered }) => `${item}  ${since.slice(0, 10)}  ${project}: ${short}${answered ? `\n     ${[answered.mark, [answered.choice, answered.words].filter((one) => one !== null).map(shortened).join(' | '), answered.went_back && `(of the copy of ${when(answered.went_back.copy)})`].filter(Boolean).join('  ')}` : '  (no answer)'}`),
   more && `There are older ones: --before ${all.at(-1)?.item}`,
   'This only finds. Before you act on one: front-desk show <number> checks its signature.',
 );

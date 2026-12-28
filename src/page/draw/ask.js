@@ -109,6 +109,7 @@ const stepsOf = ({ shown }, ticks) => shown.steps.length ? el('ol', 'steps sec',
 /** What an answer does, and what it did when the person last saw the text. */
 const doesOf = (does, did) => did === null ? does : [does ? [span('differs', [does]), br()] : null, did.does ? span('rep', [did.does]) : null];
 const besidesOf = ({ does, meanwhile, without }, did) => does || did || meanwhile || without ? div('after', [does || did ? p('', [question.afterThat, ': ', doesOf(does, did)]) : null, meanwhile ? p('', [question.meanwhile, ': ', meanwhile]) : null, without ? p('', [question.without, ': ', without]) : null]) : null;
+const copiedOf = (copied) => copied ? div('later', [note('am', 'wait', [question.answerOnceMore])]) : null;
 const laterOf = (later, now) => later ? div('later', [note('', 'way', later.person ? say(question.putOffBy, { person: later.person, until: untilOf(later.until, now) }) : say(question.putOff, { until: untilOf(later.until, now) }))]) : null;
 const foldOf = (name, title, inside, open) => div(open ? 'fold open' : 'fold', [press('fold', name, '', [title, icon('chevD', 's')], { expanded: open }), div('', [div('', [inside])])], { key: name });
 /** Words that went back and forth stand above the answers. */
@@ -145,7 +146,7 @@ function endOf(end, now) {
   if (why === 'changed' && canShowNew) return div('foot', [note('am', 'wait', [closed.changed]), button('show-new', null, [closed.showNew], 'go wide')]);
   const values = { person, answer: answer ? answer.option ? choiceOf(answer, answer.option) : closed.inWords : '', quotes, time: at ? atOf(at, now) : '' };
   const [look, sign, says] = why === 'by-other' ? ['ok', 'ok', say(closed.byOther, values)]
-    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'settled' ? ['ok', 'ok', say(closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : ['', 'way', reason ? say(closed.withdrawnWhy, { reason }) : [closed.withdrawn]];
+    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'settled' ? ['ok', 'ok', say(closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : why === 'went-back' ? ['am', 'wait', [closed.wentBack]] : ['', 'way', reason ? say(closed.withdrawnWhy, { reason }) : [closed.withdrawn]];
   return div('foot', [note(look, sign, [says, words ? [' ', closed.wordsStay] : null]), words ? [div('raw', [words]), button('words-on', null, [toLead ? closed.sendWords : closed.copyWords], 'wide')] : null, why === 'answered-before' ? button('anyway', null, [closed.anyway], 'wide') : null, button('close-ended', null, [common.close], why === 'answered-before' ? 'quiet wide' : 'wide')]);
 }
 
@@ -209,7 +210,7 @@ export function ask(seen, now, device) {
   const inFoot = long && mine && !end;
   const scroll = div('scr', [
     above(seen, now), el('h1', '', [item.shown.text]), cutOffOf(seen.cutOff, now), contextOf(item.shown.context ?? '', seen.opened),
-    seen.text ? textOf(seen, now) : null, filesOf(seen.files, seen.text?.gone ?? []), linksOf(item), stepsOf(item, seen.ticks), spokeOf(seen.spoke, now), besidesOf(item.shown, seen.text?.does ?? null), laterOf(seen.later, now), detailsOf(item.shown, seen.opened),
+    seen.text ? textOf(seen, now) : null, filesOf(seen.files, seen.text?.gone ?? []), linksOf(item), stepsOf(item, seen.ticks), spokeOf(seen.spoke, now), besidesOf(item.shown, seen.text?.does ?? null), copiedOf(seen.copied), laterOf(seen.later, now), detailsOf(item.shown, seen.opened),
     inFoot || end ? null : div('opts wrap', [optionsOf(seen)], { key: 'answers' }),
   ], { scrolls: 'question' });
   return el('section', 'ask', [headOf(seen.head, device), div(`q${beside ? ' long' : ''}${near ? ' near' : ''}`, [scroll, footOf(seen, now), device === 'computer' && inFoot ? [moreText(seen), moreAnswers(seen.below)] : null], { key: `question ${id} ${print}`, question: id, print })], { key: 'ask' });

@@ -1,5 +1,7 @@
 import { installedAgain } from './computer.ts';
 
+export { logged as copies } from './copies.ts';
+
 type BadDesk = { why: string; field: string | null; line: number | null };
 
 const SPELLED = 'https, the name, the port when it is not the usual one, and nothing behind it, such as https://desk.example.com:8443, or http://localhost and its port when the page is for this computer alone';
@@ -65,6 +67,9 @@ export const noCallKey = (folder: string) => `${folder}/secrets/calls.json canno
 export const noBeside = (file: string) => `${file} could not be written, or it belongs to another desk, the one to which this computer brings its questions. So front-desk status here says nothing of this desk's copy.`;
 export const isOpen = (name: string, address: string, port: number) => `The desk "${name}" is open at ${address}, on port ${port} of this computer.`;
 export const noFile = (file: string) => `There is no ${file} with a "server", so this service brings no letters and compares no page.`;
+/** Without a version no copy can say which program has read it back. */
+export const noVersion = 'The files of this version cannot be read, so this service fetches no copy of the desk.';
+export const noCopier = (file: string) => `Another service fetches the copies of the desk already, or nobody can tell: ${file} is held.`;
 export const badFile = (file: string, field: string | null) => `${file} is bad${field === null ? '' : ` at "${field}"`}: no letters are brought and no page is compared. front-desk status says more.`;
 
 const TROUBLE: Readonly<Record<string, string>> = {

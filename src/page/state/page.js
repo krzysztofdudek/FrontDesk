@@ -50,6 +50,7 @@ const ACTS = {
     if (!one) return state;
     const read = answering.seenIt({ ...back(state), list: false }, one);
     if (one.code === 'new-key') return { ...read, place: 'keys' };
+    if (one.code === 'went-back') return { ...read, place: 'answers' };
     return want(read, { want: 'show', id: one.entry });
   },
   copy: (state, text) => toast(want(state, { want: 'copy', text }), 'copied'),

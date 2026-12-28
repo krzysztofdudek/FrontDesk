@@ -72,6 +72,15 @@ test('#home-first: before the first question it says what will come here, to who
   }
 });
 
+test('#home-went-back: that Front Desk went back to a copy stands above the talk until somebody opens it', () => {
+  for (const device of EACH) {
+    const page = reach('home-went-back', device);
+    assert.ok(page.says('This page went back to yesterday, 0:03.') && page.says('See whether your last answers stand as you gave them.'), page.lines().join('\n'));
+    page.press('news');
+    assert.deepEqual([page.state.place, page.says('This page went back to')], ['answers', false]);
+  }
+});
+
 test('#home-loading: before anything came it claims nothing, and what is written stays until it can go', () => {
   for (const device of EACH) {
     const page = reach('home-loading', device);

@@ -409,6 +409,17 @@ test('#words-answered-marks: words of an agent with a list, a table and code sta
   }
 });
 
+test('#question-went-back: a question of the copy to which Front Desk went back asks for the answer again, until there is one', () => {
+  const AGAIN = 'If you have answered this already, please answer again.';
+  for (const device of EACH) {
+    const page = reach('question-went-back', device);
+    assert.ok(page.says(AGAIN));
+    page.press('30 days');
+    page.pass(10_000);
+    assert.ok(!page.says(AGAIN), page.lines().join('\n'));
+  }
+});
+
 test('#question-asked-before, #question-closed: a question that was answered before says so, and can still be answered', () => {
   for (const device of EACH) {
     assert.ok(reach('question-asked-before', device).says('Asked before as 121'));

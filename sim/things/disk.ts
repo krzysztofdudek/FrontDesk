@@ -4,6 +4,12 @@
  */
 export type Disk = {
   files: Map<string, string>;
+  /** Folders that somebody has made, also while nothing lies in them. One with a file in it is there without that. */
+  folders: Set<string>;
+  /** What lies on another disk that somebody has taken out: neither its files nor its folders are there until it is back. */
+  out: Set<string>;
+  isOut(path: string): boolean;
+  isThere(folder: string): boolean;
   full: boolean;
   /** So many bytes are free on it while it is not full. */
   free: number;
@@ -24,7 +30,8 @@ export type Disk = {
   mend(): void;
   /** Takes a file away, which needs no room. */
   drop(path: string): Promise<'gone' | 'could not ask'>;
-  change(path: string, whole: () => void, half?: () => void): Promise<'written' | 'no room' | 'could not ask'>;
+  /** `frees`: a step that needs no room. */
+  change(path: string, whole: () => void, half?: () => void, frees?: boolean): Promise<'written' | 'no room' | 'could not ask'>;
 };
 
 const liesIn = (places: ReadonlySet<string>, path: string) => [...places].some((place) => path === place || path.startsWith(`${place}/`));
@@ -36,6 +43,10 @@ export function makeDisk(): Disk {
   const working = new Set<() => void>();
   const disk: Disk = {
     files: new Map(),
+    folders: new Set(),
+    out: new Set(),
+    isOut: (path) => liesIn(disk.out, path),
+    isThere: (folder) => !disk.isOut(folder) && (disk.folders.has(folder) || [...disk.files.keys(), ...disk.folders].some((path) => path.startsWith(`${folder}/`))),
     full: false,
     free: 100_000_000_000,
     shut: new Set(),
@@ -53,7 +64,7 @@ export function makeDisk(): Disk {
     isCut: () => dead,
     mend() { [steps, cutAt, dead] = [0, Infinity, false]; },
     async drop(path) { if (dead) return never; if (disk.isShut(path)) return 'could not ask'; disk.files.delete(path); return 'gone'; },
-    async change(path, whole, half) {
+    async change(path, whole, half, frees = false) {
       if (dead) return never;
       steps += 1;
       if (steps === cutAt) {
@@ -64,7 +75,7 @@ export function makeDisk(): Disk {
         return never;
       }
       if (disk.isShut(path)) return 'could not ask';
-      if (disk.full) return 'no room';
+      if (disk.full && !frees) return 'no room';
       whole();
       return 'written';
     },

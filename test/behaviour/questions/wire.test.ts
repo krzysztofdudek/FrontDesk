@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BRING, CALL, CALL_MOST, PIECE, REFUSED, REPLIES, type Call } from '../../../src/questions/forms/wire.ts';
+import { BRING, CALL, CALL_MOST, COPY_PIECE, PIECE, REFUSED, REPLIES, type Call } from '../../../src/questions/forms/wire.ts';
 import type { Form, Wrong } from '../../../src/shared/domain/closed.ts';
+import copied from '../../saved/questions/wire/1-copy.json' with { type: 'json' };
 import older from '../../saved/questions/wire/1.json' with { type: 'json' };
 import saved from '../../saved/questions/wire/1-stays.json' with { type: 'json' };
 
@@ -13,6 +14,9 @@ const whole: { name: string; form: Form<unknown>; one: unknown }[] = [
   ...saved.calls.map((one) => ({ name: `the call ${one.do}`, form: CALL, one })),
   ...saved.replies.map(({ of, reply }) => ({ name: `the reply to ${of}`, form: REPLIES[of as Call['do']], one: reply })),
   ...saved.refused.map((one) => ({ name: 'a refusal', form: REFUSED, one })),
+  ...copied.calls.map((one) => ({ name: `the call ${one.do}`, form: CALL, one })),
+  ...copied.replies.map(({ of, reply }) => ({ name: `the reply to ${of}`, form: REPLIES[of as Call['do']], one: reply })),
+  ...copied.refused.map((one) => ({ name: 'a refusal', form: REFUSED, one })), ...copied.pieces.map((one) => ({ name: 'a piece of a copy', form: COPY_PIECE, one })),
   { name: 'a piece that is brought', form: BRING, one: saved.bring }, { name: 'a piece that is asked for', form: PIECE, one: saved.piece },
 ];
 /** Every object inside, with the way to it. */
@@ -29,8 +33,8 @@ function changed(one: unknown, way: (string | number)[], change: (inner: Tree) =
 }
 
 test('every call and every reply has an example that fits, and one field more or less in any place of it is refused by the name of that place', () => {
-  assert.deepEqual([...new Set(saved.calls.map((one) => one.do))].toSorted(), Object.keys(REPLIES).toSorted());
-  assert.deepEqual([...new Set(saved.replies.map(({ of }) => of))].toSorted(), Object.keys(REPLIES).toSorted());
+  assert.deepEqual([...new Set([...saved.calls, ...copied.calls].map((one) => one.do))].toSorted(), Object.keys(REPLIES).toSorted());
+  assert.deepEqual([...new Set([...saved.replies, ...copied.replies].map(({ of }) => of))].toSorted(), Object.keys(REPLIES).toSorted());
   for (const { name, form, one } of whole) {
     assert.equal(form(one), null, name);
     for (const way of objectsIn(one)) {
@@ -90,4 +94,34 @@ test('no text, list, number or address goes over its size or out of its spelling
   for (const [one, wrong] of [[null, { at: 'do', why: 'missing' }], [[], { at: 'do', why: 'missing' }], ['ask', { at: 'do', why: 'missing' }], [{ do: 'erase' }, { at: 'do', why: 'unknown' }], [{ do: 'toString' }, { at: 'do', why: 'unknown' }], [{ do: 'status', form: 2 }, { at: 'form', why: 'kind' }]] as const) assert.deepEqual(CALL(one), wrong);
   for (const mark of ['141', '141/', '/2', 'X1', '141/2 ', 'W']) assert.deepEqual(CALL({ do: 'letter', form: 1, mark, became: 'ended', by: 'carrier', thread: null, doubt: null }), { at: 'mark', why: 'kind' }, mark);
   for (const id of ['short', 'a'.repeat(65), 'with a space in it']) assert.deepEqual(CALL({ do: 'release', form: 1, id, mark: '141/2' }), { at: 'id', why: 'kind' }, id);
+});
+
+test('what a desk says that went back to a copy may be missing wherever it can stand, and there it is never empty, never half and nowhere else', () => {
+  const FIELDS = ['went_back', 'question_went_back'];
+  const places: string[] = [];
+  for (const { of, reply } of copied.went_back) {
+    const form = REPLIES[of as Call['do']];
+    assert.equal(form(reply), null, of);
+    for (const way of objectsIn(reply)) {
+      const at = spelled(way);
+      const inner = way.reduce<unknown>((tree, step) => (tree as Tree)[step], reply) as Tree;
+      for (const field of FIELDS.filter((one) => one in inner)) {
+        const place = at === '' ? field : `${at}.${field}`;
+        places.push(`${of} ${place}`);
+        assert.equal(form(changed(reply, way, (one) => { delete one[field]; })), null, place);
+        for (const other of [null, false, {}, 'yes']) assert.ok(form(changed(reply, way, (one) => { one[field] = other; }))?.at.startsWith(place), `${place}: ${other}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(places)].sort(), ['answers answers[0].went_back', 'answers answers[2].went_back', 'answers went_back', 'find found[0].answered.went_back', 'look answer.went_back', 'look went_back', 'round letters[0].went_back', 'round went_back', 'show answers[0].went_back', 'show question_went_back', 'show went_back']);
+  /** A question carries nothing of it, for its print would not cover that. */
+  const [shown] = copied.went_back;
+  assert.deepEqual(REPLIES.show(changed(shown!.reply, ['question'], (one) => { one['went_back'] = copied.went_back[0]!.reply.went_back; })), { at: 'question.went_back', why: 'unknown' });
+  for (const { of, reply } of saved.replies.filter(({ of }) => !copied.went_back.some((one) => one.of === of))) assert.equal(REPLIES[of as Call['do']]({ ...reply, went_back: copied.went_back[0]!.reply.went_back })?.why, 'unknown', of);
+});
+
+test('a piece of a copy names a sum for a file and for nothing else', () => {
+  const [part, file] = copied.pieces;
+  for (const wrong of [{ ...part, sha256: file!.sha256 }, { ...file, sha256: null }]) assert.deepEqual(COPY_PIECE(wrong), { at: 'sha256', why: 'kind' });
+  for (const where of ['copies', '../copies', '/srv/\u001b[31m', '']) assert.equal(CALL({ ...copied.calls[1], where })?.at, 'where', where);
 });

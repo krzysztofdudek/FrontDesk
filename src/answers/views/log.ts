@@ -2,7 +2,7 @@ import { maySee, type Seer } from '../../people/offers.ts';
 import type { Asked } from '../../questions/offers.ts';
 import { unwritten } from '../../shared/domain/letter.ts';
 import { HOUR, later as after } from '../../shared/domain/moment.ts';
-import { byMark, endedBy, hasLeft, type Answer, type Book } from '../domain/book.ts';
+import { byMark, endedBy, hasLeft, wentBack, type Answer, type Book } from '../domain/book.ts';
 import { doubtNow, hasAnswered, isAskedBack, isGone, isUnsure, isUnsaid, stateOf } from '../domain/state.ts';
 
 /** The computer on which a question was asked, by its name, and since when it says nothing, or null while it speaks. */
@@ -55,7 +55,9 @@ export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news:
   const shown = own.map((one) => entryOf(who, one, askedOn, isFileGone, counts, now));
   const later = book.later.filter(({ person, until }) => person === who.name && (until > now || until === 'computer'));
   const isUnfetched = ({ way: { state, post }, at }: Answer) => state === 'sent' && post?.state === 'waits' && after(at, UNFETCHED_MS) <= now;
+  const back = wentBack(book);
   const news = [
+    ...back === null ? [] : [{ id: `went-back ${back.at}`, code: 'went-back', title: '', at: back.copy }],
     ...shown.filter(({ state, code, key }) => state === 'refused' && code !== null && key === null).map((one) => ({ id: `lost ${one.id}`, code: 'does-not-count', title: one.question.shown.text, entry: one.id, at: one.at, weak: one.code !== 'answered' })),
     ...own.filter(isUnfetched).map(({ id, question, at }) => ({ id: `unread ${id}`, code: 'not-read', title: question.shown.text, entry: id, at })),
   ].filter(({ id }) => !read(id));

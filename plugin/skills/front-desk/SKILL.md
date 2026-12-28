@@ -59,6 +59,7 @@ A message that begins with `[front-desk 141/2]` belongs to question 141.
 - **They took an answer back, or gave another:** the last one holds. When you had already acted, say at once what is done and what can still be undone.
 - **They put it off:** leave it. Do not ask again.
 - **`[front-desk 141] Ask anew …` comes though nobody has answered.** The page had been changed, and no answer to these words counts any more. Do what the letter says, in its order, and give the question other words with `front-desk change`: the same ones stay in doubt.
+- **`[front-desk back] Look first …` means that the desk went back to an older copy** and has lost what the letter lists. Act on no answer from before that, also one that stands in your thread: first look whether the thing was done already, then ask anew. `front-desk show` and `front-desk use` say no to such an answer too.
 
 ## Questions of Whycheck
 

@@ -3,10 +3,14 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { command } from '../apps/command.ts';
+import { goesBack, type Wish } from '../apps/copier.ts';
 import { deskAt } from '../asking/adapters/desk/https.ts';
 import { t3Threads } from '../asking/adapters/threads/t3.ts';
+import { callKeyIn } from '../calls/adapters/push/key.ts';
+import { foldersOnDisk } from '../copies/adapters/folders/disk.ts';
 import { run } from '../careful/programs.ts';
 import { typed } from '../doors/command.ts';
+import { pageFolders } from '../print/adapters/page-files/folders.ts';
 import { REPLY_MOST } from '../questions/forms/wire.ts';
 import { randomChance } from '../shared/adapters/chance/random.ts';
 import { systemClock } from '../shared/adapters/clock/system.ts';
@@ -26,14 +30,23 @@ const own = join(home, '.config', 'front-desk');
 /** A path as somebody types it: from the folder where they stand, or from their home. */
 const anywhere = folderStore('');
 const whole = (path: string) => resolve(atHome(path));
+const root = join(import.meta.dirname, '..', '..');
+
+/** What this computer has of its own beside its journals. */
+const way = { clock: systemClock(), settings: folderStore(own), keyIn: (file: string) => keyFile(atHome(file)), deskAt: deskAt(DESK) };
+async function goBack(wish: Wish) {
+  const installed = await pageFolders(root).read();
+  if (installed === 'could not ask') throw new Error(`nobody can read which version lies in ${root}`);
+  return goesBack({ ...way, version: installed.version, foldersAt: (path) => foldersOnDisk(whole(path)), makesCallKey: async (secrets) => typeof await callKeyIn(secrets, { makes: true }) !== 'string' })(wish);
+}
 
 try {
   const here = command({
-    clock: systemClock(), chance: randomChance(), settings: folderStore(own), asked: fileJournal(join(own, 'asked.jsonl')), worded: fileJournal(join(own, 'worded.jsonl')), brought: fileJournal(join(own, 'brought.jsonl')), notTheirs: fileJournal(join(own, 'not-theirs.jsonl')), keys: fileJournal(join(own, 'keys.jsonl')),
+    ...way, chance: randomChance(), asked: fileJournal(join(own, 'asked.jsonl')), worded: fileJournal(join(own, 'worded.jsonl')), brought: fileJournal(join(own, 'brought.jsonl')), notTheirs: fileJournal(join(own, 'not-theirs.jsonl')), keys: fileJournal(join(own, 'keys.jsonl')),
     given: { bytes: (path) => anywhere.bytes(whole(path)), put: (path, what) => anywhere.put(whole(path), what) },
-    folderAt: folderStore, keyIn: (file) => keyFile(atHome(file)), deskAt: deskAt(DESK), threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, T3, handed)),
+    folderAt: folderStore, foldersAt: (path) => foldersOnDisk(atHome(path)), threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, T3, handed)),
   }, { thread: process.env['T3CODE_THREAD_ID'] ?? null });
-  const beside = { heard: () => text(process.stdin), async file(path: string) { const came = await anywhere.get(whole(path)); return typeof came === 'string' ? null : came.text; } };
+  const beside = { heard: () => text(process.stdin), goesBack: goBack, async file(path: string) { const came = await anywhere.get(whole(path)); return typeof came === 'string' ? null : came.text; } };
   const { code, says } = await typed(here, beside)(process.argv.slice(2));
   if (says) (code > 1 ? process.stderr : process.stdout).write(`${says}\n`);
   process.exitCode = code;

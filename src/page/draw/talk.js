@@ -33,6 +33,7 @@ export const bandOf = ({ band, now }) => band.length ? div('band', band.map((one
 const NEWS = {
   'does-not-count': ({ title }) => [[title], [news.doesNotCount]],
   'not-read': ({ title, at }, now) => [say(news.notRead, { time: atOf(at, now) }), [title]],
+  'went-back': ({ at }, now) => [say(news.wentBack, { time: atOf(at, now) }), [news.wentBackMeans]],
   'new-key': ({ key, at }, now) => [say(news.newKey, { key: deviceNamed(key) }), sinceOf(at, now) === hourOf(at, now) ? say(news.newKeyAt, { time: hourOf(at, now) }) : say(news.newKeyBefore, { time: atOf(at, now) })],
 };
 const newsLine = (one, now) => {

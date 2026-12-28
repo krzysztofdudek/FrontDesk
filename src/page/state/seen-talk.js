@@ -24,7 +24,7 @@ export function bandSeen(state) {
   return out;
 }
 
-const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'new-key': 'am' };
+const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'new-key': 'am', 'went-back': 'am' };
 /** What must not be missed stands above the talk until somebody opens it. A kind without words here is told as one. */
 const newsSeen = ({ given, hidden }) => given.news.filter(({ id }) => !Object.hasOwn(hidden, id)).map((one) => ({ ...one, known: Object.hasOwn(NEWS, one.code), look: one.weak === true ? 'am' : own(NEWS, one.code) ?? 'am' }));
 

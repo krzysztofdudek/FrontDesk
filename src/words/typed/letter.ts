@@ -1,4 +1,5 @@
-import { askAnew, forgetsFirst, fromThem, inDoubt, indented, letterOf, lines, notTheirs, when, type Doubted, type Vain } from './answers.ts';
+import { askAnew, forgetsFirst, fromThem, inDoubt, indented, letterOf, lines, notTheirs, ofTheCopy, when, type Doubted, type Vain } from './answers.ts';
+import { lostIn } from './went-back.ts';
 
 type Said = { means: 'agrees' | 'declines' | 'picks' | 'done' | 'words' | null; choice: string | null; pick: number | null; words: string | null; files: readonly { name: string }[] };
 type Letter = { opening: string; item: string } & (
@@ -7,7 +8,8 @@ type Letter = { opening: string; item: string } & (
   | { kind: 'later'; until: string | null }
   | { kind: 'clear'; of: string; question: { shown: { text: string } }; answer: Said & { why: string | null; doubt: Doubted | null; inDoubt: Said | null }; isFinal: boolean }
   | { kind: 'in-vain'; reads: string; question: { shown: { text: string } } | null; vain: Vain }
-  | { kind: 'closed'; why: string | null; quotes: string | null; cites: { item: string; answer: Said & { person: string; why: string | null; doubt: Doubted | null } } | null }
+  | { kind: 'closed'; why: string | null; quotes: string | null; wentBack: { at: string; copy: string } | null; cites: { item: string; answer: Said & { person: string; why: string | null; doubt: Doubted | null; wentBack: { copy: string } | null } } | null }
+  | { kind: 'went-back'; at: string; copy: string; lost: Parameters<typeof lostIn>[3] }
   | { kind: 'words'; words: Said & { person: string; at: string; why: string | null; doubt: Doubted | null; inDoubt: Said | null } });
 
 /** What the agent does next, which stands first in every letter. */
@@ -53,7 +55,9 @@ function toCoordinator(opening: string, mark: string, { person, at, why, doubt, 
 export function letter(one: Letter): string {
   const { opening, item } = one;
   if (one.kind === 'back') return `${opening} ${NEXT.wait} The answer ${one.of} to question ${item} was taken back and does not count any more. Do not begin. If you have begun, say what is done: front-desk reply ${item} "..."`;
-  if (one.kind === 'closed') return lines(`${opening} ${NEXT.look} ${closing(item, one)}This is no answer to ${item}. If it does not settle it, ask anew.`, one.cites && check(one.cites.item));
+  if (one.kind === 'went-back') return lostIn(opening, NEXT.look, one, one.lost);
+  if (one.kind === 'closed' && one.wentBack) return lines(`${opening} ${NEXT.look} At ${when(one.wentBack.at)} the desk went back to its copy of ${when(one.wentBack.copy)}, and nobody knows whether question ${item} was answered in between. So it was closed.`, 'Look whether it was done already, then ask anew.');
+  if (one.kind === 'closed') return lines(`${opening} ${NEXT.look} ${closing(item, one)}This is no answer to ${item}. If it does not settle it, ask anew.`, one.cites !== null && one.cites.answer.wentBack !== null && ofTheCopy(one.cites.answer.wentBack), one.cites && check(one.cites.item));
   if (one.kind === 'later') return `${opening} ${NEXT.wait} Question ${item} was put off until ${one.until === null ? 'they sit at a computer' : when(one.until)}. Do not ask again, and go on with the rest.`;
   if (one.kind === 'in-vain') return lines(`${opening} ${NEXT.anew} No answer to question ${item}, as it reads since ${when(one.reads)}, counts any more.`, one.question && one.question.shown.text, askAnew(item, one.vain));
   if (one.kind === 'clear') return cleared(one);

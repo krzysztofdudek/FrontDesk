@@ -1,4 +1,7 @@
 import { also, address, closed, either, list, moment, only, orNull, pageAddress, spelled, sum, text, whole, yesOrNo, type Form, type Of } from '../../shared/domain/closed.ts';
+import { FOLDER } from '../../shared/domain/spelled.ts';
+import { WENT_BACK } from '../../shared/domain/went-back.ts';
+import { COPIED, WHOLE_COPY } from '../../shared/domain/whole-copy.ts';
 
 /**
  * All that goes between the desk and a computer that asks, carries letters or acts by an answer.
@@ -8,6 +11,7 @@ import { also, address, closed, either, list, moment, only, orNull, pageAddress,
  * answers with a `Reply` of the same `do`, or with a `Refused`. Whoever the desk does not know gets the bytes of a page that is not there.
  *
  * Every field is there, and `null` stands where there is nothing. A field more is refused, and `at` names the place that does not fit.
+ * Only a desk that went back to a copy says `went_back`, with when and to which: beside what it answers from then on, and in each answer that the copy held, which orders nothing any more.
  *
  * A call that changes something has an `id` that the computer makes up. When its answer was lost, the computer sends the same call with the
  * same `id`, and gets the answer of the first one. A question is never asked twice that way. A call that was refused has changed nothing, so
@@ -98,6 +102,8 @@ const PROOF = closed({ text: anything, signed: anything });
 const USE = closed({ at: moment, on: name, what: orNull(line), late: yesOrNo, done: orNull(closed({ at: moment, known: yesOrNo, on: name })) });
 /** It was taken back or a later one took its place, and since when. */
 const ENDED = closed({ at: moment, why: only('taken-back', 'replaced') });
+/** What stands nowhere until the desk goes back to a copy. */
+const GONE_BACK = { went_back: WENT_BACK };
 const ANSWER = closed({
   mark, person: name, at: moment,
   /** The question as it was when it was answered. */
@@ -106,11 +112,11 @@ const ANSWER = closed({
   use: orNull(USE),
   /** What the agent said beside it. */
   replies: list(closed({ at: moment, words: text(5000) }), 100),
-});
+}, GONE_BACK);
 export type Answer = Of<typeof ANSWER>;
 const COORDINATED = closed({ id: orNull(text(200)), title: name });
 /** What a program hears that is no answer to a question. Words to the coordinator have a `to` and their signature. An answer that was taken back before its agent had it has neither: only its name is left, and that it ended. */
-const BESIDE = also(closed({ mark, person: name, at: moment, question: orNull(only()), to: orNull(COORDINATED), proof: orNull(PROOF), ended: orNull(ENDED), use: orNull(only()), replies: list(only(), 0) }), (one) => (one.to === null) !== (one.proof === null) ? 'proof' : (one.to === null) !== (one.ended !== null) ? 'ended' : null);
+const BESIDE = also(closed({ mark, person: name, at: moment, question: orNull(only()), to: orNull(COORDINATED), proof: orNull(PROOF), ended: orNull(ENDED), use: orNull(only()), replies: list(only(), 0) }, GONE_BACK), (one) => (one.to === null) !== (one.proof === null) ? 'proof' : (one.to === null) !== (one.ended !== null) ? 'ended' : null);
 export type Heard = Answer | Of<typeof BESIDE>;
 const HEARD: Form<Heard> = (one, at) => typeof one === 'object' && one !== null && 'question' in one && one.question === null ? BESIDE(one, at) : ANSWER(one, at);
 
@@ -139,7 +145,7 @@ const LETTER = either('kind', {
   /** Whoever has to answer put the question off: until this moment, or until they sit at a computer. */
   later: closed({ kind: only('later'), ...FOR_THREAD, item: number, until: orNull(moment) }),
   /** The coordinator closed a question that others had asked. That is no answer to it. `cites`: the answer to an earlier question because of which it was closed, as that person signed it. `quotes`: their words from a chat, which nobody signed. */
-  closed: closed({ kind: only('closed'), ...FOR_THREAD, item: number, title: line, why: orNull(line), quotes: orNull(text(20_000)), cites: orNull(ANSWER) }),
+  closed: closed({ kind: only('closed'), ...FOR_THREAD, item: number, title: line, why: orNull(line), quotes: orNull(text(20_000)), cites: orNull(ANSWER) }, /** The return closed it, for its answer orders nothing any more. */ GONE_BACK),
   /** Words that a person wrote to the coordinator, signed. */
   words: closed({ kind: only('words'), ...FOR_COORDINATOR, person: name, proof: PROOF }),
   /** A question was asked, for the coordinator to know. */
@@ -203,6 +209,10 @@ export const CALL = either('do', {
   /** Every answer of the area that came or ended since this moment, for a program that checks it by itself. Only for a computer that the settings name for it. */
   answers: closed({ do: only('answers'), ...READS, since: moment, after: orNull(PLACE) }),
   status: closed({ do: only('status'), ...READS }),
+  /** What a copy of the whole desk consists of now, for the one computer that the settings name for it. */
+  copy: closed({ do: only('copy'), ...READS }),
+  /** What came of a try to copy it: whether that copy was read back and found whole, when the last one that was had begun, and the folder on that computer. */
+  copied: closed({ do: only('copied'), ...READS, held: yesOrNo, copied: orNull(moment), where: spelled(FOLDER) }),
 
   /** The round of a carrier: what it says of itself, and what it gets. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
   round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }),
@@ -222,7 +232,7 @@ const LINE = { item: number, project: name, kind: only(...KINDS), short: text(45
 /** An entry of a person's list of keys, in the form of docs/signed-answer.md, part 5. Only the computer's own checker says whether it counts. */
 const KEY = closed({ person: name, entry: anything });
 export const REPLIES = {
-  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET,
+  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET,
   /** What comes of it: it calls now, at 7:00, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. */
   alarm: closed({ ...SAID, calls: only('now', 'at-7', 'nobody', 'stood') }),
   /**
@@ -233,7 +243,7 @@ export const REPLIES = {
   /** Whether anything was wrong under this name. */
   over: closed({ ...SAID, was: yesOrNo }),
   /** How the consent stands, and since when. Only one that was given comes with its answer, with the words of the person in it; those of a refusal stay in their area. `begun`: another computer took it. */
-  look: also(closed({ ...SAID, stands: only('agreed', 'refused', 'words', 'begun', 'taken-back', 'over', 'waits'), at: orNull(moment), answer: orNull(closed({ mark, person: name, at: moment, proof: PROOF })) }), (one) => (one.stands === 'agreed') !== (one.answer !== null) ? 'answer' : null),
+  look: also(closed({ ...SAID, stands: only('agreed', 'refused', 'words', 'begun', 'taken-back', 'over', 'waits'), at: orNull(moment), answer: orNull(closed({ mark, person: name, at: moment, proof: PROOF }, GONE_BACK)) }, GONE_BACK), (one) => (one.stands === 'agreed') !== (one.answer !== null) ? 'answer' : null),
   /** `state`: nobody reads it, but a computer of 0.1.5 refuses a list without it. `put_off`: until when whoever has to answer it put it off. `answered_back`: they wrote and chose nothing, so it still waits for its agent or for them. */
   list: closed({
     ...SAID, more: yesOrNo,
@@ -244,15 +254,17 @@ export const REPLIES = {
     ...SAID, question: ASKED, thread: orNull(THREAD), answers: list(ANSWER, 10),
     /** Null while it waits, or while its answer may still be taken back within the first seconds. */
     ended: orNull(closed({ at: moment, why: only('answered', 'withdrawn', 'settled-in-a-chat', 'answered-before'), says: orNull(line), quotes: orNull(text(20_000)), /** The number of the question that was answered before. */ cites: orNull(number) })),
-  }),
-  find: closed({ ...SAID, found: list(closed({ ...LINE, answered: orNull(closed({ mark, person: name, at: moment, choice: orNull(text(120)), words: orNull(text(20_000)) })) }), 20), more: yesOrNo }),
+  }, { ...GONE_BACK, /** The question was in the copy, so no answer to it orders anything there is to take. It stands here, for the print covers the question itself. */ question_went_back: only(true) }),
+  find: closed({ ...SAID, found: list(closed({ ...LINE, answered: orNull(closed({ mark, person: name, at: moment, choice: orNull(text(120)), words: orNull(text(20_000)) }, GONE_BACK)) }), 20), more: yesOrNo }),
   /** The oldest first. `next` is null at the end. */
-  answers: closed({ ...SAID, answers: list(HEARD, 100), next: orNull(PLACE) }),
+  answers: closed({ ...SAID, answers: list(HEARD, 100), next: orNull(PLACE) }, GONE_BACK),
   /** `open` is false while the desk takes no new question. */
   status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }),
   words: closed({ ...SAID, mark: wordsMark, person: name, at: moment, proof: PROOF }),
   /** `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
-  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }),
+  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, GONE_BACK),
+  /** `at`: the hour of the desk when it began to read, by which the copy is known from then on. `lines` is null for the settings alone. */
+  copy: closed({ ...SAID, at: moment, ...WHOLE_COPY }),
 } as const satisfies Record<Call['do'], Form<unknown>>;
 export type ReplyTo<Do extends Call['do']> = Of<(typeof REPLIES)[Do]>;
 
@@ -261,9 +273,9 @@ export type ReplyTo<Do extends Call['do']> = Of<(typeof REPLIES)[Do]>;
  * `bad-call`: it does not fit the form, and `at` says where. `other-call`: the `id` was used for something else. `gone`: nothing of that number or
  * mark is here. `answered`, `changed`, `ended`: something was faster. `no-consent`: this answer orders nothing that could be used up. `other-text`: another text was agreed to.
  * `used`: it has ordered its one act. `stopped`: it has, and since then the person wanted it back, so not even the call that took it gets a yes any more. `begun`: another program brings this letter, and `holder` names it. `not-yours`: the settings of the desk do not let this computer or this thread do that. `no-file`: `files` names
- * what has to be brought first. `no-room` and `full`: the desk has no place for more files, or for more questions. `closed`: it takes no new questions. `no-disk`: it could not write.
+ * what has to be brought first. `went-back`: the desk went back to a copy that held this, so it orders nothing any more. `no-room` and `full`: the desk has no place for more files, or for more questions. `closed`: it takes no new questions. `no-disk`: it could not write.
  */
-export const REFUSALS = ['bad-call', 'other-call', 'gone', 'answered', 'changed', 'ended', 'no-consent', 'other-text', 'used', 'stopped', 'begun', 'not-yours', 'no-file', 'no-room', 'full', 'closed', 'no-disk'] as const;
+export const REFUSALS = ['bad-call', 'other-call', 'gone', 'answered', 'changed', 'ended', 'no-consent', 'other-text', 'used', 'stopped', 'begun', 'not-yours', 'no-file', 'no-room', 'full', 'closed', 'no-disk', 'went-back'] as const;
 export const REFUSED = closed({ form: only(FORM), ok: only(false), refused: only(...REFUSALS), at: orNull(text(300)), why: orNull(only('missing', 'unknown', 'kind', 'short', 'long')), files: list(sum, 24), holder: orNull(closed({ on: name, by: program, since: moment, thread: orNull(THREAD) })) });
 export type Refused = Of<typeof REFUSED>;
 
@@ -274,3 +286,5 @@ export type Refused = Of<typeof REFUSED>;
 export const BRING = closed({ form: only(FORM), sha256: sum, part: whole(0, 249) });
 /** `POST /computer/piece`, with the door `computer-piece`, gives the bare bytes of a file that lies beside a question or an answer, or nothing. */
 export const PIECE = closed({ form: only(FORM), sha256: sum, from: whole(0), bytes: whole(1, PIECE_MOST) });
+/** The same door gives a piece of a copy, to the one computer that may have it. A journal that grew meanwhile only fits its sum no more. `sha256` stands with a file alone. */
+export const COPY_PIECE = also(closed({ form: only(FORM), of: only(...COPIED, 'file'), sha256: orNull(sum), from: whole(0), bytes: whole(1, PIECE_MOST) }), ({ of, sha256 }) => (of === 'file') !== (sha256 !== null) ? 'sha256' : null);

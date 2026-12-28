@@ -3,6 +3,8 @@ type Takes = (heard: { address: string; method: string; headers: Record<string, 
 /** The desk of an invented area, as a computer where agents work sees it. */
 export type InventedDesk = {
   silent: boolean;
+  /** Whether the computer on which it runs is off. */
+  isOff?(): boolean;
   /** Why this computer cannot reach it, though it may well be up. */
   lost: 'no such name' | 'unknown certificate' | null;
   /** What its clock shows. */
@@ -18,4 +20,4 @@ const empty = (now: () => string): Takes => async ({ body }) => {
   const says = SAYS[String((JSON.parse(new TextDecoder().decode(body)) as { do: string }).do)];
   return says ? { status: 200, bytes: new TextEncoder().encode(JSON.stringify({ form: 1, ok: true, ...says })) } : { status: 404, bytes: new Uint8Array() };
 };
-export const makeDeskOfQuestions = (now: () => string, takes = empty(now)): InventedDesk => ({ silent: false, lost: null, now, odd: null, takes });
+export const makeDeskOfQuestions = (now: () => string, takes = empty(now), isOff = () => false): InventedDesk => ({ silent: false, isOff, lost: null, now, odd: null, takes });

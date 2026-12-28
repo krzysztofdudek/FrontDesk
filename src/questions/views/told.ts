@@ -2,7 +2,8 @@ import { isComputer, isOfArea, type Seer } from '../../people/offers.ts';
 import type { Refusal } from '../../shared/domain/result.ts';
 import { wayOf } from '../../shared/domain/letter.ts';
 import { sumOf } from '../../shared/domain/sum.ts';
-import { closingOf, type Question } from '../domain/book.ts';
+import { isInCopy, saysOf, type WentBackLine } from '../../shared/domain/went-back.ts';
+import { closingOf, isEndedByReturn, type Question } from '../domain/book.ts';
 import { FORM, REFUSALS, type Answer, type Asked, type Letter, type Refused, type ReplyTo } from '../forms/wire.ts';
 
 /** What stands in a refusal beside its word: the place that does not fit, the files that are not here yet, or who has the letter. */
@@ -30,17 +31,17 @@ export const listFor = (who: Seer, all: readonly Question[], { project, thread, 
   .toSorted((one, other) => Number(one.asked.item) - Number(other.asked.item))
   .map(({ asked, thread: from }) => ({ item: Number(asked.item), project: asked.project, asks: asked.asks, for: asked.for, since: asked.since, thread: from, shown: asked.shown, state: sumOf(asked.print), ...besideOf(asked) }));
 /** The letters that say to askers on this computer that somebody else closed their question. `answerOf` gives the answer that was cited. */
-export const closingsFor = (who: Seer, all: Iterable<Question>, answerOf: (mark: string) => Answer | null): readonly Letter[] => [...all].flatMap(({ asked, on, thread, ended }): Letter[] => {
+export const closingsFor = (who: Seer, all: Iterable<Question>, answerOf: (mark: string) => Answer | null, back: WentBackLine | null): readonly Letter[] => [...all].flatMap(({ asked, on, thread, ended }): Letter[] => {
   if (!isOfArea(who, asked.area) || on !== who.computer || thread === null || !ended?.post || ended.post.state === 'ended') return [];
-  return [{ kind: 'closed', mark: closingOf(asked.item), at: ended.at, to: thread, way: wayOf(ended.post), item: Number(asked.item), title: asked.shown.text, why: ended.why, quotes: ended.cites === null ? ended.quotes : null, cites: ended.cites === null ? null : answerOf(ended.cites) }];
+  return [{ kind: 'closed', mark: closingOf(asked.item), at: ended.at, to: thread, way: wayOf(ended.post), item: Number(asked.item), title: asked.shown.text, why: ended.why, quotes: ended.cites === null ? ended.quotes : null, cites: ended.cites === null ? null : answerOf(ended.cites), ...isEndedByReturn(ended) ? saysOf(back) : {} }];
 });
 /** The answer that ended a question as it reads now, or null while it waits. */
 const lastOf = (asked: Asked, answers: ReplyTo<'show'>['answers']) => answers.findLast(({ ended, question }) => ended === null && question.print === asked.print) ?? null;
 /** One question with everything that became of it, whoever of this area asked it. */
-export function wholeFor(who: Seer, { asked, thread, ended }: Question, answers: ReplyTo<'show'>['answers']): Omit<ReplyTo<'show'>, 'form' | 'ok'> | null {
+export function wholeFor(who: Seer, { asked, thread, ended }: Question, answers: ReplyTo<'show'>['answers'], back: WentBackLine | null): Omit<ReplyTo<'show'>, 'form' | 'ok'> | null {
   const last = lastOf(asked, answers);
   return !isOfArea(who, asked.area) ? null : {
-    question: asked, thread, answers,
+    question: asked, thread, answers, ...saysOf(back), ...isInCopy(back, asked.item) ? { question_went_back: true as const } : {},
     /** An answer that was given after the coordinator had closed it is the one that counts. */
     ended: ended && !(ended.cites !== null && last && last.at > ended.at) ? { at: ended.at, why: ended.cites !== null ? 'answered-before' : ended.quotes === null ? 'withdrawn' : 'settled-in-a-chat', says: ended.why, quotes: ended.quotes, cites: ended.cites === null ? null : Number(ended.cites.split('/')[0]) } : last && { at: last.at, why: 'answered', says: null, quotes: null, cites: null },
   };

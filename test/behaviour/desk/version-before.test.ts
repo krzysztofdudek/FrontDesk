@@ -8,12 +8,12 @@ import notTheirs from '../../saved/asking/not-theirs/1.json' with { type: 'json'
 import beside from '../../saved/people/beside/1.json' with { type: 'json' };
 import copied from '../../saved/people/copied/1.json' with { type: 'json' };
 import unlike from '../../saved/print/unlike/1.json' with { type: 'json' };
-import * as before from '../../saved/programs/0.1.6.mjs';
+import * as before from '../../saved/programs/0.1.7.mjs';
 
 const MINUTE = 60_000;
 const LEAD = 'Depots • Lead';
-/** What was installed before this version, as it shipped. */
-const BEFORE = { '0.1.6': { desk: before.desk as never, program: before as unknown as Program } };
+/** What was installed before this version, as it shipped. Nothing here comes from a desk that went back to a copy: the version before does not open its journals, on purpose, and test/behaviour/copies/after-return.test.ts holds that. */
+const BEFORE = { '0.1.7': { desk: before.desk as never, program: before as unknown as Program } };
 
 for (const [version, before] of Object.entries(BEFORE)) test(`${version} opens what this version wrote: every answer is signed there, nothing comes twice, and this one goes on from it again`, async () => {
   const at = await house(['returns', 'mail']);

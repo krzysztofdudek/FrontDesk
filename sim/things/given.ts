@@ -11,7 +11,7 @@ export type Shown = {
 };
 export type Item = {
   desk: string; area: string; item: string; project: string; kind: string; print: string; asks: string | null; since: string; for: string | null; shown: Shown;
-  now: { later: { person: string | null; until: string } | null; gone?: string[] };
+  now: { later: { person: string | null; until: string } | null; gone?: string[]; /** The desk went back to a copy that held it. */ copied?: boolean };
 };
 /** What became of an answer that lies in the thread of its agent, or, for one that did not count, who was first. */
 export type Said = { at: string; thread?: boolean; begun?: string; /** The area whose computer began it, when that is another one. */ by_area?: string; done?: string; too_late?: boolean; lost?: boolean; person?: string; pick?: number | null };

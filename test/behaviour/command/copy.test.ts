@@ -4,6 +4,7 @@ import { agentsComputer, SET_UP } from '../../../sim/command.ts';
 import { besideOf, readBeside, writeBeside } from '../../../src/people/forms/beside.ts';
 import { DAY, HOUR, later, MINUTE } from '../../../src/shared/domain/moment.ts';
 import beside from '../../saved/people/beside/1.json' with { type: 'json' };
+import settings from '../../saved/people/desk/1-copies.json' with { type: 'json' };
 import copied from '../../saved/people/copied/1.json' with { type: 'json' };
 
 const BESIDE = '~/.config/front-desk/beside.json';
@@ -25,7 +26,7 @@ test('on the computer of the desk, status says once that nobody told it of a cop
   const [other, desk] = [await deskComputer({ told: null }).types('status'), await deskComputer().types('status')];
   assert.deepEqual([other.code, desk.code], [0, 0]);
   assert.doesNotMatch(other.says, /copy/);
-  assert.equal(desk.says, `${other.says}\nNobody has told this desk of a copy, so everything it keeps lies in one folder, ${FOLDER}, and goes with it. How a program that makes one says so: docs/architecture.md, "A copy of the whole".`);
+  assert.equal(desk.says, `${other.says}\nNobody has told this desk of a copy, so everything it keeps lies in one folder, ${FOLDER}, and goes with it. How another computer keeps one: docs/a-desk-of-your-own.md, "Copy your desk".`);
 });
 
 test('a copy that held counts for 50 hours from the moment it was begun, and then status ends with 5 and says since when and where it should lie', async () => {
@@ -74,6 +75,18 @@ test('what no copy can have said counts as nobody knowing whether it holds, with
     assert.deepEqual([code, says.split('\n').at(-1)], [5, `Nobody knows whether the copy of this desk holds: ${COPIED} holds something that this version cannot read. Whoever makes the copy has to look. Questions go out all the same.`], JSON.stringify(said));
   }
   for (const where of ['/srv/copies/front-desk', '~/Copies/Front Desk', 'Studio:/srv/Copies 2', 'D:\\Copies\\Front Desk', '/srv/Zo\u00eb']) assert.equal((await deskComputer({ said: { ...good, where } }).types('status')).code, 0, where);
+});
+
+test('when the settings of the desk name a computer for the copies, a copy that never came is a fault, and status says on which computer to look', async () => {
+  const now = deskComputer().clock.now();
+  const status = async (said: unknown, written: unknown = settings) => { const computer = deskComputer({ said }); computer.disk.files.set(`${FOLDER}/desk.json`, typeof written === 'string' ? written : JSON.stringify(written)); return computer.types('status'); };
+  const [never, holds, failed, unknown] = [await status(undefined), await status(begun(now, HOUR)), await status(begun(now, HOUR, { held: false })), await status('{')];
+  assert.deepEqual([never.code, holds.code, failed.code, unknown.code], [5, 0, 5, 5]);
+  assert.equal(never.says.split('\n').at(-1), `Nobody has told this desk of a copy, though ${FOLDER}/desk.json names "Studio" for it. front-desk status on Studio says why. Questions go out all the same.`);
+  for (const { says } of [failed, unknown]) assert.ok(says.endsWith(' front-desk status on Studio says why. Questions go out all the same.'), says);
+  assert.doesNotMatch(holds.says, /says why/);
+  const { copies: _, ...without } = settings;
+  for (const other of [without, '{']) { const { code, says } = await status(undefined, other); assert.deepEqual([code, /^Nobody has told this desk of a copy, so /m.test(says)], [0, true], says); }
 });
 
 test('a copy from a time that has not come says nothing, and a clock that goes a few minutes ahead does no harm', async () => {

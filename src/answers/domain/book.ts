@@ -2,6 +2,7 @@ import type { Signed, Text } from '../../people/offers.ts';
 import type { Asked } from '../../questions/offers.ts';
 import { moved, posted, type Became, type Post } from '../../shared/domain/letter.ts';
 import { answered as answeredCall, type Calls, type Once } from '../../shared/domain/once.ts';
+import { isInCopy, LETTERS_ON, minutesOf, type WentBackLine } from '../../shared/domain/went-back.ts';
 import { hasAnswered, held, isGone, isInDoubt, isUnsaid, KEY_ENDED, refusedAt, sentAt, takenBack, type First, type Way } from './state.ts';
 
 /** An answer as a person gave it, with the question that they saw. */
@@ -36,15 +37,18 @@ export type Line =
   /** What a person did at the desk of another area, from when each area had a desk of its own. Nobody writes it any more, and it says nothing of an answer here. */
   | { kind: 'note'; at: string; person: string; id: string; area: string; what: string }
   /** The doubt about the page on which it was signed is over, and what became of the letter that says so. */
-  | ({ kind: 'clear'; n: number } & Named) | ({ kind: 'clear-letter' } & Became & Named);
+  | ({ kind: 'clear'; n: number } & Named) | ({ kind: 'clear-letter' } & Became & Named)
+  /** The desk went back to a copy, and all that stands before this line was in it. */
+  | WentBackLine;
 
-export type Book = { answers: readonly Answer[]; later: readonly Later[]; /** How many letters there were about each question. */ letters: ReadonlyMap<string, number>; calls: Calls<null> };
-export const EMPTY: Book = { answers: [], later: [], letters: new Map(), calls: new Map() };
+export type Book = { answers: readonly Answer[]; later: readonly Later[]; /** How many letters there were about each question. */ letters: ReadonlyMap<string, number>; calls: Calls<null>; /** Each time that this desk went back to a copy. */ backs: readonly WentBackLine[]; /** The answers that the last of these copies held, by their names. None of them orders anything any more. */ copied: ReadonlySet<string> };
+export const EMPTY: Book = { answers: [], later: [], letters: new Map(), calls: new Map(), backs: [], copied: new Set() };
 
 const isOne = ({ person, id }: { person: string; id: string }) => (one: Answer) => one.person === person && one.id === id;
 export const answerIn = (book: Book, person: string, id: string) => book.answers.find(isOne({ person, id })) ?? null;
 /** An answer with those whose place it took. */
 const chainOf = (one: Answer): readonly Answer[] => one.before ? [one, ...chainOf(one.before)] : [one];
+const named = ({ id, person }: { id: string; person: string }) => `${id} ${person}`;
 type Placed = { one: Answer; /** The one that came in its place, also when that never left the desk and gave the place back. */ next: Answer | null; /** The one that took its place for good. */ by: Answer | null };
 /** Every answer, or every one to one question, each once. One stands here twice when it holds again: by itself, and behind the one that was to take its place. */
 export function placedIn({ answers }: Book, item: string | null = null): readonly Placed[] {
@@ -53,7 +57,7 @@ export function placedIn({ answers }: Book, item: string | null = null): readonl
     if (item !== null && last.text.item !== item) continue;
     let next: Answer | null = null;
     for (const one of chainOf(last)) {
-      const name = `${one.id} ${one.person}`;
+      const name = named(one);
       if (next !== null || !all.has(name)) all.set(name, { one, next, by: next && next.way.state !== 'refused' && !isGone(next.way) ? next : null });
       next = one;
     }
@@ -80,7 +84,15 @@ export function byMark(book: Book, mark: string): (Pick<Placed, 'one' | 'by'> & 
 /** Its act had begun when the person wanted it back, or something else in its place. They heard that it was too late, but whoever took it may never have heard the yes. */
 export const isStopped = (book: Book, one: Answer): boolean => one.way.use !== null && (one.way.late || book.answers.some(({ text, way }) => way.state === 'refused' && way.code === 'used' && text.item === one.text.item && text.print === one.text.print));
 export const markOf = ({ text }: Given, n: number) => `${text.item}/${n}`;
-export const nextLetter = (book: Book, item: string) => (book.letters.get(item) ?? 0) + 1;
+/** Where the letters to a question began anew after each return, also to one that had none yet: its thread may know of some that the desk has lost. */
+const moveOf = (back: WentBackLine) => LETTERS_ON + minutesOf(back);
+const lettersTo = ({ letters, backs }: Book, item: string) => letters.get(item) ?? backs.reduce((sum, back) => isInCopy(back, item) ? sum + moveOf(back) : sum, 0);
+export const nextLetter = (book: Book, item: string) => lettersTo(book, item) + 1;
+/** The last return, which says what is of the copy, or null. */
+export const wentBack = ({ backs }: Book): WentBackLine | null => backs.at(-1) ?? null;
+export const isOfTheCopy = (book: Book, one: Pick<Given, 'id' | 'person'>): boolean => book.copied.has(named(one));
+/** Whether it orders something that can still be done by it once: words alone order nothing, a refusal neither, and what can be undone needs no such permission. */
+export const orders = ({ text, question }: Given, needsFinger: (one: Asked) => boolean) => text.pick !== null && needsFinger(question) && !(question.kind === 'consent' && text.agreed === null);
 /** What was put off, by the name of the letter that says so. */
 export const laterByMark = (book: Book, mark: string): Later | null => book.later.find(({ item, letter }) => letter !== null && mark === `${item}/${letter.n}`) ?? null;
 /** The answers whose agent was told to wait until it is clear what the page was. One in whose place another one stands is none of them. */
@@ -155,6 +167,8 @@ export function after(book: Book, line: Line): Book {
     case 'clear-letter': return onWay(book, line, (way) => ({ ...way, cleared: way.cleared && { ...way.cleared, post: moved(way.cleared.post, line) } }));
     case 'now': return { ...book, later: book.later.filter((one) => !isSame(one, line)) };
     case 'note': return book;
+    /** A call that comes again is a new one from here on, and never gets the yes of an earlier one. */
+    case 'went-back': return { ...book, calls: new Map(), letters: new Map([...book.letters].map(([item, n]) => [item, n + moveOf(line)])), backs: [...book.backs, line], copied: new Set(everyAnswer(book).map(named)) };
   }
 }
 /** Whether an answer to this wording is here that its agent does not have yet. */

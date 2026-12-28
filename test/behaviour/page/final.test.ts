@@ -222,6 +222,17 @@ test('#consent-going, #consent-unknown, #irreversible-going, #irreversible-done,
   }
 });
 
+test('#consent-went-back, #consent-refused-went-back: nobody signs anything under a number from before Front Desk went back', () => {
+  for (const device of EACH) {
+    const closed = reach('consent-went-back', device);
+    assert.ok(closed.says('Front Desk went back to a copy, and nobody knows whether this was already done. Have it asked anew.') && !closed.has('sign') && !closed.has('Do not send it'), closed.lines().join('\n'));
+    closed.press('Close');
+    assert.ok(!closed.state.given.waits.some(({ item }: { item: string }) => item === ROW.mail));
+    const refused = reach('consent-refused-went-back', device);
+    assert.ok(refused.says('Your answer does not count') && refused.says('Nothing was done with your answer. Have it asked anew.') && !refused.has('Answer again'), refused.lines().join('\n'));
+  }
+});
+
 test('#consent-went, #consent-too-late: what was signed can be read again as it went out', () => {
   for (const device of EACH) for (const state of ['consent-went', 'consent-too-late']) {
     const page = reach(state, device);

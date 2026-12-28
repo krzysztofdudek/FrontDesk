@@ -1,0 +1,11 @@
+export { consistsOf, FILE_OF, pieceNow, type WholeDesk } from './acts/whole-desk.ts';
+export { copiesHere, type Kept, type Lacks } from './acts/copies-here.ts';
+export { aboutPart, came as cameWhole, clearsAway, fetchAll, fetchFile, noCopy, noDisk, type Came, type Gives, type Listed, type NoCopy } from './acts/fetch.ts';
+export { counts, letsGo } from './acts/keep.ts';
+export { layOut, type NotLaid } from './acts/lay-out.ts';
+export { partsBack, wrongFiles, type Texts } from './acts/read-back.ts';
+export { COMING, copiesIn, FILES, folderOf, hourOf, isDue } from './domain/kept.ts';
+export type { Folders, FoldersAt, Store } from './ports/folders.ts';
+export { copyStands } from './domain/alarm.ts';
+export { readCopies, writeCopies, COPIES, type About, type Copies, type Missing, type Why } from './forms/copies.ts';
+export { readCopy, writeCopy, COPY, type CopyJson } from './forms/copy.ts';

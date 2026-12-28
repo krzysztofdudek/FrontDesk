@@ -3,16 +3,19 @@ import type { Answer as Told, Heard, Kept as Question, Letter, ReplyTo } from '.
 import { answersOf } from '../../shared/both/answers.js';
 import { wayOf } from '../../shared/domain/letter.ts';
 import { latest } from '../../shared/domain/moment.ts';
-import { byMark, isStopped, markOf, placedIn, UNTIL_THERE, type Answer, type Book } from '../domain/book.ts';
+import { isInCopy, saysOf } from '../../shared/domain/went-back.ts';
+import { byMark, isOfTheCopy, isStopped, markOf, placedIn, UNTIL_THERE, wentBack, type Answer, type Book } from '../domain/book.ts';
 import { isClearing, isGone } from '../domain/state.ts';
 
+/** What goes with an answer that the copy held, wherever it goes. */
+const copiedOf = (book: Book, one: Answer) => isOfTheCopy(book, one) ? saysOf(wentBack(book)) : {};
 /** An answer as a computer gets it, with the signature under it. `by` took its place. One that was taken back before its agent had it is no answer any more, and nothing of it is left to show. */
 function toldOf(book: Book, one: Answer, next: Answer | null): Told | null {
   const { way, person, at, question, text, signed } = one;
   if (way.n === null || isGone(way)) return null;
   const replaced = next?.way.state === 'sent' ? { at: next.way.out ?? next.at, why: 'replaced' } as const : null;
   const use = way.use && { at: way.use.at, on: way.use.area ?? way.use.on, what: way.use.area === null ? way.use.what : null, late: isStopped(book, one), done: way.use.done && { ...way.use.done, on: way.use.done.on === way.use.on ? way.use.area ?? way.use.on : way.use.done.on } };
-  return { mark: markOf(one, way.n), person, at, question, proof: { text, signed }, ended: way.ended ? { at: way.ended, why: 'taken-back' } : replaced, use, replies: way.replies.slice(-100) };
+  return { mark: markOf(one, way.n), person, at, question, proof: { text, signed }, ended: way.ended ? { at: way.ended, why: 'taken-back' } : replaced, use, replies: way.replies.slice(-100), ...copiedOf(book, one) };
 }
 
 /** The last ten answers to a question, the newest at the end. */
@@ -28,7 +31,7 @@ export const heardOf = (who: Seer, book: Book): readonly { moment: string; heard
   if (!hasRight(who, 'answers') || !isOfArea(who, area) || n === null || out === null) return [];
   const moment = [ended, next?.way.out, next?.way.ended].reduce<string>((last, at) => latest(last, at ?? last), out);
   /** Whoever heard of it before it was taken back has to hear that too, though nothing else of it is left. */
-  const heard = toldOf(book, one, next) ?? (ended === null ? null : { mark: markOf(one, n), person, at, question: null, to: null, proof: null, ended: { at: ended, why: 'taken-back' as const }, use: null, replies: [] });
+  const heard = toldOf(book, one, next) ?? (ended === null ? null : { mark: markOf(one, n), person, at, question: null, to: null, proof: null, ended: { at: ended, why: 'taken-back' as const }, use: null, replies: [], ...copiedOf(book, one) });
   return heard ? [{ moment, heard }] : [];
 });
 
@@ -36,6 +39,8 @@ export const heardOf = (who: Seer, book: Book): readonly { moment: string; heard
 export function standsFor(who: Seer, book: Book, { asked, ended }: Question): Omit<ReplyTo<'look'>, 'form' | 'ok'> | null {
   if (!mayConfirm(who, asked.area)) return null;
   if (ended !== null) return { stands: 'over', at: ended.at, answer: null };
+  const back = wentBack(book);
+  if (back !== null && isInCopy(back, asked.item)) return { stands: 'over', at: back.at, answer: null };
   const last = placedIn(book, asked.item).filter(({ one, next }) => one.text.print === asked.print && toldOf(book, one, next) !== null).toSorted((one, other) => (one.one.way.n ?? 0) - (other.one.way.n ?? 0)).at(-1);
   /** Within its ten seconds a later one may still be taken back, and until then nobody acts by the one before. */
   if (!last || last.by !== null) return { stands: 'waits', at: null, answer: null };
@@ -50,10 +55,10 @@ export function standsFor(who: Seer, book: Book, { asked, ended }: Question): Om
 export function shortFor(who: Seer, book: Book, item: string) {
   const last = answersTo(who, book, item).findLast(({ ended }) => ended === null);
   if (!last) return null;
-  const { mark, person, at, question, proof } = last;
+  const { mark, person, at, question, proof, went_back: back } = last;
   const { pick, words } = proof.text as unknown as Answer['text'];
   const option = pick === null ? undefined : answersOf(question)[pick - 1] as { choice?: string; code?: string } | undefined;
-  return { mark, person, at, choice: option?.choice ?? option?.code ?? null, words };
+  return { mark, person, at, choice: option?.choice ?? option?.code ?? null, words, ...back ? { went_back: back } : {} };
 }
 
 /** The letters that say that a question was put off, as long as that lasts. */

@@ -10,6 +10,10 @@ const SOURCE = 'src/questions/adapters/source/real.ts';
 const LIST = 'src/questions/views/list.ts';
 const BOOK = 'export type Book = { asked: readonly { area: string; item: string }[] };';
 const MAY = 'src/people/domain/may.ts';
+/** What the settings let one computer do, as the views of a copy ask for it. */
+const RIGHTS = { 'src/people/domain/may.ts': "export const hasRight = (seer: Seer, right: string) => seer.person === right;", 'src/people/offers.ts': "export { hasRight } from './domain/may.ts';" };
+const COPY = 'src/copies/views/copy.ts';
+const copyView = (body, takes = 'hasRight, type Seer') => ({ files: { [COPY]: `import { ${takes} } from '../../people/offers.ts';\n${body}` }, more: RIGHTS });
 const DOORS = 'src/doors/list.ts';
 const HTTP = 'src/doors/http.ts';
 const DESK = 'src/apps/desk.ts';
@@ -95,6 +99,18 @@ export const PAIRS = [
   pair('view-is-for-somebody',
     ['the app makes a Seer that sees everything', { at: DESK, add: "import type { Seer } from '../people/offers.ts';\nexport const everybody = { person: 'nobody', projects: new Set(), all: true } as Seer;" }],
     ['the app asks for the person', { at: DESK, add: 'export const first = (person: Person, all: readonly Waiting[]) => listFor(seerOf(person), all.slice(0, 1));' }]),
+  pair('view-is-for-somebody',
+    ['a copy of the desk for any computer', copyView('export const copyFor = (who: Seer, journals: readonly string[]) => ({ person: who.person, journals });', 'type Seer')],
+    ['a copy for the one that the settings name', copyView("export const copyFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'copies') ? journals : null;")]),
+  pair('view-is-for-somebody',
+    ['a computer that may fetch the answers of its area gets the whole desk', copyView("export const copyFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'answers') ? journals : null;")],
+    ['a piece for the one that the settings name', copyView("export function pieceFor(who: Seer, bytes: Uint8Array, from: number) { return hasRight(who, 'copies') ? bytes.subarray(from) : null; }")]),
+  pair('view-is-for-somebody',
+    ['whoever has not the right hears how much there is', copyView("export const copyFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'copies') ? journals : { lines: journals.length };")],
+    ['whoever has it hears how much there is', copyView("export const linesFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'copies') ? { lines: journals.length } : null;")]),
+  pair('view-is-for-somebody',
+    ['the view of a copy says by itself who has the right', copyView("const hasRight = (who: Seer, right: string) => who.person !== right;\nexport const copyFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'copies') ? journals : null;", 'type Seer')],
+    ['it takes a helper of its own for the rest', copyView("const lined = (all: readonly string[]) => all.map((one) => `${one}\\n`).join('');\nexport const copyFor = (who: Seer, journals: readonly string[]) => hasRight(who, 'copies') ? lined(journals) : null;")]),
   pair('book-is-read-for-somebody',
     ['a number finds the question of any area', { files: { 'src/questions/domain/book.ts': `${BOOK}\nexport const questionIn = (book: Book, item: string) => book.asked.find((one) => one.item === item) ?? null;` } }],
     ['it finds one that this computer may see', { files: { 'src/questions/domain/book.ts': `import { sees, type Seer } from '../../people/offers.ts';\n${BOOK}\nexport const questionIn = (book: Book, who: Seer, item: string) => book.asked.find((one) => one.item === item && sees(who, one.area)) ?? null;` } }]),
@@ -191,6 +207,12 @@ export const PAIRS = [
   pair('areas-apart',
     ['the carrier keeps the talk by itself', { files: { 'src/apps/carrier.ts': "import { say } from '../talk/offers.ts';\nexport const carrier = say;", 'src/talk/offers.ts': "export const say = (words: string) => ({ words });" } }],
     ['the carrier reads which desk its computer asks', { files: { 'src/apps/carrier.ts': "import { whereTo } from '../asking/offers.ts';\nexport const carrier = () => whereTo;", 'src/asking/offers.ts': "export { whereTo } from './domain/reach.ts';", 'src/asking/domain/reach.ts': "export const whereTo = (address: string) => ({ address });" } }]),
+  pair('areas-apart',
+    ['the carrier opens a copy of the desk by itself', { files: { 'src/apps/carrier.ts': "import { wholeIn } from '../copies/offers.ts';\nexport const carrier = wholeIn;", 'src/copies/offers.ts': "export { wholeIn } from './domain/whole.ts';", 'src/copies/domain/whole.ts': 'export const wholeIn = (lines: readonly string[]) => lines.length > 0;' } }],
+    ['the program that keeps the copies opens one', { files: { 'src/apps/copier.ts': "import { handOver } from '../answers/offers.ts';\nimport { wholeIn } from '../copies/offers.ts';\nexport const copier = { wholeIn, handOver };", 'src/copies/offers.ts': "export { wholeIn } from './domain/whole.ts';", 'src/copies/domain/whole.ts': 'export const wholeIn = (lines: readonly string[]) => lines.length > 0;' } }]),
+  pair('areas-apart',
+    ['what makes a copy reads the answers in it', { files: { 'src/copies/domain/held.ts': "import { handOver } from '../../answers/offers.ts';\nexport const again = handOver;" } }],
+    ['it knows the call by which a copy comes', { files: { 'src/copies/domain/held.ts': "import { codeOf } from '../../questions/offers.ts';\nexport const cameAs = codeOf;" } }]),
   pair('areas-apart',
     ['the command takes the answers of the desk', { files: { 'src/apps/command.ts': "import { handOver } from '../answers/offers.ts';\nexport const again = handOver;" } }],
     ['the command checks a question as the desk does', { files: { 'src/apps/command.ts': "import { isAsked } from '../questions/offers.ts';\nexport const command = (stored: unknown) => isAsked(stored);", 'src/questions/offers.ts': "export { isAsked } from './domain/asked.ts';", 'src/questions/domain/asked.ts': "export const isAsked = (one: unknown) => typeof (one as { text: string })?.text === 'string';" } }]),

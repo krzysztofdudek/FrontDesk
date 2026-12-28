@@ -1,5 +1,5 @@
 export { whereTo } from './acts/where.ts';
-export { setUp, type SetUp, type Wanted } from './acts/set-up.ts';
+export { KEY_FILE, maySetUp, setUp, type SetUp, type Wanted } from './acts/set-up.ts';
 export { reach, type Around, type DeskThere, type Look, type Lost, type Reached } from './acts/reach.ts';
 export { callDesk, heard, type Free, type Heard, type Unheard } from './acts/call.ts';
 export { keepsGood, keepsWords, ownOf } from './acts/own.ts';
@@ -10,6 +10,9 @@ export { wordingOf } from './acts/wording.ts';
 export { hear, nothingHeard, type Listened } from './acts/hear.ts';
 export { keepsOldWords, nothingAsked } from './acts/old-words.ts';
 export { nothingTold, tellsInVain, type Told } from './acts/ask-anew.ts';
+export { heardBack, type Unbelieved } from './acts/believe.ts';
+export { lostOutside, nothingLost, tellsLost } from './acts/tell-lost.ts';
+export type { Lost as LostHere } from './domain/lost.ts';
 export { bring, heardBy, type Brought, type Went } from './acts/bring.ts';
 export { byThread, leadOf, type Listed, type To } from './domain/letters.ts';
 export type { EndedTurn, SaidThere, ThreadTalk } from './domain/talk.ts';

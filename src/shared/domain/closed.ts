@@ -35,14 +35,20 @@ export const list = <T>(form: Form<T>, most: number, least = 0): Form<readonly T
 };
 type Shape = Readonly<Record<string, Form<unknown>>>;
 type Fields<S extends Shape> = { -readonly [Name in keyof S]: Of<S[Name]> };
-export const closed = <const S extends Shape>(shape: S): Form<Fields<S>> => (one, at = '') => {
+type Maybe<S extends Shape> = { -readonly [Name in keyof S]?: Of<S[Name]> };
+/** `may`: what only a desk says that went back to a copy. Such a field is not there at all when there is nothing to say, never `null`, so every other desk sends what it always sent. */
+export const closed = <const S extends Shape, const M extends Shape = {}>(shape: S, may?: M): Form<Fields<S> & Maybe<M>> => (one, at = '') => {
   if (typeof one !== 'object' || one === null || Array.isArray(one)) return { at, why: 'kind' };
   const has = new Map(Object.entries(one));
   for (const [name, form] of Object.entries(shape)) {
     const wrong: Wrong | null = has.has(name) ? form(has.get(name), inside(at, name)) : { at: inside(at, name), why: 'missing' };
     if (wrong) return wrong;
   }
-  const other = [...has.keys()].find((name) => !Object.hasOwn(shape, name));
+  for (const [name, form] of Object.entries(may ?? {})) {
+    const wrong: Wrong | null = has.has(name) ? form(has.get(name), inside(at, name)) : null;
+    if (wrong) return wrong;
+  }
+  const other = [...has.keys()].find((name) => !Object.hasOwn(shape, name) && !Object.hasOwn(may ?? {}, name));
   return other === undefined ? null : { at: inside(at, other.slice(0, 60)), why: 'unknown' };
 };
 /** What the fields say together, once each of them fits. `holds` names the field that does not. */

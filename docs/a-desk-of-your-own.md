@@ -354,9 +354,68 @@ Type the last line on every computer where agents work, the server too. Between 
 
 ## Copy your desk
 
-The desk makes no copy of its data. For one copy end its service, copy the whole folder `~/desk` to another computer, and start the service again. The copy holds all your questions, answers and files, and anybody who can open it can read them. Keep the folder `secrets` in it, or the desk will not start on that copy. After you go back to a copy, take away again each key that you have removed since.
+Everything that the desk keeps lies in one folder on one disk. Let another computer fetch a copy of it every day.
 
-Better let a program of yours copy it every day. At the end of each try it writes the file `copied.json` into the folder of the desk. `front-desk status` on the server then says from when the last copy is, and ends with 5 when it failed or is older than two days. [The architecture](architecture.md#9-data) says under "A copy of the whole" in which order to copy and what stands in that file.
+**First choose the computer.** It has to know the desk already, as in step 5. Whoever can open the copy reads every question of every area, so let the system there lock its disk. It should not share a disk with the server. Two virtual machines on one computer often do, and then one broken disk takes the desk and its copies.
+
+1. Give this version to every computer, the server last, as under "When you update". An older one does not start with the settings below.
+2. On the computer that keeps the copies, make a folder for them. The service must run under the account to which it belongs. On a disk that you plug in, make it inside that disk, such as `/srv/copies/front-desk` when the disk is `/srv/copies`. While the disk is out, that folder is missing, and nothing is written in its place.
+3. Name the folder in `~/.config/front-desk/computer.json` there, and start its service again:
+
+```json
+"copies": "/srv/copies/front-desk"
+```
+
+4. Name that computer in `desk.json` on the server, as it is called under `"computers"`, and start the desk again:
+
+```json
+"copies": "Studio"
+```
+
+Within ten minutes the first copy begins. Then see on the computer that keeps it whether it is there:
+
+```
+$ front-desk status
+…
+This computer keeps 1 copy of the desk "ask" in /srv/copies/front-desk. The last one is of 2026-12-28 00:03 UTC and was read back whole.
+On a disk that knows no accounts, such as most sticks, everybody on this computer can read them.
+```
+
+Fourteen copies stay. When none holds, `front-desk status` ends with 5 on both computers and says why on that one, and after 50 hours without a good copy the page says it too.
+
+**When you take lines out of a journal by hand,** no new copy holds, because one line is fewer than before. Move the older copies to another place, and the next one begins anew.
+
+In no copy are the folder `secrets`, the web server with its certificate, and the start of the service.
+
+**With one computer alone** end the service, copy the whole folder `~/desk` to another disk, and start the service again. Keep the folder `secrets` in it, or the desk will not start on that copy. Such a copy is no way back: a yes that was taken back or used after it was made would count again. After you start the desk on it all the same, take away again each key that you have removed since.
+
+**A program of your own** can make the copy instead. At the end of each try it writes the file `copied.json` into the folder of the desk, and `front-desk status` on the server goes by that. [The architecture](architecture.md#9-data) says under "What came of the last copy" in which order to copy and what stands in the file. Leave `"copies"` out of `desk.json` then.
+
+## When the server is lost
+
+A new computer can go on with the newest copy that another computer fetched.
+
+1. Give the new computer the address of the desk, and install Front Desk as in step 1, in the version of the computer that kept the copies.
+2. Put the web server in front, as in step 3. No copy holds its certificate. With `tls internal` Caddy makes a new root, and every computer and device has to trust that one.
+3. Bring the whole folder of the copies there, such as on the disk on which it lies.
+4. Type this with the name that the lost server had. It writes nothing yet, and lists the keys that opened the page then:
+
+```
+front-desk go-back /srv/copies/front-desk ~/desk --name Server
+```
+
+5. Type it again with the first four digits of each key that somebody still has:
+
+```
+front-desk go-back /srv/copies/front-desk ~/desk --name Server --keys 4471,2206
+```
+
+6. Do what it prints under "Next". Above all, the old server never starts the desk with its disk again.
+7. See that `"copies"` in `desk.json` names a computer that still exists. When the one that kept the copies is the server now, choose another as under [Copy your desk](#copy-your-desk), and start the desk again.
+
+What came after the copy is lost. No answer that the copy held lets an agent act any more, so your agents ask those questions anew.
+
+A computer that has asked this desk before has the files `computer.json` and `key` in `~/.config/front-desk`. Before it can become the server, end its service and move both away.
 
 ## When you update
 
