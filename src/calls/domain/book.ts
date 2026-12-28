@@ -2,7 +2,7 @@ import { wallOf } from '../../shared/both/hours.js';
 import type { Device } from './device.ts';
 
 /** Why somebody is called. `row` names what it is about, as the page names it, and `mark` which wording of it. `alone`: it is no question, so it is never counted together with others. `alarm`: something is broken, and is told together with whatever else is. */
-export type Reason = { row: string; mark: string; title: string; text: string; urgent: boolean; alone: boolean; alarm?: true; /** The person has answered it before, and the answer did not go out or the agent answered beside it. It counts, and nobody is called for it. */ again?: boolean };
+export type Reason = { row: string; mark: string; title: string; text: string; urgent: boolean; alone: boolean; alarm?: true; /** An answer in a talk. A page that is open shows it only in that talk, and there it is read at once, so no page that looks has seen it by looking. */ inTalk?: true; /** The person has answered it before, and the answer did not go out or the agent answered beside it. It counts, and nobody is called for it. */ again?: boolean };
 /** `over`: it waits no more. Its notification goes with the next call, and when it comes back it is new. */
 export type Called = { row: string; mark: string; over: boolean };
 /** One browser of a person that wants to be called, in the zone where it was last open. After a service refused, nobody calls there until the person switches it on again. */

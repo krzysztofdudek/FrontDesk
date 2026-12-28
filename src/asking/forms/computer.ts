@@ -50,8 +50,8 @@ export function readComputer(text: string): Read {
   const wrong = bad ?? (server === null ? null : wrongTogether(address, pages, network));
   if (wrong) return refuse(wrong);
   return {
-    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator, copies },
-    passedOver: [...others(said, ['form', 'server', ...Object.keys(OURS)]), ...(isObject(server) ? others(server, Object.keys(SERVER), 'server.') : [])],
+    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator, talks: said['talks'] === true, copies },
+    passedOver: [...others(said, ['form', 'server', 'talks', ...Object.keys(OURS)]), ...(isObject(server) ? others(server, Object.keys(SERVER), 'server.') : [])],
   };
 }
 /** A desk of this computer alone has the one page there, and a page there belongs to no other desk: a key for it opens nothing else. */

@@ -44,6 +44,8 @@ export function lacking(file: Files, computer: { desk: string | null; area: stri
   const [noDesk, noArea, noLasting] = lacks(file('computer.json'));
   return [computer.desk === null && noDesk, computer.area === null && noArea, computer.lasting === null && noLasting].filter((one) => one !== false).join('\n');
 }
+export const agentsShown = (open: number | null, read: string | null) => open === null ? 'The page may talk with the agents of this computer, and nobody can look into their threads now.' : `The page may talk with the agents of this computer: ${open} open ${open === 1 ? 'thread' : 'threads'}, ${read === null ? 'not read for the page yet' : `last read at ${read}`}.`;
+export const agentsNotShown = (file: string) => `The page does not talk with the agents of this computer. "talks": true in ${file} lets it.`;
 /** The one thread here with which the page talks. */
 export const talksWith = (title: string) => `The page talks with the thread "${title}" on this computer.`;
 /** Why nobody hears the desk, and who can mend that. */

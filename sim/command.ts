@@ -41,9 +41,11 @@ export const SET_UP = {
 export const A_TURN: InventedTurn = { title: 'Returns portal • Lead', isOwn: true, said: [{ by: 'program', text: 'The tests are green.' }], around: [], earlier: [], last: 'All is in. Shall I send it out?' };
 
 /** A computer where agents work, with nothing real on it: its disk, its key, and the command as it ships. */
-export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown, hasKey = true, thread = '11111111-1111-4111-8111-111111111111' as string | null, turn = {} as Partial<InventedTurn> | null, folders = [] as readonly string[], stands = 'old' as 'old' | 'new' | 'both', desk: behind = undefined as { ask: InventedDesk['takes']; clock: HeldClock; page?: string; isOff?: () => boolean } | undefined }: { /** Its name, by which its key is found. */ called?: string; /** `null` leaves the file out, and a text is written as it stands. */ settings?: unknown; hasKey?: boolean; /** The name that T3 gives the thread, or null outside T3. */ thread?: string | null; /** What is different in its turn, or null when nobody can read the threads. */ turn?: Partial<InventedTurn> | null; /** Folders that somebody has made here by hand. */ folders?: readonly string[]; /** Which place of its files counts. Their texts lie where they lay all the same. */ stands?: 'old' | 'new' | 'both'; /** The house whose desk this computer asks. Then both have one clock. */ desk?: { ask: InventedDesk['takes']; clock: HeldClock; /** Where the page of that desk stands, when no settings here say so. */ page?: string; isOff?: () => boolean } | undefined } = {}) {
-  const [disk, own, theirs] = [makeDisk(), behind?.clock ?? clock(), behind?.clock ?? clock()];
-  const desk = makeDeskOfQuestions(theirs.now, behind?.ask, behind?.isOff);
+export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown, hasKey = true, thread = '11111111-1111-4111-8111-111111111111' as string | null, turn = {} as Partial<InventedTurn> | null, folders = [] as readonly string[], stands = 'old' as 'old' | 'new' | 'both', takes = undefined as InventedDesk['takes'] | undefined, desk: behind = undefined as { ask: InventedDesk['takes']; clock: HeldClock; page?: string; isOff?: () => boolean } | undefined }: { /** Its name, by which its key is found. */ called?: string; /** What the desk does with a call, when no house stands behind it. */ takes?: InventedDesk['takes'] | undefined; /** `null` leaves the file out, and a text is written as it stands. */ settings?: unknown; hasKey?: boolean; /** The name that T3 gives the thread, or null outside T3. */ thread?: string | null; /** What is different in its turn, or null when nobody can read the threads. */ turn?: Partial<InventedTurn> | null; /** Folders that somebody has made here by hand. */ folders?: readonly string[]; /** Which place of its files counts. Their texts lie where they lay all the same. */ stands?: 'old' | 'new' | 'both'; /** The house whose desk this computer asks. Then both have one clock. */ desk?: { ask: InventedDesk['takes']; clock: HeldClock; /** Where the page of that desk stands, when no settings here say so. */ page?: string; isOff?: () => boolean } | undefined } = {}) {
+  const time = behind?.clock ?? clock();
+  /** The clock of a desk that a test invents goes with that of the computer, or no call would leave after a while. */
+  const [disk, own, theirs] = [makeDisk(), time, takes ? time : behind?.clock ?? clock()];
+  const desk = makeDeskOfQuestions(theirs.now, behind?.ask ?? takes, behind?.isOff);
   for (const one of folders) disk.folders.add(one);
   /** The desk of an invented house stands where this computer looks for it. */
   const place = behind?.page ?? (behind ? (settings as { server?: { address?: string } } | null)?.server?.address ?? SET_UP.server.address : SET_UP.server.address);
@@ -70,7 +72,7 @@ export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown
   /** Where somebody stands who types. */
   const work = fileStore(disk, '~/work');
   const ports = {
-    chance: chance(3), asked: journal(disk, `${FOLDER}/asked.jsonl`), brought: journal(disk, `${FOLDER}/brought.jsonl`),
+    chance: chance(3), asked: journal(disk, `${FOLDER}/asked.jsonl`), brought: journal(disk, `${FOLDER}/brought.jsonl`), talks: journal(disk, `${FOLDER}/talks.jsonl`),
     /** Only a version before asks for these, when a test runs one here. */
     worded: journal(disk, `${FOLDER}/worded.jsonl`), notTheirs: journal(disk, `${FOLDER}/not-theirs.jsonl`), keys: journal(disk, `${FOLDER}/keys.jsonl`),
     clock: own, settings: fileStore(disk, FOLDER), folderAt: (path: string) => fileStore(disk, path), foldersAt: (path: string) => foldersOf(disk, path), keyIn, deskAt: deskLine(new Map([[place, desk]])), threads, place: async () => stands, home: null,
@@ -112,6 +114,8 @@ export function agentsComputer({ called = 'Studio', settings = SET_UP as unknown
     clock: own, deskClock: theirs,
     /** Somebody types this line, each word by itself. */
     types: (...words: string[]): Promise<Reply> => types(words),
+    /** Somebody types it in this thread. */
+    typesIn: (from: string, ...words: string[]): Promise<Reply> => types(words, from),
     /** Somebody types it here before a terminal, outside every thread. */
     typesOutside: (...words: string[]): Promise<Reply> => types(words, null),
     /** Somebody writes this file where they stand, and hands it in, or hands the text in by itself with "-". */

@@ -15,6 +15,8 @@ export type Turn = {
   said: readonly Said[];
   /** What was written around it: in this thread shortly before, and in the turns that sent out the work whose results came into this one. */
   around: readonly Said[];
+  /** What stood in the earlier turns that gave work away whose results came into this one. */
+  gaveAway: readonly Said[];
   /** The last thing the agent wrote in it, empty when it wrote nothing. */
   last: string;
 };
@@ -29,6 +31,12 @@ const FROM_THEM = /^\[front-desk (W\d|\d+\/\d)/;
 /** A letter with words or with an answer of the person: one that this computer has `brought`, by the sum of all that stands in it. Any agent can begin a message like one, or send a whole one on: that one has a sender, or it is the second of its kind. That a question was closed, or asked, is no word of theirs. */
 export const isFromThePage = ({ by, text }: Said, brought: ReadonlySet<string>) => by !== 'program' && FROM_THEM.test(text) && brought.has(sumOf(text));
 
+/** The words from the page among these messages, each by its mark and with the letter that brought it. */
+export const wordsIn = (said: readonly Said[], brought: ReadonlySet<string>): { mark: string; letter: string }[] => said.flatMap((one) => {
+  const mark = isFromThePage(one, brought) ? /^\[front-desk (W\d{1,9})\]/.exec(one.text)?.[1] : undefined;
+  return mark === undefined ? [] : [{ mark, letter: one.text }];
+});
+
 /** What stands in code, in a quotation, in a heading or in a table asks nobody, and an address may hold a question mark. */
 const ASKS_NOBODY = [/```[\s\S]*?(```|$)/g, /`[^`\n]*`/g, /https?:\/\/\S+/g, /„[^”"]{0,600}[”"]/g, /"[^"\n]{0,400}"/g, /“[^”]{0,600}”/g, /^\s*[>#|].*$/gm];
 const MARK = /[\p{L}\d)%*_]\s?\?(?=[\s*_)]|$)/u;
@@ -40,6 +48,9 @@ export function asksSomething(text: string, more: readonly RegExp[] = []): boole
 }
 
 export const isTyped = ({ by, text }: Said) => by === 'person' && !LETTER.test(text);
+/** The last line of words that Maya brought begins so. Any program can write it, so it counts only when T3 names no sender. */
+export const isFromMaya = ({ by, text }: Said) => by !== 'program' && (text.split('\n').at(-1) ?? '').startsWith('[maya] ');
+const isTheirs = (one: Said) => isTyped(one) || isFromMaya(one);
 /** What this title says before the ending of those that stay for good, or null when it has none. */
 export const projectOf = (title: string, lasting: string | null): string | null => lasting !== null && title.length > lasting.length && title.endsWith(lasting) ? title.slice(0, -lasting.length) : null;
 /**
@@ -47,4 +58,4 @@ export const projectOf = (title: string, lasting: string | null): string | null 
  * the page, where they read how the turn ends.
  */
 export const isForThePage = ({ title, isOwn, said, around }: Turn, lasting: string | null) =>
-  projectOf(title, lasting) !== null && isOwn && !said.some((one) => isTyped(one) || FROM_THE_PAGE.test(one.text)) && !around.some(isTyped);
+  projectOf(title, lasting) !== null && isOwn && !said.some((one) => isTheirs(one) || FROM_THE_PAGE.test(one.text)) && !around.some(isTheirs);

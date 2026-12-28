@@ -87,6 +87,9 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
           break;
         }
         case 'take-back': {
+          const entries = given.agent?.entries;
+          const words = entries?.findIndex((one) => 'id' in one && one.id === id) ?? -1;
+          if (entries && words >= 0) { entries.splice(words, 1); break; }
           const one = answer(id);
           if (one.state === 'arrived') {
             /** Its agent has it, so it can be taken back only while it orders an act that nobody has begun. */
@@ -100,7 +103,8 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
         }
         case 'put-off': { const item = waiting(what.item as string); item.now.later = { person: null, until: what.until as string }; given.log.push({ kind: 'put-off', id: `${item.item} put off`, at: now(), item: item.item, title: item.shown.text, until: what.until as string }); break; }
         case 'bring-back': { const row = what.item as string; waiting(row).now.later = null; drop(`${row} put off`); break; }
-        case 'say': if (!log.some((one) => one.id === id)) log.push({ kind: 'mine', id, at: now(), text: what.words as string, files: what.files ?? [], state: 'on-way', arrived: null }); break;
+        case 'say': if (what.to && given.agent) { given.agent.entries.push({ kind: 'mine', id, at: now(), text: what.words as string, by: 'page', way: { state: 'on-way', since: now(), on: what.to.on } }); break; }
+          if (!log.some((one) => one.id === id)) log.push({ kind: 'mine', id, at: now(), text: what.words as string, files: what.files ?? [], state: 'on-way', arrived: null }); break;
         case 'opened': { const at = given.news.findIndex((one) => one.id === id); const alarm = given.alarms.find((one) => one.id === id); if (at >= 0) given.news.splice(at, 1); else if (alarm) alarm.opened = now(); else { const one = answer(id); drop(id); back(one.item); } break; }
         default: throw new Error(`the desk knows no ${what.do}`);
       }

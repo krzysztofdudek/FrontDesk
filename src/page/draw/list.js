@@ -11,7 +11,7 @@ function oddLine({ why, project, at, find }, { runs, owner }, now) {
   return note('am', 'dunno', say(says, values), runs ? [button('copy-for-agent', find, [icon('copy', 's'), common.copyForAgent], 'sm')] : []);
 }
 
-function rowOf(row, now) {
+export function rowOf(row, now) {
   const { id, area, title, project, since, later, waitsFor, forNobody, due, stands, quiet } = row;
   const until = later && { person: later.person, until: untilOf(later.until, now) };
   return press('open', id, 'row lrow', [

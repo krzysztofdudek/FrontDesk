@@ -1,9 +1,10 @@
 import * as alarms from './alarms.js';
 import * as answering from './answering.js';
+import * as talks from './agents.js';
 import * as computers from './computers.js';
 import * as talking from './talking.js';
 import { answerable, filled, isTooSoon, kept, openCalled, openOver, openId, openRow } from './opening.js';
-import { put, draftOf, focus, isAlive, noRoomFor, restingOf, toast, want, fill } from './step.js';
+import { put, draftOf, focus, isAlive, noRoomFor, restingOf, toast, want, fill, addTo } from './step.js';
 import { sorted, waitingOf } from './waits.js';
 import { isFinal } from './question.js';
 import { isMoment } from './shape.js';
@@ -11,8 +12,10 @@ import { canStop } from './became.js';
 import { own } from '../../shared/both/own.js';
 
 /** The page as it opens, before anything came. What this device kept is handed in. */
-export const begin = ({ device, zone, at, address = null, drafts = {}, sending = [], stopping = {}, saw = {}, hadLead = false, offered = false, stayed = false, homeFirst = false }) => ({
-  device, zone, at, address, drafts, saw, hadLead, offered, stayed,
+export const begin = ({ device, zone, at, address = null, drafts = {}, sending = [], stopping = {}, saw = {}, hadLead = false, hadAgents = false, offered = false, stayed = false, homeFirst = false }) => ({
+  device, zone, at, address, drafts, saw, hadLead, hadAgents, offered, stayed,
+  /** `glass`: how the window of this device stands; with agents the page may arrange itself otherwise. */
+  glass: device, wide: device === 'computer', agent: null, unsaying: {}, agentsNone: null,
   /** This is an iPhone, the page is not on its Home Screen, and nobody has said to go on without it. */
   homeFirst: homeFirst && !stayed,
   given: null, desk: 'answers', network: true, heard: null,
@@ -24,7 +27,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
-const PLACES = ['home', 'more', 'computers', 'answers', 'messages'];
+const PLACES = ['home', 'more', 'computers', 'answers', 'messages', 'coordinator'];
 const step = (state, by) => {
   const rows = waitingOf(state);
   if (!rows.length || !state.open) return state;
@@ -33,7 +36,7 @@ const step = (state, by) => {
 };
 
 const ACTS = {
-  ...answering.acts, ...talking.acts, ...computers.acts, ...alarms.acts,
+  ...answering.acts, ...talking.acts, ...computers.acts, ...alarms.acts, ...talks.acts,
   open: (state, id) => openId(state.device === 'phone' ? { ...state, place: 'home' } : state, id),
   close: (state) => ({ ...state, open: null, list: false }),
   list: (state) => ({ ...state, list: true }),
@@ -104,6 +107,7 @@ function pressedKey(state, event) {
   if (key !== 'Escape') return state;
   if (state.list) return { ...state, list: false };
   if (state.place !== 'home') return ACTS.go(state, state.place === 'alarm' ? 'messages' : 'home');
+  if (state.agent && !state.open) return { ...state, agent: null };
   return state.device === 'phone' ? ACTS.close(state) : state;
 }
 
@@ -117,6 +121,8 @@ function touched(state) {
   const { called, given: now } = state;
   if (called === null || now === null) return state;
   const next = { ...state, called: null };
+  const talk = /^talk \S+ (\[.*\])$/.exec(called);
+  if (talk) { const [on, thread] = JSON.parse(talk[1]); return talks.openAgent(next, { on, thread }); }
   return openCalled(next, called) ?? (now.news.some(({ id }) => id === called) ? ACTS.news(next, called) : now.alarms.some(({ id }) => id === called) ? alarms.openAlarm(next, called) : openOver(next, called) ?? state);
 }
 
@@ -127,12 +133,12 @@ function given(state, { given: raw, about }) {
   const known = new Set([...has, ...now.news.map(({ id }) => id), ...alarms.readNames(now.alarms)]);
   const next = {
     ...state, given: now, heard: state.at, desk: 'answers', woke: false, ahead: aheadOf(state, raw),
-    sending: state.sending.filter(({ id }) => !has.has(id)),
+    sending: state.sending.filter(({ id }) => !has.has(id) && !now.agent?.entries.some((one) => one.id === id)),
     hidden: Object.fromEntries(Object.entries(state.hidden).filter(([id]) => known.has(id))),
   };
   const stops = Object.entries(next.stopping).filter(([id]) => { const one = answering.answerOf(next, id); return one !== null && canStop(one, { at: state.at }); });
   const sorts = (now.computers ? (one) => one : computers.gone)(heardOf({ ...next, stopping: Object.fromEntries(stops) }));
-  const came = touched(kept(alarms.stays(sorts)));
+  const came = touched(kept(alarms.stays(talks.heardAgents(sorts))));
   /** The desk was asked about this name and told of nothing that bears it, so nothing opens later under it. */
   return about === undefined || about === came.called ? { ...came, called: null } : came;
 }
@@ -152,7 +158,8 @@ function noRoom(state, { id }) {
 }
 
 /** The desk will not have it, and has written nothing down. An answer stands there with the reason, and everything else did not happen. */
-function refused(state, { id, code }) {
+function refused(before, { id, code }) {
+  const state = own(before.unsaying, id) ? { ...before, unsaying: put(before.unsaying, id) } : before;
   const one = state.sending.find((entry) => entry.id === id);
   if (one) return { ...state, sending: state.sending.map((entry) => entry === one ? { ...one, state: 'refused', code } : entry) };
   return toast({ ...state, hidden: alarms.unread(put(state.hidden, id), id) }, 'notSent');
@@ -173,6 +180,8 @@ const EVENTS = {
   notice: (state, { is, sum, service = null }) => ({ ...state, notice: { is, sum, service } }),
   /** The switch was touched, and nothing came of it. */
   'not-switched': (state, { why }) => toast(state, why),
+  /** The desk has taken words to a thread. They stand in the talk with it, which may not be open. */
+  taken: (state, { id }) => ({ ...state, sending: state.sending.filter((one) => one.id !== id) }),
   /** Somebody touched a notification. What the person was writing stays where it is. */
   called: (state, { item, unheard = false }) => {
     const next = touched({ ...state, called: item });
@@ -180,10 +189,14 @@ const EVENTS = {
     return unheard || state.given === null ? next : { ...next, called: null };
   },
   cut, refused, 'no-room': noRoom,
+  'took-back': (state, { id }) => {
+    const words = own(state.unsaying, id);
+    return words ? focus(addTo({ ...state, unsaying: put(state.unsaying, id), sending: state.sending.filter((one) => one.id !== id) }, words.field, words.text), words.field) : state;
+  },
   /** The page comes back into sight. What stands on it may be old, so nothing is given before the desk has spoken. */
   woke: (state) => ({ ...state, woke: true }),
   /** The window became narrow or wide, so everything stands elsewhere and is measured anew. */
-  places: (state, { device }) => device === state.device ? state : { ...state, device, fits: {}, below: {}, sheet: false },
+  places: (state, { device, wide = device === 'computer' }) => device === state.glass ? { ...state, wide } : { ...state, glass: device, wide, device, fits: {}, below: {}, sheet: false },
   /** On a computer there is room beside the text, so nothing is drawn closer together there. */
   measured: (state, { id, fits }) => ({ ...state, fits: { ...state.fits, [id]: fits === 'near' && state.device === 'computer' ? 'long' : fits } }),
   below: (state, { id, screens, answers }) => state.open?.id === id ? { ...state, below: { id, screens, answers } } : state,
@@ -223,6 +236,6 @@ function wentBack(state, by) {
 /** One event in; the next state and what the page wants come out. */
 export function next(before, event) {
   const state = passed({ ...event.at < before.at ? wentBack(before, before.at - event.at) : before, at: event.at, wants: [] });
-  const { wants, ...after } = filled(Object.hasOwn(EVENTS, event.what) ? EVENTS[event.what](state, event) : state);
+  const { wants, ...after } = filled(talks.arranged(Object.hasOwn(EVENTS, event.what) ? EVENTS[event.what](state, event) : state));
   return { state: after, wants };
 }

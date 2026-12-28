@@ -16,7 +16,7 @@ const DEVICES = ['phone', 'tablet', 'computer'];
 const LATER = [
   ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice fault-call area-notice'],
   ['a page whose program did not load', 'not-loaded'],
-  ['part 15 of the design, which is not built yet', 'agents agents-many agents-answered agents-empty agents-one-computer agents-twins agents-find agents-find-none agents-loading agent-talk agent-first agent-working agent-next agent-asks agent-files agent-marks agent-shared agent-late agent-called agent-wrote-nothing agent-stopped agent-computer-silent agent-own-window agent-held agent-dropped agent-choice agent-moved agent-child agent-closed agent-replaced agent-gone agent-area agent-too-long sent sent-text sent-none'],
+  ['a later piece of the talk with any agent brings it', 'agents-answered agents-find agents-find-none agent-files agent-child agent-area sent sent-text sent-none'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 /** What this page does and the prototype does not show, because it shows one person alone and each rule once. */
@@ -25,6 +25,17 @@ const OURS = [
   ['what this page cannot show', 'board-unknown board-print newer-form'],
   ['the same rule once more, at another moment', 'question-settled steps-done file-part-missing words-unread words-beside irreversible-no-lead'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
+
+/** The talks of docs/prototype.html that the page shows. */
+const TALKS = 'agent-talk agent-first agent-working agent-next agent-asks agent-marks agent-shared agent-late agent-wrote-nothing agent-stopped agent-computer-silent agent-own-window agent-held agent-dropped agent-choice agent-moved agent-closed agent-replaced agent-gone agent-too-long';
+const talksBut = (...names) => TALKS.split(' ').filter((one) => !names.includes(one)).join(' ');
+const NOT_HERE = ['Sent', 'Find an agent by name', 'Find an agent by name'];
+/** The row of another area. It goes out as it stands, for one of its lines stands in another row too. */
+const HALDEN = ['Halden Depots • Lead', 'You talked yesterday'];
+/** The question that the prototype shows above the agents on a tablet. */
+const ABOVE = ['Returns portal asks · 10:12', 'The returns form waits for this.', 'How long can a customer send things back?', 'The form tells a customer how many days are left. The contract with the warehouse allows up to 60.', 'Meanwhile: The other pages of the form are being built.', 'Technical details', 'Where the number is used', 'In the form, in the mail after the purchase and on the label.', 'What the law says', 'At least 14 days from the day the parcel came.', 'A', '30 days', 'A later return goes to a person.Advised: Nine of ten come within 21 days.', 'B', '14 days', 'The shortest the law allows.', 'C', '60 days', 'All that the contract allows.', 'Add a file', 'Write an answer', 'Write an answer', 'Not now'];
+const WALK = ['Previous question', '1 of 6', 'Next question'];
+const CARD = (n) => [n, 'How long can a customer send things back?', 'Returns portal · 10:12'];
 
 const PRICE = (day) => `Please send your price per parcel by ${day} January, for each depot separately.`;
 /** Where the page says something else on purpose. `on` holds the first letter of the device; without it, on each. `lost` stands only in the prototype, `more` only on the page; a number counts lines in another language. */
@@ -40,7 +51,16 @@ const DIFFERS = [
   { states: 'consent-again', lost: [`${PRICE('15')}${PRICE('22')}`], more: [PRICE('15'), PRICE('22')], why: 'the old paragraph and the new one stand in lines of their own' },
   { states: 'no-network-question', on: 'p', more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'this line lies under the question' },
   { states: 'no-network-question', on: 't c', lost: ['No network. What you write stays here. The buttons come back with the network.'], more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'beside the talk its line says it already' },
-].map((one) => ({ lost: [], more: [], ...one, states: one.states.split(' '), on: one.on?.split(' ') ?? null, used: false }));
+  { states: 'agents agents-many agents-empty agent-called', lost: NOT_HERE, row: HALDEN, why: 'Sent and the search come later, and the first piece lists no other area' },
+  { states: 'agents-one-computer agents-twins agents-loading', lost: NOT_HERE, why: 'Sent and the search come later' },
+  { states: TALKS, on: 'c', lost: NOT_HERE, row: HALDEN, why: 'the same beside a talk' },
+  { states: talksBut('agent-first', 'agent-replaced'), lost: ['Show earlier'], why: 'earlier turns come later' },
+  { states: talksBut('agent-moved'), lost: ['Add a file'], why: 'files go to the coordinator alone in the first piece' },
+  { states: 'agent-closed', lost: ['This thread is closed. When you write, it opens again.', 'Write to this agent', 'Write to this agent'], more: ['This thread is closed.'], why: 'opening a closed thread by writing comes later' },
+  { states: 'agent-called', lost: ['Returns portal • LeadAnswered you.'], why: 'the device draws it; test/behaviour/desk says what stands on it' },
+  { states: 'agents agents-many agents-twins agents-loading agent-called', on: 't', row: [...WALK, ...ABOVE], more: CARD('6 questions wait'), why: 'from 600 to 1180 points the page is arranged as on a phone' },
+  { states: 'agents-one-computer', on: 't', row: ABOVE, more: CARD('1 question waits'), why: 'the same' },
+].map((one) => ({ lost: [], more: [], row: [], ...one, states: one.states.split(' '), on: one.on?.split(' ') ?? null, used: false }));
 
 /** What the glass measures, the day above the entries, the window of the device itself, and under a button that leads outside its address, which the prototype does not say. */
 const LEFT_OUT = [/^(github\.com|textprovider\.example)\/\S+$/, /^\d+ more (screens?|answers?)$/, /^(Yesterday|Today)$/, /^(Drawn here in place of the window of the device|Confirm|Cancel)$/];
@@ -62,6 +82,12 @@ const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 function wordsWrong(name, who, device) {
   const sides = bothSides(name, who, device);
+  for (const one of DIFFERS.filter(({ states, on, row }) => row.length && states.includes(name) && (on === null || on.includes(device[0])))) {
+    const at = sides.prototype.findIndex((_line, n) => one.row.every((line, m) => sides.prototype[n + m] === line));
+    if (at < 0) return [`#${name} for ${who} on a ${device}: the prototype has no row ${JSON.stringify(one.row)}`];
+    sides.prototype = sides.prototype.toSpliced(at, one.row.length);
+    one.used = true;
+  }
   const [lost, more] = [without(sides.prototype, sides.page), without(sides.page, sides.prototype)];
   const said = DIFFERS.filter(({ states, on }) => states.includes(name) && (on === null || on.includes(device[0])));
   for (const one of said) one.used = true;

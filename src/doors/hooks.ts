@@ -13,6 +13,11 @@ export function answerTo(host: Host, moment: Moment, text: string): string {
   return JSON.stringify(host === 'copilot' ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: EVENTS[moment], additionalContext: text } });
 }
 
+/** Whether this start comes after the memory of the agent was cut short. Claude Code and Codex say so; Copilot says nothing of it. */
+export function isAfterCompaction(event: string): boolean {
+  try { return (JSON.parse(event) as { source?: unknown } | null)?.source === 'compact'; } catch (error) { if (error instanceof SyntaxError) return false; throw error; }
+}
+
 /** What the turn ends with, by what the program that runs the agent says of it. Null: Copilot does not say it. A turn that was sent back once is left alone, and so is an event that nobody can read. */
 export function lastWords(event: string): string | null | 'say nothing' {
   let said: unknown;

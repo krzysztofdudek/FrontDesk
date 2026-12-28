@@ -14,7 +14,7 @@ function remembered(state, { id, item }) {
 /** Opens a question as it reads now. What stands open does not change until the person asks for it. */
 export function openRow(state, row, more = {}) {
   const open = row && { id: row.id, item: row.item, entry: null, from: null, end: null, ...more };
-  return { ...state, open, saw: row ? remembered(state, row) : state.saw, list: false, sheet: false, asksWhen: false, mark: null, shownAt: state.at };
+  return { ...state, open, agent: row && state.device !== 'phone' ? null : state.agent, saw: row ? remembered(state, row) : state.saw, list: false, sheet: false, asksWhen: false, mark: null, shownAt: state.at };
 }
 export const openId = (state, id) => { const row = rowsOf(state).find((one) => one.id === id); return row ? openRow(state, row) : state; };
 /** Opens what a notification was about, by the name that the desk gave it. Null when nothing of that name waits. */
@@ -28,7 +28,7 @@ export const openNext = (state) => openRow({ ...state, ticks: {} }, state.device
 /** Where the talk and the question stand beside each other, one question is always open. */
 export function filled(state) {
   /** While the way to the Home Screen stands there nobody sees a question, so none counts as seen. */
-  if (state.device === 'phone' || state.open || state.homeFirst || !state.given) return state;
+  if (state.device === 'phone' || state.open || state.homeFirst || !state.given || state.agent) return state;
   const [first] = waitingOf(state);
   return first ? { ...openRow(state, first), list: state.list } : state;
 }

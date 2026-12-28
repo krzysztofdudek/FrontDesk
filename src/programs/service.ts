@@ -121,7 +121,7 @@ async function carries(beside: DeskSettings | null): Promise<boolean> {
   const { name, copies, desk: called } = read.value;
   const way = { clock, settings, keyIn: (path: string) => ownKey(home, path), deskAt: deskAt(TO_THE_DESK), place: () => placeNow(home), home };
   const brings = letters({
-    ...way, chance, asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'), says: written,
+    ...way, chance, asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'), talks: ownJournal(home, 'talks.jsonl'), says: written,
     threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, TO_T3, handed)),
   });
   await brings.start();

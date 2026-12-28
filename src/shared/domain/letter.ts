@@ -27,6 +27,8 @@ export const isUnheard = ({ state, at }: Post, now: string) => state === 'begun'
 export const wayOf = ({ state, at, on, by, thread }: Post) => ({ state: state === 'begun' ? 'begun' : 'waits', at, on, by, thread } as const);
 /** Why a letter that nobody can write lies here, and since when. */
 export const unwritten = ({ lost }: Post) => lost === null ? null : { why: 'no-thread', since: lost } as const;
+/** Whether it waits because its thread is on another computer. `on` and `thread` then say where. */
+export const isMoved = ({ lost, on, by }: Post) => lost !== null && on !== null && by === null;
 /** The next step, or the same one when this says nothing new: what comes late or twice takes nothing back. */
 export function moved(post: Post, { became, at, on, by, thread, doubt }: Became): Post {
   const { state } = post;
@@ -37,6 +39,6 @@ export function moved(post: Post, { became, at, on, by, thread, doubt }: Became)
     case 'no-thread': return (state === 'waits' || state === 'begun') && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
     case 'released': return state === 'begun' ? { ...post, state: 'waits', at, on: null, by: null, thread: null } : post;
     case 'taken-back': return state === 'waits' ? { ...post, state: 'taken-back', at } : post;
-    case 'moved': return state === 'waits' || state === 'begun' ? { ...post, state: 'waits', at, on, by: null, thread, lost: at } : post;
+    case 'moved': return (state === 'waits' || state === 'begun') && !(isMoved(post) && post.on === on && post.thread?.id === thread?.id) ? { ...post, state: 'waits', at, on, by: null, thread, lost: at } : post;
   }
 }

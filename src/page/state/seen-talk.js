@@ -25,13 +25,13 @@ const NEWS = { 'does-not-count': 'bad', 'not-read': 'am', 'went-back': 'am', wit
 /** What a desk of 0.1.8 still says of keys, which this page knows nothing about. */
 const OF_KEYS = ['new-key', 'second-key'];
 /** What must not be missed stands above the talk until somebody opens it. A kind without words here is told as one. */
-const newsSeen = ({ given, hidden }) => given.news.filter(({ id, code }) => !OF_KEYS.includes(code) && !Object.hasOwn(hidden, id)).map((one) => ({ ...one, known: Object.hasOwn(NEWS, one.code), look: one.weak === true ? 'am' : own(NEWS, one.code) ?? 'am' }));
+export const newsSeen = ({ given, hidden }) => given.news.filter(({ id, code }) => !OF_KEYS.includes(code) && !Object.hasOwn(hidden, id)).map((one) => ({ ...one, known: Object.hasOwn(NEWS, one.code), look: one.weak === true ? 'am' : own(NEWS, one.code) ?? 'am' }));
 
-function pinSeen(state) {
+export function pinSeen(state, wherever = false) {
   const rows = waitingOf(state);
   const [first] = rows;
   const odd = state.given.odd.length;
-  if (state.device !== 'phone') return null;
+  if (state.device !== 'phone' && !wherever) return null;
   if (!first) return odd > 0 ? { n: 0, odd } : null;
   const { item } = first;
   return { n: rows.length, odd, id: first.id, area: apartOf(state, item), title: item.shown.text, stands: Boolean(item.shown.stands), project: item.project, since: item.since, due: dueOf(state, item), asOf: isAlive(state) ? null : state.heard };
@@ -62,7 +62,7 @@ function answerSeen(state, entry) {
   };
 }
 const areaOf = (state, { item }) => { const row = rowsOf(state).find((one) => one.item.item === item); return row ? apartOf(state, row.item) : null; };
-function entrySeen(state, entry, isAnswered) {
+export function entrySeen(state, entry, isAnswered) {
   switch (entry.kind) {
     case 'coordinator': return { is: 'coordinator', id: entry.id, text: entry.text };
     /** Once the coordinator has answered, nobody asks any more whether the words arrived. */
@@ -87,7 +87,8 @@ function newestFirst(log) {
   return days.flatMap(({ head, all }) => [...head, ...all]);
 }
 function logSeen(state) {
-  const entries = entriesOf(state);
+  /** Words to one thread stand in the talk with it. */
+  const entries = entriesOf(state).filter((one) => !one.to);
   const last = entries.findLastIndex(({ kind }) => kind === 'coordinator');
   let day = null;
   return entries.flatMap((entry, n) => {
@@ -100,7 +101,7 @@ function logSeen(state) {
   });
 }
 
-function footSeen(state) {
+export function footSeen(state) {
   if (!isLed(state)) return null;
   if (isTalkLost(state)) return { lost: state.given.noTalk };
   const [text, files] = [draftOf(state, 'say'), state.files.say ?? []];

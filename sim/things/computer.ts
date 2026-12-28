@@ -1,4 +1,4 @@
-import type { Answer, Call, Letter, Question, SaidThere } from '../../src/questions/offers.ts';
+import type { Answer, Call, Letter, Question, SaidThere, CallOf, ReplyTo } from '../../src/questions/offers.ts';
 import { sumOf } from '../../src/shared/domain/sum.ts';
 
 export type { Question };
@@ -59,6 +59,9 @@ export function makeComputer(name: string, asks: Asks) {
       return computer.call('ask', whole, id);
     },
 
+    /** What its settings let it say of its threads in a round, and what the desk asked of it last. */
+    talks: null as CallOf<'round'>['talks'] | null,
+    asked: null as ReplyTo<'round'>['talks'] | null,
     /** It sleeps, or nobody reaches it. */
     silent: false,
     /** No thread of its agents is open. */
@@ -82,8 +85,9 @@ export function makeComputer(name: string, asks: Asks) {
       if (computer.silent) return;
       const { lead } = computer;
       const works = isLed ? !lead.silent && lead.working : null;
-      const came = await computer.call('round', { counts: [...computer.counts].map(([key, why]) => ({ key, why })), doubt: computer.doubt, working: works });
+      const came = await computer.call('round', { counts: [...computer.counts].map(([key, why]) => ({ key, why })), doubt: computer.doubt, working: works, ...computer.talks ? { talks: computer.talks } : {} });
       if (!came?.ok) return;
+      computer.asked = (came['talks'] ?? null) as ReplyTo<'round'>['talks'] | null;
       if (computer.learns) for (const { entry } of came['keys'] as Listed[]) learn(entry);
       for (const letter of came['letters'] as Letter[]) if (letter.kind !== 'words' || !lead.silent) await carry(letter, now);
       isLed = came['talk'] !== null;

@@ -31,7 +31,7 @@ test('a computer whose settings name no thread is right without T3, and says how
 test('a computer that is set up says where its questions go and which key the desk has to know', async () => {
   const { code, says } = await agentsComputer().types('status');
   assert.equal(code, 0);
-  assert.match(says, /^Studio: questions go to https:\/\/desk\.example\.com\.\nThe key of this computer, as the desk has to know it: [\w-]{87}\nThe desk answers\.$/);
+  assert.match(says, /^Studio: questions go to https:\/\/desk\.example\.com\.\nThe key of this computer, as the desk has to know it: [\w-]{87}\nThe desk answers\.\nThe page does not talk with the agents of this computer\. "talks": true in ~\/\.config\/front-desk\/computer\.json lets it\.$/);
 });
 
 test('no file, and a file without a server, are both a computer without a desk, and each says which it is', async () => {
@@ -175,7 +175,7 @@ test('a silent desk is said aloud, with its address, and never passes for no des
     Object.assign(computer.desk, change);
     const { code, says } = await computer.types('status');
     assert.equal(code, 3);
-    assert.match(says, /^Studio: questions go to .*\nThe desk at https:\/\/desk\.example\.com does not answer\. Ask in the chat until it does\.$/s);
+    assert.match(says, /^Studio: questions go to .*\nThe desk at https:\/\/desk\.example\.com does not answer\. Ask in the chat until it does\.\nThe page does not talk with [^\n]*$/s);
   }
 });
 

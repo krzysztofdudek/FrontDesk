@@ -7,6 +7,7 @@ import type { Listed } from '../../../src/asking/domain/letters.ts';
 import type { EndedTurn } from '../../../src/asking/domain/talk.ts';
 import type { Said } from '../../../src/asking/domain/turn.ts';
 import type { Threads } from '../../../src/asking/ports/threads.ts';
+import { listable } from '../../../src/asking/domain/listed.ts';
 import { folderFor } from '../../driver/folder.ts';
 import { CAME, t3At } from '../../driver/t3.ts';
 
@@ -29,10 +30,17 @@ function contract(side: string, make: (t: TestContext, turn: InventedTurn | null
   };
   test(`${side} threads: a turn is told with its title, with who wrote into it, and with how it ends`, async (t) => {
     const said = [program('The tests are green.'), person('And the label?')];
-    const { around, ...turn } = await turnOf(t, { said });
+    const { around, gaveAway, ...turn } = await turnOf(t, { said });
     assert.deepEqual(turn, { title: TURN.title, isOwn: true, said, last: TURN.last });
-    assert.deepEqual(around, said);
+    assert.deepEqual([around, gaveAway], [said, []]);
     assert.equal((await turnOf(t, { last: '' })).last, '');
+  });
+  test(`${side} threads: what stood in the turn that gave work away is told apart, also later, by the thread and a moment`, async (t) => {
+    const letter = [command('[front-desk W1] Print it.')];
+    const threads = await make(t, { ...TURN, around: letter });
+    const turn = await threads.turn(LEAD, HALF_AN_HOUR);
+    assert.deepEqual(turn !== null && turn !== 'could not ask' && turn.gaveAway, letter);
+    assert.deepEqual(await threads.gaveAway(LEAD, '2031-03-01T00:00:00.000Z'), letter);
   });
   test(`${side} threads: one that another thread or a board started is told as such`, async (t) => {
     assert.equal((await turnOf(t, { isOwn: false })).isOwn, false);
@@ -119,9 +127,9 @@ const at = (ms: number) => new Date(ASKED + ms).toISOString();
 /** A T3 with nothing in it. What is written goes into the thread of the lead when nobody says another. */
 async function emptyT3(t: TestContext) {
   const folder = await folderFor(t);
-  const { thread, takesAway, run, message } = t3At(t, folder.path('statev2.sqlite'), at);
+  const { thread, takesAway, asks, run, message } = t3At(t, folder.path('statev2.sqlite'), at);
   return {
-    folder: folder.path(''), put: folder.put, thread, takesAway,
+    folder: folder.path(''), put: folder.put, thread, takesAway, asks,
     run: (id: string, status?: string, more?: object, into = LEAD, ended?: string) => { run(id, into, status, more, ended); },
     message: (of: string | null, role: string, text: string, more?: object, after?: number, into = LEAD, id?: string) => { message(of, into, role, text, more, after, id); },
   };
@@ -248,7 +256,7 @@ test('real threads: the history of a thread that was moved here says nothing of 
   t3.thread(LEAD, TURN.title);
   t3.run('run-now');
   t3.message(null, 'user', 'From another computer.', TYPED);
-  assert.deepEqual(await t3Threads(t3.folder, nobody).turn(LEAD, HALF_AN_HOUR), { title: TURN.title, isOwn: true, said: [], around: [], last: '' });
+  assert.deepEqual(await t3Threads(t3.folder, nobody).turn(LEAD, HALF_AN_HOUR), { title: TURN.title, isOwn: true, said: [], around: [], gaveAway: [], last: '' });
 });
 
 test('real threads: the newest T3 is read, and one with other tables is silent', async (t) => {
@@ -272,4 +280,71 @@ test('real threads: a list of T3 that nobody can read, or without a word that it
   assert.deepEqual(await named(async () => said([{ ...whole, settled: true }])), [{ ...OPEN, isOwn: false, isOpen: false, asks: false, since: at(0) }]);
   for (const name of Object.keys(whole)) assert.equal(await named(async () => said([{ ...whole, [name]: undefined }])), 'could not ask', name);
   for (const answer of [async () => said({ threads: [] }), async () => ({ ...said([whole]), code: 1 }), async () => ({ code: 0, said: new TextEncoder().encode('no server') }), nobody]) assert.equal(await named(answer), 'could not ask');
+});
+
+/** Every way in which a thread stays out of the list, as T3 writes it, one thread for each. */
+const LEFT_OUT = {
+  child: { lineage: { parentThreadId: 'thread-depots' } }, side: { lineage: { parentThreadId: null, sideChat: true } }, step: { lineage: { parentThreadId: null, workflowStep: true } },
+  board: { workflowRun: { runId: 'run' } }, delegated: { delegatedFrom: { environmentId: 'mill', threadId: 'thread-mill' } }, settled: { settledOverride: 'settled' },
+  putOff: { snoozedUntil: '9999-12-31T23:59:59.000Z' }, archived: { archivedAt: '2031-03-10T08:00:00.000Z' }, deleted: { deletedAt: '2031-03-10T08:00:00.000Z' },
+  moved: { handoff: { state: 'departed', environmentId: 'environment-attic', threadId: 'thread-there' } },
+};
+
+test('real threads: the list has the open threads that nobody else started, and nothing else', async (t) => {
+  const t3 = await emptyT3(t);
+  t3.thread(LEAD, TURN.title, { group: { id: 'group-leads', name: 'Leads' }, createdAt: at(0) });
+  t3.thread('thread-woken', 'Orchard', { snoozedUntil: at(-MINUTE), settledOverride: 'active' });
+  for (const [id, more] of Object.entries(LEFT_OUT)) t3.thread(`thread-${id}`, id, more);
+  t3.thread('thread-gone', 'Gone', {}, 'attic');
+  t3.takesAway('attic');
+  const facts = await t3Threads(t3.folder, nobody).facts(null);
+  assert.ok(facts !== 'could not ask');
+  assert.deepEqual(listable(facts, at(0)).map(({ id }) => id).sort(), [LEAD, 'thread-woken']);
+  assert.deepEqual(facts.find(({ id }) => id === 'thread-moved')?.moved, { on: 'environment-attic', thread: 'thread-there' });
+});
+
+async function both(t: TestContext) {
+  const real = await emptyT3(t);
+  real.thread(LEAD, TURN.title);
+  real.run('run-1', 'completed');
+  real.message('run-1', 'user', 'Count them.', CAME.typed);
+  real.message('run-1', 'assistant', 'Seven.', {}, 1);
+  const program = makeThreads();
+  const lead = program.opens({ id: LEAD, title: TURN.title });
+  program.runs(lead, { id: 'run-1', status: 'completed', completed: at(0) }, at(0));
+  program.writes(lead, 'said', 'run-1', at(0), 'Count them.');
+  program.writes(lead, 'wrote', 'run-1', at(1), 'Seven.', 'program');
+  const answers = (words: readonly string[]) => Promise.resolve(said({ delivery: words.includes('--json') ? 'started' : 'other', runId: 'run-2' }));
+  return [['simulated', invented(new Map(), program)], ['real', t3Threads(real.folder, answers)]] as const;
+}
+
+for (const [n, side] of (['simulated', 'real'] as const).entries()) {
+  test(`${side} threads: the turns, what came into them, what was written, and what became of a message`, async (t) => {
+    const threads = (await both(t))[n]![1];
+    const history = await threads.history(LEAD);
+    assert.ok(history !== 'could not ask', side);
+    assert.deepEqual([history.runs.map(({ id, status }) => [id, status]), history.said.map(({ by, text }) => [by, text])], [[['run-1', 'completed']], [['person', 'Count them.']]], side);
+    const wrote = await threads.wrote(['run-1']);
+    assert.ok(wrote !== 'could not ask', side);
+    assert.deepEqual(wrote.map(({ text }) => text), ['Seven.'], side);
+    assert.deepEqual(await threads.standing(LEAD), { asks: false, run: 'run-1' }, side);
+    assert.equal(await threads.answeredWith(LEAD, '[front-desk W1]'), null, side);
+    assert.equal((await threads.send(LEAD, 'Print it.') as { is: string }).is, 'started', side);
+    const talked = await threads.talked([LEAD]);
+    assert.ok(talked !== 'could not ask' && talked.get(LEAD)?.some(({ text }) => text === 'Count them.'), side);
+  });
+}
+
+test('real threads: a question that waits is seen, and the turn that got words as its answer is found', async (t) => {
+  const t3 = await emptyT3(t);
+  t3.thread(LEAD, TURN.title);
+  t3.run('run-1');
+  t3.asks(LEAD, 'run-1', '[front-desk W1] Answer.');
+  const threads = t3Threads(t3.folder, async () => said({ delivery: 'answered', requestId: 'request' }));
+  assert.equal(await threads.answeredWith(LEAD, '[front-desk W1]'), 'run-1');
+  assert.deepEqual(await threads.send(LEAD, 'x'), { is: 'answered' });
+  t3.asks(LEAD, 'run-1');
+  assert.deepEqual(await threads.standing(LEAD), { asks: true, run: 'run-1' });
+  await t3.put('environment-id', 'environment-studio\n');
+  assert.equal(await threads.environment(), 'environment-studio');
 });

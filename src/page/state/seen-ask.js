@@ -22,7 +22,7 @@ export function fileSeen({ fetched }, file) {
 /** What cannot be shown, with what an agent needs to find it. */
 export const oddSeen = (state) => (state.given?.odd ?? []).map(({ why, project, at }) => ({ why, project, at, find: ['front-desk', project, why, at].join(' ') }));
 
-function rowSeen(state, row) {
+export function rowSeen(state, row) {
   const { id, item } = row;
   const later = item.now.later ?? null;
   return { id, area: apartOf(state, item), title: item.shown.text, project: item.project, since: item.since, later, waitsFor: isMine(state, row) ? null : item.for, forNobody: isForNobody(row), due: dueOf(state, item), stands: item.shown.stands, quiet: isPutOff(row) || !(isMine(state, row) || isForNobody(row)) };

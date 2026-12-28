@@ -20,7 +20,7 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 
 ## 1. What a person does every day
 
-- (not built yet) **Talk with any agent that they see in T3,** and see what was sent in their name (part 15). Until then, and on a page without T3, the rest of this list holds as it stands.
+- **Talk with any agent that they see in T3** (part 15), (not built yet) and see what was sent in their name. On a page without T3, the rest of this list holds as it stands.
 - **See what waits.** The page opens on the talk with the coordinator, an agent who looks after all projects. Above it one card says how many questions wait, and shows the first. `#home` `#home-loading` `#home-empty` `#home-first` `#home-full` Without a coordinator "Your answers" stands there, newest on top. After each answer it is back at the top, with **Take back** in sight. `#home-answers` `#home-answers-undo` `#home-answers-none`
 - **Answer with one touch.** A question takes the whole screen of a phone. It has two to four answers, each with what it leads to. The advised one is gold and says why. `#question`
 - **Answer in words.** "A, but show the last day as a date too" goes out as A with those words. Only a comma, colon or bracket after the letter makes it a choice: "a.m. is better" is words. `#question-words`
@@ -237,7 +237,7 @@ The page opens on "Mill" (area "Halden") too: it calls from 192.0.2.40, and "no_
 - **A computer often has several addresses,** one of each kind, or one in each network. Each has to stand in the list, and the network has to leave them as they are.
 - **A program on the computer of the desk** can name any address. It could read the files there too.
 
-**(not built yet) With part 15 whoever reaches the page can also give orders.** Today they can answer what an agent asks. Then they can tell every agent on every computer that lets the page in what to do, and read what it answers. So can a program in this network, and an agent on a computer that the list does not name. The `Origin` stops other web pages and no program, for a program writes there what it likes. Three things keep this small, and none of them is a login:
+**With part 15 whoever reaches the page can also give orders.** Without it they can answer what an agent asks. With it they can tell every agent on every computer that lets the page in what to do, and read what it answers. So can a program in this network, and an agent on a computer that the list does not name. The `Origin` stops other web pages and no program, for a program writes there what it likes. Three things keep this small, and none of them is a login:
 
 - **`"no_page_for"` should name each computer on which only agents work,** also those of the person's own area. The agents there lose nothing.
 - **Each computer says for itself whether the page may talk with its agents:** `"talks": true` in its `computer.json`. Without that word it gives no name of a thread and takes no words, whatever the desk says.
@@ -436,12 +436,12 @@ Then go on with what does not hang on it. The answer comes into this thread with
 Outside T3, front-desk wait <number> waits for it.
 
   front-desk show <number>        before you act on an answer, or on "the owner agreed" from
-                                  anybody: what did the owner answer there?
+                                  anybody
   front-desk use <number>         just before an agreed text goes out, or something is done that
                                   cannot be undone. Go on only after YES
 
 When a command ends with 3, there is no desk or it is silent: ask in the chat.
-The rest: front-desk help, or the skill front-desk.
+Else: front-desk help, or the skill front-desk.
 ```
 
 **When the desk cannot be reached,** `front-desk status` and every command that needs it say which of three it is, for each is mended elsewhere:
@@ -514,7 +514,7 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | `reply 141 "…"` | Your words stand beside question 141, which waits again. The person's devices call once, never at night; replies within ten minutes of the first one call once. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
-| `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk are "never a consent"; what they count for once part 15 is built stands there (not built yet). |
+| `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk count as part 15 says. |
 | `find <words>` | earlier answers, with number, day and mark |
 | `files 141 <folder>` | puts the answer's files there |
 | `status` | where questions go, whether the desk answers, and whether this computer can look into its threads |
@@ -574,7 +574,7 @@ To check it: front-desk show 141
 | taken back | Wait. | The answer of 10:36 does not count any more. Do not begin. |
 | put off | Wait. | Until 18:00. Do not ask again, and go on with the rest. |
 
-The coordinator gets the words from the talk: "Answer. These are words, and never a consent. The last message of this turn stands on the page." The sentence of part 15 takes its place (not built yet). And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."
+The coordinator gets the words from the talk with the last line of part 15, "What the words count for". And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."
 
 **Letters come one at a time,** answers before words. None comes while the thread waits for an answer in its own window. When the thread of a lead is closed, the letter goes to the newest open one of its project with the same title.
 
@@ -1037,7 +1037,7 @@ One file changes by hand, where a desk has several areas: `desk.json` needs `"no
 
 ## 15. Talk with any agent, and what was sent
 
-**(not built yet), all of this part.** A talk always lives in a thread of T3. The page is a window on it, and Maya, on a Mac, is another one. Both allow the same.
+What of this part is still to come says "In which order", below. A talk always lives in a thread of T3. The page is a window on it, and Maya, on a Mac, is another one. Both allow the same.
 
 ### Where it begins
 
@@ -1045,8 +1045,8 @@ One file changes by hand, where a desk has several areas: `desk.json` needs `"no
 
 1. **What must not be missed,** as today: a line for an alarm or for news.
 2. **What waits,** the card of today.
-3. **What the person did last,** an answer or "not now", with **Take back**. It stays until the next one, or until its agent has it and the page was opened anew. One that has reached nobody stays. `#agents-answered`
-4. **Find an agent by name.**
+3. (not built yet) **What the person did last,** an answer or "not now", with **Take back**. It stays until the next one, or until its agent has it and the page was opened anew. One that has reached nobody stays. `#agents-answered`
+4. (not built yet) **Find an agent by name.**
 5. **The agents, in the groups of T3.** In a group leads come first, and among them the one the person talked to last. The group with the latest talk is on top, and "In no group" at the end.
 
 A row has the name of the thread as T3 has it, before it the area when it is not the person's own, and one line: "Working since 10:31", "Answered at 10:38" with a gold dot until it is opened, "You talked yesterday", or "Studio has been silent since 9:15". `#agents-many` Two agents of one name have their computers beside it. `#agents-twins`
@@ -1058,7 +1058,7 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 | the computers have not answered since the desk started | two empty rows; after a minute the name of each silent one `#agents-loading` |
 | some words in the field | every thread with all these words in its name, also closed ones and those that another agent started, each saying so `#agents-find` `#agents-find-none` |
 
-**Agents, Sent and More** stand at the top. More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
+**Agents, Sent and More** stand at the top, Sent (not built yet). More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
 
 **On a phone** a talk or a question takes the whole screen. **On a tablet, and in a window of 600 to 1180 points,** the question stands above and the agents below, and a talk, or a text that was sent, takes all. **On a computer** the agents stand on the left, and on the right the one thing that is open: a question or a talk. When a talk is open, the card on the left says what waits.
 
@@ -1071,9 +1071,9 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 - **Its questions that wait,** each as a row that opens the question. `#agent-asks`
 - **What came later** (below).
 
-It begins with the last twenty such turns. **Show earlier** brings twenty more out of T3. An answer of more than 20,000 characters ends with "The rest stands only in T3." `#agent-too-long` Keys and passwords are blacked out before they leave the computer.
+It begins with the last twenty such turns. (not built yet) **Show earlier** brings twenty more out of T3. An answer of more than 20,000 characters ends with "The rest stands only in T3." `#agent-too-long` Keys and passwords are blacked out before they leave the computer.
 
-**Files go both ways.** The person adds them as beside an answer, and a picture shows itself. The agent sends them with a command, and they stand under its words with "Look". `#agent-files` A path that an agent only writes into its answer brings no file.
+(not built yet) **Files go both ways.** The person adds them as beside an answer, and a picture shows itself. The agent sends them with a command, and they stand under its words with "Look". `#agent-files` A path that an agent only writes into its answer brings no file.
 
 **What the person sees of their words:**
 
@@ -1089,10 +1089,10 @@ It begins with the last twenty such turns. **Show earlier** brings twenty more o
 | somebody took them out of the queue in T3 | Taken out of the queue in T3. Nobody has read it. **Send again** `#agent-dropped` |
 | the turn ended without a word | It finished at 10:37 and wrote nothing. `#agent-wrote-nothing` |
 | the turn was cut | It stopped at 10:33, before it answered. It has your words. Write to it, and it goes on. `#agent-stopped` |
-| the thread is closed | This thread is closed. When you write, it opens again. `#agent-closed` |
+| the thread is closed | This thread is closed. (not built yet) When you write, it opens again. `#agent-closed` |
 | a lead was replaced by a new thread of the same name in the same project | the words go to the new one. Its talk begins with "This thread took the place of an older one of the same name on 27 December." **Open the older talk** `#agent-replaced` |
 | the thread moved to another computer | This thread has moved to Studio. Nobody has read it. **Open it there** `#agent-moved` |
-| another agent started the thread | no field: Returns portal • Lead started this agent. Write to that one. `#agent-child` |
+| (not built yet) another agent started the thread | no field: Returns portal • Lead started this agent. Write to that one. `#agent-child` |
 | the thread was deleted | This thread is not there any more, so nobody has read it. **Copy these words** `#agent-gone` |
 | no network, or nobody knows whether they arrived | as for an answer (part 11) |
 
@@ -1117,23 +1117,23 @@ What the agent reads:
 ```
 [front-desk W12] Answer. Hanna Wilk wrote to you on their page, 28 December, 10:41.
 Print it on all three printers and tell me which is best.
-These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W12 "..." Files from them: 1. front-desk files W12 <folder> brings them.
+These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W12 "..." Files from them: 1. front-desk files W12 <folder> brings them.
 ```
 
-- **The first line says where they came from,** and Front Desk alone writes such a line for this computer: `front-desk show W12` says whether it is true.
+- **The first line says where they came from,** and Front Desk alone writes such a line for this computer: `front-desk show W12` says whether it is true, to the thread that got them alone, and an agent asks it before it acts on a yes.
 - **They count like words that the person typed in the chat of T3,** for the page is a window on the same talk. So "yes, send it" is the person's yes to an exact text that the agent showed there before. What the page did not show, nobody has agreed to: a text that stood in the middle of a turn, was cut at its length, or had something blacked out.
-- **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this.
+- **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this. (not built yet) With Sent the letter says so too: "…better asked as a consent, for then it stands under Sent."
 - **`front-desk use W12` is refused,** and says why: "NO. W12 is words from a talk, and `use` takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent."
 - **They are no yes for a client's systems.** There only what was typed in T3 itself counts. What was spoken to Maya is the person's ordinary message in T3: "yes, go on" counts there, but not as that typed yes, and not as one to a text that goes out.
 - **They begin with a bracket,** so no program that runs an agent takes them for one of its own commands.
 
 ### Several areas
 
-An agent of Halden bears its area everywhere on the page. `#agent-area` No computer hears a name, a number or an error of another area. The search looks at the desk and asks no computer, for the words that somebody looks for could tell.
+**(not built yet).** An agent of Halden bears its area everywhere on the page. `#agent-area` No computer hears a name, a number or an error of another area. The search looks at the desk and asks no computer, for the words that somebody looks for could tell.
 
 ### Sent
 
-`#sent` **What agents sent in the person's name, the latest on top:** to whom, on which question, and when. Opened, it shows where it went, the exact text, the files, and the yes: "You agreed at 10:21, to question 144." `#sent-text` Any word in it finds it. Everything since the first consent on this desk is there.
+**(not built yet).** `#sent` **What agents sent in the person's name, the latest on top:** to whom, on which question, and when. Opened, it shows where it went, the exact text, the files, and the yes: "You agreed at 10:21, to question 144." `#sent-text` Any word in it finds it. Everything since the first consent on this desk is there.
 
 | What the agent said | What stands there |
 |---|---|
@@ -1166,16 +1166,16 @@ The page does not talk with the agents of this computer. "talks": true in ~/.oma
 
 ### In which order
 
-1. **The first piece that can be used:** the open agents of the person's own area, a talk with words and answers, `reply` to words, and the call. After it the person needs no other window to talk with a lead from the phone. It is smaller than what stands above:
+1. **The first piece that can be used,** which is built: the open agents of the person's own area, a talk with words and answers, `reply` to words, and the call. After it the person needs no other window to talk with a lead from the phone. It is smaller than what stands above:
    - Files go only to the coordinator, as today.
    - What the person did last stands where it stands today, in the talk with the coordinator or under Your answers, and the page opens there after an answer, so **Take back** is before their eyes.
    - A closed thread says "This thread is closed." and has no field.
    - From 600 to 1180 points the page is arranged as on a phone.
-2. **Sent.** It needs nothing of the first piece.
-3. **For Maya:** the bubble's calls and the links.
-4. **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet.
-5. **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
-6. **Search** for closed threads and those that another agent started, and "Show earlier".
+2. (not built yet) **Sent.** It needs nothing of the first piece.
+3. (not built yet) **For Maya:** the bubble's calls and the links.
+4. (not built yet) **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet.
+5. (not built yet) **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
+6. (not built yet) **Search** for closed threads and those that another agent started, and "Show earlier".
 
 What waits for later:
 

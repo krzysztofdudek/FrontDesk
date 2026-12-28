@@ -4,6 +4,8 @@ import { home, more, news, said, trouble } from '../../words/sentences/home.js';
 import { closed, files as fileSays, question } from '../../words/sentences/question.js';
 import { answered } from './answer.js';
 import { b, br, button, div, el, field, icon, link, note, p, press, shape, span, strip, whose } from './parts.js';
+import { agents } from '../../words/sentences/agents.js';
+export { field };
 import { alarmLine } from './alarms.js';
 import { isPlain, prose } from './prose.js';
 import { say } from './say.js';
@@ -33,7 +35,7 @@ const NEWS = {
   withdrawn: ({ title, reason }) => [[reason ? say(closed.withdrawnWhy, { reason }) : closed.withdrawn], [title]],
   'went-back': ({ at }, now) => [say(news.wentBack, { time: atOf(at, now) }), [news.wentBackMeans]],
 };
-const newsLine = (one, now) => {
+export const newsLine = (one, now) => {
   const [title, small] = one.known ? NEWS[one.code](one, now) : [[news.unknown], [one.title ?? '']];
   return strip(`news ${one.id}`, one.look, one.look === 'bad' ? 'bad' : 'wait', title, small, 'news', one.id);
 };
@@ -42,7 +44,7 @@ export const dueWords = ({ at, past }, now) => say(past ? common.wasNeededBy : c
 /** Hour and dot never part at the end of a line. */
 export const dotted = (text) => `\u00a0·\u00a0${text}`;
 
-function pinOf(pin, now) {
+export function pinOf(pin, now) {
   if (pin.n === 0) return press('list', null, 'pin', [span('t', [shape('dunno'), span('', say(common.oddOnes, { n: pin.odd })), icon('chevR', 's')])], { key: 'pin' });
   const old = pin.asOf === null ? [] : [' · ', say(home.asOf, { time: atOf(pin.asOf, now) })];
   return press('open', pin.id, pin.n > 1 ? 'pin many' : 'pin', [
@@ -54,7 +56,7 @@ function pinOf(pin, now) {
 }
 
 const status = (id, { shape: sign, look = '', seconds = 0 }, words, acts) => div(`st ${sign === 'bad' ? 'bad' : look}`.trim(), [span('w', [shape(sign, seconds), span('', words)]), acts], { key: `status ${id}` });
-const filesOf = (files) => files.map(({ name }) => span('f', [icon('doc', 's'), name]));
+export const filesOf = (files) => files.map(({ name }) => span('f', [icon('doc', 's'), name]));
 
 /** What words that nobody has fetched wait for. They go in by themselves, once. */
 const heldWords = (held, now) => held?.why === 'silent' ? say(said.silent, { computer: held.on, time: atOf(held.since, now) }) : [held?.why === 'no-thread' ? said.noThread : said.goesIn];
@@ -64,6 +66,7 @@ const SAID = {
   'on-way': () => ['way', [said.onWay]],
   unknown: () => ['dunno', [said.unsure]],
   unsure: () => ['dunno', [became.unsureThere], null, 'am'],
+  refused: ({ text }) => ['bad', [common.notSent], link('copy', text, [agents.copyWords]), 'bad'],
   got: ({ arrivedAt }, now) => ['ok', say(said.arrived, { time: atOf(arrivedAt, now) })],
   waits: ({ held }, now) => ['way', [said.notRead, ' ', heldWords(held, now)], null, 'am'],
 };
@@ -115,7 +118,7 @@ function answerOf(entry, now) {
   ];
 }
 
-function entryOf(entry, now) {
+export function entryOf(entry, now) {
   switch (entry.is) {
     case 'day': return p('stamp', [stampOf(entry.at, now)], { key: entry.id });
     case 'coordinator': return div('msg md', prose(entry.text), { key: entry.id });
@@ -136,7 +139,7 @@ function emptyOf({ is, inTalk, project }) {
 }
 
 const LINES = [70, 88, 44];
-function footOf({ lost = null, area, noRoom, field: box }) {
+export function footOf({ lost = null, area, noRoom, field: box }) {
   if (lost !== null) return div('foot', [note('am', 'dunno', say(home.cannotRead, { computer: lost }), [button('copy-for-agent', 'front-desk status', [icon('copy', 's'), common.copyForAgent], 'sm')])]);
   return div('foot', [
     area === null ? null : div('whom', [p('hint', say(home.namesArea, { area })), div('acts', [button('to-coordinator', null, [home.sendToCoordinator])])], { key: 'whom' }),
@@ -145,13 +148,13 @@ function footOf({ lost = null, area, noRoom, field: box }) {
 }
 
 /** A device that does not call yet says so, below what waits. */
-const offerOf = () => div('band', [note('', 'way', [more.notCalled], [button('notice', null, [icon('bell', 's'), more.turnOn], 'sm'), button('no-notice', null, [question.notNow], 'quiet sm')])], { key: 'offer' });
+export const offerOf = () => div('band', [note('', 'way', [more.notCalled], [button('notice', null, [icon('bell', 's'), more.turnOn], 'sm'), button('no-notice', null, [question.notNow], 'quiet sm')])], { key: 'offer' });
 
 export function talk(seen) {
   const { talk: shown, now, led } = seen;
   const { empty } = shown;
   return el('section', 'talk', [
-    el('header', 'head', [el('h2', '', [led ? common.coordinator : common.yourAnswers]), press('go', 'more', 'tap', [common.more])]),
+    el('header', 'head', [seen.agentsOn ? press('go', 'home', 'back', [icon('chevL'), agents.title]) : el('h2', '', [led ? common.coordinator : common.yourAnswers]), press('go', 'more', 'tap', [common.more])]),
     bandOf(seen), shown.alarm ? alarmLine(shown.alarm, now) : null, shown.news.map((one) => newsLine(one, now)), shown.pin ? pinOf(shown.pin, now) : null, shown.offer ? offerOf() : null,
     div(led ? 'log' : 'log list', [div('in', [
       shown.loading ? LINES.map((n) => div(`sk w${n}`)) : null,

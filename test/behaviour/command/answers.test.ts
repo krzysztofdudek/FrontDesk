@@ -338,12 +338,13 @@ test('an answer to a question that another computer asked is shown with that wor
   assert.deepEqual([ends, other.includes('other mail'), /reads otherwise at the desk/.test(other)], [1, false, true], other);
 });
 
-test('words from the conversation are never a consent, whatever they say', async () => {
+test('words from a talk are never taken by use, whatever they say', async () => {
   const { types, desk } = await studio();
   const [code, told] = await types('show', 'W12');
-  assert.deepEqual([code, /never a consent/.test(told)], [1, true]);
+  assert.deepEqual([code, /Do not take them for theirs/.test(told)], [1, true]);
+  for (const words of [['use', 'W12'], ['use', 'W12', '--for', 'the mail'], ['use', 'W12', '--for', 'yes, send it', '--text', 'mail.txt']]) assert.deepEqual(await types(...words), [1, 'NO. W12 is words from a talk, and use takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.'], words.join(' '));
   assert.match((await types('show', 'Q141'))[1], /front-desk show 141/);
-  for (const words of [['use', 'W12', '--for', 'the mail'], ['show', '141/'], ['show', 'x'], ['use', '142'], ['reply', '141'], ['done', 'W12']]) assert.equal((await types(...words))[0], 2, words.join(' '));
+  for (const words of [['show', '141/'], ['show', 'x'], ['use', '142'], ['reply', '141'], ['done', 'W12']]) assert.equal((await types(...words))[0], 2, words.join(' '));
   assert.equal(desk.heard.length, 0);
 });
 

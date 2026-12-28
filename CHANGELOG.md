@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.14 (2026-12-28)
+
+### Before you upgrade
+- The way back from 0.1.14 leads only to 0.1.13.
+- `front-desk status` prints one more line. It says whether the page may talk with the agents of this computer. A script that compares the whole output has to expect it.
+- Words that you write to the coordinator on the page now count as if you typed them in the chat. So "yes, send it" agrees to an exact text that the agent showed you there before. They are still no yes for a client's systems.
+
+### For the agent that updates
+- **Why:** the page can talk with agents, and words written there now count like words typed in the chat.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.13 and no older version. Words to an agent that still wait when a computer goes back are not delivered by it. Let a script of your own that reads `front-desk status` expect the new line.
+- **Only when:** always for the update. Nothing of the list of agents and the talks shows until a computer has `"talks": true` in `~/.oma/front-desk/config/computer.json`. Write it only when the person asked for it, after that computer and the desk have 0.1.14.
+- **Before you write `"talks": true`:** tell the person what it opens. Whoever reaches the page can then give orders to the agents of that computer and read what they answer. Put every computer on which only agents work into `no_page_for` in `desk.json`.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0. Its new line says whether the page talks with the agents of that computer.
+
+### Added
+- With `"talks": true`, the page opens on the list of your agents in the groups of T3. You can talk with any of them: your words go into its thread in T3, and its answer comes back to the page. In this version the page lists the open threads of your own area.
+- A device calls when an agent has answered words that you wrote on the page, never at night.
+- With `"talks": true`, an agent can add an answer after its turn has ended, with `front-desk reply W12 "…"`. It is reminded once when the result of work that it gave away comes back and it has not told you.
+
 ## 0.1.13 (2026-12-28)
 
 ### Changed

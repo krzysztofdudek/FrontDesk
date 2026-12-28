@@ -1,6 +1,6 @@
 import { type Came, type Command, type Not, type Shown, type Status, type Used } from '../apps/command.ts';
 import type { WentBackTo, Wish } from '../apps/copier.ts';
-import { AGENTS, CHILD, SILENT, TO_THE_PAGE } from '../words/typed/agents.ts';
+import { AGENTS, CHILD, openMarks, SILENT, stillWaits, TO_THE_PAGE } from '../words/typed/agents.ts';
 import * as answers from '../words/typed/answers.ts';
 import * as asks from '../words/typed/asking.ts';
 import * as closes from '../words/typed/closing.ts';
@@ -13,7 +13,7 @@ import * as back from '../words/typed/went-back.ts';
 import { HELP, NO_HOOK, notKnown, tooMuch } from '../words/typed/help.ts';
 import { KINDS, noTemplate, templateOf } from '../words/typed/template.ts';
 import { own } from '../shared/both/own.js';
-import { answerTo, HOSTS, lastWords, MOMENTS } from './hooks.ts';
+import { answerTo, HOSTS, isAfterCompaction, lastWords, MOMENTS } from './hooks.ts';
 import { hourIn, markIn, momentIn, numberIn, placed, type Line, type Takes } from './line.ts';
 
 /**
@@ -174,7 +174,16 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : AGENTS);
     return { code: ENDS.broken, says: placeIs(names, where) };
   }
-  async function atTheEnd(last: ReturnType<typeof lastWords>): Promise<string> { return last !== 'say nothing' && await command.asksInTheWrongPlace(last) ? TO_THE_PAGE : ''; }
+  async function atTheEnd(last: ReturnType<typeof lastWords>): Promise<string> {
+    if (last === 'say nothing') return '';
+    const words = await command.remindsOfWords();
+    return lines(words.length > 0 && stillWaits(words), await command.asksInTheWrongPlace(last) && TO_THE_PAGE);
+  }
+  async function atTheStart(event: string): Promise<string> {
+    const [{ says: text }, where] = [await forAgents(command.isChild), await command.where()];
+    const marks = !command.isChild && where.is === 'desk' && isAfterCompaction(event) ? await command.openWords() : [];
+    return lines(text, marks.length > 0 && openMarks(marks));
+  }
 
   async function setsComputer(wanted: Parameters<Command['setUp']>[0]): Promise<Reply> {
     const file = names.file('computer.json');
@@ -261,6 +270,8 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       return { code: one === there.value.holds ? code : ENDS.no, says: text };
     } },
     use: { given: 1, words: ['--words-read'], values: ['--for', '--text', '--pick', '--place', '--to'], many: ['--file'], async does(line) {
+      const letter = markIn(line.given[0] ?? '');
+      if (letter?.talk) return { code: ENDS.no, says: answers.noUseOfWords(letter.mark) };
       const [place, where = null, to = null, file] = [placeIn(line), line.values.get('--place'), line.values.get('--to'), line.values.get('--text')];
       /** Whoever says where it goes and to whom has said what is done with it. */
       const what = line.values.get('--for') ?? (to === null ? undefined : where ?? undefined);
@@ -278,7 +289,12 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       return noInWords(came, answers.NOT_DONE) ?? orNo(came, answers.done(known), answers.nothingUsed);
     } },
     reply: { sends: true, given: 2, async does(line) {
-      const [place, words] = [placeIn(line), line.given[1]];
+      const [place, words, letter] = [placeIn(line), line.given[1], markIn(line.given[0] ?? '')];
+      if (letter?.talk && words !== undefined) {
+        if ((await command.where()).is === 'desk' && !await command.isShown()) return { code: ENDS.no, says: answers.talkOff };
+        const came = await command.replyToWords(letter.mark, words === '-' ? await beside.heard() : words);
+        return noInWords(came, answers.NOT_REPLIED(letter.mark)) ?? answer(came, () => answers.repliedToWords(letter.mark));
+      }
       if (place === null || words === undefined) return wrong(answers.noReply);
       return orNo(await command.reply(place.item, { mark: place.mark, words: words === '-' ? await beside.heard() : words }), answers.replied(place.item), answers.nothingToReply);
     } },
@@ -314,19 +330,21 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const own = lines(...stops.map((one) => says.stopped(names.file, one)), ...beside === null ? [] : [says.copy(names.file, beside.folder, beside.copy, beside.keeper)], keeps && copies({ ...keeps, file: names.file }));
       const isCopied = (beside === null || beside.copy.is === 'holds' || (beside.copy.is === 'none' && beside.keeper === null)) && (keeps === null || (keeps.why === null && keeps.lacks.length === 0));
       const bad = words.has('--json') ? await command.badWording() : null;
+      const agents = status.where.is !== 'desk' || words.has('--json') ? null : status.where.computer.talks ? await command.shownHere() : 'shut';
+      const shownAgents = agents === null ? null : agents === 'shut' ? says.agentsNotShown(names.file('computer.json')) : says.agentsShown(agents.open, agents.read === null ? null : command.hourOf(agents.read));
       const ends = async (reply: Reply, more: Pick<Told, 'apart' | 'trouble' | 'isFetched' | 'isHeard'>): Promise<Reply> =>
         words.has('--json') ? { code: reply.code, says: asJson({ names, look, bad, since: command.minutesSince, ...more }) } : reply;
       const unheard = { apart: [], trouble: null, isFetched: false, isHeard: false };
-      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return ends({ code, says: lines(told(names, status), why, warnings(names, status), own) }, unheard); }
+      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return ends({ code, says: lines(told(names, status), why, warnings(names, status), shownAgents, own) }, unheard); }
       const here = status.where.is === 'desk' ? status.where.computer : null;
       const apart = (['desk', 'area'] as const).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [{ what, here: named, there }] : []; });
-      if (apart.length > 0) return ends({ code: ENDS.broken, says: lines(told(names, status), ...apart.map((one) => says.otherDesk(names.file, one.what, one.here, one.there)), warnings(names, status), own) }, { ...unheard, apart });
+      if (apart.length > 0) return ends({ code: ENDS.broken, says: lines(told(names, status), ...apart.map((one) => says.otherDesk(names.file, one.what, one.here, one.there)), warnings(names, status), shownAgents, own) }, { ...unheard, apart });
       const fetches = status.desk?.answers === true && isWithoutThreads && says.fetches(names.file);
       const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn(names.file) : says.noLetters(names.file, letters) : null;
       /** The file lies where the desk does, which only its own computer is told. */
       const shut = said?.value.page === undefined ? null : PAGE[said.value.page](beside?.folder ? `${beside.folder}/desk.json` : 'desk.json', null);
       const opensOn = (said?.value.opens_on ?? []).map(opensToo);
-      return ends({ code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), own) },
+      return ends({ code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), shownAgents, own) },
         { apart, trouble: none === null || !letters?.trouble ? null : { word: letters.trouble, since: letters.since }, isFetched: Boolean(fetches), isHeard: true });
     } },
     /** For whoever installs Front Desk. The same line changes nothing, and only the settings of a desk that is there take what another one adds. */
@@ -363,7 +381,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     hook: { words: [...MOMENTS, ...HOSTS], async does({ words }) {
       const [moment, host] = [MOMENTS.find((one) => words.has(one)), HOSTS.find((one) => words.has(one))];
       if (!moment || !host || words.size !== 2) return wrong(NO_HOOK);
-      const text = moment === 'end' ? await atTheEnd(lastWords(await beside.heard())) : (await forAgents(command.isChild || moment === 'child')).says;
+      const text = moment === 'end' ? await atTheEnd(lastWords(await beside.heard())) : moment === 'start' ? await atTheStart(await beside.heard()) : (await forAgents(true)).says;
       return yes(answerTo(host, moment, text));
     } },
   };

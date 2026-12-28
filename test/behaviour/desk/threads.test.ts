@@ -35,20 +35,19 @@ test('words to a thread of their own count in the row of the marks, and reach ne
 
 test('words that were taken back are begun by nobody', async () => {
   const at = await opensTalk();
-  const came = await at.own.computer('Attic').call('letter', { mark: 'W4', became: 'begun', by: 'carrier', thread: null, doubt: null });
+  const came = await at.own.computer('Studio').call('letter', { mark: 'W4', became: 'begun', by: 'carrier', thread: null, doubt: null });
   assert.equal(came!.refused, 'ended');
 });
 
-test('a round with the word for talks is answered as one without it, and no thread stands in a list here', async () => {
-  const at = await house(['returns']);
-  const attic = at.own.computer('Attic');
+test('a computer of another area that says it lets the page talk is answered as one that does not, and its lists are not taken', async () => {
+  const at = await house(['returns', 'halden']);
+  const mill = at.own.computer('Mill');
   const round = { counts: [], doubt: null, working: null };
-  const plain = await attic.call('round', round);
-  const asked = await attic.call('round', { ...round, talks: { environment: 'EXAMPLE-environment', list: null } });
+  const plain = await mill.call('round', round);
+  const asked = await mill.call('round', { ...round, talks: { environment: 'EXAMPLE-environment', list: null } });
   assert.equal(JSON.stringify(asked), JSON.stringify(plain));
-  assert.equal('talks' in asked!, false);
-  assert.equal((await attic.call('threads', { list: 'open', rows: [] }))!.refused, 'gone');
-  assert.equal((await attic.call('turns', { thread: 'thread-returns', turns: [], earlier: false }))!.refused, 'gone');
+  assert.equal((await mill.call('threads', { list: 'open', rows: [] }))!.refused, 'gone');
+  assert.equal((await mill.call('turns', { thread: 'thread-returns', turns: [], earlier: false }))!.refused, 'gone');
 });
 
 test('a file of a reply is not cleared away with those that nothing names', async () => {

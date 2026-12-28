@@ -39,6 +39,21 @@ const ENTRIES = new Map(Object.entries({
 /** An entry of the talk; one that lacks something stands there as one that the page has no words for. */
 export const entryOf = (one, n) => isEntry(one) && (!ENTRIES.has(one.kind) || ENTRIES.get(one.kind)(one)) ? one : { kind: 'unreadable', id: isText(one?.id) ? one.id : `entry ${n}` };
 
+/** A thread is known by its computer and its id, never by its title. */
+export const keyOfAgent = ({ on, thread }) => JSON.stringify([on, thread]);
+const ROW = has({ on: isText, thread: isText, title: isText, works: AT, talked: AT, answered: AT });
+const AGENTS = has({ read: AT, silent: listOf(has({ on: isText, since: isMoment })), groups: listOf(has({ name: orNone(isText), rows: listOf(ROW) })) });
+const WAY = has({ state: isText, since: isMoment, on: isText });
+const SAID_ENTRY = has({ kind: isText, id: isText, at: isMoment, text: isText });
+const TALK_ENTRIES = new Map(Object.entries({
+  mine: (one) => SAID_ENTRY(one) && orNone(WAY)(one.way), answer: SAID_ENTRY, before: SAID_ENTRY, later: (one) => SAID_ENTRY(one) && orNone(isText)(one.to),
+  working: has({ at: isMoment }), nothing: has({ at: isMoment }), stopped: has({ at: isMoment }), asks: has({ item: isText }),
+}));
+const AGENT = has({ older: may(has({ on: isText, thread: isText })), on: isText, thread: isText, title: isText, state: isText, replaced: AT, asOf: AT, movedTo: orNone(has({ on: isText, thread: isText })), entries: Array.isArray });
+export const agentsOf = (agents) => AGENTS(agents) ? agents : null;
+/** An entry that lacks something stands there as one that the page has no words for. */
+export const agentOf = (agent) => AGENT(agent) ? { ...agent, entries: agent.entries.map((one) => TALK_ENTRIES.get(one?.kind)?.(one) ? one : { kind: 'unknown' }) } : null;
+
 const LISTS = {
   projects: isText, areas: isText, log: () => true, alarms: has({ id: isText, area: isText, from: isText, text: isText, since: isMoment, over: AT, opened: AT }), news: has({ id: isText, code: isText, at: AT }),
   ended: has({ says: may(isText), quotes: may(isText), answered: AT, at: AT }), odd: isObject,

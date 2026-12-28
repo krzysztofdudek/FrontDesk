@@ -159,7 +159,7 @@ const ROW = closed({
   lead: yesOrNo, child: yesOrNo, closed: yesOrNo, working: orNull(moment), asks: yesOrNo, talked: orNull(moment),
 });
 /** What the person said in a turn. Of words from the page only the mark goes, for the desk has them. */
-const SAID_IN_TURN = also(closed({ id: text(500), at: moment, by: only('page', 'typed', 'maya'), mark: orNull(wordsMark), text: orNull(text(THERE_MOST.text)) }), (one) => (one.by === 'page') !== (one.mark !== null) ? 'mark' : (one.by === 'page') !== (one.text === null) ? 'text' : null);
+const SAID_IN_TURN = also(closed({ id: text(500), at: moment, by: only('page', 'typed', 'maya'), mark: orNull(wordsMark), text: orNull(text(THERE_MOST.text)) }, /** T3 gave these words to the agent as the answer to a question in its own window. */ { answered: yesOrNo }), (one) => (one.by === 'page') !== (one.mark !== null) ? 'mark' : (one.by === 'page') !== (one.text === null) ? 'text' : null);
 const WRITTEN = closed({ id: text(500), at: moment, text: text(20_000) });
 /** A turn in which the person said something. `last` comes when it has ended, and `before` where others wrote into it after the person. */
 const TURN = closed({ id: text(500), state: only('waits', 'held', 'cancelled', 'works', 'asks', 'ended', 'stopped'), since: moment, said: list(SAID_IN_TURN, THERE_MOST.said), last: orNull(WRITTEN), before: orNull(WRITTEN) });
@@ -179,8 +179,8 @@ export const CALL = either('do', {
   withdraw: closed({ do: only('withdraw'), ...WRITES, item: number, thread: orNull(THREAD), why: line, quotes: orNull(text(5000)), crossing: NOTHING }),
   /** The coordinator closes a question that was answered before, at the question `cites`. Whoever asked gets a letter with that answer. */
   close: closed({ do: only('close'), ...WRITES, item: number, thread: orNull(THREAD), cites: number }),
-  /** Says something beside an answer. It calls nobody. */
-  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }),
+  /** Says something beside an answer. It calls nobody. With a mark `W` it answers words after their turn, calls, and names the thread that says it. */
+  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }, { thread: THREAD }),
   /**
    * Uses an answer up, just before the one act that it orders: a consent, or an answer that cannot be undone. `agreed` is the SHA-256 of all that is about to go out, as `sentText` spells it, and null at a decision.
    * `answer` is that of the signed text that this computer has checked: when another answer stands there now, nothing is taken. The same call gets the same yes again, unless the person wanted it back meanwhile.
@@ -234,8 +234,10 @@ export const CALL = either('do', {
   round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }, { talks: closed({ environment: text(200), list: orNull(sum) }) }),
   /** What became of a letter. `begun` is said before it is written into the thread, `ended` after, `read` when the thread began to work on it, and `no-thread` when none is open.
    * Once `by` has begun it, everybody else is refused with `begun` and hears who has it.
-   * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null. */
-  letter: closed({ do: only('letter'), ...READS, mark, became: only('begun', 'ended', 'read', 'no-thread'), by: program, thread: orNull(THREAD), doubt: orNull(word) }),
+   * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null.
+   * `moved`: the thread is on another computer now. `thread` names it there, and `on`, which stands with this word alone, is the id that T3 gave that computer. */
+  letter: also(closed({ do: only('letter'), ...READS, mark, became: only('begun', 'ended', 'read', 'no-thread', 'taken-back', 'moved'), by: program, thread: orNull(THREAD), doubt: orNull(word) }, { on: text(200) }),
+    (one) => (one.became === 'moved') !== (one.on !== undefined) ? 'on' : one.became === 'moved' && one.thread === null ? 'thread' : null),
 });
 export type Call = Of<typeof CALL>;
 export type CallOf<Do extends Call['do']> = Extract<Call, { do: Do }>;

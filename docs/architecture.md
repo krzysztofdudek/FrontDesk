@@ -66,7 +66,7 @@ It is TypeScript that Node 24 runs without a build, and plain JavaScript for the
 
 ### The letter
 
-These travel as letters: an answer (`141/2` is the second to question 141); the news that one was taken back, or that a question was put off or closed; and for the coordinator words (`W12`) and the news of a question, `Q141` (not built yet). `src/shared/domain/letter.ts` alone says how far one has come:
+These travel as letters: an answer (`141/2` is the second to question 141); the news that one was taken back, or that a question was put off or closed; and for the coordinator words (`W12`) and the news of a question, `Q141`. `src/shared/domain/letter.ts` alone says how far one has come:
 
 | State | When | What the person reads |
 |---|---|---|
@@ -93,7 +93,7 @@ These travel as letters: an answer (`141/2` is the second to question 141); the 
 
 | The agent types | What this computer does |
 |---|---|
-| `show 141` | fetches the answer, holds it against what was asked (below), and says yes or no with the reason. Words of the talk are never a consent; part 14 says what they count for (not built yet). The technical details stand under the question, and like its text only when it reads as it was asked |
+| `show 141` | fetches the answer, holds it against what was asked (below), and says yes or no with the reason. What words of the talk count for, part 14 says. The technical details stand under the question, and like its text only when it reads as it was asked |
 | `find <words>` | hands on what the desk finds in this area: questions, each with the answer that holds, its mark before it. It judges nothing |
 | `use 141 --pick A`, or for a consent `--text` and a `--file` for each file | the same, and has the desk use the answer up. No, when another choice was picked, when anything else is about to go out, or when words or files stand beside the pick: it prints them, and only then `--words-read` counts, for this very answer |
 | `done 141`, or `--unknown` | says that the act is done, or that nobody can tell. Refused before anybody has begun. Only the computer that took the answer can say "done"; the asker can say `--unknown` for it |
@@ -221,7 +221,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | a computer of it | its questions, answers, files and letters |
 | the computer named under `copies` | everything, of every area, in the copy. In every other call it sees its own area alone |
 | a computer of another | nothing. Where the settings allow it, `use` can take one consent |
-| the coordinator of an area | the news of its questions (not built yet) |
+| the coordinator of an area | the news of its questions |
 | whoever opens the page | the areas in the settings for whoever runs it, as a rule all. The first is the page's own, with the talk. A question of any other says whose it is, and a notification of it only that |
 | whoever runs the desk's computer | everything: there is one store |
 
@@ -249,7 +249,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
 | the area of a computer in the desk's settings | its calls are refused |
 | `copies` in `desk.json` or in `computer.json` | no computer gets a copy, or this one fetches none |
 | `coordinator` in `computer.json` | this computer takes no words and brings no talk |
-| `"talks": true` in `computer.json` (not built yet) | this computer names no thread, reads none for the page, and takes words for its coordinator alone (part 14) |
+| `"talks": true` in `computer.json` | this computer names no thread, reads none for the page, and takes words for its coordinator alone (part 14) |
 | the words about Whycheck in `AGENTS.md` of a repository | its questions stay in the chat. The agent keeps to this, and no code does |
 | a part of the desk's settings, or it cannot be read | the service does not start, and says which line |
 | which place of this computer's files counts, for both hold settings or nobody can look (part 9) | nothing is asked, brought or used here, and the service does not start |
@@ -321,7 +321,7 @@ The desk keeps the last address of each computer in its memory alone. It writes 
 
 **What this does not stop:**
 
-- Whoever is in the network and not in the list can answer: a program too, and an agent on such a computer. With part 14 they can also order every agent whose computer has `"talks": true`, and read what it says (not built yet).
+- Whoever is in the network and not in the list can answer: a program too, and an agent on such a computer. With part 14 they can also order every agent whose computer has `"talks": true`, and read what it says.
 - A container without an address of its own comes under that of its computer, and a program on the desk's own computer can write any address.
 - A script that ran as part of this page could press every button. Before it stand `only-text-is-drawn`, the policy of the page and the frame of a page to click, and nothing behind them. So no door may ever answer with a text of an agent that a browser takes for a page of the desk: such a thing goes out under `/clicked/`, with its `sandbox`, or as plain bytes.
 
@@ -778,7 +778,7 @@ With a server the address is one name. Another one is a new page for every devic
 
 ## 14. Talk with every thread
 
-**(not built yet), this part and the next.** The design has it in its part 15. T3 on each computer holds the conversations. The desk holds what the person wrote on the page, and shows the rest.
+The design has it in its part 15. T3 on each computer holds the conversations. The desk holds what the person wrote on the page, and shows the rest.
 
 ```
  the page --look--> the desk <--round, threads, turns-- the carrier of each computer --reads--> its own T3
@@ -805,7 +805,7 @@ With a server the address is one name. Another one is a new page for every devic
 - **A talk** is a message that the person typed there, wrote on the page or spoke. What agents and schedules write counts for nothing, nor does the `/compact` that T3 writes by itself (`idleCompaction`).
 - **Closed threads, and those that another agent started,** are found by name alone. The second can only be read, for T3 lists them nowhere and no letter reaches them.
 
-**The search** needs more titles. When somebody first types into the field, each computer sends all of them, at most the 5,000 newest, and the desk looks through them itself. The words that somebody looks for go to no computer.
+**(not built yet) The search** needs more titles. When somebody first types into the field, each computer sends all of them, at most the 5,000 newest, and the desk looks through them itself. The words that somebody looks for go to no computer.
 
 ### On the wire
 
@@ -817,7 +817,7 @@ With a server the address is one name. Another one is a new page for every devic
 { …, "talks": { "list": "open", "read": [ { "thread": "…", "turns": 20, "after": "<id of the last known message, or null>" } ], "next_ms": 1000 } }
 ```
 
-`list` is `no`, `open` or `all`. Two calls bring what was asked for, and twice is as good as once:
+`list` is `no`, `open` or `all`, the last (not built yet). Two calls bring what was asked for, and twice is as good as once:
 
 | Call | What it holds |
 |---|---|
@@ -828,11 +828,22 @@ What the person said has the id of the message, its hour, whether it came from t
 
 **`read` names two kinds of threads:** those that are open on a page, and those with words whose turn is not known to have ended. The second go on when nobody looks, or no answer could call the person. `cancelled` ends that too: a turn that was called off in the queue and whose message still belongs to it. When T3 moved the message into another turn, that turn counts. After seven days the desk stops asking for one, until somebody opens it.
 
+**Agreed between those who build the two sides:**
+
+- A computer forgets the sum of the list that it sent when it hears `list: "no"`. The desk says so also once to a computer whose list it has not, after a new start, and takes the list in the round after.
+- `after` is null: the desk asks for the last twenty turns whole, and takes them in the place of those before.
+- A thing that the person said in a turn has `answered: true` when T3 gave it to the agent as the answer to a question in its own window.
+- `reply` with a mark `W` names the `thread` that says it. The one that got the words may, and one of the same title when that one is not open any more.
+
 **While `read` is not empty the carrier comes back after one second,** else after five as today. So an answer is on the page within about two seconds of the end of its turn.
 
 **The desk takes a thread only from the computer in whose own list it stood, or that brought a letter `W` into it.** The second it reads from the `ended` lines on its disk, so an answer also arrives after a new start and when nobody looks. For any other thread it answers `gone`.
 
 ### Words into a thread, once
+
+**Where `talks` is off,** the letter names no `reply`, nobody is reminded and T3 is not read for it, and `reply` with a mark `W` is refused, by the command and by the desk.
+
+**The coordinator's row** is the thread that the carrier names first of its title, which is the newest. Without such a row the page has one that leads to the talk of before.
 
 **The letter of part 2 carries them, unchanged:** `begun`, the note on this computer, the message, `ended`, and whoever finds one begun looks for its mark first. New is only where it goes:
 
@@ -867,7 +878,7 @@ What the person said has the id of the message, its hour, whether it came from t
 | Moment | What the agent hears |
 |---|---|
 | a turn ends that got results of work which W12's turn gave away (`delegatedCompletion.parentRunId`, which `turn()` reads already), without a `reply W12` | "Hanna Wilk still waits for the result of W12. If you have it: front-desk reply W12 …" Once for each mark, which stands in `talks.jsonl` too |
-| a session goes on after its memory was cut short | the marks of this thread that had such work and got no `reply`, at most five, of the last seven days |
+| a session goes on after its memory was cut short | the marks of this thread that had such work and got no `reply`, at most three, of the last seven days |
 
 ### What is kept, and where
 
@@ -883,7 +894,7 @@ So a copy of the desk (part 9) holds no conversation. After a new start of the d
 
 **The coordinator** on a computer with `talks` is a thread like any other, and its carrier sends no `talk` any more. What `talk.jsonl` has from before shows once, by the id of the message. On a computer without the word all stays as it is, and the page has one row for that coordinator.
 
-**Sent needs nothing new.** `answers.jsonl` has every consent with its text, what used it up and what came of it. One view over it, `src/answers/views/sent.ts`, takes a `Seer` like all others.
+**(not built yet) Sent needs nothing new.** `answers.jsonl` has every consent with its text, what used it up and what came of it. One view over it, `src/answers/views/sent.ts`, takes a `Seer` like all others.
 
 ### The load
 
@@ -911,7 +922,7 @@ Each file fits a type that is there, so the law stays as it is.
 | `src/questions/forms/wire.ts` | the forms above |
 | `src/talk/domain/`, `acts/`, `views/` | the lists in memory, words to a thread, `heard`; the agents and one talk, for a `Seer` |
 | `src/page/state/agents.js`, `src/page/draw/agents.js` | the screens |
-| `src/answers/views/sent.ts` | Sent |
+| `src/answers/views/sent.ts` | (not built yet) Sent |
 | `src/questions/views/bubble.ts`, `src/doors/list.ts` | part 15 |
 
 ### What holds it

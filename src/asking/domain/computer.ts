@@ -16,6 +16,8 @@ export type Computer = {
   lasting: string | null;
   /** The whole title of the thread that coordinates the area, on the one computer where it works. It comes from this file alone: a desk that was changed could name any thread and read its talk. Null: this computer takes no words and brings no talk. */
   coordinator: string | null;
+  /** Whether the page may talk with the threads of this computer. */
+  talks: boolean;
   /** The folder where this computer keeps copies of its desk. Null: it keeps none. */
   copies: string | null;
 };

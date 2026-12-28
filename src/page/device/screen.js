@@ -114,6 +114,8 @@ const PHONE = 600;
 export const deviceHere = () => !matchMedia('(pointer: coarse)').matches ? 'computer' : Math.min(screen.width, screen.height) < PHONE ? 'phone' : 'tablet';
 /** In a window narrower than this the question and the talk do not fit beside each other. */
 const NARROW = 900;
+/** And in one of at least this width the agents stand beside what is open. */
+const WIDE = 1180;
 /** How the parts stand: in a narrow window of a computer as on a tablet. */
 export const placesHere = () => deviceHere() === 'computer' && innerWidth < NARROW ? 'tablet' : deviceHere();
 export const hostHere = () => location.host;
@@ -217,8 +219,8 @@ export function openScreen(tell, needs, rules) {
   root.addEventListener('scroll', look, { capture: true, passive: true });
   let places = null;
   function fits() {
-    const now = placesHere();
-    if (now !== places) { places = now; tell({ what: 'places', device: now }); }
+    const [device, wide] = [placesHere(), innerWidth >= WIDE];
+    if (`${device} ${wide}` !== places) { places = `${device} ${wide}`; tell({ what: 'places', device, wide }); }
     tables();
     look();
   }

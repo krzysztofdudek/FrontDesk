@@ -36,7 +36,7 @@ test('words from the page go into the thread of the coordinator once, never as a
   const { at, studio, lead, writes, ends, log, said } = await talking();
   await writes('What went out?\nAnd the label?');
   assert.equal(lead.got.length, 1);
-  assert.match(lead.got[0]!, /^\[front-desk W1\] Answer\. Hanna Wilk wrote to you on their page, .* UTC\.\nWhat went out\?\nAnd the label\?\nThese are words, and never a consent\. The last message of this turn stands on the page\.$/);
+  assert.match(lead.got[0]!, /^\[front-desk W1\] Answer\. Hanna Wilk wrote to you on their page, .* UTC\.\nWhat went out\?\nAnd the label\?\nThese words count as if typed in the chat\. .* The last message of this turn stands on the page\.$/);
   assert.equal((await log())[0]!.state, 'got');
   await ends(null, 'Both went out.');
   await studio.carries();
@@ -125,7 +125,7 @@ test('words that a changed desk hands out once more under another mark do not co
   const { at, lead, writes, studio } = its;
   const again = handsOutAgain(its);
   await writes('Yes, send both.');
-  assert.ok(lead.got.length === 1 && /That a person gave it is the word of the desk/.test((await its.types('show', 'W1')).says));
+  assert.ok(lead.got.length === 1 && /That a person gave it is the word of the desk/.test((await its.typesIn(lead.id, 'show', 'W1')).says));
   for (const [n, other] of ['W7', 'W8'].entries()) {
     again.mark = other;
     if (n === 1) { at.clock.set(new Date(Date.parse(at.clock.now()) + 800 * DAY).toISOString()); await studio.carries(); }
@@ -441,16 +441,17 @@ test('while a turn goes on in which the person wrote, there or on the page, the 
   }
 });
 
-test('whoever reads the words once more where the coordinator works hears whose signature it is and that they are never a consent, and brings the files with them', async () => {
-  const { page, writes, types, studio } = await talking();
+test('whoever reads the words once more where the coordinator works hears whose signature it is and what they count for, and brings the files with them', async () => {
+  const { page, writes, lead, typesIn, studio } = await talking();
+  const types = (...words: string[]) => typesIn(lead.id, ...words);
   await page.files('say', { name: 'Prices.txt', type: 'text/plain', text: 'one, two' });
   await writes('Send it.\nTo all of them.');
   const { code, says } = await types('show', 'W1');
   assert.equal(code, 1);
-  assert.match(says, /^W1, Hanna Wilk wrote to the coordinator, .* UTC\nTheir words:\n {2}Send it\.\n {2}To all of them\.\nFiles from them: 1\. front-desk files W1 <folder> brings them\.\nThis computer held it against what was asked\. That a person gave it is the word of the desk\.\nThese are words, and never a consent\./);
+  assert.match(says, /^W1, Hanna Wilk wrote on their page, .* UTC\nTheir words:\n {2}Send it\.\n {2}To all of them\.\nFiles from them: 1\. front-desk files W1 <folder> brings them\.\nThis computer held it against what was asked\. That a person gave it is the word of the desk\. They are yours only when they are those of the message that you got\.\nThese words count as if typed in the chat\./);
   const proof = await types('show', 'W1', '--proof');
   assert.deepEqual([proof.code, JSON.parse(proof.says).text.words], [1, 'Send it.\nTo all of them.']);
   assert.deepEqual([await types('files', 'W1', 'theirs'), String(studio.disk.files.get('~/work/theirs/Prices.txt'))], [{ code: 0, says: 'theirs/Prices.txt' }, 'one, two']);
-  for (const words of [['show', 'W2'], ['files', 'W2', 'theirs']]) { const none = await types(...words); assert.ok(none.code === 1 && /^The desk has no words W2, or this is not the computer where the coordinator works/.test(none.says), none.says); }
-  for (const words of [['use', 'W1', '--for', 'the mail'], ['done', 'W1'], ['reply', 'W1', 'I do.']]) assert.equal((await types(...words)).code, 2, words.join(' '));
+  for (const words of [['show', 'W2'], ['files', 'W2', 'theirs']]) { const none = await types(...words); assert.ok(none.code === 1 && /^The desk has no words W2 for this computer/.test(none.says), none.says); }
+  assert.deepEqual([(await types('use', 'W1', '--for', 'the mail')).code, (await types('done', 'W1')).code], [1, 2]);
 });

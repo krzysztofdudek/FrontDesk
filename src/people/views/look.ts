@@ -20,16 +20,19 @@ export type Parts<Waits, Log extends Entry, News, Alarm, Calls, Over> = {
   isLed: boolean;
   /** The desk cannot read the talk, and with it the alarms: its name, by which somebody finds where to look. Null while it can. */
   noTalk: string | null;
+  /** The threads with which the page may talk, and the one that is open on it. Null where no computer lets it. */
+  agents?: unknown;
+  agent?: unknown;
 };
 
 /** What an open page of 0.1.8 waits for, to be dropped with the next version. Without it that page stands still, or says that it opens with a key. */
 const FOR_A_PAGE_OF_BEFORE = { keys: [], removed: [], unknownKey: null, doubt: null } as const;
 
 /** All that the page of this person shows, in one piece. */
-export function lookOf<Waits, Log extends Entry, News, Alarm, Calls, Over>(who: Seer, { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, over }: Parts<Waits, Log, News, Alarm, Calls, Over>) {
+export function lookOf<Waits, Log extends Entry, News, Alarm, Calls, Over>(who: Seer, { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, over, agents = null, agent = null }: Parts<Waits, Log, News, Alarm, Calls, Over>) {
   return {
     at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: log.length === 0,
-    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE, ...over && { over },
+    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, agents: who.runsThePage ? agents : null, agent: who.runsThePage ? agent : null, ...FOR_A_PAGE_OF_BEFORE, ...over && { over },
   };
 }
 /** The talk goes in parts, for nearly all of it is what it was a minute ago. Its entries say by their names where a part ends, so whatever comes or goes changes the part where it stands and no other. */

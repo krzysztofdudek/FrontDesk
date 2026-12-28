@@ -10,6 +10,9 @@ export { heardBack, type Unbelieved } from './acts/believe.ts';
 export { lostOutside, nothingLost, tellsLost } from './acts/tell-lost.ts';
 export type { Lost as LostHere } from './domain/lost.ts';
 export { bring, heardBy, type Brought, type Went } from './acts/bring.ts';
+export { nothingTold, tellsDesk, tellsUnanswered, type Told } from './acts/tell.ts';
+export { noteReplied, openWords, remindsOf, shownHere, type Owed } from './acts/owed.ts';
+export { LISTED, writeListed } from './forms/talks.ts';
 export { byThread, leadOf, type Listed, type To } from './domain/letters.ts';
 export type { EndedTurn, SaidThere, ThreadTalk } from './domain/talk.ts';
 export { isChild } from './domain/thread.ts';
@@ -25,5 +28,7 @@ export { isYes, judged, judgedFromAfar, judgedWords, type Judged, type Own } fro
 export { asSent, differs, letterOf, pickNamed, sumAgreed, type Other } from './domain/leaving.ts';
 export type { DeskLine } from './ports/desk.ts';
 export type { Threads } from './ports/threads.ts';
+export type { Facts, Message } from './domain/listed.ts';
+export type { History } from './domain/talking.ts';
 export { ASKED, writeLine as writeAsked } from './forms/asked.ts';
 export { CARRIES, LETTERS, readLetters, writeLetters, type Stands } from './forms/letters.ts';

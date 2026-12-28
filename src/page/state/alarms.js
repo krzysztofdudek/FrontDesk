@@ -50,7 +50,7 @@ export const acts = {
     const one = alarmOf(state, id);
     if (!one || !isLed(state) || apartOf(state, one) !== null) return state;
     const { title, from, since } = alarmSeen(state, one);
-    return focus(want({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open }, { want: 'tell-alarm', title, from, since, before: draftOf(state, 'say') }), 'say');
+    return focus(want({ ...state, place: state.given?.agents || state.hadAgents ? 'coordinator' : 'home', open: state.device === 'phone' ? null : state.open }, { want: 'tell-alarm', title, from, since, before: draftOf(state, 'say') }), 'say');
   },
   'copy-alarm': (state, id) => {
     const one = alarmOf(state, id);

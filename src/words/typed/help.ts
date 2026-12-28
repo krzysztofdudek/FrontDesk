@@ -14,7 +14,7 @@ const COMMANDS: readonly Line[] = [
   ['show <number>', 'a question with the answers to it, held against what was asked; --proof prints the text of the answer alone'],
   ['use <number> --for "..."', 'just before the one act that it orders. A text: --text <file | ->, and --file <path> for each file that goes with it. A choice: --pick <letter>. A consent of another area: --place and --to as well, exactly as it was asked. --words-read once it has printed what stands beside the answer'],
   ['done <number>', 'the act was done, said on the computer that heard YES; --unknown when nobody can tell'],
-  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night'],
+  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night. With the mark of words from the page, such as W12, a later answer in that talk'],
   ['find <words>', 'older questions with their answers; --before <number> goes on'],
   ['files <number> <folder>', 'brings the files of a question and of its answers'],
   ['say <file | ->', 'puts a text into the conversation; for the coordinator alone'],

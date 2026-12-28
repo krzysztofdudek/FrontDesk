@@ -45,7 +45,7 @@ export const awayOf = ({ network, desk, heard }) => network !== true ? { why: 'n
 export const holdsUp = (state) => awayOf(state) ?? (state.given?.full === true ? { why: 'full', since: null } : null);
 
 /** What only the desk can do. Without it these buttons rest, because nobody could tell whether it was done. */
-const NEEDS_DESK = ['undo', 'bring-back', 'fetch', 'notice', 'anyway', 'pause', 'resume', 'rent', 'computers-seen'];
+const NEEDS_DESK = ['undo', 'bring-back', 'fetch', 'notice', 'anyway', 'pause', 'resume', 'rent', 'computers-seen', 'take-back-words'];
 export const restingOf = (state) => isAlive(state) ? [] : NEEDS_DESK;
 
 /** The hour by the clock of the desk. The clock of a phone may stand elsewhere. */

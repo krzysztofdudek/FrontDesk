@@ -60,7 +60,8 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
     for (const want of wants) WANTS[want.want]?.(want);
     shown();
     numbers(event);
-    if (['drafts', 'saw', 'sending', 'stopping', 'offered', 'stayed'].some((name) => state[name] !== before[name])) work(keep());
+    if (state.agent !== before.agent && state.agent) work(look());
+    if (['hadAgents', 'drafts', 'saw', 'sending', 'stopping', 'offered', 'stayed'].some((name) => state[name] !== before[name])) work(keep());
     return wants.length > 0 || Object.keys(after).some((name) => name !== 'at' && after[name] !== before[name]);
   }
 
@@ -103,7 +104,10 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
       if (came === null || came.nothing || came.refused === LACKS) return lost(id);
       if (NO_ROOM.includes(came.refused)) return tell({ what: 'no-room', id });
       if (!('done' in came) && !UNHEARD.includes(what.do)) tell({ what: 'refused', id, code: came.refused ?? 'gone' });
-      return looks();
+      const after = await looks();
+      if ('done' in came && what.to) tell({ what: 'taken', id });
+      if ('done' in came && what.do === 'take-back') tell({ what: 'took-back', id: what.id });
+      return after;
     });
   }
   /** Nobody answered. The page says so of what was on its way, and of the desk. */
@@ -174,9 +178,12 @@ export async function join({ openScreen: screenWith, network, storage, clock, fi
   }
   async function looks() {
     const asked = place.sum;
-    /** A question that no longer waits is told by its name alone, so the page names the one that it is after or has open. */
-    const about = sought ?? state.called ?? state.open?.id ?? null;
-    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked }, ...about === null ? {} : { about } });
+    /** A question that no longer waits is told by its name alone, so the page names the one that it is after or has open. A notification of a talk names no question. */
+    const about = sought ?? (state.called?.startsWith('talk ') ? null : state.called) ?? state.open?.id ?? null;
+    /** The talk of before with the coordinator names no thread, and the desk marks what stands there as read. */
+    const old = state.place === 'coordinator' ? state.given?.agents?.groups.flatMap(({ rows }) => rows).find((row) => row.old === true) : null;
+    const talk = state.place === 'home' ? state.agent : old ? { on: old.on, thread: '' } : null;
+    const came = await home.say('look', { sum: last.sum, parts: partsNamed(last.parts), ...asked === null ? {} : { place: asked }, ...about === null ? {} : { about }, ...talk ? { talk } : {} });
     if (came === null || came.nothing || came.door) return lost();
     if (state.network !== true) tell({ what: 'network', there: true });
     if (came.look) {

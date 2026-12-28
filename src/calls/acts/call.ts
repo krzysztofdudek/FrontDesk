@@ -56,7 +56,7 @@ export async function openCalls({ store, push, clock, tells }: { store: FileStor
     noticed.set(callee.id, new Map(fresh.map((one) => [nameOf(one), sinceOf(one)])));
     if (!now || fresh.length === 0) return;
     /** A page asks only while somebody sees it, so whatever it has got since then needs no call. */
-    const isSeen = (one: Reason) => lookedAt(callee.id) > sinceOf(one);
+    const isSeen = (one: Reason) => !one.inTalk && lookedAt(callee.id) > sinceOf(one);
     const seen = fresh.filter(isSeen);
     if (seen.length > 0) { await change((all) => calledFor(all, now, seen), false); tells('open'); }
     const due = fresh.filter((one) => !isSeen(one) && (one.urgent || !isNight(clock.now(), callee.zone)));

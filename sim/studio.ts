@@ -18,8 +18,9 @@ export async function studioIn(at: OpenHouse, { called = 'Studio', area = 'Home'
   const carrier = await studio.carries();
   await at.pass(SOON);
   const types = async (...words: string[]) => { const { code, says } = await studio.types(...words); return { code, says: says ?? '' }; };
+  const typesIn = async (from: string, ...words: string[]) => { const { code, says } = await studio.typesIn(from, ...words); return { code, says: says ?? '' }; };
   return {
-    at, studio, carrier, types,
+    at, studio, carrier, types, typesIn,
     /** The thread that asks. */
     thread: studio.threads.all[0]!,
     /** An agent there writes the file that `front-desk template` prints, hands it in and gets this number. */

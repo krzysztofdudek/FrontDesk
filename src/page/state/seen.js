@@ -1,4 +1,5 @@
 import { answerOf } from './answering.js';
+import { agentsOn, agentsSeen, talkWithSeen } from './agents.js';
 import { isAlive, isLed, restingOf } from './step.js';
 import { askSeen, fileSeen, listSeen } from './seen-ask.js';
 import { roomSeen } from './seen-room.js';
@@ -28,16 +29,19 @@ export function seen(state) {
   /** An iPhone calls only from a page on the Home Screen, so the way there stands before all else. */
   if (homeFirst) return { ...base, homeFirst: true, waits: null };
   const rows = waitingOf(state);
+  const agentsHome = agentsOn(state) && state.place === 'home';
+  const talking = agentsHome && state.agent !== null;
   const asks = state.list || state.open !== null;
   return {
     ...base, homeFirst: false,
     /** The number beside the name of the page. Null while nobody knows. */
     waits: given === null || given.waits === null ? null : rows.length,
-    hasAsk: asks, hasSome: rows.length > 0 || asks || (given?.odd.length ?? 0) > 0,
+    hasAsk: asks, hasSome: rows.length > 0 || asks || (given?.odd.length ?? 0) > 0 || (talking && device !== 'phone'),
+    agentsOn: agentsOn(state), agentsList: agentsHome ? agentsSeen(state) : null, agentTalk: talking ? talkWithSeen(state) : null,
     led: isLed(state), runs: given?.you.runs === true, owner: given?.runs ?? null, alive: isAlive(state), band: bandSeen(state),
-    talk: state.place === 'home' ? talkSeen(state) : null, room: state.place === 'home' ? null : roomSeen(state),
+    talk: state.place === 'coordinator' || (state.place === 'home' && !agentsHome) ? talkSeen(state) : null, room: ['home', 'coordinator'].includes(state.place) ? null : roomSeen(state),
     ask: state.list ? null : askSeen(state), list: state.list ? listSeen(state, null) : null,
-    next: device === 'computer' && !state.list ? listSeen(state, state.open?.id ?? null) : null,
+    next: device === 'computer' && !state.list && !talking ? listSeen(state, state.open?.id ?? null) : null,
     viewer: viewerSeen(state),
   };
 }

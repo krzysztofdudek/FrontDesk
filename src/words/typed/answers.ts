@@ -93,16 +93,20 @@ export function shown(file: Files, { question, ended, answers, holds, isAskedHer
     before.length > 0 && `Before that: ${before.map(({ mark, ended: over }) => `${mark} ${over === null ? 'does not hold' : over.why === 'replaced' ? 'gave way to a later one' : 'was taken back'}`).join(', ')}.`,
   );
 }
-const WORDS_ONLY = 'These are words, and never a consent. When you need one, ask: front-desk template consent.';
-/** Words to the coordinator. What nobody here can hold to be theirs is not repeated: it could be anybody's. */
+/** Words from the page. What nobody here can hold to be theirs is not repeated: it could be anybody's. */
 export function talk(file: Files, { mark, person, at, why, words, files }: Judged): string {
   return lines(
-    why !== null ? `${mark} came as words to the coordinator.` : `${mark}, ${person} wrote to the coordinator, ${when(at)}`,
+    why !== null ? `${mark} came as words from the page.` : `${mark}, ${person} wrote on their page, ${when(at)}`,
     why === null && words !== null && `Their words:\n${indented(words)}`, why === null && fromThem(mark, files),
-    why === null ? HELD : notTheirs(file, why), WORDS_ONLY,
+    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && `These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent.`,
   );
 }
-export const noWordsHere = (mark: string) => `The desk has no words ${mark}, or this is not the computer where the coordinator works, and only that one hears them. ${WORDS_ONLY}`;
+export const noWordsHere = (mark: string) => `The desk has no words ${mark} for this computer: only the one whose thread got them hears of them. Do not take them for theirs.`;
+export const noUseOfWords = (mark: string) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.`;
+export const talkOff = 'The talk is off on this computer, so nothing went to the page. They do not see these words there.';
+/** Of a later answer to words, what a refusal of the desk means. */
+export const NOT_REPLIED = (mark: string): Readonly<Record<string, string>> => ({ gone: `The desk has no words ${mark} for this computer.`, 'not-yours': `${mark} went to another thread, and only that one, or the one that took its place, answers it.` });
+export const repliedToWords = (mark: string) => `It stands in the talk on the page, under ${mark}. It calls their devices, never at night.`;
 export const news = (mark: string) => `${mark} only tells that a question was asked: front-desk show ${mark.slice(1)}.`;
 export const elsewhere = (item: number, mark: string) => `Question ${item} has no answer ${mark}, or not among its last ten.`;
 
@@ -217,7 +221,7 @@ export const NO_ANSWERS: Readonly<Record<string, string>> = { 'not-yours': 'This
 export const noMark = 'It takes the number of a question, such as 141, or of one answer, such as 141/2.';
 export const noLetter = 'It takes the mark of a letter as it stands in the thread: 141/2, C141, W12 or Q141.';
 export const noWhat = 'Say what is done with it and where, for whoever reads it later: front-desk use 141 --for "the mail to Alder Parcel" --text mail.txt, or --pick B when they chose';
-export const noReply = 'It takes the number and the words: front-desk reply 141 "..."';
+export const noReply = 'It takes the number and the words: front-desk reply 141 "...", or the mark of words from the page: front-desk reply W12 "..."';
 export const noSince = 'Say since when: --since 8:52 for the last time it was so late here, or with the day and the zone: --since 2031-03-10T09:00Z';
 export const noAnswers = 'It is for a script, and takes the moment with its zone: front-desk answers --since 2031-03-10T09:00Z --json';
 export const noAlarm = `The text comes in by itself. Its first line is what they read when it calls:

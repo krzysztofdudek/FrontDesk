@@ -4,6 +4,7 @@ import type { Journal } from '../../shared/ports/journal.ts';
 import { holderOf, usedFor, type Into, type Line } from '../domain/asked.ts';
 import { readLine, writeLine } from '../forms/asked.ts';
 import { readInto, writeInto } from '../forms/brought.ts';
+import { readNote, writeNote, type Note } from '../forms/talks.ts';
 
 export type Memory = { journal: Journal; chance: Chance; now(): string };
 /** Another run of the program is at this very call, since then. */
@@ -22,6 +23,13 @@ export async function allIn<T>(journal: Journal, reads: (line: string) => T | nu
 export const remembered = (journal: Journal) => allIn(journal, readLine);
 /** Into which threads its letters went, or why it cannot tell. */
 export const threadsIn = (journal: Journal) => allIn(journal, readInto);
+/** What became of words for threads. A line that nobody can read says nothing. */
+export async function talksIn(journal: Journal): Promise<readonly Note[] | 'could not ask'> {
+  const lines = await journal.lines();
+  if (lines === 'could not ask') return lines;
+  return lines === 'nothing there' ? [] : lines.flatMap((line) => readNote(line) ?? []);
+}
+export const noteTalk = async (journal: Journal, note: Note): Promise<'written' | 'not remembered'> => await journal.add(writeNote(note)) === 'written' ? 'written' : 'not remembered';
 export const noteThread = async (journal: Journal, line: Into): Promise<'written' | 'not remembered'> => await journal.add(writeInto(line)) === 'written' ? 'written' : 'not remembered';
 export const note = async ({ journal }: Pick<Memory, 'journal'>, line: Line): Promise<'written' | 'not remembered'> => await journal.add(writeLine(line)) === 'written' ? 'written' : 'not remembered';
 

@@ -22,7 +22,7 @@ export const goOut = (state, entry) => {
   const out = { ...entry, noRoom: false, state: state.network === true ? 'sending' : 'here' };
   const next = { ...state, sending: [...state.sending.filter(({ id }) => id !== entry.id), out] };
   if (state.network !== true) return next;
-  if (entry.kind === 'mine') return send(next, { do: 'say', id: entry.id, words: entry.text, files: entry.files });
+  if (entry.kind === 'mine') return send(next, { do: 'say', id: entry.id, words: entry.text, files: entry.files, ...entry.to ? { to: entry.to } : {} });
   const { id, question, pick, words, files, about, instead } = entry;
   return send(next, { do: 'answer', id, about, instead, question, pick, words, files });
 };
@@ -38,7 +38,9 @@ function answer(state, { row, pick, words, files, about, entry }) {
     at: new Date(state.at).toISOString(), signed: true, instead: takes, before: was && { pick: was.pick, words: was.words, at: was.at, signed: true },
   };
   const left = { ...clear(state, row.id), pickedAt: state.at, topAt: state.at };
-  return openNext(goOut(left, out));
+  const sent = openNext(goOut(left, out));
+  /** With agents the page opens where the answer stands, so it can be taken back. */
+  return state.given?.agents || state.hadAgents ? { ...sent, place: 'coordinator', agent: null } : sent;
 }
 
 /** An answer by touch, by a letter or in words. */
@@ -107,7 +109,7 @@ export function sendStops(state) {
 /** Whether the coordinator hears of this question. It belongs to the area of the page and hears nothing of another one. */
 export const hasLead = (state, item) => isLed(state) && !isTalkLost(state) && apartOf(state, item) === null;
 /** The words that begin a message to the coordinator are a sentence, so whoever runs the page writes them into the field, behind what stands there. */
-const sayAbout = (state, { shown }, words) => focus(want({ ...state, place: 'home', list: false }, { want: 'about', title: shown.text, words, before: draftOf(state, 'say') }), 'say');
+const sayAbout = (state, { shown }, words) => focus(want({ ...state, place: state.given?.agents || state.hadAgents ? 'coordinator' : 'home', list: false }, { want: 'about', title: shown.text, words, before: draftOf(state, 'say') }), 'say');
 /** Without the desk it stays unread. */
 export const seenIt = (state, one) => isAlive(state) ? send(hide(state, one), { do: 'opened', id: one.id }) : state;
 

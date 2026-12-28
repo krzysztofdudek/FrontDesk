@@ -4,6 +4,7 @@ import { BRING, CALL, CALL_MOST, COPY_PIECE, PIECE, REFUSED, REPLIES, type Call 
 import type { Form, Wrong } from '../../../src/shared/domain/closed.ts';
 import copied from '../../saved/questions/wire/1-copy.json' with { type: 'json' };
 import talks from '../../saved/questions/wire/1-talks.json' with { type: 'json' };
+import gone from '../../saved/questions/wire/1-moved.json' with { type: 'json' };
 import older from '../../saved/questions/wire/1.json' with { type: 'json' };
 import stays from '../../saved/questions/wire/1-stays.json' with { type: 'json' };
 import threads from '../../saved/questions/wire/1-threads.json' with { type: 'json' };
@@ -141,4 +142,12 @@ test('a piece of a copy names a sum for a file and for nothing else', () => {
   const [part, file] = copied.pieces;
   for (const wrong of [{ ...part, sha256: file!.sha256 }, { ...file, sha256: null }]) assert.deepEqual(COPY_PIECE(wrong), { at: 'sha256', why: 'kind' });
   for (const where of ['copies', '../copies', '/srv/\u001b[31m', '']) assert.equal(CALL({ ...copied.calls[1], where })?.at, 'where', where);
+});
+
+test('a letter is said to be taken back, or moved with the computer and the thread it moved to', () => {
+  const { on, ...without } = gone.moved;
+  assert.deepEqual([CALL(gone.moved), CALL(gone.takenBack)], [null, null]);
+  assert.deepEqual(CALL(without), { at: 'on', why: 'kind' });
+  assert.deepEqual(CALL({ ...gone.takenBack, on }), { at: 'on', why: 'kind' });
+  assert.deepEqual(CALL({ ...gone.moved, thread: null }), { at: 'thread', why: 'kind' });
 });

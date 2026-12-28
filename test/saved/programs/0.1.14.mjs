@@ -1,4 +1,4 @@
-// The program of version 0.1.12, as test/program.mjs put it together. Nobody edits it.
+// The program of version 0.1.14, as test/program.mjs put it together. Nobody edits it.
 const partsOfThisVersion = {};
 partsOfThisVersion['src/shared/domain/spelled.ts'] = await (async () => {
 /** The computer itself, for every program on it. A browser trusts a page there without a certificate, and nothing that is sent there leaves the computer. */
@@ -60,8 +60,8 @@ function readComputer(text        )       {
   const wrong = bad ?? (server === null ? null : wrongTogether(address, pages, network));
   if (wrong) return refuse(wrong);
   return {
-    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator, copies },
-    passedOver: [...others(said, ['form', 'server', ...Object.keys(OURS)]), ...(isObject(server) ? others(server, Object.keys(SERVER), 'server.') : [])],
+    ok: true, value: { server: server === null ? null : { address, keyFile }, name, network, pages, desk, area, lasting, coordinator, talks: said['talks'] === true, copies },
+    passedOver: [...others(said, ['form', 'server', 'talks', ...Object.keys(OURS)]), ...(isObject(server) ? others(server, Object.keys(SERVER), 'server.') : [])],
   };
 }
 /** A desk of this computer alone has the one page there, and a page there belongs to no other desk: a key for it opens nothing else. */
@@ -481,8 +481,9 @@ const { later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/m
  * How far something has come that has to stand in a thread once. `begun` is written down before anybody writes into the thread,
  * so whoever finds it later looks there first. `by` is the program on that computer that has it, and nobody else may write it. `lost` says since when nobody finds a thread for it, `read` when its agent began on it,
  * and `doubt` why the computer that carries it does not call it signed.
+ * `taken-back`: its person took it back before anybody began. `moved`: its thread is on another computer now, which `on` and `thread` name, so it waits like one without a thread.
  */
-const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released']         ;
+const BECAME = ['begun', 'ended', 'read', 'no-thread', 'released', 'taken-back', 'moved']         ;
 /** No thread is open for it. */
 const NOWHERE = 'no-thread'                                  ;
 const posted = (at        )       => ({ state: 'waits', at, on: null, by: null, thread: null, lost: null, read: null, doubt: null });
@@ -499,6 +500,8 @@ const isUnheard = ({ state, at }      , now        ) => state === 'begun' && lat
 const wayOf = ({ state, at, on, by, thread }      ) => ({ state: state === 'begun' ? 'begun' : 'waits', at, on, by, thread }         );
 /** Why a letter that nobody can write lies here, and since when. */
 const unwritten = ({ lost }      ) => lost === null ? null : { why: 'no-thread', since: lost }         ;
+/** Whether it waits because its thread is on another computer. `on` and `thread` then say where. */
+const isMoved = ({ lost, on, by }      ) => lost !== null && on !== null && by === null;
 /** The next step, or the same one when this says nothing new: what comes late or twice takes nothing back. */
 function moved(post      , { became, at, on, by, thread, doubt }        )       {
   const { state } = post;
@@ -506,11 +509,13 @@ function moved(post      , { became, at, on, by, thread, doubt }        )       
     case 'begun': return state === 'waits' ? { ...post, state: 'begun', at, on, by, thread, lost: null, doubt } : post;
     case 'ended': return state === 'begun' ? { ...post, state: 'ended', at, on, by, thread: thread ?? post.thread } : post;
     case 'read': return state === 'ended' && post.read === null ? { ...post, read: at } : post;
-    case 'no-thread': return state !== 'ended' && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
+    case 'no-thread': return (state === 'waits' || state === 'begun') && post.lost === null ? { ...post, state: 'waits', lost: at } : post;
     case 'released': return state === 'begun' ? { ...post, state: 'waits', at, on: null, by: null, thread: null } : post;
+    case 'taken-back': return state === 'waits' ? { ...post, state: 'taken-back', at } : post;
+    case 'moved': return (state === 'waits' || state === 'begun') && !(isMoved(post) && post.on === on && post.thread?.id === thread?.id) ? { ...post, state: 'waits', at, on, by: null, thread, lost: at } : post;
   }
 }
-return { BECAME, NOWHERE, posted, letGo, holderOf, isUnheard, wayOf, unwritten, moved };
+return { BECAME, NOWHERE, posted, letGo, holderOf, isUnheard, wayOf, unwritten, isMoved, moved };
 })();
 partsOfThisVersion['src/shared/domain/once.ts'] = await (async () => {
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
@@ -1424,11 +1429,11 @@ const HEARD              = (one, at) => typeof one === 'object' && one !== null 
 const program = spelled(/^[\w-]{1,64}$/);
 /** Where a letter stands. `begun`: `by` writes it into this thread now, or was cut while it did. Whoever finds its own there looks for the mark in the thread first, and leaves that of another alone. */
 const WAY = closed({ state: only('waits', 'begun'), at: moment, on: orNull(name), by: orNull(program), thread: orNull(THREAD) });
+const wordsMark = spelled(/^W\d{1,9}$/);
 const LETTER_FOR = { mark, at: moment, way: WAY };
 /** The thread that asked. The one of the coordinator is known by its title alone, for nobody asked from it. */
 const FOR_THREAD = { ...LETTER_FOR, to: THREAD };
 const FOR_COORDINATOR = { ...LETTER_FOR, to: COORDINATED };
-const wordsMark = spelled(/^W\d{1,9}$/);
 /**
  * What was said in the thread of the coordinator, by the name that T3 gives it there: what the person typed, or the last message of a turn in which they wrote. Keys and passwords were blacked out where it was read.
  * `text` is null for files without a word, and of those only the names go.
@@ -1450,6 +1455,16 @@ const LETTER = either('kind', {
   /** A question was asked, for the coordinator to know. */
   news: closed({ kind: only('news'), ...FOR_COORDINATOR, item: number, project: name, title: line }),
 });
+/** A row of the list of the threads of one computer. `working`: since when it works. `talked`: when the person last talked there. */
+const ROW = closed({
+  id: text(200), title: text(200), group: orNull(closed({ id: text(200), name: text(200) })), project: orNull(text(200)),
+  lead: yesOrNo, child: yesOrNo, closed: yesOrNo, working: orNull(moment), asks: yesOrNo, talked: orNull(moment),
+});
+/** What the person said in a turn. Of words from the page only the mark goes, for the desk has them. */
+const SAID_IN_TURN = also(closed({ id: text(500), at: moment, by: only('page', 'typed', 'maya'), mark: orNull(wordsMark), text: orNull(text(THERE_MOST.text)) }, /** T3 gave these words to the agent as the answer to a question in its own window. */ { answered: yesOrNo }), (one) => (one.by === 'page') !== (one.mark !== null) ? 'mark' : (one.by === 'page') !== (one.text === null) ? 'text' : null);
+const WRITTEN = closed({ id: text(500), at: moment, text: text(20_000) });
+/** A turn in which the person said something. `last` comes when it has ended, and `before` where others wrote into it after the person. */
+const TURN = closed({ id: text(500), state: only('waits', 'held', 'cancelled', 'works', 'asks', 'ended', 'stopped'), since: moment, said: list(SAID_IN_TURN, THERE_MOST.said), last: orNull(WRITTEN), before: orNull(WRITTEN) });
 const WRITES = { form: only(FORM), id };
 const READS = { form: only(FORM) };
 /** What versions up to 0.1.5 could say here when a desk moved. A computer and a desk of theirs refuse a call without the field, so it goes along and says nothing. */
@@ -1465,8 +1480,8 @@ const CALL = either('do', {
   withdraw: closed({ do: only('withdraw'), ...WRITES, item: number, thread: orNull(THREAD), why: line, quotes: orNull(text(5000)), crossing: NOTHING }),
   /** The coordinator closes a question that was answered before, at the question `cites`. Whoever asked gets a letter with that answer. */
   close: closed({ do: only('close'), ...WRITES, item: number, thread: orNull(THREAD), cites: number }),
-  /** Says something beside an answer. It calls nobody. */
-  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }),
+  /** Says something beside an answer. It calls nobody. With a mark `W` it answers words after their turn, calls, and names the thread that says it. */
+  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }, { thread: THREAD }),
   /**
    * Uses an answer up, just before the one act that it orders: a consent, or an answer that cannot be undone. `agreed` is the SHA-256 of all that is about to go out, as `sentText` spells it, and null at a decision.
    * `answer` is that of the signed text that this computer has checked: when another answer stands there now, nothing is taken. The same call gets the same yes again, unless the person wanted it back meanwhile.
@@ -1509,12 +1524,18 @@ const CALL = either('do', {
   copy: closed({ do: only('copy'), ...READS }),
   /** What came of a try to copy it: whether that copy was read back and found whole, when the last one that was had begun, and the folder on that computer. */
   copied: closed({ do: only('copied'), ...READS, held: yesOrNo, copied: orNull(moment), where: spelled(FOLDER) }),
-  /** The round of a carrier: what it says of itself, and what it gets. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
-  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }),
+  /** The list of the threads of this computer, for a desk that asked for it in its reply to `round`: the open ones, or all of them for a search. */
+  threads: closed({ do: only('threads'), ...READS, list: only('open', 'all'), rows: list(ROW, 5000) }),
+  /** The turns of one thread that the desk asked for, the oldest first. `earlier`: whether there are more before them. */
+  turns: closed({ do: only('turns'), ...READS, thread: text(200), turns: list(TURN, 100), earlier: yesOrNo }),
+  /** The round of a carrier: what it says of itself, and what it gets. `talks` comes only from a computer whose settings let the page talk with its threads: the id that T3 gave it, and the sum of the list that it sent last. `counts` names each key that the desk gave, with the word of its own checker or null when it counts. `doubt` is what it thinks of the page. `working` is null where the coordinator does not live. */
+  round: closed({ do: only('round'), ...READS, counts: list(closed({ key, why: orNull(word) }), 200), doubt: orNull(closed({ why: word, since: moment, until: orNull(moment) })), working: orNull(yesOrNo) }, { talks: closed({ environment: text(200), list: orNull(sum) }) }),
   /** What became of a letter. `begun` is said before it is written into the thread, `ended` after, `read` when the thread began to work on it, and `no-thread` when none is open.
    * Once `by` has begun it, everybody else is refused with `begun` and hears who has it.
-   * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null. */
-  letter: closed({ do: only('letter'), ...READS, mark, became: only('begun', 'ended', 'read', 'no-thread'), by: program, thread: orNull(THREAD), doubt: orNull(word) }),
+   * `thread` is null with `begun` and `ended` when a program that waited for the answer took it. `doubt` comes with `begun`: why this computer does not call the answer signed, by its own checker and its own look at the page, or null.
+   * `moved`: the thread is on another computer now. `thread` names it there, and `on`, which stands with this word alone, is the id that T3 gave that computer. */
+  letter: also(closed({ do: only('letter'), ...READS, mark, became: only('begun', 'ended', 'read', 'no-thread', 'taken-back', 'moved'), by: program, thread: orNull(THREAD), doubt: orNull(word) }, { on: text(200) }),
+    (one) => (one.became === 'moved') !== (one.on !== undefined) ? 'on' : one.became === 'moved' && one.thread === null ? 'thread' : null),
 });
 const SAID = { form: only(FORM), ok: only(true) };
 const QUIET = closed(SAID);
@@ -1524,7 +1545,7 @@ const LINE = { item: number, project: name, kind: only(...KINDS), short: text(45
 /** An entry of a person's list of keys, in the form of docs/signed-answer.md, part 5. Only the computer's own checker says whether it counts. */
 const KEY = closed({ person: name, entry: anything });
 const REPLIES = {
-  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET,
+  ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET, threads: QUIET, turns: QUIET,
   /** What comes of it: it calls now, at 7:00, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. */
   alarm: closed({ ...SAID, calls: only('now', 'at-7', 'nobody', 'stood') }),
   /**
@@ -1553,8 +1574,9 @@ const REPLIES = {
   /** `open` is false while the desk takes no new question. */
   status: closed({ ...SAID, at: moment, desk: name, area: name, computer: name, open: yesOrNo, waits: whole(0) }, { /** Only for the computer of the desk: why the page opens for nobody, and the computers of other areas that the list of the desk does not name. */ page: only('no-list', 'no-address'), opens_on: list(closed({ computer: name, area: name, from: line }), 200) }),
   words: closed({ ...SAID, mark: wordsMark, person: name, at: moment, proof: PROOF }),
-  /** `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
-  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, GONE_BACK),
+  /** `talks` goes only to a computer that sent it: which list it is to send, which threads it is to read, and in how many ms it is to come again.
+   * `talk` is null everywhere but on the computer where the coordinator works. `title` is that of its thread as the settings of the desk have it, which that computer only holds against its own; `since`: until when the desk knows that thread, or null when nothing came from there yet. */
+  round: closed({ ...SAID, at: moment, letters: list(LETTER, 20), keys: list(KEY, 200), talk: orNull(closed({ title: name, since: orNull(moment) })) }, { ...GONE_BACK, talks: closed({ list: only('no', 'open', 'all'), read: list(closed({ thread: text(200), turns: whole(1, 100), after: orNull(text(500)) }), 100), next_ms: whole(100, 60_000) }) }),
   /** `at`: the hour of the desk when it began to read, by which the copy is known from then on. `lines` is null for the settings alone. */
   copy: closed({ ...SAID, at: moment, ...WHOLE_COPY }),
 }                                                     ;
@@ -1738,11 +1760,44 @@ function readInto(written        )              {
 }
 return { FORM, BROUGHT, writeInto, readInto };
 })();
+partsOfThisVersion['src/asking/forms/talks.ts'] = await (async () => {
+const { closed: closed, moment: moment, only: only, orNull: orNull, spelled: spelled, text: text } = partsOfThisVersion['src/shared/domain/closed.ts'];
+/**
+ * `talks.jsonl` beside `asked.jsonl`: what became of words for a thread. A file of its own, for the version before takes a line that it does not
+ * know in the two others for damage. `sending` stands before the words are handed in, `answered` when T3 gave them to a question of the thread,
+ * `told` when its agent has heard that this was no answer. `replied` stands once its agent has written a later answer to the mark,
+ * `reminded` once the agent was told that one is still awaited.
+ *
+ * `listed.json` beside it: when the carrier last read the list of threads for the page.
+ */
+const FORM = 1;
+const LINE = closed({ form: only(FORM), at: moment, mark: spelled(/^W\d{1,9}$/), thread: text(200), turn: orNull(text(500)), delivery: only('sending', 'queued', 'started', 'answered', 'told', 'replied', 'reminded') });
+const writeNote = (note      ) => JSON.stringify({ form: FORM, ...note });
+/** Null for a line that this version cannot read. Nothing but what the person is shown hangs on one. */
+function readNote(written        )              {
+  let said         ;
+  try { said = JSON.parse(written); } catch (error) { if (error instanceof SyntaxError) return null; throw error; }
+  if (LINE(said) !== null) return null;
+  const { form: _, ...note } = said                           ;
+  return note;
+}
+const LISTED = 'listed.json';
+const READ = closed({ form: only(FORM), at: moment });
+const writeListed = (at        ) => JSON.stringify({ form: FORM, at });
+/** Null when this version cannot read it. */
+function readListed(written        )                {
+  let said         ;
+  try { said = JSON.parse(written); } catch (error) { if (error instanceof SyntaxError) return null; throw error; }
+  return READ(said) === null ? (said                  ).at : null;
+}
+return { FORM, writeNote, readNote, LISTED, writeListed, readListed };
+})();
 partsOfThisVersion['src/asking/acts/remember.ts'] = await (async () => {
 const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
 const { holderOf: holderOf, usedFor: usedFor } = partsOfThisVersion['src/asking/domain/asked.ts'];
 const { readLine: readLine, writeLine: writeLine } = partsOfThisVersion['src/asking/forms/asked.ts'];
 const { readInto: readInto, writeInto: writeInto } = partsOfThisVersion['src/asking/forms/brought.ts'];
+const { readNote: readNote, writeNote: writeNote } = partsOfThisVersion['src/asking/forms/talks.ts'];
 /** Another run of the program is at this very call, since then. */
 /** Every line of a journal here, or why nobody can tell. */
 async function allIn   (journal         , reads                            )                                                      {
@@ -1756,6 +1811,13 @@ async function allIn   (journal         , reads                            )    
 const remembered = (journal         ) => allIn(journal, readLine);
 /** Into which threads its letters went, or why it cannot tell. */
 const threadsIn = (journal         ) => allIn(journal, readInto);
+/** What became of words for threads. A line that nobody can read says nothing. */
+async function talksIn(journal         )                                             {
+  const lines = await journal.lines();
+  if (lines === 'could not ask') return lines;
+  return lines === 'nothing there' ? [] : lines.flatMap((line) => readNote(line) ?? []);
+}
+const noteTalk = async (journal         , note      )                                        => await journal.add(writeNote(note)) === 'written' ? 'written' : 'not remembered';
 const noteThread = async (journal         , line      )                                        => await journal.add(writeInto(line)) === 'written' ? 'written' : 'not remembered';
 const note = async ({ journal }                         , line      )                                        => await journal.add(writeLine(line)) === 'written' ? 'written' : 'not remembered';
 /**
@@ -1785,7 +1847,7 @@ async function useUp(memory                         , line                      
   const lines = await remembered(memory.journal);
   return typeof lines === 'string' ? 'not remembered' : usedFor(lines, line, line.answer, line.at)?.by === line.by ? 'used' : 'used before';
 }
-return { allIn, remembered, threadsIn, noteThread, note, take, useUp };
+return { allIn, remembered, threadsIn, talksIn, noteTalk, noteThread, note, take, useUp };
 })();
 partsOfThisVersion['src/asking/acts/own.ts'] = await (async () => {
 const { remembered: remembered } = partsOfThisVersion['src/asking/acts/remember.ts'];
@@ -2055,6 +2117,11 @@ const FROM_THE_PAGE = /^\[front-desk W\d/;
 const FROM_THEM = /^\[front-desk (W\d|\d+\/\d)/;
 /** A letter with words or with an answer of the person: one that this computer has `brought`, by the sum of all that stands in it. Any agent can begin a message like one, or send a whole one on: that one has a sender, or it is the second of its kind. That a question was closed, or asked, is no word of theirs. */
 const isFromThePage = ({ by, text }      , brought                     ) => by !== 'program' && FROM_THEM.test(text) && brought.has(sumOf(text));
+/** The words from the page among these messages, each by its mark and with the letter that brought it. */
+const wordsIn = (said                 , brought                     )                                     => said.flatMap((one) => {
+  const mark = isFromThePage(one, brought) ? /^\[front-desk (W\d{1,9})\]/.exec(one.text)?.[1] : undefined;
+  return mark === undefined ? [] : [{ mark, letter: one.text }];
+});
 /** What stands in code, in a quotation, in a heading or in a table asks nobody, and an address may hold a question mark. */
 const ASKS_NOBODY = [/```[\s\S]*?(```|$)/g, /`[^`\n]*`/g, /https?:\/\/\S+/g, /„[^”"]{0,600}[”"]/g, /"[^"\n]{0,400}"/g, /“[^”]{0,600}”/g, /^\s*[>#|].*$/gm];
 const MARK = /[\p{L}\d)%*_]\s?\?(?=[\s*_)]|$)/u;
@@ -2065,6 +2132,9 @@ function asksSomething(text        , more                    = [])          {
   return MARK.test(bare.slice(-900)) || [PHRASE, ...more].some((one) => one.test(bare.slice(-400)));
 }
 const isTyped = ({ by, text }      ) => by === 'person' && !LETTER.test(text);
+/** The last line of words that Maya brought begins so. Any program can write it, so it counts only when T3 names no sender. */
+const isFromMaya = ({ by, text }      ) => by !== 'program' && (text.split('\n').at(-1) ?? '').startsWith('[maya] ');
+const isTheirs = (one      ) => isTyped(one) || isFromMaya(one);
 /** What this title says before the ending of those that stay for good, or null when it has none. */
 const projectOf = (title        , lasting               )                => lasting !== null && title.length > lasting.length && title.endsWith(lasting) ? title.slice(0, -lasting.length) : null;
 /**
@@ -2072,8 +2142,8 @@ const projectOf = (title        , lasting               )                => last
  * the page, where they read how the turn ends.
  */
 const isForThePage = ({ title, isOwn, said, around }      , lasting               ) =>
-  projectOf(title, lasting) !== null && isOwn && !said.some((one) => isTyped(one) || FROM_THE_PAGE.test(one.text)) && !around.some(isTyped);
-return { TALK, opening, isFromThePage, asksSomething, isTyped, projectOf, isForThePage };
+  projectOf(title, lasting) !== null && isOwn && !said.some((one) => isTheirs(one) || FROM_THE_PAGE.test(one.text)) && !around.some(isTheirs);
+return { TALK, opening, isFromThePage, wordsIn, asksSomething, isTyped, isFromMaya, projectOf, isForThePage };
 })();
 partsOfThisVersion['src/asking/domain/talk.ts'] = await (async () => {
 const { between: between, DAY: DAY, latest: latest, later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
@@ -2336,6 +2406,48 @@ const judgedWords = (words                                , own     )         =>
 const isYes = (question       , { why, means, wentBack }        )          => why === null && wentBack === null && means !== null && means !== 'declines' && (means !== 'words' || (question.kind === 'decision'));
 return { judged, judgedFromAfar, judgedWords, isYes };
 })();
+partsOfThisVersion['src/asking/domain/listed.ts'] = await (async () => {
+const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
+const { isTyped: isTyped, projectOf: projectOf, isFromMaya: isFromMaya } = partsOfThisVersion['src/asking/domain/turn.ts'];
+/** A thread as the program that runs the agents keeps it. `isStarted`: another thread, a board or a computer started it, or it is a side talk. */
+/** A message that was written into a thread, with the turn that it came into. */
+/** So many rows go to the desk. */
+const ROWS_MOST = 300;
+const isOpen = (one       , now        ) => !(one.isSettled || (one.snoozedUntil !== null && one.snoozedUntil > now) || one.isArchived || one.isDeleted || one.isProjectGone || one.moved !== null);
+/** Who stands in the list: nobody else started it, and it is open. */
+const listable = (all                  , now        ) => all.filter((one) => !one.isStarted && isOpen(one, now) && one.id.length <= 200);
+/** When the person last talked there: by what they typed or spoke there, and by the hour of their words from the page. */
+function talkedAt(messages                    , fromPage               )                {
+  return messages.reduce               ((last, one) => (isTyped(one) || isFromMaya(one)) && (last === null || one.at > last) ? one.at : last, fromPage);
+}
+const cut = (text        ) => text.length <= 200 ? text : `${text.slice(0, 199)}\u2026`.toWellFormed();
+const later = (one               , other               ) => (other ?? '').localeCompare(one ?? '');
+/**
+ * The rows of the list in their order: the groups by the latest talk of any member and those without a group last, in a group the leads
+ * first, then the latest talked with, then by name. Of more than fit, the leads and those talked with last stay.
+ */
+function rowsOf(listed                  , talked                                    , lasting               )        {
+  const all = listed.map((one)      => ({
+    id: one.id, title: cut(one.title.trim() === '' ? one.id : one.title), group: one.group && { id: cut(one.group.id), name: cut(one.group.name.trim() === '' ? one.group.id : one.group.name) },
+    project: one.project === null || one.project.trim() === '' ? null : cut(one.project), lead: projectOf(one.title, lasting) !== null, child: false, closed: false,
+    working: one.working, asks: one.asks, talked: talked.get(one.id) ?? null,
+  }));
+  const before = (one     , other     ) => Number(other.lead) - Number(one.lead) || later(one.talked, other.talked) || one.title.localeCompare(other.title) || one.id.localeCompare(other.id);
+  const some = all.toSorted(before).slice(0, ROWS_MOST);
+  const latest = new Map                ();
+  for (const { group, talked: at } of some) if (group && at !== null && at > (latest.get(group.id) ?? '')) latest.set(group.id, at);
+  const sorted = some.toSorted((one, other) => Number(one.group === null) - Number(other.group === null)
+    || later(latest.get(one.group?.id ?? '') ?? null, latest.get(other.group?.id ?? '') ?? null) || (one.group?.id ?? '').localeCompare(other.group?.id ?? '') || before(one, other));
+  /** Of one title the newest stands first: it is the one that takes the words to the coordinator. */
+  const since = new Map(listed.map((one) => [one.id, one.since]));
+  const newest = new Map               ();
+  for (const one of sorted) newest.set(one.title, [...newest.get(one.title) ?? [], one]);
+  for (const same of newest.values()) same.sort((one, other) => (since.get(other.id) ?? '').localeCompare(since.get(one.id) ?? ''));
+  return sorted.map((one) => newest.get(one.title) .shift() );
+}
+const sumOfRows = (rows                ) => sumOf(JSON.stringify(rows));
+return { ROWS_MOST, isOpen, listable, talkedAt, rowsOf, sumOfRows };
+})();
 partsOfThisVersion['src/asking/acts/bring.ts'] = await (async () => {
 const { closedBy: closedBy, isFinal: isFinal } = partsOfThisVersion['src/questions/offers.ts'];
 const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
@@ -2344,7 +2456,9 @@ const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
 const { askedAs: askedAs, broughtHere: broughtHere, isWithoutThread: isWithoutThread, isWrittenDown: isWrittenDown, signedIn: signedIn, threadsOf: threadsOf } = partsOfThisVersion['src/asking/domain/asked.ts'];
 const { judged: judged, judgedWords: judgedWords } = partsOfThisVersion['src/asking/domain/judged.ts'];
 const { leadOf: leadOf, placeOf: placeOf } = partsOfThisVersion['src/asking/domain/letters.ts'];
+const { isOpen: isOpen } = partsOfThisVersion['src/asking/domain/listed.ts'];
 const { opening: opening } = partsOfThisVersion['src/asking/domain/turn.ts'];
+const { noteTalk: noteTalk, talksIn: talksIn } = partsOfThisVersion['src/asking/acts/remember.ts'];
 const { note: note, noteThread: noteThread, threadsIn: threadsIn } = partsOfThisVersion['src/asking/acts/remember.ts'];
 /** What stands in a letter. `opening`: its first characters, by which it is found again. `isFinal`: what they were asked cannot be undone, or is a consent. `replaces`: when the answer was given whose place it takes. */
 /**
@@ -2365,9 +2479,9 @@ const UNSURE = 2 * MINUTE;
 /** This computer remembers no such question, so the letter goes into no thread. */
 const NOT_ASKED = 'no-asker';
 /** What stands in a letter, by its kind. `answer`: what this computer makes of the one that came with it, or that it cites. */
-function worded(letter                                   , answer               , its                                   )          {
+function worded(letter                                   , answer               , its                                   , isShown         )          {
   switch (letter.kind) {
-    case 'words': return { ...its, kind: 'words', words: answer           };
+    case 'words': return { ...its, kind: 'words', words: answer          , isShown };
     case 'back': return { ...its, kind: 'back', of: letter.of };
     case 'later': return { ...its, kind: 'later', until: letter.until };
     case 'closed': { const { why, quotes, cites } = letter; return { ...its, kind: 'closed', why, quotes, wentBack: letter.went_back ?? null, cites: cites && { item: cites.question.item, answer: answer           } }; }
@@ -2383,11 +2497,14 @@ function replacedIn({ signed }                                               )  
   return typeof signed['replaces'] === 'string' ? signed['replaces'] : null;
 }
 /** Brings one letter into its thread, once. The desk hears of it before and after, so whoever goes on after a cut looks into the thread first. */
-async function bring({ by, threads, asked, brought, own, lasting, coordinator, at, now, says, tells, letsGo }          , letter        )                {
+async function bring({ by, threads, asked, brought, talks, own, lasting, coordinator, at, now, says, tells, letsGo }          , letter        )                {
   const { mark, way } = letter;
   if (letter.kind === 'news') return 'later';
   const isWords = letter.kind === 'words';
-  if (isWords && (coordinator === null || letter.to.title !== coordinator)) return 'other-lead';
+  /** Words that name a thread go there, and only where the settings let the page talk. */
+  const isForThread = isWords && letter.to.id !== null;
+  if (isForThread && talks === null) return 'later';
+  if (isWords && !isForThread && (coordinator === null || letter.to.title !== coordinator)) return 'other-lead';
   const item = isWords ? mark : closedBy(mark) ?? mark.split('/')[0]          ;
   const { memory, desk } = own;
   if (typeof memory === 'string') return 'later';
@@ -2399,7 +2516,8 @@ async function bring({ by, threads, asked, brought, own, lasting, coordinator, a
   if (way.state === 'begun' && way.by !== by) return 'another';
   const into = await threadsIn(brought);
   if (typeof into === 'string') return 'no-memory';
-  const tell = (became                            , thread                                     ) => tells({ mark, became, by, thread: thread && { id: thread.id, title: thread.title }, doubt: null });
+  const tell = (became                            , thread                                     , on         ) => tells({ mark, became, by, thread: thread && { id: thread.id, title: thread.title }, doubt: null, ...on === undefined ? {} : { on } });
+  const notes = async (delivery                  , thread        , turn               )                => { if (talks) await noteTalk(talks, { at: now(), mark, thread, turn, delivery }); };
   const ends = async (thread                              )                => (await tell('ended', thread)).ok ? 'brought' : 'later';
   /** A letter that repeats what a person said is written down here before it goes in. */
   const isNoted = desk !== null && answer !== null && answer.why === null;
@@ -2411,11 +2529,19 @@ async function bring({ by, threads, asked, brought, own, lasting, coordinator, a
     const isAnywhere = desk !== null && answer !== null && isWithoutThread(memory, into, { desk, mark }, answer.sum);
     const all = isAnywhere ? [null] : new Set([thread, ...desk === null || answer === null ? [] : threadsOf(into, { desk, mark }, answer.sum)]);
     const there = cameBefore ? [] : await Promise.all([...all].map((one) => threads.holds(one, opening(mark))));
-    return there.includes('could not ask') ? 'could not ask' : cameBefore || there.flat().some(isThis);
+    if (there.includes('could not ask')) return 'could not ask';
+    const isThere = cameBefore || there.flat().some(isThis);
+    if (isThere || !isForThread || !talks) return isThere;
+    const turn = await threads.answeredWith(thread, opening(mark));
+    if (turn === 'could not ask') return turn;
+    const before = await talksIn(talks);
+    if (turn !== null && before !== 'could not ask' && !before.some((one) => one.mark === mark && one.delivery === 'answered')) await notes('answered', thread, turn);
+    return turn !== null;
   };
-  const named = await threads.named(letter.to);
+  const facts = isForThread ? await threads.facts(letter.to) : [];
+  const named = isForThread ? facts === 'could not ask' ? facts : facts.map((one) => listedOf(one, at)) : await threads.named(letter.to);
   if (named === 'could not ask') return 'closed-threads';
-  const place = isWords ? leadOf(letter.to.title, named) : placeOf(letter.to, named, lasting);
+  const place = isForThread ? placeOf(letter.to, named, lasting) : isWords ? leadOf(letter.to.title, named) : placeOf(letter.to, named, lasting);
   const begun = way.state === 'begun' ? way.thread : null;
   if (begun) {
     const there = await stands(begun.id);
@@ -2423,7 +2549,13 @@ async function bring({ by, threads, asked, brought, own, lasting, coordinator, a
     if (there) return ends(begun);
     if (Math.abs(between(way.at, at)) < UNSURE) return 'later';
   }
-  if (place === null) { await tell(NOWHERE, null); return 'nowhere'; }
+  if (place === null) {
+    const moved = facts === 'could not ask' ? null : facts.find((one) => one.id === letter.to.id)?.moved ?? null;
+    /** The desk has heard it already, when the letter names the new place. */
+    if (moved && way.thread?.id === moved.thread) return 'nowhere';
+    if (moved) await tell('moved', { id: moved.thread, title: letter.to.title }, moved.on); else await tell(NOWHERE, null);
+    return 'nowhere';
+  }
   if (place.asks) return 'later';
   if (begun && begun.id !== place.id) { await letsGo(mark); return 'later'; }
   if (!begun) {
@@ -2435,13 +2567,14 @@ async function bring({ by, threads, asked, brought, own, lasting, coordinator, a
     if (there) return ends(place);
   }
   /** Written down first, so that nobody can hand the same words in here twice, and nobody can call something else a letter of a person. */
-  const text = says(worded(letter, answer ?? cited, { opening: opening(mark), item }));
+  const text = says(worded(letter, answer ?? cited, { opening: opening(mark), item }, talks !== null));
   const sum = sumOf(text);
   if (isNoted) {
     const its = { at: now(), desk, mark, signed: answer.sum, letter: sum };
     if (!broughtHere(memory).has(sum) && await note({ journal: asked }, { kind: 'brought', ...its }) !== 'written') return 'no-memory';
     if (!isWrittenDown(into, sum, place.id) && await noteThread(brought, { ...its, thread: place.id }) !== 'written') return 'no-memory';
   }
+  if (isForThread) return sends(place, text);
   const wrote = await threads.write(place.id, text);
   /** T3 may say no and have it all the same. */
   const kept = wrote === 'refused' ? await threads.holds(place.id, text) : [];
@@ -2449,7 +2582,28 @@ async function bring({ by, threads, asked, brought, own, lasting, coordinator, a
   if (wrote === 'could not ask') return 'later';
   await letsGo(mark);
   return 'not-taken';
+  /** Looks once more whether the thread asks, for it would take the words as its answer. One thread that does not take them slows no other letter. */
+  async function sends(into        , words        )                {
+    const standing = await threads.standing(into.id);
+    if (standing === 'could not ask') return 'closed-threads';
+    if (standing.asks) { await letsGo(mark); return 'later'; }
+    await notes('sending', into.id, standing.run);
+    const came = await threads.send(into.id, words);
+    if (came === 'could not ask') return 'later';
+    if (came === 'refused') {
+      const there = await threads.holds(into.id, words);
+      if (there !== 'could not ask' && there.includes(words)) return ends(into);
+      await letsGo(mark);
+      return 'later';
+    }
+    if (came.is !== 'answered') { await notes(came.is, into.id, came.run); return ends(into); }
+    const turn = await threads.answeredWith(into.id, opening(mark));
+    await notes('answered', into.id, typeof turn === 'string' && turn !== 'could not ask' ? turn : standing.run);
+    return ends(into);
+  }
 }
+/** A thread for words: open, and nobody else started it. */
+const listedOf = (one       , now        )         => ({ id: one.id, title: one.title, project: one.projectId, isOwn: !one.isStarted, isOpen: !one.isStarted && isOpen(one, now), asks: one.asks, since: one.since });
 return { heardBy, UNSURE, bring };
 })();
 partsOfThisVersion['src/asking/acts/tell-lost.ts'] = await (async () => {
@@ -2529,6 +2683,202 @@ async function lostOutside({ settings, to, memory, desk }      )                
   return { at: back.at, copy: back.copy, lost };
 }
 return { nothingLost, tellsLost, lostOutside };
+})();
+partsOfThisVersion['src/asking/domain/talking.ts'] = await (async () => {
+const { CALL_MOST: CALL_MOST, THERE_MOST: THERE_MOST } = partsOfThisVersion['src/questions/offers.ts'];
+const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
+const { blackedOut: blackedOut } = partsOfThisVersion['src/asking/domain/secrets.ts'];
+const { isFromMaya: isFromMaya, isTyped: isTyped } = partsOfThisVersion['src/asking/domain/turn.ts'];
+/** A turn as the program that runs the agents keeps it. `from`: the one that this one goes on from. `isHeld`: the queue holds it back. */
+/** Words that the program gave to a question of a thread, so they stand in no message there. */
+/** A turn with the person's words, before anybody has read what the agent wrote in it. */
+/** After a restart it takes a moment until the turn goes on. */
+const GOES_ON = 2 * MINUTE;
+const PAGE = /^\[front-desk (W\d{1,9})\]/;
+const WORKS = ['preparing', 'starting', 'running'];
+/** So much of an answer goes, and so much of all turns in one call, with room for the rest of it. */
+const [LAST_MOST, ROOM, SHORT] = [20_000, CALL_MOST * 0.9, 10_000];
+const cut = (text        , most        ) => text.length <= most ? text : `${text.slice(0, most - 1)}\u2026`.toWellFormed();
+const shown = (text        , most        ) => { const said = cut(blackedOut(text).toWellFormed(), most); return said.trim() === '' ? '\u2026' : said; };
+function saidBy(one         , brought                     )                    {
+  const mark = one.by === 'program' ? undefined : PAGE.exec(one.text)?.[1];
+  const its = { id: one.id, at: one.at };
+  if (mark !== undefined) return brought.has(sumOf(one.text)) ? { ...its, by: 'page', mark, text: null } : null;
+  if (isFromMaya(one)) return { ...its, by: 'maya', mark: null, text: shown(one.text, THERE_MOST.text) };
+  return isTyped(one) ? { ...its, by: 'typed', mark: null, text: shown(one.text, THERE_MOST.text) } : null;
+}
+function stateOf(run     , asks         , now        )                                {
+  const ended = run.completed ?? run.requested;
+  if (run.status === 'queued') return { state: run.isHeld ? 'held' : 'waits', since: run.requested };
+  if (run.status === 'cancelled') return { state: 'cancelled', since: ended };
+  if (run.status === 'completed') return { state: 'ended', since: ended };
+  const since = run.started ?? run.requested;
+  if (run.status === 'waiting' || (asks && WORKS.includes(run.status))) return { state: 'asks', since };
+  if (WORKS.includes(run.status) || between(ended, now) < GOES_ON) return { state: 'works', since };
+  return { state: 'stopped', since: ended };
+}
+/**
+ * The last turns in which the person said something, the oldest first. A turn that was cut counts together with those that go on from it.
+ * `brought`: the letters that this computer has brought, by the sum of each.
+ */
+function heardIn({ runs, said }         , { brought, answered, asks, now, most }                                                                                                           )                                       {
+  const byId = new Map(runs.map((one) => [one.id, one]));
+  const goesOn = new Set(runs.map(({ from }) => from));
+  const into = new Map                   ();
+  for (const one of said) if (one.run !== null) into.set(one.run, [...into.get(one.run) ?? [], one]);
+  const turns          = [];
+  let earlier = false;
+  for (const head of runs.toReversed()) {
+    if (goesOn.has(head.id)) continue;
+    const chain        = [];
+    for (let run                  = head; run && !chain.includes(run); run = run.from === null ? undefined : byId.get(run.from)) chain.unshift(run);
+    const all = chain.flatMap(({ id }) => into.get(id) ?? []).toSorted((one, other) => one.at.localeCompare(other.at) || one.id.localeCompare(other.id));
+    const theirs = [
+      ...all.flatMap((one) => saidBy(one, brought) ?? []),
+      ...answered.filter(({ turn }) => chain.some(({ id }) => id === turn)).map((one)             => ({ id: `answered-${one.mark}`, at: one.at, by: 'page', mark: one.mark, text: null, answered: true })),
+    ].toSorted((one, other) => one.at.localeCompare(other.at));
+    const first = theirs[0];
+    if (!first) continue;
+    if (turns.length === most) { earlier = true; break; }
+    const other = all.find((one) => one.at > first.at && saidBy(one, brought) === null);
+    turns.unshift({ id: (chain[0]       ).id, runs: chain.map(({ id }) => id), ...stateOf(head, asks, now), said: theirs.slice(0, THERE_MOST.said), first: first.at, other: other?.at ?? null });
+  }
+  return { turns, earlier };
+}
+/** What goes to the desk of these turns, with what the agent wrote in them. Nothing leaves here with a key or a password in it. */
+function toldOf({ turns, earlier }                                               , wrote                    )                                      {
+  const written = ({ id, at, text }         ) => ({ id, at, text: shown(text, LAST_MOST) });
+  let all = turns.map(({ id, runs, state, since, said, first, other })       => {
+    const its = wrote.filter((one) => one.run !== null && runs.includes(one.run) && one.text.trim() !== '').toSorted((one, two) => one.at.localeCompare(two.at) || one.id.localeCompare(two.id));
+    const last = state === 'ended' ? its.at(-1) : undefined;
+    const before = last && other !== null ? its.findLast((one) => one.at >= first && one.at < other) : undefined;
+    return { id, state, since, said, last: last ? written(last) : null, before: before && before.id !== last?.id ? written(before) : null };
+  });
+  const size = () => new TextEncoder().encode(JSON.stringify(all)).length;
+  let cutOff = earlier;
+  while (all.length > 1 && size() > ROOM) { all = all.slice(1); cutOff = true; }
+  if (size() > ROOM) all = all.map((one) => ({ ...one, said: one.said.map((each) => each.text === null ? each : { ...each, text: cut(each.text, SHORT) }) }));
+  return { turns: all, earlier: cutOff };
+}
+return { heardIn, toldOf };
+})();
+partsOfThisVersion['src/asking/acts/tell.ts'] = await (async () => {
+const { between: between, DAY: DAY, latest: latest, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
+const { broughtHere: broughtHere } = partsOfThisVersion['src/asking/domain/asked.ts'];
+const { listable: listable, rowsOf: rowsOf, sumOfRows: sumOfRows, talkedAt: talkedAt } = partsOfThisVersion['src/asking/domain/listed.ts'];
+const { heardIn: heardIn, toldOf: toldOf } = partsOfThisVersion['src/asking/domain/talking.ts'];
+const { opening: opening } = partsOfThisVersion['src/asking/domain/turn.ts'];
+const { noteTalk: noteTalk, remembered: remembered, talksIn: talksIn, threadsIn: threadsIn } = partsOfThisVersion['src/asking/acts/remember.ts'];
+/** What the desk has of this computer, as far as the carrier knows: the list by its sum, and each thread that it reads. */
+const nothingTold = ()       => ({ list: null, next: 0, turns: new Map() });
+/** So often the list is read, and so long after one that took more than a second. Turns that have not changed go again after the first. */
+const [OFTEN, SELDOM] = [10 * SECOND, 60 * SECOND];
+/** Reads and sends what the desk asked for, each only when it has changed. Nothing is read of what nobody asked. */
+async function tellsDesk(to         , ordered         , told      )                                                  {
+  if (ordered.list === 'no') { told.list = null; told.next = 0; }
+  const reads = new Set(ordered.read.map(({ thread }) => thread));
+  for (const thread of told.turns.keys()) if (!reads.has(thread)) told.turns.delete(thread);
+  const isDue = ordered.list !== 'no' && (told.list === null || to.passed() >= told.next);
+  if (!isDue && ordered.read.length === 0) return 'told';
+  const [known, into, notes] = [await remembered(to.asked), await threadsIn(to.brought), await talksIn(to.talks)];
+  if (typeof known === 'string' || typeof into === 'string' || typeof notes === 'string') return 'no-memory';
+  if (isDue) {
+    const began = to.passed();
+    const facts = await to.threads.facts(null);
+    if (facts === 'could not ask') return facts;
+    await to.readList(to.now());
+    const listed = listable(facts, to.now());
+    const talked = await to.threads.talked(listed.map(({ id }) => id));
+    if (talked === 'could not ask') return talked;
+    const fromPage = new Map                ();
+    for (const { mark, thread, at } of into) if (mark.startsWith('W')) fromPage.set(thread, latest(fromPage.get(thread) ?? at, at));
+    const rows = rowsOf(listed, new Map(listed.map(({ id }) => [id, talkedAt(talked.get(id) ?? [], fromPage.get(id) ?? null)])), to.lasting);
+    const sum = sumOfRows(rows);
+    told.next = to.passed() + (to.passed() - began > SECOND ? SELDOM : OFTEN);
+    if (sum !== told.list && (await to.lists({ list: 'open', rows })).ok) told.list = sum;
+  }
+  const brought = broughtHere(known);
+  for (const { thread, turns: most } of ordered.read) {
+    const [history, standing] = [await to.threads.history(thread), await to.threads.standing(thread)];
+    if (history === 'could not ask' || standing === 'could not ask') return 'could not ask';
+    const answered = notes.flatMap((one) => one.delivery === 'answered' && one.thread === thread && one.turn !== null ? [{ mark: one.mark, turn: one.turn, at: one.at }] : []);
+    const heard = heardIn(history, { brought, answered, asks: standing.asks, now: to.now(), most });
+    const wrote = await to.threads.wrote(heard.turns.flatMap(({ runs }) => runs));
+    if (wrote === 'could not ask') return wrote;
+    const said                                       = { thread, ...toldOf(heard, wrote) };
+    const sum = sumOf(JSON.stringify(said));
+    const sent = told.turns.get(thread);
+    /** The desk always asks for them whole, and may have dropped them meanwhile. */
+    if (sent?.sum === sum && to.passed() < sent.next) continue;
+    if ((await to.turns(said)).ok) told.turns.set(thread, { sum, next: to.passed() + OFTEN });
+  }
+  return 'told';
+}
+/** Whoever got words as the answer to their question hears that it was none, once their thread asks nothing any more. */
+async function tellsUnanswered({ threads, talks, now, says }                                                                                                                         )                {
+  const notes = await talksIn(talks);
+  if (notes === 'could not ask') return;
+  const isTold = (one      ) => notes.some((other) => other.delivery === 'told' && other.mark === one.mark && other.thread === one.thread);
+  for (const one of notes.filter((note) => note.delivery === 'answered' && !isTold(note) && between(note.at, now()) < DAY)) {
+    const standing = await threads.standing(one.thread);
+    if (standing === 'could not ask' || standing.asks) continue;
+    /** Not the mark alone, which would pass for the letter itself. */
+    const begins = opening(`${one.mark} no answer`);
+    const text = says({ kind: 'unanswered', opening: begins, item: one.mark });
+    const there = await threads.holds(one.thread, begins);
+    if (there === 'could not ask') continue;
+    const came = there.length > 0 ? null : await threads.send(one.thread, text);
+    if (came === null || (typeof came === 'object' && came.is !== 'answered')) await noteTalk(talks, { ...one, at: now(), delivery: 'told' });
+  }
+}
+return { nothingTold, tellsDesk, tellsUnanswered };
+})();
+partsOfThisVersion['src/asking/acts/owed.ts'] = await (async () => {
+const { DAY: DAY, latest: latest } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { broughtHere: broughtHere } = partsOfThisVersion['src/asking/domain/asked.ts'];
+const { listable: listable } = partsOfThisVersion['src/asking/domain/listed.ts'];
+const { wordsIn: wordsIn } = partsOfThisVersion['src/asking/domain/turn.ts'];
+const { LISTED: LISTED, readListed: readListed } = partsOfThisVersion['src/asking/forms/talks.ts'];
+const { noteTalk: noteTalk, remembered: remembered, talksIn: talksIn, threadsIn: threadsIn } = partsOfThisVersion['src/asking/acts/remember.ts'];
+/** So long words are still named after the memory of an agent was cut short, and so many of them at most. */
+const [KEPT, MOST] = [7 * DAY, 3];
+/** Words among these messages that this computer brought and that have no later answer, the oldest first, each mark once. */
+async function unanswered({ asked, talks }       , said                 , but                             )                  {
+  const [memory, notes] = [await remembered(asked), await talksIn(talks)];
+  if (typeof memory === 'string' || notes === 'could not ask') return [];
+  const done = new Set(notes.filter(({ delivery }) => but.includes(delivery)).map(({ mark }) => mark));
+  const found = wordsIn(said, broughtHere(memory)).filter(({ mark }) => !done.has(mark));
+  return [...new Map(found.map((one) => [one.mark, one])).values()];
+}
+/** Words whose work has come back in the turn that ends now. Each mark is given once, and only when that could be written down. */
+async function remindsOf(owing       , said                 , thread        )                  {
+  const due         = [];
+  for (const one of await unanswered(owing, said, ['replied', 'reminded'])) {
+    if (await noteTalk(owing.talks, { at: owing.now(), mark: one.mark, thread, turn: null, delivery: 'reminded' }) === 'written') due.push(one);
+  }
+  return due;
+}
+/** The latest marks of this thread that had work and still have no later answer. */
+async function openWords(owing       , threads                           , thread        )                    {
+  const since = new Date(Date.parse(owing.now()) - KEPT).toISOString();
+  const into = await threadsIn(owing.brought);
+  if (typeof into === 'string') return [];
+  const recent = new Set(into.filter((one) => one.thread === thread && latest(one.at, since) === one.at).map(({ mark }) => mark));
+  if (recent.size === 0) return [];
+  const said = await threads.gaveAway(thread, since);
+  if (said === 'could not ask') return [];
+  return (await unanswered(owing, said, ['replied'])).map(({ mark }) => mark).filter((mark) => recent.has(mark)).slice(-MOST);
+}
+/** Writes down that the agent has written a later answer to this mark. */
+const noteReplied = (owing       , mark        , thread        ) => noteTalk(owing.talks, { at: owing.now(), mark, thread, turn: null, delivery: 'replied' });
+/** How many threads here the page could show now, and when the carrier last read them for it. */
+async function shownHere({ threads, settings, now }                                                                                      )                                                        {
+  const [facts, lies] = [await threads.facts(null), await settings.get(LISTED)];
+  return { open: facts === 'could not ask' ? null : listable(facts, now()).length, read: typeof lies === 'string' ? null : readListed(lies.text) };
+}
+return { remindsOf, openWords, noteReplied, shownHere };
 })();
 partsOfThisVersion['src/asking/domain/thread.ts'] = await (async () => {
 /** Whether another thread started this one. T3 says so in the name that it gives such a thread. */
@@ -2674,7 +3024,7 @@ return { FORM, LETTERS, CARRIES, writeLetters, readLetters };
 })();
 partsOfThisVersion['src/asking/offers.ts'] = await (async () => {
 
-return { whereTo: partsOfThisVersion['src/asking/acts/where.ts'].whereTo, KEY_FILE: partsOfThisVersion['src/asking/acts/set-up.ts'].KEY_FILE, maySetUp: partsOfThisVersion['src/asking/acts/set-up.ts'].maySetUp, setUp: partsOfThisVersion['src/asking/acts/set-up.ts'].setUp, reach: partsOfThisVersion['src/asking/acts/reach.ts'].reach, callDesk: partsOfThisVersion['src/asking/acts/call.ts'].callDesk, heard: partsOfThisVersion['src/asking/acts/call.ts'].heard, ownOf: partsOfThisVersion['src/asking/acts/own.ts'].ownOf, note: partsOfThisVersion['src/asking/acts/remember.ts'].note, remembered: partsOfThisVersion['src/asking/acts/remember.ts'].remembered, take: partsOfThisVersion['src/asking/acts/remember.ts'].take, threadsIn: partsOfThisVersion['src/asking/acts/remember.ts'].threadsIn, useUp: partsOfThisVersion['src/asking/acts/remember.ts'].useUp, wordingOf: partsOfThisVersion['src/asking/acts/wording.ts'].wordingOf, hear: partsOfThisVersion['src/asking/acts/hear.ts'].hear, nothingHeard: partsOfThisVersion['src/asking/acts/hear.ts'].nothingHeard, heardBack: partsOfThisVersion['src/asking/acts/believe.ts'].heardBack, lostOutside: partsOfThisVersion['src/asking/acts/tell-lost.ts'].lostOutside, nothingLost: partsOfThisVersion['src/asking/acts/tell-lost.ts'].nothingLost, tellsLost: partsOfThisVersion['src/asking/acts/tell-lost.ts'].tellsLost, bring: partsOfThisVersion['src/asking/acts/bring.ts'].bring, heardBy: partsOfThisVersion['src/asking/acts/bring.ts'].heardBy, byThread: partsOfThisVersion['src/asking/domain/letters.ts'].byThread, leadOf: partsOfThisVersion['src/asking/domain/letters.ts'].leadOf, isChild: partsOfThisVersion['src/asking/domain/thread.ts'].isChild, completed: partsOfThisVersion['src/asking/domain/question.ts'].completed, nameOf: partsOfThisVersion['src/asking/domain/question.ts'].nameOf, typeOf: partsOfThisVersion['src/asking/domain/question.ts'].typeOf, allWrong: partsOfThisVersion['src/asking/domain/mend.ts'].allWrong, asksSomething: partsOfThisVersion['src/asking/domain/turn.ts'].asksSomething, isForThePage: partsOfThisVersion['src/asking/domain/turn.ts'].isForThePage, projectOf: partsOfThisVersion['src/asking/domain/turn.ts'].projectOf, TALK: partsOfThisVersion['src/asking/domain/turn.ts'].TALK, free: partsOfThisVersion['src/asking/domain/named.ts'].free, safeName: partsOfThisVersion['src/asking/domain/named.ts'].safeName, unfit: partsOfThisVersion['src/asking/domain/unfit.ts'].unfit, askedAs: partsOfThisVersion['src/asking/domain/asked.ts'].askedAs, askedFirst: partsOfThisVersion['src/asking/domain/asked.ts'].askedFirst, broughtHere: partsOfThisVersion['src/asking/domain/asked.ts'].broughtHere, isAskerOf: partsOfThisVersion['src/asking/domain/asked.ts'].isAskerOf, usedFor: partsOfThisVersion['src/asking/domain/asked.ts'].usedFor, usedLast: partsOfThisVersion['src/asking/domain/asked.ts'].usedLast, wasPrinted: partsOfThisVersion['src/asking/domain/asked.ts'].wasPrinted, isAsAsked: partsOfThisVersion['src/asking/domain/in-vain.ts'].isAsAsked, isYes: partsOfThisVersion['src/asking/domain/judged.ts'].isYes, judged: partsOfThisVersion['src/asking/domain/judged.ts'].judged, judgedFromAfar: partsOfThisVersion['src/asking/domain/judged.ts'].judgedFromAfar, judgedWords: partsOfThisVersion['src/asking/domain/judged.ts'].judgedWords, asSent: partsOfThisVersion['src/asking/domain/leaving.ts'].asSent, differs: partsOfThisVersion['src/asking/domain/leaving.ts'].differs, letterOf: partsOfThisVersion['src/asking/domain/leaving.ts'].letterOf, pickNamed: partsOfThisVersion['src/asking/domain/leaving.ts'].pickNamed, sumAgreed: partsOfThisVersion['src/asking/domain/leaving.ts'].sumAgreed, ASKED: partsOfThisVersion['src/asking/forms/asked.ts'].ASKED, writeAsked: partsOfThisVersion['src/asking/forms/asked.ts'].writeLine, CARRIES: partsOfThisVersion['src/asking/forms/letters.ts'].CARRIES, LETTERS: partsOfThisVersion['src/asking/forms/letters.ts'].LETTERS, readLetters: partsOfThisVersion['src/asking/forms/letters.ts'].readLetters, writeLetters: partsOfThisVersion['src/asking/forms/letters.ts'].writeLetters };
+return { whereTo: partsOfThisVersion['src/asking/acts/where.ts'].whereTo, KEY_FILE: partsOfThisVersion['src/asking/acts/set-up.ts'].KEY_FILE, maySetUp: partsOfThisVersion['src/asking/acts/set-up.ts'].maySetUp, setUp: partsOfThisVersion['src/asking/acts/set-up.ts'].setUp, reach: partsOfThisVersion['src/asking/acts/reach.ts'].reach, callDesk: partsOfThisVersion['src/asking/acts/call.ts'].callDesk, heard: partsOfThisVersion['src/asking/acts/call.ts'].heard, ownOf: partsOfThisVersion['src/asking/acts/own.ts'].ownOf, note: partsOfThisVersion['src/asking/acts/remember.ts'].note, remembered: partsOfThisVersion['src/asking/acts/remember.ts'].remembered, take: partsOfThisVersion['src/asking/acts/remember.ts'].take, threadsIn: partsOfThisVersion['src/asking/acts/remember.ts'].threadsIn, useUp: partsOfThisVersion['src/asking/acts/remember.ts'].useUp, wordingOf: partsOfThisVersion['src/asking/acts/wording.ts'].wordingOf, hear: partsOfThisVersion['src/asking/acts/hear.ts'].hear, nothingHeard: partsOfThisVersion['src/asking/acts/hear.ts'].nothingHeard, heardBack: partsOfThisVersion['src/asking/acts/believe.ts'].heardBack, lostOutside: partsOfThisVersion['src/asking/acts/tell-lost.ts'].lostOutside, nothingLost: partsOfThisVersion['src/asking/acts/tell-lost.ts'].nothingLost, tellsLost: partsOfThisVersion['src/asking/acts/tell-lost.ts'].tellsLost, bring: partsOfThisVersion['src/asking/acts/bring.ts'].bring, heardBy: partsOfThisVersion['src/asking/acts/bring.ts'].heardBy, nothingTold: partsOfThisVersion['src/asking/acts/tell.ts'].nothingTold, tellsDesk: partsOfThisVersion['src/asking/acts/tell.ts'].tellsDesk, tellsUnanswered: partsOfThisVersion['src/asking/acts/tell.ts'].tellsUnanswered, noteReplied: partsOfThisVersion['src/asking/acts/owed.ts'].noteReplied, openWords: partsOfThisVersion['src/asking/acts/owed.ts'].openWords, remindsOf: partsOfThisVersion['src/asking/acts/owed.ts'].remindsOf, shownHere: partsOfThisVersion['src/asking/acts/owed.ts'].shownHere, LISTED: partsOfThisVersion['src/asking/forms/talks.ts'].LISTED, writeListed: partsOfThisVersion['src/asking/forms/talks.ts'].writeListed, byThread: partsOfThisVersion['src/asking/domain/letters.ts'].byThread, leadOf: partsOfThisVersion['src/asking/domain/letters.ts'].leadOf, isChild: partsOfThisVersion['src/asking/domain/thread.ts'].isChild, completed: partsOfThisVersion['src/asking/domain/question.ts'].completed, nameOf: partsOfThisVersion['src/asking/domain/question.ts'].nameOf, typeOf: partsOfThisVersion['src/asking/domain/question.ts'].typeOf, allWrong: partsOfThisVersion['src/asking/domain/mend.ts'].allWrong, asksSomething: partsOfThisVersion['src/asking/domain/turn.ts'].asksSomething, isForThePage: partsOfThisVersion['src/asking/domain/turn.ts'].isForThePage, projectOf: partsOfThisVersion['src/asking/domain/turn.ts'].projectOf, TALK: partsOfThisVersion['src/asking/domain/turn.ts'].TALK, free: partsOfThisVersion['src/asking/domain/named.ts'].free, safeName: partsOfThisVersion['src/asking/domain/named.ts'].safeName, unfit: partsOfThisVersion['src/asking/domain/unfit.ts'].unfit, askedAs: partsOfThisVersion['src/asking/domain/asked.ts'].askedAs, askedFirst: partsOfThisVersion['src/asking/domain/asked.ts'].askedFirst, broughtHere: partsOfThisVersion['src/asking/domain/asked.ts'].broughtHere, isAskerOf: partsOfThisVersion['src/asking/domain/asked.ts'].isAskerOf, usedFor: partsOfThisVersion['src/asking/domain/asked.ts'].usedFor, usedLast: partsOfThisVersion['src/asking/domain/asked.ts'].usedLast, wasPrinted: partsOfThisVersion['src/asking/domain/asked.ts'].wasPrinted, isAsAsked: partsOfThisVersion['src/asking/domain/in-vain.ts'].isAsAsked, isYes: partsOfThisVersion['src/asking/domain/judged.ts'].isYes, judged: partsOfThisVersion['src/asking/domain/judged.ts'].judged, judgedFromAfar: partsOfThisVersion['src/asking/domain/judged.ts'].judgedFromAfar, judgedWords: partsOfThisVersion['src/asking/domain/judged.ts'].judgedWords, asSent: partsOfThisVersion['src/asking/domain/leaving.ts'].asSent, differs: partsOfThisVersion['src/asking/domain/leaving.ts'].differs, letterOf: partsOfThisVersion['src/asking/domain/leaving.ts'].letterOf, pickNamed: partsOfThisVersion['src/asking/domain/leaving.ts'].pickNamed, sumAgreed: partsOfThisVersion['src/asking/domain/leaving.ts'].sumAgreed, ASKED: partsOfThisVersion['src/asking/forms/asked.ts'].ASKED, writeAsked: partsOfThisVersion['src/asking/forms/asked.ts'].writeLine, CARRIES: partsOfThisVersion['src/asking/forms/letters.ts'].CARRIES, LETTERS: partsOfThisVersion['src/asking/forms/letters.ts'].LETTERS, readLetters: partsOfThisVersion['src/asking/forms/letters.ts'].readLetters, writeLetters: partsOfThisVersion['src/asking/forms/letters.ts'].writeLetters };
 })();
 partsOfThisVersion['src/shared/acts/files.ts'] = await (async () => {
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
@@ -3178,7 +3528,7 @@ partsOfThisVersion['src/copies/offers.ts'] = await (async () => {
 return { consistsOf: partsOfThisVersion['src/copies/acts/whole-desk.ts'].consistsOf, FILE_OF: partsOfThisVersion['src/copies/acts/whole-desk.ts'].FILE_OF, pieceNow: partsOfThisVersion['src/copies/acts/whole-desk.ts'].pieceNow, copiesHere: partsOfThisVersion['src/copies/acts/copies-here.ts'].copiesHere, aboutPart: partsOfThisVersion['src/copies/acts/fetch.ts'].aboutPart, cameWhole: partsOfThisVersion['src/copies/acts/fetch.ts'].came, clearsAway: partsOfThisVersion['src/copies/acts/fetch.ts'].clearsAway, fetchAll: partsOfThisVersion['src/copies/acts/fetch.ts'].fetchAll, fetchFile: partsOfThisVersion['src/copies/acts/fetch.ts'].fetchFile, noCopy: partsOfThisVersion['src/copies/acts/fetch.ts'].noCopy, noDisk: partsOfThisVersion['src/copies/acts/fetch.ts'].noDisk, counts: partsOfThisVersion['src/copies/acts/keep.ts'].counts, letsGo: partsOfThisVersion['src/copies/acts/keep.ts'].letsGo, layOut: partsOfThisVersion['src/copies/acts/lay-out.ts'].layOut, partsBack: partsOfThisVersion['src/copies/acts/read-back.ts'].partsBack, wrongFiles: partsOfThisVersion['src/copies/acts/read-back.ts'].wrongFiles, COMING: partsOfThisVersion['src/copies/domain/kept.ts'].COMING, copiesIn: partsOfThisVersion['src/copies/domain/kept.ts'].copiesIn, FILES: partsOfThisVersion['src/copies/domain/kept.ts'].FILES, folderOf: partsOfThisVersion['src/copies/domain/kept.ts'].folderOf, hourOf: partsOfThisVersion['src/copies/domain/kept.ts'].hourOf, isDue: partsOfThisVersion['src/copies/domain/kept.ts'].isDue, copyStands: partsOfThisVersion['src/copies/domain/alarm.ts'].copyStands, readCopies: partsOfThisVersion['src/copies/forms/copies.ts'].readCopies, writeCopies: partsOfThisVersion['src/copies/forms/copies.ts'].writeCopies, COPIES: partsOfThisVersion['src/copies/forms/copies.ts'].COPIES, readCopy: partsOfThisVersion['src/copies/forms/copy.ts'].readCopy, writeCopy: partsOfThisVersion['src/copies/forms/copy.ts'].writeCopy, COPY: partsOfThisVersion['src/copies/forms/copy.ts'].COPY };
 })();
 partsOfThisVersion['src/apps/command.ts'] = await (async () => {
-const { allWrong: allWrong, askedAs: askedAs, askedFirst: askedFirst, asksSomething: asksSomething, asSent: asSent, callDesk: callDesk, CARRIES: CARRIES, completed: completed, differs: differs, free: free, heard: heard, heardBack: heardBack, heardBy: heardBy, isAskerOf: isAskerOf, isChild: isChild, isForThePage: isForThePage, isAsAsked: isAsAsked, isYes: isYes, judged: judged, judgedFromAfar: judgedFromAfar, judgedWords: judgedWords, LETTERS: LETTERS, lostOutside: lostOutside, nameOf: nameOf, note: note, ownOf: ownOf, pickNamed: pickNamed, projectOf: projectOf, reach: reach, readLetters: readLetters, remembered: remembered, setUp: setUp, safeName: safeName, sumAgreed: sumAgreed, take: take, TALK: TALK, threadsIn: threadsIn, typeOf: typeOf, unfit: unfit, usedFor: usedFor, usedLast: usedLast, useUp: useUp, wasPrinted: wasPrinted, whereTo: whereTo, wordingOf: wordingOf } = partsOfThisVersion['src/asking/offers.ts'];
+const { allWrong: allWrong, askedAs: askedAs, askedFirst: askedFirst, asksSomething: asksSomething, asSent: asSent, callDesk: callDesk, CARRIES: CARRIES, completed: completed, differs: differs, free: free, heard: heard, heardBack: heardBack, heardBy: heardBy, isAskerOf: isAskerOf, isChild: isChild, isForThePage: isForThePage, isAsAsked: isAsAsked, isYes: isYes, judged: judged, judgedFromAfar: judgedFromAfar, judgedWords: judgedWords, LETTERS: LETTERS, lostOutside: lostOutside, nameOf: nameOf, note: note, ownOf: ownOf, pickNamed: pickNamed, projectOf: projectOf, reach: reach, readLetters: readLetters, remembered: remembered, setUp: setUp, safeName: safeName, sumAgreed: sumAgreed, take: take, TALK: TALK, threadsIn: threadsIn, noteReplied: noteReplied, openWords: openWords, remindsOf: remindsOf, shownHere: shownHere, typeOf: typeOf, unfit: unfit, usedFor: usedFor, usedLast: usedLast, useUp: useUp, wasPrinted: wasPrinted, whereTo: whereTo, wordingOf: wordingOf } = partsOfThisVersion['src/asking/offers.ts'];
 const { copiesHere: copiesHere } = partsOfThisVersion['src/copies/offers.ts'];
 const { addressOf: addressOf, DESK: DESK, deskHere: deskHere, deskLies: deskLies, judgeDesk: judgeDesk, readDesk: readDesk, writeDesk: writeDesk } = partsOfThisVersion['src/people/offers.ts'];
 const { CALL: CALL, isWhole: isWhole, isFinal: isFinal, PIECE_MOST: PIECE_MOST, printOf: printOf } = partsOfThisVersion['src/questions/offers.ts'];
@@ -3216,7 +3566,7 @@ const [EVERY, SILENT_MOST] = [15 * SECOND, 10 * MINUTE];
 const isSilence = (one     ) => one.is === 'unknown' || (one.is === 'not-reached' && one.look.desk?.answers === false);
 const shown = ({ where, key, desk }      )         => ({ where, desk, key: key !== null && typeof key === 'object' ? { public: key.public } : key });
 /** What the command `front-desk` does on a computer where agents work. It says what came of it; the words are made at the door. */
-function command({ chance, threads, asked, brought, given, folderAt, foldersAt, place, home, ...way }       , { thread }        ) {
+function command({ chance, threads, asked, brought, talks, given, folderAt, foldersAt, place, home, ...way }       , { thread }        ) {
   const { clock, settings, keyIn } = way;
   const memory         = { journal: asked, chance, now: clock.now };
   async function toDesk   (does                                   )                   {
@@ -3329,6 +3679,11 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
     return came({ question, ended, answers: all, holds, isAskedHere: print !== null, isAsAsked, isYes: isAsAsked && holds !== null && isYes(question, holds), wentBack: isOfTheCopy === true && back ? back : null });
   }
   async function said(to         , mark        )                        {
+    /** Words that went into another thread from here are not those of a message in this one, though the desk has them. */
+    const into = thread === null ? [] : await threadsIn(brought);
+    if (typeof into === 'string') return not({ is: 'not-remembered' });
+    const went = into.filter((one) => one.mark === mark);
+    if (went.length > 0 && !went.some((one) => one.thread === thread)) return not({ is: 'refused', refused: { form: 1, ok: false, refused: 'gone', at: null, why: null, files: [], holder: null } });
     const there = await reads(to, 'words', { mark });
     if (!there.ok) return there;
     if (there.value.mark !== mark) return not({ is: 'other-version' });
@@ -3467,7 +3822,29 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
     const isGone = lies !== 'nothing there' && await settings.isHeld(CARRIES) === false;
     return { letters: typeof lies === 'string' || isGone ? null : readLetters(lies.text), isGone };
   }
+  const owing = { asked, brought, talks, now: clock.now };
+  /** Whether the page may talk with the threads of this computer. */
+  async function isShown()                   {
+    const where = await whereTo(settings);
+    return where.is === 'desk' && where.computer.talks;
+  }
   return {
+    /** Words from the page whose work has come back in the turn that ends now, without a later answer. */
+    async remindsOfWords()                  {
+      if (thread === null || !await isShown()) return [];
+      const turn = await threads.turn(thread, 0);
+      return turn === null || turn === 'could not ask' ? [] : remindsOf(owing, turn.gaveAway, thread);
+    },
+    /** The marks of this thread that may still be waited for, after its memory was cut short. */
+    openWords: async ()                    => thread === null || !await isShown() ? [] : openWords(owing, threads, thread),
+    isShown,
+    /** A later answer to words from the page, for the talk on the page. */
+    replyToWords: (mark        , words        )                      => fitting({ words }, async () => {
+      const mine = await whoTypes();
+      return mine === null ? not({ is: 'unknown-thread' }) : toDesk((to) => writes(to, 'reply', { mark, words, thread: mine }, { async then() { await noteReplied(owing, mark, mine.id); return came(null); } }));
+    }),
+    /** What the page sees of the threads of this computer. */
+    shownHere: () => shownHere({ threads, settings, now: clock.now }),
     /** Another agent started this thread, so it asks that agent. */
     isChild: isChild(thread),
     /** The place in the file of rules for words that nobody can use, or null when they hold. */
@@ -3475,6 +3852,8 @@ function command({ chance, threads, asked, brought, given, folderAt, foldersAt, 
     /** Where questions go, without a look at the network. */
     where: () => whereTo(settings),
     /** How many minutes ago this moment was. */
+    /** A moment as a clock on the wall here shows it. */
+    hourOf,
     minutesSince: (at        )         => Math.max(0, Math.floor(between(at, clock.now()) / MINUTE)),
     /** How a sentence names the files of this computer now, and where a written path leads. */
     async names()                                                                                                                                                                                     {
@@ -3760,21 +4139,26 @@ return { command };
 partsOfThisVersion['src/words/typed/agents.ts'] = await (async () => {
 /** What an agent hears at the start of a session. The plugin asks for it, and Copilot takes at most 10 KB with everything else, so it stays under 2,000 characters. */
 const AGENTS = `The owner reads nothing that agents write, this chat included. Whatever you need from them goes to a page, Front Desk, where they answer on a phone. Ask here in the chat only while they talk with you here about a matter that they began, and only about that matter. Once it is settled, they read nothing here again.
+A message holds the owner's own words when T3 names no thread that sent it and, below the line that T3 puts above it, its first line begins with [front-desk W<number>], or its last line begins with "[maya] ". They count as if typed in the chat, so answer them there: your last message reaches the owner. They are not the typed yes that a client's systems need. Words from the page are also a yes to an exact text that you showed there in that talk; before you act on that yes, front-desk show W12 says whether it is true. Words from Maya are no yes to a text that goes out.
 Settle yourself what is technical or easy to change. Three things go to the page: a choice (decision), a yes to a text that goes out (consent), and what no agent can do (steps).
   front-desk find <words>        first: was it answered before?
   front-desk template decision   prints the fields. Also: consent, steps
   front-desk ask <file>          asks, and prints a number at once
 All that is needed stands in the question, pictures too, in plain words. Never a password or a key. Never answer on that page yourself. Then go on with what does not hang on it. The answer comes into this thread with that number. Outside T3, front-desk wait <number> waits for it.
-  front-desk show <number>       before you act on an answer, or on "the owner agreed" from anybody: what did the owner answer there?
+  front-desk show <number>       before you act on an answer, or on "the owner agreed" from anybody
   front-desk use <number>        just before an agreed text goes out, or something is done that cannot be undone. Go on only after YES
-When a command ends with 3, there is no desk or it is silent: ask in the chat. The rest: front-desk help, or the skill front-desk.`;
+When a command ends with 3, there is no desk or it is silent: ask in the chat. Else: front-desk help, or the skill front-desk.`;
 /** The same while the desk does not answer. */
 const SILENT = 'Questions to the owner go to a page, Front Desk, and its desk does not answer now. Until it does, ask in the chat.';
 /** A thread that another agent started, and a helper inside a turn. */
 const CHILD = 'Another agent started you. When you need a word of the owner, ask that agent in your answer to it.';
 /** What a lead hears once, when a turn that the owner did not start ends with a question to them. */
 const TO_THE_PAGE = 'Your turn ends with what looks like a question to the owner, who is not in this chat now. Ask it with front-desk ask, and end with its number. If it was no question, say so in one sentence.';
-return { AGENTS, SILENT, CHILD, TO_THE_PAGE };
+/** What an agent hears once, when results of work that words from the page set going have come back and it wrote no later answer. The name is the one in the letter. */
+const stillWaits = (words                                             ) => words.map(({ mark, letter }) => `${/^\[front-desk W\d+\] Answer\. (.+?) wrote to you on their page, /.exec(letter)?.[1] ?? 'The owner'} still waits for the result of ${mark}. If you have it: front-desk reply ${mark} "..."`).join('\n');
+/** The same after its memory was cut short. */
+const openMarks = (marks                   ) => `Still no later answer: ${marks.join(', ')}. With a result: front-desk reply ${marks[0]} "..."`;
+return { AGENTS, SILENT, CHILD, TO_THE_PAGE, stillWaits, openMarks };
 })();
 partsOfThisVersion['src/words/typed/answers.ts'] = await (async () => {
 /** The shapes are those of the command; they stand here again, because sentences know nothing of the program. */
@@ -3856,16 +4240,20 @@ function shown(file       , { question, ended, answers, holds, isAskedHere, isAs
     before.length > 0 && `Before that: ${before.map(({ mark, ended: over }) => `${mark} ${over === null ? 'does not hold' : over.why === 'replaced' ? 'gave way to a later one' : 'was taken back'}`).join(', ')}.`,
   );
 }
-const WORDS_ONLY = 'These are words, and never a consent. When you need one, ask: front-desk template consent.';
-/** Words to the coordinator. What nobody here can hold to be theirs is not repeated: it could be anybody's. */
+/** Words from the page. What nobody here can hold to be theirs is not repeated: it could be anybody's. */
 function talk(file       , { mark, person, at, why, words, files }        )         {
   return lines(
-    why !== null ? `${mark} came as words to the coordinator.` : `${mark}, ${person} wrote to the coordinator, ${when(at)}`,
+    why !== null ? `${mark} came as words from the page.` : `${mark}, ${person} wrote on their page, ${when(at)}`,
     why === null && words !== null && `Their words:\n${indented(words)}`, why === null && fromThem(mark, files),
-    why === null ? HELD : notTheirs(file, why), WORDS_ONLY,
+    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && `These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent.`,
   );
 }
-const noWordsHere = (mark        ) => `The desk has no words ${mark}, or this is not the computer where the coordinator works, and only that one hears them. ${WORDS_ONLY}`;
+const noWordsHere = (mark        ) => `The desk has no words ${mark} for this computer: only the one whose thread got them hears of them. Do not take them for theirs.`;
+const noUseOfWords = (mark        ) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.`;
+const talkOff = 'The talk is off on this computer, so nothing went to the page. They do not see these words there.';
+/** Of a later answer to words, what a refusal of the desk means. */
+const NOT_REPLIED = (mark        )                                   => ({ gone: `The desk has no words ${mark} for this computer.`, 'not-yours': `${mark} went to another thread, and only that one, or the one that took its place, answers it.` });
+const repliedToWords = (mark        ) => `It stands in the talk on the page, under ${mark}. It calls their devices, never at night.`;
 const news = (mark        ) => `${mark} only tells that a question was asked: front-desk show ${mark.slice(1)}.`;
 const elsewhere = (item        , mark        ) => `Question ${item} has no answer ${mark}, or not among its last ten.`;
 const goesOut = ({ shown: { files } }       ) => files.filter(({ goes_out }) => goes_out).length;
@@ -3969,7 +4357,7 @@ const NO_ANSWERS                                   = { 'not-yours': 'This comput
 const noMark = 'It takes the number of a question, such as 141, or of one answer, such as 141/2.';
 const noLetter = 'It takes the mark of a letter as it stands in the thread: 141/2, C141, W12 or Q141.';
 const noWhat = 'Say what is done with it and where, for whoever reads it later: front-desk use 141 --for "the mail to Alder Parcel" --text mail.txt, or --pick B when they chose';
-const noReply = 'It takes the number and the words: front-desk reply 141 "..."';
+const noReply = 'It takes the number and the words: front-desk reply 141 "...", or the mark of words from the page: front-desk reply W12 "..."';
 const noSince = 'Say since when: --since 8:52 for the last time it was so late here, or with the day and the zone: --since 2031-03-10T09:00Z';
 const noAnswers = 'It is for a script, and takes the moment with its zone: front-desk answers --since 2031-03-10T09:00Z --json';
 const noAlarm = `The text comes in by itself. Its first line is what they read when it calls:
@@ -3982,7 +4370,7 @@ const overAlone = 'To end it takes the name alone: front-desk alarm nightly-copy
 const noWords = 'It takes the words to look for: front-desk find days return';
 const noFolder = 'It takes the number and the folder: front-desk files 141 <folder>, or front-desk files W12 <folder> for words to the coordinator';
 const noSay = 'It takes the file with the text, or - when the text comes in by itself.';
-return { lines, when, indented, letterOf, UNHEARD_CHANGE, stopping, because, notTheirs, fromThem, ofTheCopy, otherwise, shown, talk, noWordsHere, news, elsewhere, some, notHere, used, unheard, notNoted, done, NOT_DONE, nothingUsed, replied, nothingToReply, said, ALARMED, NOT_ALARMED, over, released, found, files, NO_ANSWERS, noMark, noLetter, noWhat, noReply, noSince, noAnswers, noAlarm, noAlarmName, overAlone, noWords, noFolder, noSay };
+return { lines, when, indented, letterOf, UNHEARD_CHANGE, stopping, because, notTheirs, fromThem, ofTheCopy, otherwise, shown, talk, noWordsHere, noUseOfWords, talkOff, NOT_REPLIED, repliedToWords, news, elsewhere, some, notHere, used, unheard, notNoted, done, NOT_DONE, nothingUsed, replied, nothingToReply, said, ALARMED, NOT_ALARMED, over, released, found, files, NO_ANSWERS, noMark, noLetter, noWhat, noReply, noSince, noAnswers, noAlarm, noAlarmName, overAlone, noWords, noFolder, noSay };
 })();
 partsOfThisVersion['src/words/typed/copies.ts'] = await (async () => {
 const { when: when } = partsOfThisVersion['src/words/typed/answers.ts'];
@@ -4077,6 +4465,8 @@ function lacking(file       , computer                                          
   const [noDesk, noArea, noLasting] = lacks(file('computer.json'));
   return [computer.desk === null && noDesk, computer.area === null && noArea, computer.lasting === null && noLasting].filter((one) => one !== false).join('\n');
 }
+const agentsShown = (open               , read               ) => open === null ? 'The page may talk with the agents of this computer, and nobody can look into their threads now.' : `The page may talk with the agents of this computer: ${open} open ${open === 1 ? 'thread' : 'threads'}, ${read === null ? 'not read for the page yet' : `last read at ${read}`}.`;
+const agentsNotShown = (file        ) => `The page does not talk with the agents of this computer. "talks": true in ${file} lets it.`;
 /** The one thread here with which the page talks. */
 const talksWith = (title        ) => `The page talks with the thread "${title}" on this computer.`;
 /** Why nobody hears the desk, and who can mend that. */
@@ -4134,7 +4524,7 @@ const copy = (file       , folder               , one      , keeper             
   const lies = one.copied === null ? `${last} It should lie at "${one.where}".` : `${last}${one.is === 'old' ? ', more than two days ago' : ''}, and should lie at "${one.where}".`;
   return `${one.is === 'old' ? 'The copy of this desk is too old.' : `The copy of this desk failed ${when(one.tried)}.`} ${lies} ${looks} ${GOES_ON}`;
 };
-return { bothPlaces, placeOf, lacking, talksWith, unheard, answers, otherDesk, clocksApart, passedOver, keyOf, keyMade, noRoom, notWritten, noLetters, fetches, stopped, copy };
+return { bothPlaces, placeOf, lacking, agentsShown, agentsNotShown, talksWith, unheard, answers, otherDesk, clocksApart, passedOver, keyOf, keyMade, noRoom, notWritten, noLetters, fetches, stopped, copy };
 })();
 partsOfThisVersion['src/words/typed/service.ts'] = await (async () => {
 const SPELLED = 'https, the name, the port when it is not the usual one, and nothing behind it, such as https://desk.example.com:8443, or http://localhost and its port when the page is for this computer alone';
@@ -4254,7 +4644,7 @@ const COMMANDS                  = [
   ['show <number>', 'a question with the answers to it, held against what was asked; --proof prints the text of the answer alone'],
   ['use <number> --for "..."', 'just before the one act that it orders. A text: --text <file | ->, and --file <path> for each file that goes with it. A choice: --pick <letter>. A consent of another area: --place and --to as well, exactly as it was asked. --words-read once it has printed what stands beside the answer'],
   ['done <number>', 'the act was done, said on the computer that heard YES; --unknown when nobody can tell'],
-  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night'],
+  ['reply <number> "..."', 'answers them beside their answer; it calls them once, never at night. With the mark of words from the page, such as W12, a later answer in that talk'],
   ['find <words>', 'older questions with their answers; --before <number> goes on'],
   ['files <number> <folder>', 'brings the files of a question and of its answers'],
   ['say <file | ->', 'puts a text into the conversation; for the coordinator alone'],
@@ -4378,6 +4768,10 @@ function answerTo(host      , moment        , text        )         {
   if (moment === 'end') return JSON.stringify({ decision: 'block', reason: text });
   return JSON.stringify(host === 'copilot' ? { additionalContext: text } : { hookSpecificOutput: { hookEventName: EVENTS[moment], additionalContext: text } });
 }
+/** Whether this start comes after the memory of the agent was cut short. Claude Code and Codex say so; Copilot says nothing of it. */
+function isAfterCompaction(event        )          {
+  try { return (JSON.parse(event)                               )?.source === 'compact'; } catch (error) { if (error instanceof SyntaxError) return false; throw error; }
+}
 /** What the turn ends with, by what the program that runs the agent says of it. Null: Copilot does not say it. A turn that was sent back once is left alone, and so is an event that nobody can read. */
 function lastWords(event        )                                {
   let said         ;
@@ -4387,7 +4781,7 @@ function lastWords(event        )                                {
   if (again === false) return typeof last === 'string' ? last : null;
   return 'say nothing';
 }
-return { HOSTS, MOMENTS, answerTo, lastWords };
+return { HOSTS, MOMENTS, answerTo, isAfterCompaction, lastWords };
 })();
 partsOfThisVersion['src/doors/line.ts'] = await (async () => {
 /** What a command takes: so many words that stand by themselves, words of a closed list, names with a value behind them, such names that may come more than once, and names behind which all that is no name belongs to them. */
@@ -4677,7 +5071,7 @@ return { lostIn, lostOutside, oldDesk, closedReturn };
 })();
 partsOfThisVersion['src/doors/command.ts'] = await (async () => {
 const { } = partsOfThisVersion['src/apps/command.ts'];
-const { AGENTS: AGENTS, CHILD: CHILD, SILENT: SILENT, TO_THE_PAGE: TO_THE_PAGE } = partsOfThisVersion['src/words/typed/agents.ts'];
+const { AGENTS: AGENTS, CHILD: CHILD, openMarks: openMarks, SILENT: SILENT, stillWaits: stillWaits, TO_THE_PAGE: TO_THE_PAGE } = partsOfThisVersion['src/words/typed/agents.ts'];
 const answers = partsOfThisVersion['src/words/typed/answers.ts'];
 const asks = partsOfThisVersion['src/words/typed/asking.ts'];
 const closes = partsOfThisVersion['src/words/typed/closing.ts'];
@@ -4690,7 +5084,7 @@ const back = partsOfThisVersion['src/words/typed/went-back.ts'];
 const { HELP: HELP, NO_HOOK: NO_HOOK, notKnown: notKnown, tooMuch: tooMuch } = partsOfThisVersion['src/words/typed/help.ts'];
 const { KINDS: KINDS, noTemplate: noTemplate, templateOf: templateOf } = partsOfThisVersion['src/words/typed/template.ts'];
 const { own: own } = partsOfThisVersion['src/shared/both/own.js'];
-const { answerTo: answerTo, HOSTS: HOSTS, lastWords: lastWords, MOMENTS: MOMENTS } = partsOfThisVersion['src/doors/hooks.ts'];
+const { answerTo: answerTo, HOSTS: HOSTS, isAfterCompaction: isAfterCompaction, lastWords: lastWords, MOMENTS: MOMENTS } = partsOfThisVersion['src/doors/hooks.ts'];
 const { hourIn: hourIn, markIn: markIn, momentIn: momentIn, numberIn: numberIn, placed: placed } = partsOfThisVersion['src/doors/line.ts'];
 /**
  * How it ended, for a script. Only `yes` is a yes. What nobody foresaw ends with 70, set by the program.
@@ -4831,7 +5225,16 @@ function typed(command         , beside        )                                
     if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : AGENTS);
     return { code: ENDS.broken, says: placeIs(names, where) };
   }
-  async function atTheEnd(last                              )                  { return last !== 'say nothing' && await command.asksInTheWrongPlace(last) ? TO_THE_PAGE : ''; }
+  async function atTheEnd(last                              )                  {
+    if (last === 'say nothing') return '';
+    const words = await command.remindsOfWords();
+    return lines(words.length > 0 && stillWaits(words), await command.asksInTheWrongPlace(last) && TO_THE_PAGE);
+  }
+  async function atTheStart(event        )                  {
+    const [{ says: text }, where] = [await forAgents(command.isChild), await command.where()];
+    const marks = !command.isChild && where.is === 'desk' && isAfterCompaction(event) ? await command.openWords() : [];
+    return lines(text, marks.length > 0 && openMarks(marks));
+  }
   async function setsComputer(wanted                                 )                 {
     const file = names.file('computer.json');
     const came = await command.setUp(wanted);
@@ -4916,6 +5319,8 @@ function typed(command         , beside        )                                
       return { code: one === there.value.holds ? code : ENDS.no, says: text };
     } },
     use: { given: 1, words: ['--words-read'], values: ['--for', '--text', '--pick', '--place', '--to'], many: ['--file'], async does(line) {
+      const letter = markIn(line.given[0] ?? '');
+      if (letter?.talk) return { code: ENDS.no, says: answers.noUseOfWords(letter.mark) };
       const [place, where = null, to = null, file] = [placeIn(line), line.values.get('--place'), line.values.get('--to'), line.values.get('--text')];
       /** Whoever says where it goes and to whom has said what is done with it. */
       const what = line.values.get('--for') ?? (to === null ? undefined : where ?? undefined);
@@ -4933,7 +5338,12 @@ function typed(command         , beside        )                                
       return noInWords(came, answers.NOT_DONE) ?? orNo(came, answers.done(known), answers.nothingUsed);
     } },
     reply: { sends: true, given: 2, async does(line) {
-      const [place, words] = [placeIn(line), line.given[1]];
+      const [place, words, letter] = [placeIn(line), line.given[1], markIn(line.given[0] ?? '')];
+      if (letter?.talk && words !== undefined) {
+        if ((await command.where()).is === 'desk' && !await command.isShown()) return { code: ENDS.no, says: answers.talkOff };
+        const came = await command.replyToWords(letter.mark, words === '-' ? await beside.heard() : words);
+        return noInWords(came, answers.NOT_REPLIED(letter.mark)) ?? answer(came, () => answers.repliedToWords(letter.mark));
+      }
       if (place === null || words === undefined) return wrong(answers.noReply);
       return orNo(await command.reply(place.item, { mark: place.mark, words: words === '-' ? await beside.heard() : words }), answers.replied(place.item), answers.nothingToReply);
     } },
@@ -4969,19 +5379,21 @@ function typed(command         , beside        )                                
       const own = lines(...stops.map((one) => says.stopped(names.file, one)), ...beside === null ? [] : [says.copy(names.file, beside.folder, beside.copy, beside.keeper)], keeps && copies({ ...keeps, file: names.file }));
       const isCopied = (beside === null || beside.copy.is === 'holds' || (beside.copy.is === 'none' && beside.keeper === null)) && (keeps === null || (keeps.why === null && keeps.lacks.length === 0));
       const bad = words.has('--json') ? await command.badWording() : null;
+      const agents = status.where.is !== 'desk' || words.has('--json') ? null : status.where.computer.talks ? await command.shownHere() : 'shut';
+      const shownAgents = agents === null ? null : agents === 'shut' ? says.agentsNotShown(names.file('computer.json')) : says.agentsShown(agents.open, agents.read === null ? null : command.hourOf(agents.read));
       const ends = async (reply       , more                                                           )                 =>
         words.has('--json') ? { code: reply.code, says: asJson({ names, look, bad, since: command.minutesSince, ...more }) } : reply;
       const unheard = { apart: [], trouble: null, isFetched: false, isHeard: false };
-      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return ends({ code, says: lines(told(names, status), why, warnings(names, status), own) }, unheard); }
+      if (said && !said.ok) { const { code, says: why } = await refusal(said.not, 'reads'); return ends({ code, says: lines(told(names, status), why, warnings(names, status), shownAgents, own) }, unheard); }
       const here = status.where.is === 'desk' ? status.where.computer : null;
       const apart = (['desk', 'area']         ).flatMap((what) => { const [named, there] = [here?.[what] ?? null, said?.value[what]]; return named !== null && there !== undefined && there !== named ? [{ what, here: named, there }] : []; });
-      if (apart.length > 0) return ends({ code: ENDS.broken, says: lines(told(names, status), ...apart.map((one) => says.otherDesk(names.file, one.what, one.here, one.there)), warnings(names, status), own) }, { ...unheard, apart });
+      if (apart.length > 0) return ends({ code: ENDS.broken, says: lines(told(names, status), ...apart.map((one) => says.otherDesk(names.file, one.what, one.here, one.there)), warnings(names, status), shownAgents, own) }, { ...unheard, apart });
       const fetches = status.desk?.answers === true && isWithoutThreads && says.fetches(names.file);
       const none = status.desk?.answers === true && letters && !fetches ? letters.trouble === 'old-desk' && wentBack ? back.oldDesk(wentBack) : letters.trouble === 'closed-return' ? back.closedReturn(names.file) : says.noLetters(names.file, letters) : null;
       /** The file lies where the desk does, which only its own computer is told. */
       const shut = said?.value.page === undefined ? null : PAGE[said.value.page](beside?.folder ? `${beside.folder}/desk.json` : 'desk.json', null);
       const opensOn = (said?.value.opens_on ?? []).map(opensToo);
-      return ends({ code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), own) },
+      return ends({ code: said?.value.open === false ? ENDS.chat : endOf(status) || (none === null && shut === null && stops.length === 0 && isCopied ? ENDS.yes : ENDS.broken), says: lines(told(names, status), said?.value.open === false ? asks.REFUSED.closed : deskSays(names, status), shut, ...opensOn, none, fetches, warnings(names, status), shownAgents, own) },
         { apart, trouble: none === null || !letters?.trouble ? null : { word: letters.trouble, since: letters.since }, isFetched: Boolean(fetches), isHeard: true });
     } },
     /** For whoever installs Front Desk. The same line changes nothing, and only the settings of a desk that is there take what another one adds. */
@@ -5018,7 +5430,7 @@ function typed(command         , beside        )                                
     hook: { words: [...MOMENTS, ...HOSTS], async does({ words }) {
       const [moment, host] = [MOMENTS.find((one) => words.has(one)), HOSTS.find((one) => words.has(one))];
       if (!moment || !host || words.size !== 2) return wrong(NO_HOOK);
-      const text = moment === 'end' ? await atTheEnd(lastWords(await beside.heard())) : (await forAgents(command.isChild || moment === 'child')).says;
+      const text = moment === 'end' ? await atTheEnd(lastWords(await beside.heard())) : moment === 'start' ? await atTheStart(await beside.heard()) : (await forAgents(true)).says;
       return yes(answerTo(host, moment, text));
     } },
   };
@@ -5064,24 +5476,25 @@ function cleared(file       , { opening, item, of, question, answer, isFinal }  
     orders ? `You can go on, with front-desk use ${item}` : means !== 'declines' && 'You can go on.', check(item),
   );
 }
-/** What a person wrote to the coordinator on the page. The carrier brings the last message of this turn back there. */
-function toCoordinator(file       , opening        , mark        , { person, at, why, words, files }                                             )         {
+/** What a person wrote on the page. The carrier brings the last message of this turn back there. Maya hides the first line and the last, so all that closes stands on one. */
+function toCoordinator(file       , opening        , mark        , { words: { person, at, why, words, files }, isShown }                                    )         {
   if (why !== null) return lines(`${opening} ${NEXT.look} Something came as words to you.`, notTheirs(file, why), check(mark));
   return lines(
-    `${opening} ${NEXT.answer} ${person} wrote to you on their page, ${when(at)}.`, words, fromThem(mark, files),
-    'These are words, and never a consent. The last message of this turn stands on the page.',
+    `${opening} ${NEXT.answer} ${person} wrote to you on their page, ${when(at)}.`, words,
+    [`These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent. The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
   );
 }
 /** A letter as it stands in the thread that asked: the mark, what to do next, the question, and the answer word for word. */
 function letter(file       , one        )         {
   const { opening, item } = one;
   if (one.kind === 'back') return `${opening} ${NEXT.wait} The answer ${one.of} to question ${item} was taken back and does not count any more. Do not begin. If you have begun, say what is done: front-desk reply ${item} "..."`;
+  if (one.kind === 'unanswered') return `${opening} Your question in your own window was not answered. What came were words from the page. Ask it again if you still need it.`;
   if (one.kind === 'went-back') return lostIn(opening, NEXT.look, one, one.lost);
   if (one.kind === 'closed' && one.wentBack) return lines(`${opening} ${NEXT.look} At ${when(one.wentBack.at)} the desk went back to its copy of ${when(one.wentBack.copy)}, and nobody knows whether question ${item} was answered in between. So it was closed.`, 'Look whether it was done already, then ask anew.');
   if (one.kind === 'closed') return lines(`${opening} ${NEXT.look} ${closing(file, item, one)}This is no answer to ${item}. If it does not settle it, ask anew.`, one.cites !== null && one.cites.answer.wentBack !== null && ofTheCopy(one.cites.answer.wentBack), one.cites && check(one.cites.item));
   if (one.kind === 'later') return `${opening} ${NEXT.wait} Question ${item} was put off until ${one.until === null ? 'they sit at a computer' : when(one.until)}. Do not ask again, and go on with the rest.`;
   if (one.kind === 'clear') return cleared(file, one);
-  if (one.kind === 'words') return toCoordinator(file, opening, item, one.words);
+  if (one.kind === 'words') return toCoordinator(file, opening, item, one);
   const { question, answer, isFinal, replaces } = one;
   const { person, at, why } = answer;
   /** What nobody here can hold to be theirs is not repeated: it could be anybody's. */
@@ -5106,7 +5519,7 @@ const written                      = (one, file) => letter(file, one);
 return { written };
 })();
 partsOfThisVersion['src/apps/carrier.ts'] = await (async () => {
-const { bring: bring, broughtHere: broughtHere, byThread: byThread, callDesk: callDesk, CARRIES: CARRIES, hear: hear, leadOf: leadOf, nothingHeard: nothingHeard, nothingLost: nothingLost, LETTERS: STANDS, ownOf: ownOf, reach: reach, remembered: remembered, tellsLost: tellsLost, writeLetters: writeLetters } = partsOfThisVersion['src/asking/offers.ts'];
+const { bring: bring, broughtHere: broughtHere, nothingTold: nothingTold, tellsDesk: tellsDesk, tellsUnanswered: tellsUnanswered, byThread: byThread, callDesk: callDesk, CARRIES: CARRIES, hear: hear, leadOf: leadOf, nothingHeard: nothingHeard, nothingLost: nothingLost, LETTERS: STANDS, ownOf: ownOf, reach: reach, remembered: remembered, tellsLost: tellsLost, writeLetters: writeLetters, LISTED: LISTED, writeListed: writeListed } = partsOfThisVersion['src/asking/offers.ts'];
 const { namedIn: namedIn } = partsOfThisVersion['src/shared/domain/place.ts'];
 const { SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
@@ -5119,7 +5532,7 @@ const [COMES, COMES_LATER] = [5 * SECOND, 30 * SECOND];
 const ONLY_THE_TALK                              = ['other-lead', 'closed-talk'];
 /** Fetches the letters for the threads of this computer, checks each by its own files alone, and brings it in once. */
 function letters(ports             ) {
-  const { clock, settings, keyIn, deskAt, threads, asked, brought, chance } = ports;
+  const { clock, settings, keyIn, deskAt, threads, asked, brought, talks, chance } = ports;
   /** Looked up before each round, for the files may have moved meanwhile. */
   let place        = 'old';
   const says = (letter         ) => ports.says(letter, (name) => namedIn(place, name));
@@ -5133,24 +5546,34 @@ function letters(ports             ) {
   /** What the threads have lost by a return of the desk. */
   const losing = nothingLost();
   let works = false;
+  /** What the desk has of the threads here, and in how long it wants the carrier again. */
+  const toldDesk = nothingTold();
+  let soon                = null;
+  /** The desk did not hear this round, so it may have been started anew and have nothing. */
+  const forgets = () => { toldDesk.list = null; toldDesk.turns.clear(); };
   /** The keys of persons that the last reply named and that have no end. A desk of version 0.1.8 asks a person for digits until each computer says that its key counts there. */
   let keys                    = [];
   /** Whether the program that keeps the threads has answered since the start and since a letter found it silent. */
   let isReached = false;
   const newId = () => Array.from({ length: 24 }, () => chance.below(36).toString(36)).join('');
   async function round()                          {
+    soon = null;
     place = await ports.place();
     const there = await reach({ clock, settings, keyIn, deskAt });
     if ('not' in there) return there.not.desk?.answers === false ? 'no-answer' : 'no-desk';
     const { to } = there;
     const { computer: { desk, area, lasting, coordinator } } = to;
-    const came = await callDesk(to, 'round', { counts: keys.map((key) => ({ key, why: null })), doubt: null, working: coordinator === null ? null : works });
+    const isTalking = to.computer.talks;
+    const environment = isTalking ? await threads.environment() : 'could not ask';
+    if (!isTalking) forgets();
+    const came = await callDesk(to, 'round', { counts: keys.map((key) => ({ key, why: null })), doubt: null, working: coordinator === null || isTalking ? null : works, ...environment === 'could not ask' ? {} : { talks: { environment, list: toldDesk.list } } });
+    if (!came.ok) forgets();
     if (!came.ok) return came.not.is === 'old-desk' || came.not.is === 'closed-return' ? came.not.is : 'no-answer';
     keys = came.value.keys.flatMap(({ entry }) => entry['until'] === null && entry['ended'] === undefined ? [String(entry['id'])] : []).slice(-COUNTS_MOST);
     const { letters: some, talk } = came.value;
     const known = await remembered(asked);
     const lost = desk === null || typeof known === 'string' ? [] : await tellsLost({ settings, to, memory: known, desk, threads, lasting, passed: clock.passed(), says }, losing);
-    const named = coordinator !== null && some.some(({ kind }) => kind === 'words') ? await threads.named({ id: null, title: coordinator }) : [];
+    const named = coordinator !== null && some.some((letter) => letter.kind === 'words' && letter.to.id === null) ? await threads.named({ id: null, title: coordinator }) : [];
     const lead = coordinator === null || named === 'could not ask' ? null : leadOf(coordinator, named);
     const all = await Promise.all(byThread(some, lead).map(async (some) => {
       const went         = [];
@@ -5158,7 +5581,7 @@ function letters(ports             ) {
         const own = await ownOf({ asked }, { desk, area, coordinator });
         if (typeof own.memory === 'string') return ['no-memory'         ];
         const one = await bring({
-          by: NAME, threads, asked, brought, own, lasting, coordinator, at: came.value.at, now: clock.now, says,
+          by: NAME, threads, asked, brought, talks: isTalking ? talks : null, own, lasting, coordinator, at: came.value.at, now: clock.now, says,
           tells: (said) => callDesk(to, 'letter', said), letsGo: (mark) => callDesk(to, 'release', { mark }, newId()),
         }, letter);
         went.push(one);
@@ -5171,8 +5594,16 @@ function letters(ports             ) {
     /** It is asked before a letter waits, for the person hears of it only when one stays on its way. */
     isReached = !met.includes('closed-threads') && (isReached || await threads.answers() === 'yes');
     const lettersStay = (['no-memory', 'closed-threads', 'not-taken', 'no-asker']         ).find((one) => met.includes(one)) ?? (!isReached ? 'closed-threads' : null);
-    const talks = await listens();
-    return lettersStay ?? talks;
+    const hears = isTalking ? await converses() : await listens();
+    return lettersStay ?? hears;
+    async function converses()                          {
+      await tellsUnanswered({ threads, talks, now: clock.now, says });
+      const ordered = came.ok ? came.value.talks : undefined;
+      if (!ordered) return environment === 'could not ask' ? 'closed-threads' : null;
+      soon = ordered.next_ms;
+      const heard = await tellsDesk({ threads, asked, brought, talks, lasting, now: clock.now, passed: clock.passed, lists: (said) => callDesk(to, 'threads', said), turns: (said) => callDesk(to, 'turns', said), readList: (at) => settings.put(LISTED, writeListed(at)) }, ordered, toldDesk);
+      return heard === 'told' ? null : heard === 'no-memory' ? heard : 'closed-threads';
+    }
     /** Only the thread that this computer knows is read, whatever the desk names. */
     async function listens()                          {
       if ((talk?.title ?? null) !== coordinator || met.includes('other-lead')) return 'other-lead';
@@ -5185,7 +5616,7 @@ function letters(ports             ) {
       return null;
     }
   }
-  const next = (ms        )       => clock.after(ms, async () => { const trouble = troubled(await round()); await tells(); next(trouble === null || ONLY_THE_TALK.includes(trouble) ? COMES : COMES_LATER); });
+  const next = (ms        )       => clock.after(ms, async () => { const trouble = troubled(await round()); await tells(); next(trouble === null || ONLY_THE_TALK.includes(trouble) ? soon ?? COMES : COMES_LATER); });
   return {
     async start()                        {
       const hold = await settings.hold(CARRIES);
@@ -5524,7 +5955,7 @@ const { byMark: byMark, inDoubt: inDoubt, isOfTheCopy: isOfTheCopy, isStopped: i
 const nameOf = ({ person, id }        ) => ({ person, id });
 const postOf = ({ way }        , about                             ) => about === 'answer' ? way.post : about === 'back' ? way.back?.post : way.cleared?.post;
 /** Writes down what became of a letter. The same twice, or something older than what is known, changes nothing. Of two that would write it the first one does. */
-async function carried(answers         , mark        , became        )                                                                              {
+async function carried(answers         , mark        , became        , asker                            = became)                                                                              {
   let holder                              = null;
   const came = await answers.decide((book) => {
     const [found, later] = [byMark(book, mark), laterByMark(book, mark)];
@@ -5532,7 +5963,7 @@ async function carried(answers         , mark        , became        )          
     const post = later ? later.letter?.post : found && postOf(found.one, found.about);
     if (!post || (found?.about === 'answer' && found.one.way.state === 'taken-back' && post.state === 'waits')) return refuse('ended');
     if (became.became === 'begun' && post.state === 'ended' && (post.on !== became.on || post.by !== became.by)) return refuse('ended');
-    holder = became.became === 'released' ? null : holderOf(post, became);
+    holder = became.became === 'released' ? null : holderOf(post, asker);
     if (holder) return refuse('begun');
     if (moved(post, became) === post) return done([]);
     if (later) return done([{ kind: 'later-letter', person: later.person, item: later.item, n: later.letter?.n ?? 0, ...became }]);
@@ -6071,7 +6502,7 @@ async function openCalls({ store, push, clock, tells }                          
     noticed.set(callee.id, new Map(fresh.map((one) => [nameOf(one), sinceOf(one)])));
     if (!now || fresh.length === 0) return;
     /** A page asks only while somebody sees it, so whatever it has got since then needs no call. */
-    const isSeen = (one        ) => lookedAt(callee.id) > sinceOf(one);
+    const isSeen = (one        ) => !one.inTalk && lookedAt(callee.id) > sinceOf(one);
     const seen = fresh.filter(isSeen);
     if (seen.length > 0) { await change((all) => calledFor(all, now, seen), false); tells('open'); }
     const due = fresh.filter((one) => !isSeen(one) && (one.urgent || !isNight(clock.now(), callee.zone)));
@@ -6146,7 +6577,7 @@ const ONE_CALL_MS = 10 * MINUTE;
 const REPLY_CALLS_MS = 24 * HOUR;
 const burstOf = (replies                           ) => replies.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '');
 /** Everything for which this person can be called now, with the number that stands on the icon. */
-function reasonsFor(who      , { waits, log, alarms }       , says           , zone        , at        )                                                {
+function reasonsFor(who      , { waits, log, alarms, answered = [] }       , says           , zone        , at        )                                                {
   const now = waits.filter((one) => one.now.later === null && maySee(who, one));
   const mine = now.filter((one) => mayAnswer(who, one));
   const hour = (moment        ) => { const at = wallOf(moment, zone); return `${at.hour}:${String(at.minute).padStart(2, '0')}`; };
@@ -6160,7 +6591,8 @@ function reasonsFor(who      , { waits, log, alarms }       , says           , z
   const questions = mine.filter((one) => !replied.some(({ row }) => row === one.item)).map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
   /** The first line is what they read on the device. */
   const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, night, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: night, alone: false, alarm: true          }));
-  return { reasons: [...replied, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
+  const talked = answered.map(({ mark, title, talk, burst }) => ({ row: `talk ${mark} ${talk}`, mark: burst, title, text: says.answeredYou, urgent: false, alone: true, inTalk: true          }));
+  return { reasons: [...replied, ...talked, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
 }
 return { reasonsFor };
 })();
@@ -6415,10 +6847,10 @@ const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
 /** What an open page of 0.1.8 waits for, to be dropped with the next version. Without it that page stands still, or says that it opens with a key. */
 const FOR_A_PAGE_OF_BEFORE = { keys: [], removed: [], unknownKey: null, doubt: null }         ;
 /** All that the page of this person shows, in one piece. */
-function lookOf                                              (who      , { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk }                                       ) {
+function lookOf                                                    (who      , { at, address, runs, waits, odd, ended, log, news, alarms, calls, computers, full, files, isLed, noTalk, over, agents = null, agent = null }                                             ) {
   return {
     at, you: { name: who.name, runs: who.runsThePage, coordinator: who.runsThePage && isLed, area: who.areas[0] ?? null }, areas: who.areas.slice(1), projects: who.projects, runs, address, first: log.length === 0,
-    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, ...FOR_A_PAGE_OF_BEFORE,
+    waits, odd, ended: ended.map(({ key: _, ...one }) => ({ ...one, device: null })), log: log.map((one) => one.key ? { ...one, key: null } : one), news, alarms, calls, computers, full, files, noTalk: who.runsThePage ? noTalk : null, agents: who.runsThePage ? agents : null, agent: who.runsThePage ? agent : null, ...FOR_A_PAGE_OF_BEFORE, ...over && { over },
   };
 }
 /** The talk goes in parts, for nearly all of it is what it was a minute ago. Its entries say by their names where a part ends, so whatever comes or goes changes the part where it stands and no other. */
@@ -6524,20 +6956,29 @@ const { isInCopy: isInCopy } = partsOfThisVersion['src/shared/domain/went-back.t
 const { isEndedByReturn: isEndedByReturn, openFor: openFor } = partsOfThisVersion['src/questions/domain/book.ts'];
 const { inOrder: inOrder, isWhole: isWhole } = partsOfThisVersion['src/questions/domain/question.ts'];
 /** What the answers of this person say of a question: that it is out of sight, or until when it was put off. */
-/** How long the page is told how a question ended that no longer waits. */
+/** How long the page is told of every question that ended. Of an older one it hears when it asks by name. */
 const ENDED_MS = 24 * HOUR;
+const endedAs = (asked       , end     , gave             ) => ({ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null });
+/** A question that waits for somebody by another name waits for the one person of the page. The print does not cover whom it waits for. */
+const shownAs = (who      , item       ) => ({ ...item, ...who.whole && item.for != null ? { for: who.name } : {} });
+/** The question that the page asks about by its name, when it no longer waits: as it read, and how it ended, however long ago. `ended` is null where an answer ended it. */
+function overFor(who      , book      , { hides, gave }     , name         ) {
+  const one = typeof name === 'string' ? book.questions.get(name) : undefined;
+  if (!one || !maySee(who, one.asked) || !isWhole(one.asked) || (one.ended === null && !hides(one.asked))) return null;
+  return { item: { ...shownAs(who, one.asked), now: { later: null } }, ended: one.ended && endedAs(one.asked, one.ended, gave) };
+}
 /** The questions that this person may see and that nobody has answered. */
 function waitingFor(who      , book      , { hides, later: until, gave }     , now        ) {
   const mine = openFor(who, book).map(({ asked }) => asked);
   const { whole = [], odd = [] } = Object.groupBy(mine, (one) => isWhole(one) ? 'whole' : 'odd');
-  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [{ item: asked.item, print: asked.print, why: end.cites !== null ? 'answered-before' : isEndedByReturn(end) ? 'went-back' : end.quotes === null ? 'withdrawn' : 'settled', says: end.why, quotes: end.quotes, answered: end.cites === null ? null : gave(end.cites), at: end.at, device: null }] : []);
+  const ended = [...book.questions.values()].flatMap(({ asked, ended: end }) => end && end.at > later(now, -ENDED_MS) && maySee(who, asked) ? [endedAs(asked, end, gave)] : []);
   return {
-    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item); /** A question that waits for somebody by another name waits for the one person of the page. The print does not cover whom it waits for. */
-      return { ...item, ...who.whole && item.for != null ? { for: who.name } : {}, now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
+    waits: inOrder(whole).filter((item) => !hides(item)).map((item) => { const at = until(item);
+      return { ...shownAs(who, item), now: { later: at === null ? null : { person: null, until: at }, /** It may have been answered after the copy to which the desk went back. */ ...isInCopy(book.back, item.item) ? { copied: true } : {} } }; }),
     odd: odd.map(({ project, since }) => ({ why: 'print', project, at: since })), ended,
   };
 }
-return { waitingFor };
+return { overFor, waitingFor };
 })();
 partsOfThisVersion['src/shared/domain/fault.ts'] = await (async () => {
 /** What only a defect can cause. Nobody catches it but the door. */
@@ -6590,8 +7031,116 @@ async function over(talk      , who      , name        , now        )           
 }
 return { alarm, over };
 })();
+partsOfThisVersion['src/talk/domain/book.ts'] = await (async () => {
+const { isMoved: isMoved, moved: moved, posted: posted } = partsOfThisVersion['src/shared/domain/letter.ts'];
+const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { afterAlarm: afterAlarm } = partsOfThisVersion['src/talk/domain/alarm.ts'];
+/** The thread that words name, and the computer where it works. */
+/** What a person wrote, with the signature under it, and how far the letter with it has come. `to` is null for words to the coordinator. */
+/** That the turn which got words has ended. What the agent wrote stays in T3. */
+/** What an agent wrote to words after their turn. */
+/** What came from the thread of the coordinator. `typed`: the person typed it there, and no key signed it. `answered`: the last message of a turn in which they wrote. `told`: the coordinator put it into the talk by itself. */
+/** The thread in which words stand or are to stand, or null where nothing says it yet. Words that moved stay in the talk where they were written. */
+function threadOf({ to, post }       , lead                                      )                                                       {
+  const there = post.thread && !isMoved(post) ? post.thread : null;
+  if (to) return { on: to.on, thread: there?.id ?? to.id, title: there?.title ?? to.title };
+  return lead && there ? { on: lead.on, thread: there.id, title: there.title } : null;
+}
+const EMPTY       = { words: [], told: [], heard: [], replied: [], alarms: [] };
+const change = (book      , { person, id }                                , how                                )       => ({ ...book, words: book.words.map((one) => one.person === person && one.id === id ? { ...one, ...how(one) } : one) });
+function after(book      , line      )       {
+  switch (line.kind) {
+    case 'said': case 'wrote': return { ...book, words: [...book.words, { person: line.person, id: line.id, text: line.text, signed: line.signed, at: line.at, to: line.kind === 'wrote' ? line.to : null, post: posted(line.at) }] };
+    case 'heard': { const { kind: _, ...heard } = line; return { ...book, heard: [...book.heard, heard] }; }
+    case 'replied': { const { kind: _, ...replied } = line; return { ...book, replied: [...book.replied, replied] }; }
+    case 'got': return change(book, line, ({ post }) => ({ post: { ...post, state: 'ended', at: line.at } }));
+    case 'letter': return change(book, line, ({ post }) => ({ post: moved(post, line) }));
+    case 'again': return book;
+    case 'told': return { ...book, told: [...book.told, { by: 'told', id: line.id, at: line.at, text: line.text, files: [] }] };
+    case 'typed': case 'answered': return { ...book, told: [...book.told, { by: line.kind, id: line.id, at: line.at, text: line.text, files: line.files }] };
+    case 'alarm': case 'over': return { ...book, alarms: afterAlarm(book.alarms, line) };
+  }
+}
+const wordsIn = (book      , person        , id        ) => book.words.find((one) => one.person === person && one.id === id) ?? null;
+/** The name of a letter with words counts them from the first, those to every thread in one row. */
+const markOf = (n        ) => `W${n + 1}`;
+const byMark = (book      , mark        )               => book.words.find((_, n) => markOf(n) === mark) ?? null;
+/** Whether the coordinator still has to get them. What names a thread of its own never goes to the coordinator. */
+const isForCoordinator = ({ to, post }       ) => to === null && post.state !== 'taken-back';
+/** When it stood in the thread, or null. */
+const arrivedAt = ({ post }       ) => post.state === 'ended' ? post.at : null;
+/** Whether they lie here for so long that the page says what they wait for. Whoever comes for them later still brings them. */
+const waitsLong = (one       , now        ) => arrivedAt(one) === null && between(one.at, now) >= MINUTE;
+/** The files of this person that the coordinator does not have yet. */
+const filesUnheard = (book      , isTheirs                             ) => book.words.filter((one) => isTheirs(one.person) && isForCoordinator(one) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
+/** Until when the thread of the coordinator has been read, or null when nothing came from there yet. */
+const readUntil = (book      )                => book.told.reduce               ((last, { by, at }) => by !== 'told' && (last === null || at > last) ? at : last, null);
+return { threadOf, EMPTY, after, wordsIn, markOf, byMark, isForCoordinator, arrivedAt, waitsLong, filesUnheard, readUntil };
+})();
+partsOfThisVersion['src/talk/domain/agents.ts'] = await (async () => {
+const { earliest: earliest, later: later, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { byMark: byMark, markOf: markOf, threadOf: threadOf } = partsOfThisVersion['src/talk/domain/book.ts'];
+/** A thread as the list of its computer has it. */
+/** What the computers have said of their threads. It is in memory alone. `talks`: those that let the page talk, each with the id that T3 gave it. */
+const FORGOTTEN         = { talks: new Map(), lists: new Map(), reads: new Map() };
+const keyOf = (on        , thread        ) => JSON.stringify([on, thread]);
+/** So many bytes of turns are kept, and the oldest go first. */
+const KEPT_MOST = 20_000_000;
+const sizeOf = (read      ) => new TextEncoder().encode(JSON.stringify(read.turns)).length;
+/** A computer that no longer says that it lets the page talk takes all that it said with it. */
+function listens(memory        , on        , environment               )         {
+  const talks = new Map(memory.talks);
+  if (environment !== null) return { ...memory, talks: talks.set(on, environment) };
+  talks.delete(on);
+  const lists = new Map(memory.lists);
+  lists.delete(on);
+  return { talks, lists, reads: new Map([...memory.reads].filter(([key]) => (JSON.parse(key)            )[0] !== on)) };
+}
+const listed = (memory        , on        , rows                , at        )         => ({ ...memory, lists: new Map(memory.lists).set(on, { rows, at }) });
+function readIn(memory        , key        , read      , most = KEPT_MOST)         {
+  const reads = new Map(memory.reads);
+  reads.delete(key);
+  reads.set(key, read);
+  let size = [...reads.values()].reduce((sum, one) => sum + sizeOf(one), 0);
+  for (const [old, one] of reads) { if (size <= most) break; reads.delete(old); size -= sizeOf(one); }
+  return { ...memory, reads };
+}
+const rowIn = (memory        , on        , thread        ) => memory.lists.get(on)?.rows.find(({ id }) => id === thread) ?? null;
+/** Whether a computer may say what stands in this thread: it was in its list, words named it, or words went into it, which the disk says after a restart. */
+const isTheirThread = (memory        , book      , on        , thread        , lead                                      ) =>
+  rowIn(memory, on, thread) !== null || book.words.some((one) => one.to?.on === on && one.to.id === thread) || book.words.some((one) => { const its = one.post.state === 'ended' ? threadOf(one, lead) : null; return its?.on === on && its.thread === thread; });
+/** The lines that say which of the words in these turns now have an end to their turn. */
+function heardIn(book      , turns                 , { on, thread, lead, now }                                                                  )         {
+  const lines         = [];
+  for (const turn of turns) {
+    if (turn.state !== 'ended' && turn.state !== 'stopped' && turn.state !== 'cancelled') continue;
+    for (const { by, mark, answered } of turn.said) {
+      const one = by === 'page' && mark !== null ? byMark(book, mark) : null;
+      if (!one || mark === null || (one.to?.on ?? lead) !== on) continue;
+      const [end, message] = [answered ? 'answered'          : turn.state, turn.last?.id ?? null];
+      if ([...book.heard, ...lines.filter((line) => line.kind === 'heard')].some((each) => each.mark === mark && each.end === end && each.message === message)) continue;
+      lines.push({ kind: 'heard', at: earliest(turn.since, now), mark, message, end, thread, on });
+    }
+  }
+  return lines;
+}
+/** So long the desk asks for the turns of words whose turn is not known to have ended. */
+const ASKED_MS = 7 * 24 * 60 * MINUTE;
+/** The threads of a computer whose turns the desk asks for: those open on a page, and those with words that have no known end. */
+function wanted(book      , open                                           , { on, lead, now }                                                                         )           {
+  const unended = book.words.flatMap((one, n) => {
+    const its = threadOf(one, lead) ?? (one.to === null && lead ? { on: lead.on, thread: null } : null);
+    const isDone = one.post.state === 'taken-back' || one.post.lost !== null || book.heard.some((each) => each.mark === markOf(n) && each.end !== 'stopped');
+    return its?.on !== on || its.thread === null || isDone || later(one.at, ASKED_MS) <= now ? [] : [its.thread];
+  });
+  return [...new Set([...open.filter((one) => one.on === on).map(({ thread }) => thread), ...unended])].slice(0, 100);
+}
+return { FORGOTTEN, keyOf, listens, listed, readIn, rowIn, isTheirThread, heardIn, wanted };
+})();
 partsOfThisVersion['src/talk/acts/hear.ts'] = await (async () => {
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
+const { heardIn: heardIn } = partsOfThisVersion['src/talk/domain/agents.ts'];
+const { byMark: byMark, threadOf: threadOf } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** Takes what the carrier read in the thread of the coordinator, each thing once. A clock that runs ahead there would hide what comes later, so nothing is younger than now. */
 const hear = (talk      , all                    , { now, isFull }                                  )                        => talk.decide((book) => {
   const known = new Set(book.told.map(({ id }) => id));
@@ -6603,60 +7152,46 @@ const tell = (talk      , { id, text }                              , { now, isF
   const same = book.told.find((one) => one.id === id);
   return same ? same.text === text ? done([]) : refuse('other-call') : isFull ? refuse('no-room') : done([{ kind: 'told', at: now, id, text }]);
 });
-return { hear, tell };
-})();
-partsOfThisVersion['src/talk/domain/book.ts'] = await (async () => {
-const { moved: moved, posted: posted } = partsOfThisVersion['src/shared/domain/letter.ts'];
-const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
-const { afterAlarm: afterAlarm } = partsOfThisVersion['src/talk/domain/alarm.ts'];
-/** What a person wrote to the coordinator, with the signature under it, and how far the letter with it has come. */
-/** What came from the thread of the coordinator. `typed`: the person typed it there, and no key signed it. `answered`: the last message of a turn in which they wrote. `told`: the coordinator put it into the talk by itself. */
-const EMPTY       = { words: [], told: [], alarms: [] };
-const change = (book      , { person, id }                                , how                                )       => ({ ...book, words: book.words.map((one) => one.person === person && one.id === id ? { ...one, ...how(one) } : one) });
-function after(book      , line      )       {
-  switch (line.kind) {
-    case 'said': return { ...book, words: [...book.words, { person: line.person, id: line.id, text: line.text, signed: line.signed, at: line.at, post: posted(line.at) }] };
-    case 'got': return change(book, line, ({ post }) => ({ post: { ...post, state: 'ended', at: line.at } }));
-    case 'letter': return change(book, line, ({ post }) => ({ post: moved(post, line) }));
-    case 'again': return book;
-    case 'told': return { ...book, told: [...book.told, { by: 'told', id: line.id, at: line.at, text: line.text, files: [] }] };
-    case 'typed': case 'answered': return { ...book, told: [...book.told, { by: line.kind, id: line.id, at: line.at, text: line.text, files: line.files }] };
-    case 'alarm': case 'over': return { ...book, alarms: afterAlarm(book.alarms, line) };
-  }
-}
-const wordsIn = (book      , person        , id        ) => book.words.find((one) => one.person === person && one.id === id) ?? null;
-/** The name of a letter with words counts them from the first. */
-const markOf = (n        ) => `W${n + 1}`;
-const byMark = (book      , mark        )               => book.words.find((_, n) => markOf(n) === mark) ?? null;
-/** When it stood in the thread, or null. */
-const arrivedAt = ({ post }       ) => post.state === 'ended' ? post.at : null;
-/** Whether they lie here for so long that the page says what they wait for. Whoever comes for them later still brings them. */
-const waitsLong = (one       , now        ) => arrivedAt(one) === null && between(one.at, now) >= MINUTE;
-/** The files of this person that the coordinator does not have yet. */
-const filesUnheard = (book      , isTheirs                             ) => book.words.filter((one) => isTheirs(one.person) && arrivedAt(one) === null).flatMap(({ text }) => text.files);
-/** Until when the thread of the coordinator has been read, or null when nothing came from there yet. */
-const readUntil = (book      )                => book.told.reduce               ((last, { by, at }) => by !== 'told' && (last === null || at > last) ? at : last, null);
-return { EMPTY, after, wordsIn, markOf, byMark, arrivedAt, waitsLong, filesUnheard, readUntil };
+/** Writes down that the turns which got words have ended, each way once. `on`: the computer that says it, and `lead`: that of the coordinator. */
+const ends = (talk      , turns                 , { on, thread, lead, now }                                                                  )                        => talk.decide((book) => done(heardIn(book, turns, { on, thread, lead, now })));
+/** What an agent wrote to words after their turn, from the thread that got them or the one that took its place. The same call puts it there once. */
+const replied = (talk      , { mark, words, thread, id }                                                                                                , { on, lead, now, isFull, isOpen }                                                                                                                                                                                        )                        => talk.decide((book)                          => {
+  const one = byMark(book, mark);
+  const its = one && threadOf(one, lead);
+  if (!one || !its || its.on !== on) return refuse('gone');
+  if (!thread || (thread.id !== its.thread && (thread.title !== its.title || isOpen(its.thread)))) return refuse('not-yours');
+  const same = book.replied.find((each) => each.id === id);
+  if (same) return same.mark === mark && same.text === words ? done([]) : refuse('other-call');
+  return isFull ? refuse('no-room') : done([{ kind: 'replied', at: now, id, mark, text: words, files: [] }]);
+});
+return { hear, tell, ends, replied };
 })();
 partsOfThisVersion['src/talk/acts/letters.ts'] = await (async () => {
 const { holderOf: holderOf, moved: moved } = partsOfThisVersion['src/shared/domain/letter.ts'];
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
-const { byMark: byMark } = partsOfThisVersion['src/talk/domain/book.ts'];
+const { byMark: byMark, wordsIn: wordsIn } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** Writes down what became of a letter with words. The same twice changes nothing, and of two that would write it into the thread the first one does. */
-async function carried(talk      , mark        , became        )                                                                              {
+async function carried(talk      , mark        , became        , asker                            = became)                                                                              {
   let holder                              = null;
   const came = await talk.decide((book) => {
     const one = byMark(book, mark);
     if (!one) return refuse('gone');
     const { post } = one;
-    if (became.became === 'begun' && post.state === 'ended' && (post.on !== became.on || post.by !== became.by)) return refuse('ended');
-    holder = became.became === 'released' ? null : holderOf(post, became);
+    if (became.became === 'begun' && (post.state === 'taken-back' || (post.state === 'ended' && (post.on !== became.on || post.by !== became.by)))) return refuse('ended');
+    holder = became.became === 'released' ? null : holderOf(post, asker);
     if (holder) return refuse('begun');
     return done(moved(post, became) === post ? [] : [{ kind: 'letter', person: one.person, id: one.id, ...became }]);
   });
   return came.ok || holder === null ? came : { ...came, holder };
 }
-return { carried };
+/** Takes words back, as long as no computer has begun to write them into a thread. */
+const takeBack = (talk      , person        , id        , now        )                        => talk.decide((book) => {
+  const one = wordsIn(book, person, id);
+  if (!one) return refuse('gone');
+  if (one.post.state === 'taken-back') return done([]);
+  return one.post.state === 'waits' ? done([{ kind: 'letter', person, id, became: 'taken-back', at: now, on: null, by: null, thread: null, doubt: null }]) : refuse('ended');
+});
+return { carried, takeBack };
 })();
 partsOfThisVersion['src/talk/domain/handed.ts'] = await (async () => {
 const { isOf: isOf, isText: isText, isWhole: isWhole, listOf: listOf, orNull: orNull } = partsOfThisVersion['src/shared/domain/fits.ts'];
@@ -6665,7 +7200,8 @@ const { isOf: isOf, isText: isText, isWhole: isWhole, listOf: listOf, orNull: or
 const isWords       = (one) => isText(one) && (one          ).isWellFormed();
 const orAbsent = (fits      )       => (one) => one === undefined || fits(one);
 const SAID = isOf({ words: orNull(isWords), files: listOf(isOf({ sha256: isWords, bytes: isWhole, name: isWords, type: orAbsent(isWords), says: orAbsent(orNull(isWords)) })) });
-const FIELDS = ['do', 'id', 'words', 'files'];
+const FIELDS = ['do', 'id', 'words', 'files', 'to'];
+const TO = isOf({ on: isWords, thread: isWords });
 /** What an open page of 0.1.8 sends: a signed text. Of it count the words and the files, and nothing else. */
 const SIGNED = isOf({ proof: isOf({ text: isOf({}) }) });
 /** The words in what came, or null when it has not the form of them. */
@@ -6675,9 +7211,11 @@ function saidIn(one         )              {
   const isSigned = came['proof'] !== undefined;
   if (isSigned ? !SIGNED(came) || came['words'] !== undefined || came['files'] !== undefined : Object.keys(came).some((name) => !FIELDS.includes(name))) return null;
   const said = isSigned ? (came['proof']                     ).text : came;
-  if (!SAID(said)) return null;
+  const to = came['to'];
+  if (!SAID(said) || (to !== undefined && !TO(to))) return null;
   const { words, files } = said                                 ;
-  return { id: came.id, words, files };
+  const { on, thread } = (to ?? {})                                    ;
+  return { id: came.id, words, files, ...on === undefined || thread === undefined ? {} : { to: { on, thread } } };
 }
 return { saidIn };
 })();
@@ -6694,16 +7232,20 @@ function unreadable()       {
 }
 /** Words are kept in the form of an answer, for a desk and a print that are those of no question. */
 const [DESK, NO_QUESTION] = ['front-desk', `1:${'0'.repeat(64)}`];
-/** Words to the coordinator, under no key. The same name once more gets the same reply. */
-async function say(talk      , who      , came         , { isLed, now, hasFiles, isFull, takesFiles }        )                        {
+/** Words to the coordinator, or to the thread that they name, under no key. The same name once more gets the same reply. */
+async function say(talk      , who      , came         , { isLed, now, hasFiles, isFull, takesFiles, thread }        )                        {
   const handed = saidIn(came);
-  if (!handed || !who.runsThePage || !isLed || who.name === null) return refuse('bad-call');
+  if (!handed || !who.runsThePage || who.name === null || (handed.to ? handed.files.length > 0 || handed.words === null : !isLed)) return refuse('bad-call');
   const { id } = handed;
   const text = answerText({ desk: DESK, area: null, item: 'say', kind: 'say', print: NO_QUESTION, pick: null, agreed: null, words: handed.words, files: handed.files           , person: who.name, key: 'none', at: momentOf(Date.parse(now)) })                 ;
   const said = (book      )                          => {
     const same = book.words.find((one) => one.id === id);
-    if (same) return isOwn(who, same.person) && same.text.words === text.words ? done([]) : refuse('bad-call');
-    return isFull || !takesFiles(text.files) ? refuse('no-room') : done([{ kind: 'said', at: now, id, person: text.person, text, signed: { key: 'none', proof: {} } }]);
+    if (same) return isOwn(who, same.person) && same.text.words === text.words && same.to?.id === handed.to?.thread ? done([]) : refuse('bad-call');
+    if (isFull || !takesFiles(text.files)) return refuse('no-room');
+    const line = { at: now, id, person: text.person, text, signed: { key: 'none', proof: {} } };
+    if (!handed.to) return done([{ kind: 'said', ...line }]);
+    const to = thread?.(handed.to.on, handed.to.thread) ?? null;
+    return to ? done([{ kind: 'wrote', ...line, to }]) : refuse('gone');
   };
   const first = said(talk.book);
   if (!first.ok) return first;
@@ -6713,14 +7255,18 @@ async function say(talk      , who      , came         , { isLed, now, hasFiles,
 return { unreadable, say };
 })();
 partsOfThisVersion['src/talk/forms/talk.ts'] = await (async () => {
-const { anObject: anObject, isOf: isOf, isText: isText, isYesOrNo: isYesOrNo, listOf: listOf, oneOf: oneOf, orNull: orNull } = partsOfThisVersion['src/shared/domain/fits.ts'];
+const { anObject: anObject, isOf: isOf, isText: isText, isWhole: isWhole, isYesOrNo: isYesOrNo, listOf: listOf, oneOf: oneOf, orNull: orNull } = partsOfThisVersion['src/shared/domain/fits.ts'];
 const { BECAME: BECAME } = partsOfThisVersion['src/shared/domain/letter.ts'];
 const { linesOf: linesOf } = partsOfThisVersion['src/shared/domain/lines.ts'];
 const FORM = 1;
 const NAMED = { person: isText, id: isText };
+const SAID = { ...NAMED, text: isOf({ words: orNull(isText), files: listOf(anObject), key: isText, at: isText }), signed: anObject };
 const FROM_THERE = { id: isText, text: isText, files: listOf(isText) };
 const { write: writeLine, read: readLine } = linesOf      (FORM, {
-  said: { ...NAMED, text: isOf({ words: orNull(isText), files: listOf(anObject), key: isText, at: isText }), signed: anObject },
+  said: SAID,
+  wrote: { ...SAID, to: isOf({ id: isText, title: isText, on: isText }) },
+  heard: { mark: isText, message: orNull(isText), end: oneOf('ended', 'stopped', 'cancelled', 'answered'), thread: isText, on: isText },
+  replied: { id: isText, mark: isText, text: isText, files: listOf(isOf({ sha256: isText, bytes: isWhole, name: isText })) },
   got: NAMED, again: NAMED,
   letter: { ...NAMED, became: oneOf(...BECAME), on: orNull(isText), by: orNull(isText), thread: orNull(isOf({ id: isText, title: isText })), doubt: orNull(isText) },
   told: { id: isText, text: isText },
@@ -6732,7 +7278,179 @@ return { FORM, writeLine, readLine };
 })();
 partsOfThisVersion['src/talk/offers.ts'] = await (async () => {
 
-return { alarm: partsOfThisVersion['src/talk/acts/alarm.ts'].alarm, over: partsOfThisVersion['src/talk/acts/alarm.ts'].over, hear: partsOfThisVersion['src/talk/acts/hear.ts'].hear, tell: partsOfThisVersion['src/talk/acts/hear.ts'].tell, carriedWords: partsOfThisVersion['src/talk/acts/letters.ts'].carried, say: partsOfThisVersion['src/talk/acts/say.ts'].say, unreadable: partsOfThisVersion['src/talk/acts/say.ts'].unreadable, afterTalk: partsOfThisVersion['src/talk/domain/book.ts'].after, arrivedAt: partsOfThisVersion['src/talk/domain/book.ts'].arrivedAt, NO_TALK: partsOfThisVersion['src/talk/domain/book.ts'].EMPTY, filesUnheard: partsOfThisVersion['src/talk/domain/book.ts'].filesUnheard, readUntil: partsOfThisVersion['src/talk/domain/book.ts'].readUntil, readTalk: partsOfThisVersion['src/talk/forms/talk.ts'].readLine, writeTalk: partsOfThisVersion['src/talk/forms/talk.ts'].writeLine };
+return { alarm: partsOfThisVersion['src/talk/acts/alarm.ts'].alarm, over: partsOfThisVersion['src/talk/acts/alarm.ts'].over, ends: partsOfThisVersion['src/talk/acts/hear.ts'].ends, hear: partsOfThisVersion['src/talk/acts/hear.ts'].hear, replied: partsOfThisVersion['src/talk/acts/hear.ts'].replied, tell: partsOfThisVersion['src/talk/acts/hear.ts'].tell, carriedWords: partsOfThisVersion['src/talk/acts/letters.ts'].carried, takeBackWords: partsOfThisVersion['src/talk/acts/letters.ts'].takeBack, say: partsOfThisVersion['src/talk/acts/say.ts'].say, unreadable: partsOfThisVersion['src/talk/acts/say.ts'].unreadable, FORGOTTEN: partsOfThisVersion['src/talk/domain/agents.ts'].FORGOTTEN, isTheirThread: partsOfThisVersion['src/talk/domain/agents.ts'].isTheirThread, keyOf: partsOfThisVersion['src/talk/domain/agents.ts'].keyOf, listed: partsOfThisVersion['src/talk/domain/agents.ts'].listed, listens: partsOfThisVersion['src/talk/domain/agents.ts'].listens, readIn: partsOfThisVersion['src/talk/domain/agents.ts'].readIn, rowIn: partsOfThisVersion['src/talk/domain/agents.ts'].rowIn, wanted: partsOfThisVersion['src/talk/domain/agents.ts'].wanted, afterTalk: partsOfThisVersion['src/talk/domain/book.ts'].after, arrivedAt: partsOfThisVersion['src/talk/domain/book.ts'].arrivedAt, NO_TALK: partsOfThisVersion['src/talk/domain/book.ts'].EMPTY, wordsByMark: partsOfThisVersion['src/talk/domain/book.ts'].byMark, filesUnheard: partsOfThisVersion['src/talk/domain/book.ts'].filesUnheard, readUntil: partsOfThisVersion['src/talk/domain/book.ts'].readUntil, threadOf: partsOfThisVersion['src/talk/domain/book.ts'].threadOf, wordsIn: partsOfThisVersion['src/talk/domain/book.ts'].wordsIn, readTalk: partsOfThisVersion['src/talk/forms/talk.ts'].readLine, writeTalk: partsOfThisVersion['src/talk/forms/talk.ts'].writeLine };
+})();
+partsOfThisVersion['src/talk/views/agents.ts'] = await (async () => {
+const { isOwn: isOwn } = partsOfThisVersion['src/people/offers.ts'];
+const { isMoved: isMoved, isUnheard: isUnheard } = partsOfThisVersion['src/shared/domain/letter.ts'];
+const { later: later, latest: latest, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
+const { keyOf: keyOf, rowIn: rowIn } = partsOfThisVersion['src/talk/domain/agents.ts'];
+const { arrivedAt: arrivedAt, markOf: markOf, threadOf: threadOf } = partsOfThisVersion['src/talk/domain/book.ts'];
+/** What the desk knows beside the journal. `silent`: since when a computer says nothing, or null. `opened`: whether the person has read this. */
+/** An answer has this many characters when the rest stands only in T3. */
+const CUT_AT = 20_000;
+const ONE_CALL_MS = 10 * MINUTE;
+const CALLS_MS = 24 * 60 * MINUTE;
+/** Each thing that an agent wrote for words of this person, the oldest first, by what the journal says of it. */
+function answersOf(who      , book      , lead                ) {
+  const mine = new Map(book.words.flatMap((one, n) => { const its = isOwn(who, one.person) ? threadOf(one, lead) : null; return its ? [[markOf(n), its]         ] : []; }));
+  return [...book.heard.filter(({ end, message }) => (end === 'ended' && message !== null) || end === 'answered'), ...book.replied]
+    .flatMap(({ mark, at }) => { const its = mine.get(mark); return its ? [{ mark, at, ...its }] : []; })
+    .toSorted((one, other) => one.at.localeCompare(other.at));
+}
+const newsOf = ({ mark, at }                              ) => `talk ${mark} ${at}`;
+/** What has not been read in one talk, by the names under which it is read. */
+const unreadIn = (who      , book      , { lead, opened }                                 , { on, thread }      ) =>
+  !who.runsThePage ? [] : answersOf(who, book, lead).filter((one) => one.on === on && one.thread === thread && !opened(newsOf(one))).map(newsOf);
+/** The same in the talk of before with the coordinator. */
+const unreadOld = (who      , book      , { lead, opened, now }                                         ) =>
+  !who.runsThePage || !lead ? [] : [...heardFrom(book, { opened, now }).map(({ name }) => name), ...answersOf(who, book, lead).filter((one) => one.on === lead.on && one.title === lead.title && !opened(newsOf(one))).map(newsOf)];
+/** The words for whose answers somebody can be called, each with the first of the answers that came shortly after one another. */
+function callsFor(who      , book      , { lead, opened, now }                                         ) {
+  if (!who.runsThePage) return [];
+  const all = answersOf(who, book, lead).filter((one) => !opened(newsOf(one)) && one.at > later(now, -CALLS_MS));
+  return [...new Set(all.map(({ mark }) => mark))].map((mark) => {
+    const these = all.filter((one) => one.mark === mark);
+    const { on, thread, title } = these.at(-1) ;
+    return { mark, title, talk: keyOf(on, thread), burst: these.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '') };
+  });
+}
+/** The thread of the coordinator: the first in the list with its title, for a computer names the newest of one title first. */
+const coordinatorIn = (memory        , lead                ) => lead && memory.lists.get(lead.on)?.rows.find(({ title, child, closed }) => title === lead.title && child === false && closed === false) || null;
+/** The names under which what came from the thread of the coordinator is read, of the last day. */
+const heardFrom = (book      , { opened, now }                                ) =>
+  book.told.filter(({ by, at }) => by !== 'typed' && at > later(now, -CALLS_MS)).map(({ id, at }) => ({ name: `talk coordinator ${id}`, at })).filter(({ name }) => !opened(name));
+const NEVER_OLD                 = {};
+/** The threads with which the page may talk, in the groups of T3, or null when no computer lets it. */
+function agentsFor(who      , book      , around        ) {
+  const { memory, lead, silent } = around;
+  if (!who.runsThePage || memory.talks.size === 0) return null;
+  const lists = [...memory.lists].filter(([on]) => memory.talks.has(on));
+  const unread = answersOf(who, book, lead).filter((one) => !around.opened(newsOf(one)));
+  const written = book.words.flatMap((one) => { const its = isOwn(who, one.person) ? threadOf(one, lead) : null; return its ? [{ ...its, at: one.at }] : []; });
+  const shown = lists.flatMap(([on, { rows }]) => rows.filter(({ child, closed }) => child === false && closed === false).map((row) => ({ on, row })));
+  const rows = shown.map(({ on, row }) => {
+    const isCoordinator = lead?.on === on && row === coordinatorIn(memory, lead);
+    const isIt = (one      ) => one.on === on && one.thread === row.id;
+    const talked = written.filter(isIt).reduce               ((last, { at }) => last === null ? at : latest(last, at), row.talked);
+    return {
+      group: row.group, value: {
+        on, thread: row.id, title: row.title, lead: row.lead, works: silent(on) === null ? row.working : null, talked,
+        answered: unread.filter(isIt).at(-1)?.at ?? null, closed: row.closed, twin: shown.some((other) => other.row !== row && other.row.title === row.title),
+        ...isCoordinator && { coordinator: true }, ...NEVER_OLD,
+      },
+    };
+  });
+  /** A coordinator without a row here keeps one, which leads to the talk of before. */
+  if (lead && !rows.some(({ value }) => 'coordinator' in value)) {
+    const talked = book.words.filter((one) => isOwn(who, one.person) && one.to === null).at(-1)?.at ?? null;
+    const answered = [...heardFrom(book, around), ...unread.filter(({ on, title }) => on === lead.on && title === lead.title)].map(({ at }) => at).toSorted().at(-1) ?? null;
+    rows.push({ group: null, value: { on: lead.on, thread: '', title: lead.title, lead: true, works: null, talked, answered, closed: false, twin: false, coordinator: true, old: true } });
+  }
+  const latestFirst = (one     , other     ) => (other.talked ?? '').localeCompare(one.talked ?? '');
+  const order = (one     , other     ) => Number(other.lead) - Number(one.lead) || latestFirst(one, other) || one.title.localeCompare(other.title);
+  const groups = [...new Set(rows.map(({ group }) => group?.id ?? null))].map((id) => {
+    const these = rows.filter(({ group }) => (group?.id ?? null) === id);
+    return { id, name: these[0]?.group?.name ?? null, talked: these.map(({ value }) => value.talked ?? '').toSorted().at(-1) ?? '', rows: these.map(({ value }) => value).toSorted(order) };
+  }).toSorted((one, other) => Number(one.id === null) - Number(other.id === null) || other.talked.localeCompare(one.talked));
+  return {
+    read: lists.map(([, { at }]) => at).toSorted()[0] ?? null,
+    silent: [...memory.talks.keys()].flatMap((on) => { const since = silent(on); return since === null ? [] : [{ on, since }]; }),
+    groups: groups.map(({ name, rows: inside }) => ({ name, rows: inside })),
+  };
+}
+/** What Maya puts under a message of the person, which the page does not show. */
+function ofMaya(by                  , text        )                                                    {
+  const lines = text.split('\n');
+  const last = lines.at(-1) ?? '';
+  if (!last.startsWith('[maya] ')) return { by, text };
+  return { by: last.startsWith('[maya] Spoken') ? 'spoken' : 'maya', text: lines.slice(0, -1).join('\n').trimEnd() };
+}
+const FOR_MAYA = /^\[(place [^\]:\n]+|choices): [^\n]*\]$/;
+/** And what an answer to her ends with, only as its last lines and only in exactly that form. */
+function withoutHers(text        ) {
+  const lines = text.split('\n');
+  while (lines.length > 0 && FOR_MAYA.test(lines.at(-1) ?? '')) lines.pop();
+  return lines.join('\n').trimEnd();
+}
+function wayOf(one       , mark        , on        , turns                 , book      , { silent, now }        , asks         )      {
+  const { post } = one;
+  const way = (state              , since = post.at)      => ({ state, since, on });
+  const arrived = arrivedAt(one);
+  if (isMoved(post)) return way('moved', post.lost ?? post.at);
+  if (post.lost !== null) return way('gone', post.lost);
+  if (arrived === null) {
+    const since = silent(on);
+    return since !== null ? way('silent', since) : isUnheard(post, now) ? way('unsure') : asks ? way('asks') : way('on-way', post.at);
+  }
+  const turn = turns.find(({ said }) => said.some((each) => each.mark === mark));
+  const heard = book.heard.findLast((each) => each.mark === mark);
+  if (turn?.said.some((each) => each.mark === mark && each.answered) || heard?.end === 'answered') return way('answered-there', arrived);
+  if (turn?.state === 'waits') return way('next', arrived);
+  if (turn?.state === 'held') return way('held', arrived);
+  if (turn ? turn.state === 'cancelled' : heard?.end === 'cancelled') return way('dropped', arrived);
+  return way('in', arrived);
+}
+/** One talk, as it is open on the page. `asks`: the questions that wait from this thread. */
+function agentFor(who      , book      , around        , want             , asks                   ) {
+  const { memory, lead, silent } = around;
+  if (!who.runsThePage || memory.talks.size === 0 || !want || want.thread === '') return null;
+  const { on, thread } = want;
+  const row             = rowIn(memory, on, thread);
+  const read = memory.reads.get(keyOf(on, thread)) ?? null;
+  const turns = read?.turns ?? [];
+  const isCoordinator = lead?.on === on && row !== null && row === coordinatorIn(memory, lead);
+  const words = book.words.flatMap((one, n) => {
+    const its = threadOf(one, lead);
+    const isHere = its ? its.on === on && its.thread === thread : isCoordinator && one.to === null;
+    return isHere && isOwn(who, one.person) && one.post.state !== 'taken-back' ? [{ one, mark: markOf(n), title: its?.title ?? lead?.title ?? '' }] : [];
+  });
+  /** Words that named this thread and went to the one that took its place. */
+  const named = book.words.find((one) => one.to?.on === on && one.to.id === thread && isOwn(who, one.person));
+  const moved = words.find(({ one }) => isMoved(one.post))?.one.post ?? null;
+  const lost = words.some(({ one }) => one.post.lost !== null && !isMoved(one.post));
+  const movedOn = moved && [...memory.talks].find(([, environment]) => environment === moved.on)?.[0];
+  const hasList = memory.lists.has(on);
+  const state = row ? row.closed === false ? 'open'          : 'closed'          : moved ? 'moved'          : lost || (words.length === 0 && !named && !read) ? 'gone'          : hasList ? 'closed'          : 'open'         ;
+  const successor = words.find(({ one }) => one.to !== null && one.to.id !== thread)?.one;
+  const replaced = successor?.post.at ?? null;
+  const entries          = words.map(({ one, mark }) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', by: 'page', way: wayOf(one, mark, on, turns, book, around, row?.asks === true), ...isCoordinator && { files: one.text.files.map(({ name }) => ({ name })) } }));
+  /** What the desk heard from the coordinator before it showed threads stands there once. */
+  const before = isCoordinator ? book.told : [];
+  for (const { by, id, at, text, files } of before) entries.push(by === 'typed' ? { kind: 'mine', id, at, text, by: 'typed', way: null, files: files.map((name) => ({ name })) } : { kind: 'answer', id, at, text, isCut: false, to: null });
+  const known = new Set(before.map(({ id }) => id));
+  const written = (kind                     , one                                          , isForMaya         ) => {
+    if (!known.has(one.id)) entries.push({ kind, id: one.id, at: one.at, text: isForMaya ? withoutHers(one.text) : one.text, isCut: one.text.length >= CUT_AT, to: null });
+  };
+  for (const turn of turns) {
+    let isForMaya = false;
+    for (const { id, at, by, text } of turn.said) {
+      if (by === 'page' || text === null) continue;
+      const said = ofMaya(by, text);
+      if (said.by === 'maya' || said.by === 'spoken') isForMaya = true;
+      if (!known.has(id)) entries.push({ kind: 'mine', id, at, text: said.text, by: said.by, way: null });
+    }
+    if (turn.before) written('before', turn.before, isForMaya);
+    if (turn.last) written('answer', turn.last, isForMaya);
+    else if (turn.state === 'ended') entries.push({ kind: 'nothing', at: turn.since });
+    if (turn.state === 'stopped') entries.push({ kind: 'stopped', at: turn.since });
+  }
+  for (const { id, at, mark, text } of book.replied) {
+    const to = words.find((each) => each.mark === mark)?.one.text.words;
+    if (to !== undefined) entries.push({ kind: 'later', id, at, text, isCut: false, to: to ?? '' });
+  }
+  const works = silent(on) !== null ? null : turns.find((turn) => turn.state === 'works')?.since ?? row?.working ?? null;
+  const sorted = entries.toSorted((one, other) => one.at.localeCompare(other.at));
+  if (works !== null) sorted.push({ kind: 'working', at: works });
+  for (const item of asks) sorted.push({ kind: 'asks', at: around.now, item });
+  return {
+    on, thread, title: row?.title ?? words.at(-1)?.title ?? named?.to?.title ?? '', state, ...isCoordinator && { coordinator: true },
+    movedTo: moved && movedOn && moved.thread ? { on: movedOn, thread: moved.thread.id } : null,
+    replaced, older: successor?.to ? { on: successor.to.on, thread: successor.to.id } : null, asOf: silent(on) === null ? null : read?.at ?? null,
+    entries: sorted.map((one) => one.kind === 'asks' ? { kind: one.kind, item: one.item } : one),
+  };
+}
+return { unreadIn, unreadOld, callsFor, agentsFor, agentFor };
 })();
 partsOfThisVersion['src/talk/views/alarms.ts'] = await (async () => {
 const { idOf: idOf, newsOf: newsOf } = partsOfThisVersion['src/talk/domain/alarm.ts'];
@@ -6749,28 +7467,34 @@ return { alarmsFor };
 })();
 partsOfThisVersion['src/talk/views/heard.ts'] = await (async () => {
 const { hasRight: hasRight, isOfArea: isOfArea } = partsOfThisVersion['src/people/offers.ts'];
-const { wayOf: wayOf } = partsOfThisVersion['src/shared/domain/letter.ts'];
-const { arrivedAt: arrivedAt, byMark: byMark, markOf: markOf } = partsOfThisVersion['src/talk/domain/book.ts'];
+const { isMoved: isMoved, wayOf: wayOf } = partsOfThisVersion['src/shared/domain/letter.ts'];
+const { arrivedAt: arrivedAt, byMark: byMark, isForCoordinator: isForCoordinator, markOf: markOf } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** The area to which the talk belongs, and the thread that coordinates it: its title, and the computer where it works. */
 /** Whether this is the computer where the coordinator works. What it hears no other one does. */
 const isWhereTheyTalk = (who      , { area, on }      ) => isOfArea(who, area) && who.computer === on;
 /** What people wrote to the coordinator, for a program on a computer of the area to which the talk belongs. */
 const wordsOf = (who      , book      , to      ) => !hasRight(who, 'answers') || !isOfArea(who, to.area) ? [] :
-  book.words.map(({ person, at, text, signed }, n) => ({ moment: at, heard: { mark: markOf(n), person, at, question: null, to: { id: null, title: to.title }, proof: { text, signed }, ended: null, use: null, replies: [] } }));
-/** The letters with words that have not arrived. `counts`: whether the key that signed them still does; what a key signed that has ended since stays here. */
-const wordLettersFor = (who      , book      , to      , counts                           ) => !isWhereTheyTalk(who, to) ? [] :
-  book.words.flatMap((one, n) => arrivedAt(one) !== null || !counts(one) ? [] : [{ kind: 'words'         , mark: markOf(n), at: one.at, way: wayOf(one.post), to: { id: null, title: to.title }, person: one.person, proof: { text: one.text, signed: one.signed } }]);
-/** These words, for whoever wants to read them once more where the coordinator works. */
-function oneOf(who      , book      , to      , mark        ) {
-  const one = isWhereTheyTalk(who, to) ? byMark(book, mark) : null;
-  return one && { mark, person: one.person, at: one.at, proof: { text: one.text, signed: one.signed } };
+  book.words.flatMap((one, n) => !isForCoordinator(one) ? [] : [{ moment: one.at, heard: { mark: markOf(n), person: one.person, at: one.at, question: null, to: { id: null, title: to.title }, proof: { text: one.text, signed: one.signed }, ended: null, use: null, replies: [] } }]);
+/** The letters with words that have not arrived: those to the coordinator for its computer, and those to a thread for the computer where that works, when `isOfThePage` says that it is of the area of the talk.
+ * `counts`: whether the key that signed them still does; what a key signed that has ended since stays here. */
+const wordLettersFor = (who      , book      , lead             , counts                           , isOfThePage         ) =>
+  book.words.flatMap((one, n) => {
+    const to = one.to ? isOfThePage && who.computer === one.to.on && one.post.state !== 'taken-back' && !isMoved(one.post) ? { id: one.to.id, title: one.to.title } : null
+      : lead && isWhereTheyTalk(who, lead) && isForCoordinator(one) ? { id: null, title: lead.title } : null;
+    return !to || arrivedAt(one) !== null || !counts(one) ? [] : [{ kind: 'words'         , mark: markOf(n), at: one.at, way: wayOf(one.post), to, person: one.person, proof: { text: one.text, signed: one.signed } }];
+  });
+/** These words, for whoever wants to read them once more where they go. */
+function oneOf(who      , book      , lead             , mark        , isOfThePage         ) {
+  const one = byMark(book, mark);
+  const isTheirs = one && (one.to ? isOfThePage && who.computer === one.to.on : lead !== null && isWhereTheyTalk(who, lead) && isForCoordinator(one));
+  return one && isTheirs ? { mark, person: one.person, at: one.at, proof: { text: one.text, signed: one.signed } } : null;
 }
 return { isWhereTheyTalk, wordsOf, wordLettersFor, oneOf };
 })();
 partsOfThisVersion['src/talk/views/talk.ts'] = await (async () => {
 const { isOwn: isOwn } = partsOfThisVersion['src/people/offers.ts'];
 const { isUnheard: isUnheard, unwritten: unwritten } = partsOfThisVersion['src/shared/domain/letter.ts'];
-const { arrivedAt: arrivedAt, waitsLong: waitsLong } = partsOfThisVersion['src/talk/domain/book.ts'];
+const { arrivedAt: arrivedAt, isForCoordinator: isForCoordinator, waitsLong: waitsLong } = partsOfThisVersion['src/talk/domain/book.ts'];
 /** So much of the talk goes to the page, the newest. */
 const SHOWN_MOST = 200;
 /** The computer where the coordinator works, and since when it says nothing, or null while it speaks. */
@@ -6784,7 +7508,7 @@ const wayOf = (one       , place       , now        ) => {
 function talkFor(who      , { words, told }      , { place, works, now }                                                            ) {
   if (!who.runsThePage || place === null) return [];
   const all = [
-    ...words.filter(({ person }) => isOwn(who, person)).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) }         )),
+    ...words.filter((one) => isOwn(who, one.person) && isForCoordinator(one)).map((one) => ({ kind: 'mine', id: one.id, at: one.at, text: one.text.words ?? '', files: one.text.files.map(({ name }) => ({ name })), ...wayOf(one, place, now) }         )),
     ...told.map(({ by, id, at, text, files }) => by === 'typed' ? { kind: 'typed', id, at, text, files: files.map((name) => ({ name })) }          : { kind: 'coordinator', id, at, text }         ),
   ];
   return [...all.toSorted((one, other) => one.at.localeCompare(other.at)).slice(-SHOWN_MOST), ...works === null ? [] : [{ kind: 'working', id: 'working', at: works }         ]];
@@ -6807,7 +7531,7 @@ const { consistsOf: consistsOf, copyStands: copyStands, pieceNow: pieceNow } = p
 const { copyFor: copyFor, pieceOfAll: pieceOfAll } = partsOfThisVersion['src/copies/views/given.ts'];
 const { ask: ask, BRING: BRING, CALL: CALL, CALL_MOST: CALL_MOST, carriedEnd: carriedEnd, change: change, close: close, closedBy: closedBy, consentFor: consentFor, COPY_PIECE: COPY_PIECE, itemOf: itemOf, nextFor: nextFor, openFor: openFor, openQuestions: openQuestions, PIECE_OF: PIECE_OF, questionFor: questionFor, withdraw: withdraw } = partsOfThisVersion['src/questions/offers.ts'];
 const { closingsFor: closingsFor, countFor: countFor, foundFor: foundFor, listFor: listFor, toldTo: toldTo, wholeFor: wholeFor } = partsOfThisVersion['src/questions/views/told.ts'];
-const { waitingFor: waitingFor } = partsOfThisVersion['src/questions/views/waiting.ts'];
+const { overFor: overFor, waitingFor: waitingFor } = partsOfThisVersion['src/questions/views/waiting.ts'];
 const { isFinal: isFinal } = partsOfThisVersion['src/shared/both/answers.js'];
 const { agreesTo: agreesTo } = partsOfThisVersion['src/shared/both/text.js'];
 const { wallOf: wallOf } = partsOfThisVersion['src/shared/both/hours.js'];
@@ -6820,7 +7544,8 @@ const { between: between, DAY: DAY, HOUR: HOUR, later: later, MINUTE: MINUTE, SE
 const { done: done, refuse: refuse } = partsOfThisVersion['src/shared/domain/result.ts'];
 const { sumOf: sumOf } = partsOfThisVersion['src/shared/domain/sum.ts'];
 const { saysOf: saysBack } = partsOfThisVersion['src/shared/domain/went-back.ts'];
-const { afterTalk: afterTalk, alarm: alarm, arrivedAt: arrivedAt, carriedWords: carriedWords, filesUnheard: filesUnheard, hear: hear, NO_TALK: NO_TALK, over: over, readTalk: readTalk, readUntil: readUntil, say: say, tell: tell, unreadable: unreadable, writeTalk: writeTalk } = partsOfThisVersion['src/talk/offers.ts'];
+const { afterTalk: afterTalk, alarm: alarm, carriedWords: carriedWords, ends: ends, filesUnheard: filesUnheard, FORGOTTEN: FORGOTTEN, hear: hear, isTheirThread: isTheirThread, keyOf: keyOf, listed: listed, listens: listens, NO_TALK: NO_TALK, over: over, readIn: readIn, readTalk: readTalk, readUntil: readUntil, replied: replied, rowIn: rowIn, say: say, takeBackWords: takeBackWords, tell: tell, threadOf: threadOf, unreadable: unreadable, wanted: wanted, wordsByMark: wordsByMark, wordsIn: wordsIn, writeTalk: writeTalk } = partsOfThisVersion['src/talk/offers.ts'];
+const { agentFor: agentFor, agentsFor: agentsFor, callsFor: callsFor, unreadIn: unreadIn, unreadOld: unreadOld } = partsOfThisVersion['src/talk/views/agents.ts'];
 const { alarmsFor: alarmsFor } = partsOfThisVersion['src/talk/views/alarms.ts'];
 const { isWhereTheyTalk: isWhereTheyTalk, oneOf: oneOf, wordLettersFor: wordLettersFor, wordsOf: wordsOf } = partsOfThisVersion['src/talk/views/heard.ts'];
 const { talkFor: talkFor } = partsOfThisVersion['src/talk/views/talk.ts'];
@@ -6860,6 +7585,15 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   const lead = apart[0]?.coordinator ? { area: apart[0].name, ...apart[0].coordinator } : null;
   /** Its file is damaged, so there is none until somebody has mended that and started the desk anew. */
   let isTalkLost = false;
+  /** What the computers said of their threads. */
+  let memory         = FORGOTTEN;
+  /** When each talk was last open on a page, by the time that runs. */
+  const openTalks = new Map                                    ();
+  /** The computers whose last round said that the page may not talk with their threads. */
+  const mute = new Set        ();
+  /** The computers whose threads the page may talk with are of its own area. */
+  const isOfThePage = (who      ) => apart[0] !== undefined && isOfArea(who, apart[0].name);
+  const leading = lead && { on: lead.on, title: lead.title };
   let room       = 'enough';
   function standsWith(is      )       { if (is !== room) behind.room(room = is); }
   /** Every writing tells how it stands with the disk. */
@@ -6888,7 +7622,9 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   const isCoordinator = (who      , title                    ) => { const lead = areaOf(who)?.coordinator ?? null; return lead !== null && lead.on === who.computer && lead.title === title; };
   const isOfTheTalk = (mark        ) => mark.startsWith('W');
   const isTheirPlace = (who      ) => lead !== null && isWhereTheyTalk(who, lead);
-  const isOurs = (who      , mark        ) => isOfTheTalk(mark) ? isTheirPlace(who) : aboutOf(who, mark) !== null;
+  /** Whether words of this mark are for this computer to carry: those to a thread, or those to the coordinator. */
+  const carriesWords = (who      , mark        ) => { const one = wordsByMark(opened().talk.book, mark); return one?.to ? isOfThePage(who) && who.computer === one.to.on : isTheirPlace(who); };
+  const isOurs = (who      , mark        ) => isOfTheTalk(mark) ? carriesWords(who, mark) : aboutOf(who, mark) !== null;
   /** The question that a letter to its asker is about, for a computer of its area. */
   const aboutOf = (who      , mark        ) => questionFor(who, opened().questions.book, itemOf(mark) ?? '');
   const tickets = new Map                                              ();
@@ -6989,7 +7725,8 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     const who = person();
     if (who.name === null || behind.calls === null) return null;
     const { waiting, mine } = ownParts(who);
-    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who) }, behind.calls.says, zone, now());
+    const answered = callsFor(who, opened().talk.book, { lead: leading, now: now(), opened: (news) => readAt(opened().people.book, who, news) !== null });
+    return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who), answered }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who      ) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
   /** What comes of an alarm on the devices of whoever runs the page, each by its own hour. */
@@ -7001,16 +7738,43 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   /** The files of this person that wait here, for an agent or for the coordinator. */
   const filesFrom = (who      ) => { const isTheirs = (person        ) => isOwn(who, person); return [...filesWaitingFor(opened().answers.book, isTheirs), ...filesUnheard(opened().talk.book, isTheirs)]; };
   const takesFiles = (who      ) => (more                                              ) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
-  const partsFor = (who      , place         ) => ({ ...shownTo(who, place), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
+  /** The threads and the open talk, for whoever runs the page. */
+  function talksFor(who      , want             ) {
+    const { talk, people } = opened();
+    const at = now();
+    const around = { memory, lead: leading, now: at, silent: (on        ) => silentSince(heard, on, at), opened: (news        ) => readAt(people.book, who, news) !== null };
+    const asks = want ? unanswered(who).filter(({ thread, on }) => thread?.id === want.thread && on === want.on).map(({ asked }) => asked.item) : [];
+    return { agents: agentsFor(who, talk.book, around), agent: agentFor(who, talk.book, around, want, asks) };
+  }
+  /** Whoever has a talk open has read it, and the computer is asked for its turns. */
+  async function opensTalk(who      , want      )                {
+    /** No thread is named for the talk of before with the coordinator. */
+    const isOld = want.thread === '';
+    if (!isOld) openTalks.set(keyOf(want.on, want.thread), { want, at: clock.passed() });
+    const around = { lead: leading, now: now(), opened: (one        ) => readAt(opened().people.book, who, one) !== null };
+    for (const news of isOld ? unreadOld(who, opened().talk.book, around) : unreadIn(who, opened().talk.book, around, want)) await read(opened().people, who, news, now());
+  }
+  /** Where words that name a thread go, when that takes any. */
+  function threadFor(on        , id        ) {
+    if (!apart[0] || ![...named.values()].some((one) => one.name === on && one.area === apart[0] .name)) return null;
+    const row = rowIn(memory, on, id);
+    if (row) return row.child === false && row.closed === false ? { id, title: row.title, on } : null;
+    const known = opened().talk.book.words.map((one) => threadOf(one, leading)).find((one) => one?.on === on && one.thread === id);
+    /** Before the list of a computer has come, nobody knows that the thread is gone, so the computer decides. */
+    return memory.lists.has(on) || mute.has(on) ? null : { id, title: known?.title ?? '', on };
+  }
+  const partsFor = (who      , place         , about         ) => ({ ...shownTo(who, place, about), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
   /** The sum by which the page knows the place where this desk calls it: what it says of that switch in `calls.has`. */
   const placeOf = (place         ) => isText(place) ? opened().calls?.book.find(({ to, zone }) => sumOf(`${to.endpoint}\n${zone}`) === place)?.id : undefined;
-  function shownTo(who      , place          = null) {
+  function shownTo(who      , place          = null, about          = null) {
     const { talk, calls } = opened();
     const at = now();
     const { waiting, mine } = ownParts(who);
+    const over = overFor(who, opened().questions.book, ownFor(who, opened().answers.book, at), about);
+    const older = over?.ended && !waiting.ended.some(({ item }) => item === over.ended?.item) ? [over.ended] : [];
     return {
-      ...waiting, at, address: new URL(pages[0]).host, runs: runner(),
-      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
+      ...waiting, over: over?.item ?? null, at, address: new URL(pages[0]).host, runs: runner(),
+      calls: calls && behind.calls && switchFor(who, calls.book, behind.calls.key, placeOf(place)), ended: [...waiting.ended, ...older, ...mine.ended], log: [...mine.log, ...talkFor(who, talk.book, { place: lead && { on: lead.on, silent: silentSince(heard, lead.on, at) }, works: lead && worksSince(heard, lead.on, at), now: at })], isLed: lead !== null, noTalk: isTalkLost ? name : null, news: mine.news, alarms: alarmsOf(who).map(({ news: _, night: __, ...one }) => one), computers: who.runsThePage && machines?.isThere === true,
     };
   }
   const newsFor = (who      ) => ownParts(who).mine.news.map(({ id }) => id);
@@ -7018,7 +7782,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   const newsBy = (who      , id        )                => alarmsOf(who).find((one) => one.id === id)?.news ?? (newsFor(who).includes(id) ? id : null);
   /** What a person can do with one thing that they name. */
   const NAMED                                                                   = {
-    'take-back': (who, id) => takeBack(opened().answers, who, id, now()),
+    'take-back': async (who, id) => who.name !== null && wordsIn(opened().talk.book, who.name, id) ? takeBackWords(opened().talk, who.name, id, now()) : takeBack(opened().answers, who, id, now()),
     opened: async (who, id) => {
       if (answerNamed(opened().answers.book, id)) return open(opened().answers, who, id, now());
       const news = newsBy(who, id);
@@ -7037,7 +7801,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     async 'put-off'(who, { item, until }) { return isText(item) && isText(until) ? putOff(opened().answers, who, asksNow(who, item), `${until}`, { now: now(), tells: questionFor(who, opened().questions.book, `${item}`)?.thread != null }) : refuse('bad-call'); },
     async 'bring-back'(who, { item }) { const one = asksNow(who, item); return one ? bringBack(opened().answers, who, one, now()) : refuse('bad-call'); },
     async say(who, handed) {
-      return say(opened().talk, who, handed, { isLed: lead !== null, now: now(), hasFiles: hasFiles(who), isFull: await isFull(), takesFiles: takesFiles(who) });
+      return say(opened().talk, who, handed, { isLed: lead !== null, now: now(), hasFiles: hasFiles(who), isFull: await isFull(), takesFiles: takesFiles(who), thread: threadFor });
     },
     async 'call-me'(who, { device, zone }) {
       const { calls } = opened();
@@ -7087,7 +7851,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     return partOf(files, sha256, Number(from), Number(bytes));
   }
   /** The files that nobody needs any more now. */
-  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, talk.book.words.map(({ at, text }) => ({ at, files: text.files })), later(now(), -KEPT_MS)); };
+  const worn = () => { const { answers, questions, talk } = opened(); return wornOut({ answers: answers.book, questions: questions.book }, [...talk.book.words.map(({ at, text }) => ({ at, files: text.files })), ...talk.book.replied], later(now(), -KEPT_MS)); };
   /** What nothing names goes too: it came for an answer that was never given. While nobody can read the talk, nobody knows which files it names. */
   async function clearsFiles()                {
     if (isTalkLost) return;
@@ -7099,7 +7863,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   /** Whether something that was taken in names this file. */
   function isKept(sha256        )          {
     const { answers, questions, talk } = opened();
-    const own = [...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files);
+    const own = [...[...everyAnswer(answers.book), ...talk.book.words].map(({ text }) => text.files), ...talk.book.replied.map(({ files }) => files)];
     const asked = [...everyAnswer(answers.book).map(({ question }) => question), ...[...questions.book.questions.values()].map((one) => one.asked)].map(({ shown }) => shown.files);
     return [...own, ...asked].some((files) => files.some((file) => file.sha256 === sha256));
   }
@@ -7115,7 +7879,7 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     named() {
       const { answers, questions, talk } = opened();
       const all = everyAnswer(answers.book);
-      return [...talk.book.words.map(({ text }) => text), ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
+      return [...talk.book.words.map(({ text }) => text), ...talk.book.replied, ...all.map(({ text }) => text), ...[...questions.book.questions.values()].map(({ asked }) => asked.shown), ...all.map(({ question }) => question.shown)].flatMap((one) => one.files);
     },
   };
   /** The last good copy, by what the other computer said, and since when this desk waits for one. */
@@ -7205,7 +7969,20 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     async find(who, call) { return done(foundFor(who, opened().questions.book.questions.values(), call, (item) => shortFor(who, opened().answers.book, item))); },
     async say(who, call, { on, id }) { return who.area === lead?.area && isCoordinator(who, call.thread.title) ? quiet(await tell(opened().talk, { id: `${on} ${id}`, text: call.text }, { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
     async talk(who, { said }) { return isTheirPlace(who) ? quiet(await hear(opened().talk, said.map(({ text, ...one }) => ({ ...one, text: text ?? '' })), { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
-    async words(who, { mark }) { const one = lead && oneOf(who, opened().talk.book, lead, mark); return one ? done(one) : refuse('gone'); },
+    async threads(who, { rows }) {
+      if (!isOfThePage(who) || !memory.talks.has(who.computer ?? '')) return refuse('gone');
+      memory = listed(memory, who.computer ?? '', rows, now());
+      return done({});
+    },
+    async turns(who, { thread, turns, earlier }) {
+      const on = who.computer ?? '';
+      if (!isOfThePage(who) || !memory.talks.has(on) || !isTheirThread(memory, opened().talk.book, on, thread, leading)) return refuse('gone');
+      const came = await ends(opened().talk, turns, { on, thread, lead: leading?.on ?? null, now: now() });
+      if (!came.ok) return came;
+      memory = readIn(memory, keyOf(on, thread), { turns, earlier, at: now() });
+      return done({});
+    },
+    async words(who, { mark }) { const one = oneOf(who, opened().talk.book, lead, mark, isOfThePage(who)); return one ? done(one) : refuse('gone'); },
     async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '', call.night) }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
     /** The desk keeps nothing of a copy that is on its way. */
@@ -7219,7 +7996,13 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
       await looksAtCopy();
       return done({});
     },
-    async reply(who, call, once) { return !isOurs(who, call.mark) ? refuse('gone') : quiet(await reply(opened().answers, once, call, now())); },
+    async reply(who, call, once) {
+      if (!isOfTheTalk(call.mark)) return !isOurs(who, call.mark) ? refuse('gone') : quiet(await reply(opened().answers, once, call, now()));
+      /** A computer that has said that the page may not talk with it shows no later answer, and nobody is called for it. */
+      if (!isOfThePage(who) || mute.has(who.computer ?? '')) return refuse('gone');
+      const on = who.computer ?? '';
+      return quiet(await replied(opened().talk, { mark: call.mark, words: call.words, thread: call.thread, id: `${on} ${call.id}` }, { on, lead: leading, now: now(), isFull: await isFull(), isOpen: (thread) => rowIn(memory, on, thread)?.closed === false }));
+    },
     async use(who, call, once) {
       const { questions, answers } = opened();
       const item = itemOf(call.mark) ?? '';
@@ -7234,22 +8017,40 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     },
     async look(who, { item, agreed }) { const one = agreedTo(who, `${item}`, agreed); const stands = one && standsFor(who, opened().answers.book, one); return stands ? done({ ...stands, ...back() }) : refuse('gone'); },
     async release(who, { mark }) { return !isOurs(who, mark) ? refuse('gone') : quiet(await carried(who, mark, letGo(now(), who.computer))); },
-    async letter(who, { mark, became, by, thread, doubt }) {
-      if (isOfTheTalk(mark)) return isTheirPlace(who) ? quiet(await carried(who, mark, { became, at: now(), on: who.computer, by, thread, doubt })) : refuse('not-yours');
+    async letter(who, { mark, became, by, thread, doubt, on }) {
+      /** `on` of the call is the computer to which a thread moved. Who writes is still the one that asks. */
+      const said = { became, at: now(), on: became === 'moved' ? on ?? null : who.computer, by, thread, doubt };
+      const asker = { on: who.computer, by };
+      if (isOfTheTalk(mark)) return carriesWords(who, mark) ? quiet(await carried(who, mark, said, asker)) : refuse('not-yours');
+      if (became === 'taken-back') return refuse('bad-call');
       const asked = aboutOf(who, mark);
       if (!asked) return refuse('gone');
       if (asked.on !== who.computer) return refuse('not-yours');
-      return quiet(await carried(who, mark, { became, at: now(), on: who.computer, by, thread, doubt }));
+      return quiet(await carried(who, mark, said, asker));
     },
-    async round(who, { counts, doubt, working }) {
+    async round(who, { counts, doubt, working, talks }) {
       const { questions, answers } = opened();
       heard = heardFrom(heard, who.computer ?? '', { counts, doubt, working }, now());
       /** What could not be written now is tried when the computer comes again, and until then it gets no letter. */
       const isMine = ({ text: { item, print } }        ) => { const one = questionFor(who, questions.book, item); return one !== null && one.ended === null && one.on === who.computer && one.thread !== null && one.asked.print === print; };
       for (const work of [keepsBack, () => clearsUp(isMine)]) { const came = await work(); if (!came.ok) return came; }
-      return done({ at: now(), letters: fitting(lettersOf(who), LETTERS_MOST.at_a_time), keys: [], talk: lead && isTheirPlace(who) ? { title: lead.title, since: readUntil(opened().talk.book) } : null, ...back() });
+      const asked = asksOfTalks(who, talks);
+      return done({ at: now(), letters: fitting(lettersOf(who), LETTERS_MOST.at_a_time), keys: [], talk: lead && isTheirPlace(who) ? { title: lead.title, since: readUntil(opened().talk.book) } : null, ...back(), ...asked ? { talks: asked } : {} });
     },
   };
+  /** What the desk asks of a computer that lets the page talk with its threads. */
+  function asksOfTalks(who      , talks                          ) {
+    const on = who.computer ?? '';
+    const environment = isOfThePage(who) ? talks?.environment ?? null : null;
+    memory = listens(memory, on, environment);
+    if (environment === null) mute.add(on); else mute.delete(on);
+    if (environment === null) return null;
+    for (const [key, one] of openTalks) if (clock.passed() - one.at >= MINUTE) openTalks.delete(key);
+    const read = wanted(opened().talk.book, [...openTalks.values()].map(({ want }) => want), { on, lead: leading, now: now() }).map((thread) => ({ thread, turns: 20, after: null }));
+    /** A computer sends its list only when it has changed, so one whose list this desk has not is told to stop first, and forgets the sum of what it sent. */
+    const list = clock.passed() - looked < MINUTE && (talks?.list === null || memory.lists.has(on)) ? 'open'          : 'no'         ;
+    return { list, read, next_ms: read.length > 0 ? SECOND : 5 * SECOND };
+  }
   /** A consent of another area that this computer may carry out, when all that is about to go out is what was asked, to the letter. Otherwise it hears nothing, not even that there is such a question. */
   function agreedTo(who      , item        , agreed               ) {
     const one = consentFor(who, opened().questions.book, item);
@@ -7259,11 +8060,11 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   /** The letters that this computer has to carry, the oldest first. */
   function lettersOf(who      ) {
     const { people, questions, answers, talk } = opened();
-    const words = lead ? wordLettersFor(who, talk.book, lead, ({ text }) => !isEnded(people.book, text.key)) : [];
+    const words = wordLettersFor(who, talk.book, lead, ({ text }) => !isEnded(people.book, text.key), isOfThePage(who));
     return [...words, ...lettersFor(who, answers.book, (item) => questionFor(who, questions.book, item), now()), ...closingsFor(who, questions.book.questions.values(), (mark) => markedFor(who, answers.book, mark), questions.book.back)].toSorted((one, other) => one.at.localeCompare(other.at));
   }
   /** What became of a letter to an asker. */
-  function carried(who      , mark        , became        ) { if (isOfTheTalk(mark)) return carriedWords(opened().talk, mark, became); const item = closedBy(mark); return item === null ? carriedAnswer(opened().answers, mark, became) : carriedEnd(opened().questions, who, item, became); }
+  function carried(who      , mark        , became        , asker                            = became) { if (isOfTheTalk(mark)) return carriedWords(opened().talk, mark, became, asker); const item = closedBy(mark); return item === null ? carriedAnswer(opened().answers, mark, became, asker) : carriedEnd(opened().questions, who, item, became); }
   const quiet = (came                                   )       => came.ok ? done({}) : came;
   /** Whether an answer to this wording is here, and whether it is one that its agent has not got yet. */
   const isAnswered = (asked          ) => standingOf(opened().answers.book, asked) !== null;
@@ -7339,12 +8140,15 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
       if (who.name === null) return nothingFor(who);
       const alone = clock.passed() - looked >= MINUTE;
       looked = clock.passed();
-      const { place, ...has } = handedIn(asked) ?? {};
+      const { place, about, talk: open, ...has } = handedIn(asked) ?? {};
+      const { on, thread } = (open ?? {})                                      ;
+      const want = who.runsThePage && isText(on) && isText(thread) ? { on: `${on}`, thread: `${thread}` } : null;
       const calledHere = placeOf(place);
       if (calledHere !== undefined) lookedAt.set(calledHere, looked);
       if (alone) goRound(0);
       await isFull();
-      return answeredTo(who, lookOf(who, partsFor(who, place)), has);
+      if (want) await opensTalk(who, want);
+      return answeredTo(who, lookOf(who, { ...partsFor(who, place, about), ...talksFor(who, want) }), has);
     },
     async handIn(asked       ) {
       const who = whoIs(asked);

@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readLine as readAsked, writeLine as writeAsked } from '../../../src/asking/forms/asked.ts';
 import { readInto, writeInto } from '../../../src/asking/forms/brought.ts';
+import { readNote, writeNote } from '../../../src/asking/forms/talks.ts';
 import { readLetters, writeLetters } from '../../../src/asking/forms/letters.ts';
 import asked from '../../saved/asking/asked/1.json' with { type: 'json' };
 import askedThen from '../../saved/asking/asked/1-of-0.1.0.json' with { type: 'json' };
 import brought from '../../saved/asking/brought/1.json' with { type: 'json' };
+import talks from '../../saved/asking/talks/1.json' with { type: 'json' };
 import lettersThen from '../../saved/asking/letters/1-of-0.1.0.json' with { type: 'json' };
 
 /** What is read there, or null, whichever way its form says so. */
@@ -30,3 +32,9 @@ test('a line on a computer that lacks something or has another number is not rea
     for (const [field, other] of [['form', { ...line, form: 2 }], ['more', { ...line, more: 1 }] as const, ...Object.keys(line).map((one) => [one, { ...line, [one]: undefined }] as const)] as const) assert.equal(reads(JSON.stringify(other)), null, `${name}: ${line['kind']} ${field}`);
   }
 });
+
+test('a note of words for a thread is read as it was written, and not with something more', () => {
+  for (const one of talks) assert.deepEqual(JSON.parse(writeNote(readNote(JSON.stringify(one))!)), one);
+  assert.equal(readNote(JSON.stringify({ ...talks[0], more: 1 })), null);
+});
+

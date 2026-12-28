@@ -1,5 +1,5 @@
 import type { Signed, Text } from '../../people/offers.ts';
-import { moved, posted, type Became, type Post } from '../../shared/domain/letter.ts';
+import { isMoved, moved, posted, type Became, type Post } from '../../shared/domain/letter.ts';
 import { between, MINUTE } from '../../shared/domain/moment.ts';
 import { afterAlarm, type Alarm, type AlarmLine } from './alarm.ts';
 
@@ -27,6 +27,12 @@ export type Line = AlarmLine
   | { kind: 'told'; at: string; id: string; text: string }
   | { kind: 'typed' | 'answered'; at: string; id: string; text: string; files: readonly string[] };
 export type Book = { words: readonly Words[]; told: readonly Told[]; heard: readonly Heard[]; replied: readonly Replied[]; /** What is wrong and what was, the oldest first. */ alarms: readonly Alarm[] };
+/** The thread in which words stand or are to stand, or null where nothing says it yet. Words that moved stay in the talk where they were written. */
+export function threadOf({ to, post }: Words, lead: { on: string; title: string } | null): { on: string; thread: string; title: string } | null {
+  const there = post.thread && !isMoved(post) ? post.thread : null;
+  if (to) return { on: to.on, thread: there?.id ?? to.id, title: there?.title ?? to.title };
+  return lead && there ? { on: lead.on, thread: there.id, title: there.title } : null;
+}
 export const EMPTY: Book = { words: [], told: [], heard: [], replied: [], alarms: [] };
 
 const change = (book: Book, { person, id }: { person: string; id: string }, how: (one: Words) => Partial<Words>): Book => ({ ...book, words: book.words.map((one) => one.person === person && one.id === id ? { ...one, ...how(one) } : one) });

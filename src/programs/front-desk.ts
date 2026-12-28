@@ -42,7 +42,7 @@ async function goBack(wish: Wish) {
 
 try {
   const here = command({
-    ...way, chance: randomChance(), asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'),
+    ...way, chance: randomChance(), asked: ownJournal(home, 'asked.jsonl'), brought: ownJournal(home, 'brought.jsonl'), talks: ownJournal(home, 'talks.jsonl'),
     given: { bytes: (path) => anywhere.bytes(whole(path)), put: (path, what) => anywhere.put(whole(path), what) },
     folderAt: folderStore, foldersAt: (path) => foldersOnDisk(atHome(path)), threads: t3Threads(join(home, '.t3', 'userdata'), (words, handed) => run('t3', words, T3, handed)),
   }, { thread: process.env['T3CODE_THREAD_ID'] ?? null });

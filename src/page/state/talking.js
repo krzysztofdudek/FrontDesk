@@ -1,5 +1,6 @@
 import { entriesOf, goOut, sendWords } from './answering.js';
 import { seenOnly } from '../../shared/both/letters.js';
+import { fieldOf, sendToAgent } from './agents.js';
 import { addTo, clear, draftOf, focus, put, want } from './step.js';
 import { own } from '../../shared/both/own.js';
 
@@ -19,6 +20,7 @@ const givenOut = (state) => { const said = wordsIn(state); return isEmpty(said) 
 
 export const acts = {
   send: (state, field) => {
+    if (field.startsWith('to ')) return sendToAgent(state, field);
     if (field !== 'say') return sendWords(state);
     /** Until the desk has said which areas there are, nobody can tell whether the words name one. Those that do go out only with the button that says to whom. */
     const { text, files } = wordsIn(state);
@@ -28,7 +30,8 @@ export const acts = {
   unsay: (state, id) => {
     const entry = entriesOf(state).find((one) => one.id === id);
     if (!entry) return state;
-    return focus(addTo({ ...state, sending: state.sending.filter((one) => one.id !== id) }, 'say', entry.text, entry.files), 'say');
+    const field = entry.to ? fieldOf(entry.to) : 'say';
+    return focus(addTo({ ...state, sending: state.sending.filter((one) => one.id !== id) }, field, entry.text, entry.files), field);
   },
   add: (state, field) => want(state, { want: 'file', field }),
   'drop-file': (state, value) => {

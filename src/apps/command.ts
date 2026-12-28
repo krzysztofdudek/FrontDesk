@@ -1,5 +1,5 @@
 import {
-  allWrong, askedAs, askedFirst, asksSomething, asSent, callDesk, CARRIES, completed, differs, free, heard, heardBack, heardBy, isAskerOf, isChild, isForThePage, isAsAsked, isYes, judged, judgedFromAfar, judgedWords, LETTERS, lostOutside, nameOf, note, ownOf, pickNamed, projectOf, reach, readLetters, remembered, setUp, safeName, sumAgreed, take, TALK, threadsIn, typeOf, unfit, usedFor, usedLast, useUp, wasPrinted, whereTo, wordingOf,
+  allWrong, askedAs, askedFirst, asksSomething, asSent, callDesk, CARRIES, completed, differs, free, heard, heardBack, heardBy, isAskerOf, isChild, isForThePage, isAsAsked, isYes, judged, judgedFromAfar, judgedWords, LETTERS, lostOutside, nameOf, note, ownOf, pickNamed, projectOf, reach, readLetters, remembered, setUp, safeName, sumAgreed, take, TALK, threadsIn, noteReplied, openWords, remindsOf, shownHere, type Owed, typeOf, unfit, usedFor, usedLast, useUp, wasPrinted, whereTo, wordingOf,
   type Around as Way, type SetUp, type Wanted, type Beside, type DeskThere, type Free, type Judged, type Look, type Lost, type LostHere, type Memory, type Mend, type Other, type Own, type Reached, type Stands, type Taken, type Threads, type Unbelieved, type Where,
 } from '../asking/offers.ts';
 import { copiesHere, type FoldersAt, type Kept } from '../copies/offers.ts';
@@ -26,6 +26,8 @@ export type Ports = Way & {
   asked: Journal;
   /** `brought.jsonl`, beside it: into which threads the letters of this computer went. */
   brought: Journal;
+  /** `talks.jsonl`, beside them: what became of words for a thread. */
+  talks: Journal;
   /** What lies on this computer, by the path that somebody types. */
   given: Pick<FileStore, 'bytes' | 'put'>;
   /** Another folder of this computer, by its whole path. */
@@ -103,7 +105,7 @@ const isSilence = (one: Not) => one.is === 'unknown' || (one.is === 'not-reached
 const shown = ({ where, key, desk }: Look): Status => ({ where, desk, key: key !== null && typeof key === 'object' ? { public: key.public } : key });
 
 /** What the command `front-desk` does on a computer where agents work. It says what came of it; the words are made at the door. */
-export function command({ chance, threads, asked, brought, given, folderAt, foldersAt, place, home, ...way }: Ports, { thread }: Around) {
+export function command({ chance, threads, asked, brought, talks, given, folderAt, foldersAt, place, home, ...way }: Ports, { thread }: Around) {
   const { clock, settings, keyIn } = way;
   const memory: Memory = { journal: asked, chance, now: clock.now };
 
@@ -222,6 +224,11 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     return came({ question, ended, answers: all, holds, isAskedHere: print !== null, isAsAsked, isYes: isAsAsked && holds !== null && isYes(question, holds), wentBack: isOfTheCopy === true && back ? back : null });
   }
   async function said(to: Reached, mark: string): Promise<Came<Judged>> {
+    /** Words that went into another thread from here are not those of a message in this one, though the desk has them. */
+    const into = thread === null ? [] : await threadsIn(brought);
+    if (typeof into === 'string') return not({ is: 'not-remembered' });
+    const went = into.filter((one) => one.mark === mark);
+    if (went.length > 0 && !went.some((one) => one.thread === thread)) return not({ is: 'refused', refused: { form: 1, ok: false, refused: 'gone', at: null, why: null, files: [], holder: null } });
     const there = await reads(to, 'words', { mark });
     if (!there.ok) return there;
     if (there.value.mark !== mark) return not({ is: 'other-version' });
@@ -364,7 +371,29 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     return { letters: typeof lies === 'string' || isGone ? null : readLetters(lies.text), isGone };
   }
 
+  const owing = { asked, brought, talks, now: clock.now };
+  /** Whether the page may talk with the threads of this computer. */
+  async function isShown(): Promise<boolean> {
+    const where = await whereTo(settings);
+    return where.is === 'desk' && where.computer.talks;
+  }
   return {
+    /** Words from the page whose work has come back in the turn that ends now, without a later answer. */
+    async remindsOfWords(): Promise<Owed[]> {
+      if (thread === null || !await isShown()) return [];
+      const turn = await threads.turn(thread, 0);
+      return turn === null || turn === 'could not ask' ? [] : remindsOf(owing, turn.gaveAway, thread);
+    },
+    /** The marks of this thread that may still be waited for, after its memory was cut short. */
+    openWords: async (): Promise<string[]> => thread === null || !await isShown() ? [] : openWords(owing, threads, thread),
+    isShown,
+    /** A later answer to words from the page, for the talk on the page. */
+    replyToWords: (mark: string, words: string): Promise<Came<null>> => fitting({ words }, async () => {
+      const mine = await whoTypes();
+      return mine === null ? not({ is: 'unknown-thread' }) : toDesk((to) => writes(to, 'reply', { mark, words, thread: mine }, { async then() { await noteReplied(owing, mark, mine.id); return came(null); } }));
+    }),
+    /** What the page sees of the threads of this computer. */
+    shownHere: () => shownHere({ threads, settings, now: clock.now }),
     /** Another agent started this thread, so it asks that agent. */
     isChild: isChild(thread),
     /** The place in the file of rules for words that nobody can use, or null when they hold. */
@@ -372,6 +401,8 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     /** Where questions go, without a look at the network. */
     where: () => whereTo(settings),
     /** How many minutes ago this moment was. */
+    /** A moment as a clock on the wall here shows it. */
+    hourOf,
     minutesSince: (at: string): number => Math.max(0, Math.floor(between(at, clock.now()) / MINUTE)),
     /** How a sentence names the files of this computer now, and where a written path leads. */
     async names(): Promise<{ file: (name: string) => string; led: (written: string) => string; /** Both places hold settings, so nothing can be read. */ both: { old: string; new: string } | null }> {

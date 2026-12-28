@@ -1,0 +1,24 @@
+{
+ "moved": {
+  "do": "letter",
+  "form": 1,
+  "mark": "W12",
+  "became": "moved",
+  "by": "carrier",
+  "thread": {
+   "id": "thread-returns",
+   "title": "Returns portal • Lead"
+  },
+  "doubt": null,
+  "on": "EXAMPLE-other-environment"
+ },
+ "takenBack": {
+  "do": "letter",
+  "form": 1,
+  "mark": "W13",
+  "became": "taken-back",
+  "by": "carrier",
+  "thread": null,
+  "doubt": null
+ }
+}

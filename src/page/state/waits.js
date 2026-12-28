@@ -1,13 +1,13 @@
 import { isFor, isForNobody as forNobody, isPutOff as putOff, waitsFor } from '../../shared/both/answers.js';
 import { momentAt } from '../../shared/both/hours.js';
-import { callsOf, canShow, entryOf, isMoment, listsOf, youOf } from './shape.js';
+import { agentOf, agentsOf, callsOf, canShow, entryOf, isMoment, listsOf, youOf } from './shape.js';
 import { own } from '../../shared/both/own.js';
 
 export const idOf = ({ item }) => item;
 
 /** What the desk gave, with every question that this page cannot draw put among those. `waits` is null when nobody knows what waits. `at` is the hour here, for one that does not say since when it waits. */
 export function sorted(given, at) {
-  const known = { ...given, over: canShow(given.over) ? given.over : null, ...listsOf(given), you: youOf(given.you), calls: callsOf(given.calls), computers: given.computers === true, files: { left: Number.isFinite(given.files?.left) ? given.files.left : Infinity, short: given.files?.short === true } };
+  const known = { ...given, over: canShow(given.over) ? given.over : null, ...listsOf(given), you: youOf(given.you), calls: callsOf(given.calls), computers: given.computers === true, agents: agentsOf(given.agents), agent: agentOf(given.agent), files: { left: Number.isFinite(given.files?.left) ? given.files.left : Infinity, short: given.files?.short === true } };
   const now = isMoment(given.at) ? given.at : new Date(at).toISOString();
   const sorts = { ...known, log: known.log.map(entryOf) };
   if (!Array.isArray(given.waits)) return { ...sorts, waits: null };

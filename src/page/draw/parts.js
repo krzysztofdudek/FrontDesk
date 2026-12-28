@@ -35,11 +35,11 @@ export const block = (title, rows, look = '', more = {}) => div('', [title ? lab
 export const strip = (key, look, sign, title, small, act, value) => press(act, value, look === '' ? 'alarm' : `alarm ${look}`, [shape(sign), span('gr', [b(title), el('small', '', small)]), icon('chevR', 's')], { key });
 
 /** A field to write in, with the files that go with the words. */
-export function field({ id, text, files, arrow }, { hint, add, send, remove }) {
+export function field({ id, text, files, arrow }, { hint, add, send, remove }, withoutFiles = false) {
   return [
     files.length ? div('added', files.map(({ name }, n) => span('', [name, press('drop-file', `${id} ${n}`, '', [icon('x', 's')], { label: `${remove} ${name}` })]))) : null,
     div('field', [
-      press('add', id, 'ib', [icon('plus')], { label: add }),
+      withoutFiles === true ? null : press('add', id, 'ib', [icon('plus')], { label: add }),
       el('textarea', '', [], { key: `field ${id}`, field: id, text, placeholder: hint, label: hint }),
       arrow ? press('send', id, 'ib go', [el('i', '', [icon('send')])], { label: send }) : null,
     ], { key: `box ${id}` }),

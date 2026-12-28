@@ -125,7 +125,7 @@ export function openPage({ device, zone, at, given, homeFirst = false, hadLead =
     event(way === 'cut' || !state.network || silent ? { what: 'computers-cut', of: what } : { what: 'computers', of: what, given: machines && desk.given.computers ? JSON.parse(JSON.stringify(machines.take(what))) : null });
   };
   const DOES: Record<string, (want: any) => void> = {
-    send: ({ what }) => { desk.take(what); if (!unheard) give(); },
+    send: ({ what }) => { desk.take(what); if (what.do === 'take-back' && !unheard) event({ what: 'took-back', id: what.id }); if (!unheard) give(); },
     about: ({ title, words, before }) => event({ what: 'write', field: 'say', text: aboutWords({ title, words, before }) }),
     'tell-alarm': (want) => event({ what: 'write', field: 'say', text: alarmWords(want, { at: now, zone: state.zone }) }),
     computers: ({ what }) => watches(what),

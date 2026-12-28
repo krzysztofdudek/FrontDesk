@@ -12,7 +12,7 @@ const nameOf = ({ person, id }: Answer) => ({ person, id });
 const postOf = ({ way }: Answer, about: 'answer' | 'back' | 'clear') => about === 'answer' ? way.post : about === 'back' ? way.back?.post : way.cleared?.post;
 
 /** Writes down what became of a letter. The same twice, or something older than what is known, changes nothing. Of two that would write it the first one does. */
-export async function carried(answers: Answers, mark: string, became: Became): Promise<Result<null> | (Refusal & { holder: ReturnType<typeof holderOf> })> {
+export async function carried(answers: Answers, mark: string, became: Became, asker: Pick<Became, 'on' | 'by'> = became): Promise<Result<null> | (Refusal & { holder: ReturnType<typeof holderOf> })> {
   let holder: ReturnType<typeof holderOf> = null;
   const came = await answers.decide((book) => {
     const [found, later] = [byMark(book, mark), laterByMark(book, mark)];
@@ -20,7 +20,7 @@ export async function carried(answers: Answers, mark: string, became: Became): P
     const post = later ? later.letter?.post : found && postOf(found.one, found.about);
     if (!post || (found?.about === 'answer' && found.one.way.state === 'taken-back' && post.state === 'waits')) return refuse('ended');
     if (became.became === 'begun' && post.state === 'ended' && (post.on !== became.on || post.by !== became.by)) return refuse('ended');
-    holder = became.became === 'released' ? null : holderOf(post, became);
+    holder = became.became === 'released' ? null : holderOf(post, asker);
     if (holder) return refuse('begun');
     if (moved(post, became) === post) return done([]);
     if (later) return done([{ kind: 'later-letter', person: later.person, item: later.item, n: later.letter?.n ?? 0, ...became }]);

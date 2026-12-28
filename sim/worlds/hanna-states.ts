@@ -1,10 +1,13 @@
 import type { Device, Page } from '../page.ts';
 import type { Answer, Given, Item } from '../things/given.ts';
 import { COMPUTERS } from './computers-states.ts';
+import { agentsOf, MARKS, TALKS, withAgents, type More, type Thread } from './hanna-agents.ts';
+import { clock as at } from './hanna-asks.ts';
 import { ask, ASKS, PROJECTS, clock, FILES, more, NOW, ROW, type Name } from './hanna-asks.ts';
 import { answeredAt, BROKEN, EARLIER, OVER } from './hanna-behind.ts';
 import { go, open, opening, type Around, type Who } from './hanna-page.ts';
 
+export { MARKS };
 /** Every state of the six screens that docs/prototype.html shows, by its name there, and the moves that lead to it. */
 export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page };
 
@@ -73,8 +76,6 @@ const silent = (around: Around) => ({ why: 'silent', on: named(around, 'Studio')
 const CLOSED = { why: 'no-thread', on: null, since: clock('9:36') };
 /** She asked something in words, and the project answered beside the question. */
 const SAID_BACK = 'It takes things back for 60 days. Longer returns would cost it nothing.';
-/** The same words of an agent in the talk and beside an answer. */
-export const MARKS = '## Where it stands\n\nThe form is **finished**, as in [the plan](https://plan.example/returns).\nTwo things wait for you:\n\n- how long a customer can send things back\n- the text messages at the provider\n\n| Carrier | Price per parcel |\n|---|---|\n| North | 4.20 |\n| South | 3.90 |\n\n```\nnpm test\n```';
 const askedBack = (words: string) => (around: Around) => settled(since(wrote(around, 'And what does the warehouse say?', () => {}, clock('10:36')), NOW), ({ desk }) => desk.replies(ROW.returns, words));
 /** The last thing that came is from this hour, and nothing came since. */
 const lastHeard = (around: Around, at: string, then: (page: Page) => void, change: (given: Given) => void = () => {}) => { const page = open(around, change, { at }); then(page); page.after(Date.parse(NOW) - Date.parse(at)); return page; };
@@ -84,6 +85,22 @@ const lost = (code: string, said: Parameters<Page['desk']['refuses']>[2], letter
 const H: Who[] = ['hanna'];
 const HO: Who[] = ['hanna', 'omar'];
 const own = (reach: (around: Around) => Page, who = HO): State => ({ who, reach });
+
+/** With agents. A function, for the world of the talks reads from this one. */
+function AGENTS_STATES(): Record<string, State> {
+  const shows = (names: Thread[] | undefined, more: { silent?: { on: string; since: string }[]; more?: More } = {}, waits: ((given: Given) => void) = () => {}) => own((around) => withAgents(around, { agents: agentsOf(names, more), change: waits }), H);
+  const only = (...names: Name[]) => (given: Given) => { given.waits = given.waits.filter(({ item }) => names.some((name) => ROW[name] === item)); };
+  return {
+    agents: shows(undefined),
+    'agents-many': shows(undefined, { silent: [{ on: 'Studio', since: at('9:15') }], more: { returns: { answered: at('10:38') } } }),
+    'agents-empty': shows(undefined, {}, nothing),
+    'agents-one-computer': own((around) => withAgents(around, { agents: { read: NOW, silent: [], groups: [{ name: null, rows: agentsOf(['till']).groups[0]!.rows }] }, change: only('returns') }), H),
+    'agents-twins': shows(['returns', 'rates', 'rates2'], { more: { rates: { twin: true }, rates2: { twin: true } } }),
+    'agents-loading': own((around) => withAgents(around, { agents: { read: null, silent: [], groups: [] } }), H),
+    'agent-called': own((around) => withAgents(around, { agents: agentsOf(undefined, { more: { returns: { answered: at('10:41') } } }) }), H),
+    ...Object.fromEntries(Object.entries(TALKS).map(([name, reach]) => [name, own(reach, H)])),
+  };
+}
 
 export const STATES: Record<string, State> = {
   home: own((around) => open(around)),
@@ -219,6 +236,7 @@ export const STATES: Record<string, State> = {
   'area-took-consent': own((around) => says('mail', { begun: clock('10:33'), by_area: 'Halden' })(agreed(around)), H),
   'area-words': own((around) => { const page = open(around); page.write('say', 'Does Returns portal have to wait for Halden?'); return page; }, H),
   ...COMPUTERS,
+  ...AGENTS_STATES(),
 };
 /** The page in one of these states. */
 export function reach(name: string, device: Device = 'phone', who: Who = 'hanna'): Page {

@@ -1,0 +1,6 @@
+[
+ {"form": 1, "at": "2031-03-10T09:00:05.300Z", "mark": "W12", "thread": "thread-returns", "turn": "run-1", "delivery": "sending"},
+ {"form": 1, "at": "2031-03-10T09:00:05.400Z", "mark": "W12", "thread": "thread-returns", "turn": null, "delivery": "answered"},
+ {"form": 1, "at": "2031-03-10T09:20:00.000Z", "mark": "W12", "thread": "thread-returns", "turn": null, "delivery": "replied"},
+ {"form": 1, "at": "2031-03-10T09:30:00.000Z", "mark": "W13", "thread": "thread-returns", "turn": null, "delivery": "reminded"}
+]
