@@ -247,6 +247,7 @@ Made a key in ~/.oma/front-desk/data/computer/key, for this account alone.
 Next, the same on every other computer where agents work, that of the desk too. Then, on that of the desk, with one --computer for each other one:
   front-desk setup <folder> --person <name> --computer "Laptop=BMicdnEYt...@Home"
 On that of the desk itself leave its own out.
+Changed: yes
 ```
 
 Then on the computer of the desk, with what the others printed:
@@ -254,6 +255,7 @@ Then on the computer of the desk, with what the others printed:
 ```
 $ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Laptop=BMicdnEYt...@Home"
 ~/.oma/front-desk/data/desk/desk.json says now: the desk "ask" at https://ask.hannawilk.example listens on port 4600 of this computer and takes questions from Attic, Laptop. Hanna Wilk runs the page.
+Changed: yes
 ```
 
 It goes on with what is left to do, in order: the web server with its certificate, the start, the page on each device, the other computers, and the copy (part 12). What somebody typed wrong is named, and then nothing is written. So is a computer without an area, for nobody guesses to which one it belongs. The folder may be any other, and the start of the desk names the same one (part 13).
@@ -264,6 +266,7 @@ It goes on with what is left to do, in order: the web server with its certificat
 $ front-desk setup --desk https://ask.hannawilk.example --name Laptop
 ~/.oma/front-desk/config/computer.json says that already, and nothing was changed.
 For the computer of the desk: --computer "Laptop=BMicdnEYt...@Home"
+Changed: no
 ```
 
 On such a computer nothing is left for a person to do.
@@ -276,6 +279,7 @@ $ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer 
 This desk has 2 areas now, "Home" and "Halden", and the computers of one learn nothing of the other. The questions of "Halden" begin at 100001.
 The page opens for nobody until "no_page_for" stands there: the addresses of "Mill" in the network, or [] when it may see the page.
 Start the desk again, for it reads this file only then.
+Changed: yes
 ```
 
 **A line that says something else than the file** changes nothing and ends with 1:
@@ -285,10 +289,13 @@ $ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer 
 ~/.oma/front-desk/data/desk/desk.json says something else, and nothing was changed:
 - "Laptop" has another key there.
 With --exactly the file says what this line says: "Laptop" gets this key, and "Mill" goes, for the line does not name it.
+Changed: no
 ```
 
 - **`--exactly`** changes a key and the port, takes out each computer that the line does not name, but never that of the desk itself, and says each change on a line of its own. What somebody wrote by hand stays, and an area stays without computers too, for its questions are there.
 - **It never changes** who runs the page or to which area a computer belongs, and it takes out no computer that stands elsewhere in the file, such as under `"copies"`. Then nothing is written, and it names the place for somebody to change by hand.
+- **`--no-page-for <address>…`** writes `"no_page_for"` (part 6), and `--no-page-for nobody` writes `[]`. A word that is no address is refused by name, and nothing is written. Where the desk has a list already, the line adds the addresses that lack and takes none out; with `--exactly` the list is what the line says. Without the option the list stays as it is.
+- **The last line of `setup` is always `Changed: yes` or `Changed: no`,** for a script. The codes are the same with either.
 - **`computer.json` has no such word.** Whoever wants another desk there moves the file away and types the line. The key stays.
 - **A second folder** for a desk that lies on this computer already is refused. It names the first one and says how to bring it here (part 13). Otherwise an empty desk would stand at the address of the one in use.
 
@@ -301,6 +308,7 @@ That is for a computer that one person uses: whoever else has an account on it c
 
 Next, on this computer:
   front-desk setup <folder> --person <name>
+Changed: yes
 ```
 
 Such a desk takes one computer, the port in its address and no other page, and does not start with anything else. It calls the browser of that computer, but Safari may refuse the call, for a desk there has no address to give as its contact. In Safari the switch under More says so, and names another browser as the way out.
@@ -436,7 +444,7 @@ The rest: front-desk help, or the skill front-desk.
 | a certificate that proves nothing here | Something answers at https://desk.example.com, and its certificate does not prove to this computer that it is the desk, so nothing is sent there. Most likely the web server vouches for itself, as Caddy does with "tls internal", and this computer does not have the root of its authority: put that file here, and name it in NODE_EXTRA_CA_CERTS, in this terminal and for the service. If it does, the time of the certificate is over, or it is for another name. |
 | anything else, most often a desk that is off | The desk at https://desk.example.com does not answer. |
 
-All three end with 3, and the agent asks in the chat.
+All three end with 3, and the agent asks in the chat. Before a command says that the desk does not answer, it has asked whether it is up twice, each time for up to five seconds, so a desk on a loaded computer is not taken for a silent one. A connection on which nothing came is dropped, so the second goes on another. What an agent hears at the start of a session asks once.
 
 **Without T3 Code** nobody brings an answer into a thread, and that is no fault. Where `computer.json` names no "lasting" and no "coordinator", `front-desk status` ends with 0 and says: No answer comes into a thread of this computer, for ~/.oma/front-desk/config/computer.json names none of T3 Code. Whoever asks waits for the answer: front-desk wait <number>.
 
@@ -587,6 +595,35 @@ The form keeps its number and every field. Those that spoke of a signature hold 
 
 So an answer in this list is what the desk says it is. All other fields hold what they held, `went_back` too (part 12).
 
+Words to the coordinator have no question that would name an area, so theirs stands beside the title, in `to.area`: `"to": { "id": null, "title": "All projects lead", "area": "Home" }`. It is the area in which the desk counts this computer.
+
+**How it stands** a program reads with `front-desk status --json`: one object, with the codes of `status`.
+
+```
+{ "form": 1,
+  "computer": { "file": "~/.oma/front-desk/config/computer.json", "state": "desk", "wrong": null, "name": "Studio", "server": "https://desk.example.com", "lacks": [], "passed_over": [], "coordinator": null },
+  "key": { "public": "BMic…", "problem": null },
+  "desk": { "answers": true, "why": null, "clocks_apart_minutes": 0, "knows_this_computer": true, "takes_questions": true },
+  "problem": null, "bad_wording": null, "other_names": [],
+  "page": { "opens_for_nobody": "no-list", "not_listed": [] },
+  "letters": { "stopped": [], "trouble": null, "since": null, "fetched_by_hand": false },
+  "copy": { "folder": "/srv/front-desk", "keeper": "Attic", "state": "holds", "why": null, "tried": "2026-12-28T03:00:00.000Z", "copied": "2026-12-28T03:00:00.000Z", "age_minutes": 441, "where": "/copies" },
+  "kept_copies": null }
+```
+
+| Field | What it holds |
+|---|---|
+| `computer.state` | `desk`, `no-server`, `no-file`, `closed-file`, `bad-file` with `wrong`, or `both-places` |
+| `key` | `null` where there is no desk. `problem` is why there is no key to use |
+| `desk` | `null` where nobody asked it. `why` says why it does not answer. `knows_this_computer` and `takes_questions` are `null` where nobody heard it say |
+| `problem` | the word for why the desk answered nothing that counts, else `null` |
+| `other_names` | where the desk names itself or this area otherwise than `computer.json`: `what`, `here`, `there` |
+| `page` | only on the computer of the desk, else `null` |
+| `copy` | the copy of the desk, only on its computer. `age_minutes` counts from when the last copy that held was begun, and is `null` while none has |
+| `kept_copies` | only on the computer that keeps them: `folder`, `count`, `last`, `why`, `tried`, `missing` as a number |
+
+It holds nothing that `status` does not say on the same computer, so nothing of another area.
+
 ### Questions of Whycheck
 
 Whycheck keeps sentences in the repository of a product that say how it works, and a question to a person hangs on one of them. The agent there asks it like any other, and the answer goes back into the repository. **The person sees nothing new:** it stands on the one list and looks like any question.
@@ -692,6 +729,8 @@ It says so too when the service that brings the letters has ended. Whoever mends
 ```
 No answer comes into a thread of this computer: the service of Front Desk that brings them does not run. Whoever set this computer up has to start it, and they come by themselves. What was answered: front-desk show <number>
 ```
+
+**A call that took the desk longer than two seconds** leaves one line in the log of the service, with how long and which kind of call, and with no word of a question and no address: `A call took 3.4 s: computer list.` A computer's call whose name is none stands there as `computer unknown`.
 
 **On the desk's computer** `front-desk status` ends with 5 as well when the copy of the desk is too old, when the last one failed, or when nobody can tell (part 12), and when the page opens for nobody (part 6).
 

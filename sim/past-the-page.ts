@@ -30,8 +30,8 @@ export function sends(takes: Takes, { method = 'POST', address, headers = {}, pa
   return one;
 }
 /** The doors of this house, as the network reaches them. */
-export function overTheNetwork(at: OpenHouse, allows?: Parameters<typeof doorsOf>[2]): Takes {
-  const takes = doorsOf({ desk: at.own.desk, page: { at: () => null } }, (error) => { at.own.failed.push(error); }, allows);
+export function overTheNetwork(at: OpenHouse, allows?: Parameters<typeof doorsOf>[2], watch?: Parameters<typeof doorsOf>[0]['watch']): Takes {
+  const takes = doorsOf({ desk: at.own.desk, page: { at: () => null }, ...watch ? { watch } : {} }, (error) => { at.own.failed.push(error); }, allows);
   /** As a browser at the page of this house writes where it comes from, unless the call says something else. */
   return (asked, out) => takes(Object.assign(asked, { headers: { origin: at.page, ...asked.headers } }), out);
 }

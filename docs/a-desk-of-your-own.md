@@ -46,6 +46,7 @@ Made a key in ~/.oma/front-desk/data/computer/key, for this account alone.
 Next, the same on every other computer where agents work, that of the desk too. Then, on that of the desk, with one --computer for each other one:
   front-desk setup <folder> --person <name> --computer "Laptop=BF1LtX1PQz1g…@Home"
 On that of the desk itself leave its own out.
+Changed: yes
 ```
 
 The part from `--computer` on holds the public key of the laptop. Type it on the server, with a folder for the desk and your name:
@@ -53,6 +54,7 @@ The part from `--computer` on holds the public key of the laptop. Type it on the
 ```
 $ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Laptop=BF1LtX1PQz1g…@Home"
 …/.oma/front-desk/data/desk/desk.json says now: the desk "desk" at https://desk.hanna.example listens on port 4600 of this computer and takes questions from Server, Laptop. Hanna Wilk runs the page.
+Changed: yes
 ```
 
 It then lists what is left to do, and the next steps say how.
@@ -270,6 +272,7 @@ One on which a client's work is done, for example. Name it in `desk.json` on the
 Start the desk again. A browser of that computer then finds nothing at the address of the desk, as if no desk had ever been there. Its agents ask and get their answers as before: `front-desk status` there still says "The desk answers."
 
 - A desk with several areas and no `"no_page_for"` opens its page for nobody. `[]` says that every computer may see it. `front-desk status` on the server says when this is what is in the way.
+- `front-desk setup <folder> --person <name> --no-page-for <address>…` writes the list for you, and `--no-page-for nobody` writes `[]`. It adds addresses; with `--exactly` the list is what the line says.
 - A container or a virtual machine without an address of its own comes under that of the computer on which it runs.
 - A program on the computer of the desk can name any address, and it could read the files there too.
 
@@ -293,6 +296,7 @@ Do steps 1 and 2 on it, and give it Caddy's root as in step 3. The first line of
 $ front-desk setup ~/.oma/front-desk/data/desk --person "Hanna Wilk" --computer "Studio=BF1LtX1PQz1g…@Home"
 …/.oma/front-desk/data/desk/desk.json has "Studio" now, in the area "Home". Nothing else in it was changed.
 Start the desk again, for it reads this file only then.
+Changed: yes
 ```
 
 The computers that the line does not name stay. Start the desk again, and go on with step 5 on the new computer.

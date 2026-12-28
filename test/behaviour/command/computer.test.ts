@@ -226,3 +226,28 @@ test('a word too much is refused, and nothing is done', async () => {
 test('a word that is no command says where the commands stand', async () => {
   for (const word of ['stats', 'constructor', '--status']) assert.deepEqual(await agentsComputer().types(word), { code: 2, says: `There is no "front-desk ${word}". What there is: front-desk help` });
 });
+
+test('status --json says for a program what status says, with the same code', async () => {
+  const both = async (settings: object | null) => {
+    const computer = agentsComputer({ settings });
+    const [words, data] = [await computer.types('status'), await computer.types('status', '--json')];
+    assert.equal(data.code, words.code, words.says);
+    return JSON.parse(data.says);
+  };
+  const fine = await both(SET_UP);
+  assert.deepEqual([fine.form, fine.computer.state, fine.computer.server, fine.desk.answers, fine.desk.knows_this_computer, fine.desk.takes_questions, fine.problem, fine.page, fine.copy, fine.kept_copies], [1, 'desk', server.address, true, true, true, null, null, null, null]);
+  assert.match(fine.key.public, /^[\w-]{87}$/);
+  assert.deepEqual([(await both(null)).computer.state, (await both({ form: 1 })).computer.state], ['no-file', 'no-server']);
+  const bad = await both(without('name'));
+  assert.deepEqual([bad.computer.state, bad.computer.wrong.field, bad.key, bad.desk], ['bad-file', 'name', null, null]);
+  const other = await both({ ...SET_UP, desk: 'gable' });
+  assert.deepEqual(other.other_names.map((one: { what: string; here: string }) => [one.what, one.here]), [['desk', 'gable']]);
+});
+
+test('status --json tells a desk that does not answer', async () => {
+  const computer = agentsComputer();
+  computer.desk.silent = true;
+  const { code, says } = await computer.types('status', '--json');
+  const { desk, problem } = JSON.parse(says);
+  assert.deepEqual([code, desk.answers, desk.why, desk.knows_this_computer, problem], [3, false, 'could not ask', null, null]);
+});

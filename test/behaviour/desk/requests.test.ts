@@ -3,6 +3,7 @@ import test from 'node:test';
 import { pairFor, request } from '../../../sim/house.ts';
 import { house, PAGE } from '../../../sim/worlds/hanna-house.ts';
 import { overTheNetwork, sends } from '../../../sim/past-the-page.ts';
+import * as log from '../../../src/words/typed/service.ts';
 import { partsNamed } from '../../../src/page/state/parts.js';
 
 const KB = new Uint8Array(1000);
@@ -130,4 +131,35 @@ test('a request of a computer counts for five minutes before and after the hour 
   const its = await pairFor('the computer Studio');
   const asksAt = async (seconds: number) => (await at.ask(`${PAGE}/computer`, await request('computer', { do: 'status' }, new Date(Date.parse(at.clock.now()) + seconds * 1000).toISOString(), its)))!.status;
   for (const [seconds, status] of [[0, 200], [290, 200], [-290, 200], [310, 404], [-310, 404], [86_400, 404]] as const) assert.equal(await asksAt(seconds), status, `${seconds}`);
+});
+
+test('a call that took longer than two seconds is told with its time and its kind, and with nothing else of it', async () => {
+  const at = await house(['returns']);
+  let [now, takes, finds] = [Date.parse('2031-03-10T09:00:00.000Z'), 0, true];
+  const told: string[] = [];
+  const takesIn = overTheNetwork(at, undefined, { now: () => new Date(now).toISOString(), slow: (door, does, ms) => { told.push(log.slow(door, does, ms)); } });
+  const slow = async () => { now += takes; return finds ? {} : null; };
+  Object.assign(at.own.desk, { computer: slow, health: slow });
+  const comes = async (ms: number, address: string, method = 'POST') => {
+    takes = ms;
+    await sends(takesIn, { method, address, headers: CHUNKED, parts: method === 'POST' ? [new TextEncoder().encode('{"do":"list","words":"a question"}')] : [] }).ends;
+  };
+  await comes(2000, '/computer');
+  await comes(3400, '/computer');
+  await comes(2001, '/health', 'GET');
+  finds = false;
+  await comes(5000, '/computer');
+  assert.deepEqual(told, ['A call took 3.4 s: computer list.', 'A call took 2.0 s: health.', 'A call took 5.0 s: computer.']);
+});
+
+test('of a slow call that names none the log says unknown, and nothing of what stood there', async () => {
+  const at = await house(['returns']);
+  let now = Date.parse('2031-03-10T09:00:00.000Z');
+  const told: string[] = [];
+  const takesIn = overTheNetwork(at, undefined, { now: () => new Date(now += 2500).toISOString(), slow: (door, does, ms) => { told.push(log.slow(door, does, ms)); } });
+  for (const what of [{ do: 'status', form: 1 }, { do: 'list\nA call took 9.0 s: look.', form: 1 }, { do: 'constructor' }, { do: ['status'] }, {}]) {
+    const { headers, body } = await request('computer', what, at.clock.now(), await pairFor('the computer Studio'));
+    await sends(takesIn, { address: '/computer', headers: { ...headers, ...CHUNKED }, parts: [body] }).ends;
+  }
+  assert.deepEqual(told, ['A call took 2.5 s: computer status.', ...Array<string>(4).fill('A call took 2.5 s: computer unknown.')]);
 });

@@ -105,3 +105,5 @@ export const PAGE = {
   'no-address': () => 'The page did not open: the last call came without the address of its device, so nobody knows whether "no_page_for" names it. The web server in front of the desk has to write that address into X-Forwarded-For.',
 } as const;
 export const opensToo = ({ computer, area, from }: { computer: string; area: string; from: string }) => `The page opens on "${computer}" (area "${area}") too: it calls from ${from}, and "no_page_for" does not name that address. Add it, unless ${computer} may see the page.`;
+/** A call that the desk was long at, by the name of its door and of what it asked for, and by no text and no address. `does` is null for a name that is none. */
+export const slow = (door: string, does: string | null | undefined, ms: number) => `A call took ${(ms / 1000).toFixed(1)} s: ${door}${does === undefined ? '' : ` ${does ?? 'unknown'}`}.`;

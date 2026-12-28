@@ -3,11 +3,11 @@ import {
   type Around as Way, type SetUp, type Wanted, type Beside, type DeskThere, type Free, type Judged, type Look, type Lost, type LostHere, type Memory, type Mend, type Other, type Own, type Reached, type Stands, type Taken, type Threads, type Unbelieved, type Where,
 } from '../asking/offers.ts';
 import { copiesHere, type FoldersAt, type Kept } from '../copies/offers.ts';
-import { DESK, deskHere, deskLies, judgeDesk, readDesk, writeDesk, type BadDesk, type Change, type DeskHere, type Differs, type Row } from '../people/offers.ts';
+import { addressOf, DESK, deskHere, deskLies, judgeDesk, readDesk, writeDesk, type BadDesk, type Change, type DeskHere, type Differs, type Row } from '../people/offers.ts';
 import { CALL, isWhole, type Heard, isFinal, PIECE_MOST, printOf, type Asked, type Call, type CallOf, type Question, type Refused, type ReplyTo } from '../questions/offers.ts';
 import { dayOf, momentAt, wallOf } from '../shared/both/hours.js';
 import { canonical } from '../shared/both/text.js';
-import { MINUTE, SECOND } from '../shared/domain/moment.ts';
+import { between, MINUTE, SECOND } from '../shared/domain/moment.ts';
 import { HOMES, namedIn, pathIn, type Place } from '../shared/domain/place.ts';
 import { ALONE, isAlone } from '../shared/domain/spelled.ts';
 import { sumOf } from '../shared/domain/sum.ts';
@@ -49,7 +49,7 @@ const ROOM_LEAST = 64_000;
 export type KeyThere = { public: string } | NoKey;
 export type Status = { where: Where; key: KeyThere | null; desk: DeskThere | null };
 /** What came of the settings of a desk, new or there. `no-computer`: this computer does not know yet which desk it is. */
-export type DeskSet = { is: 'set'; file: string; desk: string; address: string; port: number; computers: readonly string[]; areas: readonly Row[] } | { is: 'odd'; bad: Pick<BadDesk, 'why' | 'field'> } | { is: 'no-area'; name: string }
+export type DeskSet = { is: 'set'; file: string; desk: string; address: string; port: number; computers: readonly string[]; areas: readonly Row[] } | { is: 'odd'; bad: Pick<BadDesk, 'why' | 'field'> } | { is: 'no-area'; name: string } | { is: 'no-address'; word: string }
   | { is: 'same'; file: string } | { is: 'changed'; file: string; changes: readonly Change[]; areas: readonly Row[]; all: readonly string[]; unlisted: readonly string[] } | { is: 'differs'; file: string; list: readonly Differs[]; would: readonly Change[] | null }
   | { is: 'needs-copies'; keeper: string; area: Row } | { is: 'needs-person'; person: string; area: string } | { is: 'lies-elsewhere'; folder: string; other: string } | { is: 'no-computer' } | { is: 'no-key'; key: NoKey; file: string } | { is: 'there already' | 'no room' | 'could not ask'; file: string };
 
@@ -371,13 +371,15 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     async badWording(): Promise<{ at: string | null } | null> { const wording = await wordingOf(settings); return wording.ok ? null : { at: wording.at }; },
     /** Where questions go, without a look at the network. */
     where: () => whereTo(settings),
+    /** How many minutes ago this moment was. */
+    minutesSince: (at: string): number => Math.max(0, Math.floor(between(at, clock.now()) / MINUTE)),
     /** How a sentence names the files of this computer now, and where a written path leads. */
     async names(): Promise<{ file: (name: string) => string; led: (written: string) => string; /** Both places hold settings, so nothing can be read. */ both: { old: string; new: string } | null }> {
       const now = await place();
       return { file: (name) => namedIn(now, name), led: (written) => pathIn(now, written, home), both: now === 'both' ? HOMES : null };
     },
-    /** The desk of this computer does not answer. */
-    async isSilent(): Promise<boolean> { const there = await reach(way); return 'not' in there && there.not.desk?.answers === false; },
+    /** The desk of this computer does not answer. It is asked once, for a session waits for this at its start. */
+    async isSilent(): Promise<boolean> { const there = await reach(way, { once: true }); return 'not' in there && there.not.desk?.answers === false; },
     /** Where questions go, and what the desk says of itself when it can be reached. */
     async status(): Promise<Status & { said: Came<ReplyTo<'status'>> | null; letters: Stands | null; /** Nothing here names a thread, and nobody finds T3: whoever asks fetches the answer. */ isWithoutThreads: boolean; stops: Stopped; /** Null where no desk stands. */ beside: DeskHere | null; /** Null where nobody keeps copies of the desk. `why` is `own-desk` where the desk itself runs, for its service fetches none. */ keeps: (Omit<Kept, 'why'> & { why: Kept['why'] | 'own-desk'; folder: string; desk: string | null; computer: string | null }) | null; /** The last return of the desk that was heard of here. */ wentBack: WentBack | null }> {
       const [there, where] = [await reach(way), await whereTo(settings)];
@@ -406,7 +408,10 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
     /** Says to this computer which desk is its own, where nobody has said so yet. */
     setUp: async (wanted: Wanted): Promise<SetUp> => setUp(settings, wanted, await place()),
     /** Writes the settings of a new desk into a folder that has none. Its address, its name and this computer come from the settings of this computer, so the two files cannot say different things. Without a port it is that of the address on a computer alone, and else `PORT`. */
-    async setUpDesk(folder: string, { person, port: typed, others: typedOthers, exactly }: { person: string; port: number | null; exactly: boolean; others: readonly { name: string; key: string; area: string | null }[] }): Promise<DeskSet> {
+    async setUpDesk(folder: string, { person, port: typed, others: typedOthers, exactly, shut: typedShut }: { person: string; port: number | null; exactly: boolean; others: readonly { name: string; key: string; area: string | null }[]; shut: readonly string[] | null }): Promise<DeskSet> {
+      const unread = typedShut?.find((one) => addressOf(one) === null);
+      if (unread !== undefined) return { is: 'no-address', word: unread };
+      const shut = typedShut && [...new Set(typedShut.map((one) => addressOf(one) ?? one))];
       const where = await whereTo(settings);
       if (where.is !== 'desk') return { is: 'no-computer' };
       const { server: { address, keyFile }, name, desk, area } = where.computer;
@@ -415,7 +420,7 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
       if (typeof key === 'string') return { is: 'no-key', key, file: keyFile };
       const port = typed ?? (isAlone(address) ? Number(new URL(address).port) : PORT);
       const others = typedOthers.map((one) => ({ name: one.name, key: one.key, area: one.area ?? area }));
-      const text = writeDesk({ desk, address, port, area, own: { name, key: key.public }, others, person });
+      const text = writeDesk({ desk, address, port, area, own: { name, key: key.public }, others, person, shut });
       const read = readDesk(text);
       if (!read.ok) return { is: 'odd', bad: read };
       /** Nobody guesses to which area a computer belongs, for in a wrong one it could read what is kept apart. */
@@ -425,7 +430,7 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
       const lies = await given.bytes(file);
       if (lies === 'could not ask') return { is: lies, file };
       if (lies !== 'nothing there') {
-        const judged = judgeDesk(new TextDecoder().decode(lies), { person, port: typed, exactly, own: name, others });
+        const judged = judgeDesk(new TextDecoder().decode(lies), { person, port: typed, exactly, own: name, others, shut });
         switch (judged.is) {
           case 'same': return { is: 'same', file };
           case 'differs': return { ...judged, file };
@@ -547,7 +552,13 @@ export function command({ chance, threads, asked, brought, given, folderAt, fold
         if (!said.ok) return said;
         const next: { at: string; mark: string } | null = said.value.next;
         all.push(...said.value.answers);
-        if (next === null) return came({ ...said.value.went_back ? { went_back: said.value.went_back } : {}, answers: all.map((one) => ({ ...given(one), here: null }) as Heard & { here: null }), keys: null });
+        if (next === null) {
+          /** Words have no question that would name an area. The desk gives them only to computers of the area of their talk, so it is asked which one that is. */
+          const its: Came<ReplyTo<'status'> | null> = all.some((one) => 'to' in one && one.to !== null) ? await reads(to, 'status', {}) : came(null);
+          if (!its.ok) return its;
+          const named = (one: Heard) => 'to' in one && one.to !== null && its.value !== null ? { ...one, to: { ...one.to, area: its.value.area } } : one;
+          return came({ ...said.value.went_back ? { went_back: said.value.went_back } : {}, answers: all.map((one) => ({ ...given(named(one)), here: null }) as Heard & { here: null }), keys: null });
+        }
         if (after !== null && (next.at < after.at || (next.at === after.at && next.mark <= after.mark))) return not({ is: 'other-version' });
         after = next;
       }

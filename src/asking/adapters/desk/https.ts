@@ -12,12 +12,17 @@ function lostBy(error: unknown): Exclude<Unheard, 'could not ask'> | null {
 }
 
 export const deskAt = (limits: Limits) => (address: string): DeskLine => ({
-  async health() {
-    try {
-      const { status, whole, bytes } = await ask(`${address}/health`, {}, { ...limits, limitMs: Math.min(UP_MS, limits.limitMs) });
-      const said: { at?: unknown } | null = status === 200 && whole ? JSON.parse(new TextDecoder().decode(bytes)) : null;
-      return isMoment(said?.at) ? { at: said.at } : 'could not ask';
-    } catch (error) { return lostBy(error) ?? 'could not ask'; }
+  async health(isOnce = false) {
+    /** Null where nothing came, so it is worth one more try. */
+    const asks = async () => {
+      try {
+        const { status, whole, bytes } = await ask(`${address}/health`, {}, { ...limits, limitMs: Math.min(UP_MS, limits.limitMs) });
+        const said: { at?: unknown } | null = status === 200 && whole ? JSON.parse(new TextDecoder().decode(bytes)) : null;
+        return isMoment(said?.at) ? { at: said.at } : 'could not ask';
+      } catch (error) { return error instanceof SyntaxError ? 'could not ask' : lostBy(error); }
+    };
+    /** Each try has the whole time, for a desk on a loaded computer answers late and is not silent. */
+    return await asks() ?? (isOnce ? null : await asks()) ?? 'could not ask';
   },
   async send(door, { headers, body }) {
     try {

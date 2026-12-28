@@ -3,7 +3,7 @@ import { listen, takesIn, type Allows, type Head, type Heard, type Hears, type R
 import { doorOf, DOORS } from './list.ts';
 
 /** What stands behind the doors: the desk, and the files of the page. */
-export type Behind = { desk: Desk; page: { at(address: string): { status: number; headers: readonly (readonly [string, string])[]; bytes: Uint8Array } | null } };
+export type Behind = { desk: Desk; page: { at(address: string): { status: number; headers: readonly (readonly [string, string])[]; bytes: Uint8Array } | null }; /** Hears of each call that the desk was long at. Without it nobody is told. */ watch?: { now(): string; slow(door: string, does: string | null | undefined, ms: number): void } };
 type Answer = { status: number; json?: unknown; bytes?: Uint8Array; headers?: readonly (readonly [string, string])[] };
 
 /** For the page and for a computer that the desk knows: a piece of a file with the line above it, or a question with everything that belongs to it. */
@@ -25,6 +25,13 @@ function written({ status, json, bytes, headers }: Answer): Reply {
   if (bytes) return { status, ...typed('application/octet-stream', bytes) };
   return { status, ...typed('text/plain; charset=utf-8', text(status === 500 ? 'failed' : 'nothing here')) };
 }
+/** A call that the desk is longer at than this is worth a line in the log. */
+const SLOW_MS = 2000;
+/** What a call of a computer that the desk took asked for. The desk reads the form of a call before anything else and refuses at `do` whatever names no call: then null, for what stands there is the caller's own text, and none of it goes into the log. Undefined where nothing of that is to be told. */
+function doneBy(door: string, body: Uint8Array, answer: Answer | null): string | null | undefined {
+  if (door !== 'computer' || answer?.status !== 200) return undefined;
+  return (answer.json as { at?: unknown }).at === 'do' ? null : (JSON.parse(new TextDecoder().decode(body)) as { do: string }).do;
+}
 const found = (json: unknown): Answer => json === null ? NOTHING : { status: 200, json };
 
 /** Whether this call gets past the head. The page, its files and its doors are shown only as the desk says; a door that was never there is as closed as they are. */
@@ -34,7 +41,7 @@ function shown(desk: Pick<Desk, 'opens'>, { method, address, headers }: Head): b
 }
 
 /** Answers a request. Who may ask, the door says to the desk, and the desk asks it of the key every time. */
-export function answering({ desk, page }: Behind): (heard: Heard) => Promise<Reply> {
+export function answering({ desk, page, watch }: Behind): (heard: Heard) => Promise<Reply> {
   const DOES: Record<(typeof DOORS)[number]['name'], (asked: Asked, rest: string) => Promise<Answer>> = {
     async page(_asked, rest) { const file = page.at(rest); return file ?? NOTHING; },
     health: async () => ({ status: 200, json: await desk.health() }),
@@ -53,7 +60,13 @@ export function answering({ desk, page }: Behind): (heard: Heard) => Promise<Rep
     const came = doorOf(method, address);
     if (!came || !shown(desk, { method, address, headers })) return written(NOTHING);
     const [device, at, signature] = SIGNED_BY.map((name) => headers[name] ?? '') as [string, string, string];
-    return written(await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body, forwarded: headers['x-forwarded-for'] }, came.rest));
+    const began = watch?.now();
+    let answer: Answer | null = null;
+    try { answer = await DOES[came.door.name]({ door: came.door.name, who: came.door.who, device, at, signature, body, forwarded: headers['x-forwarded-for'] }, came.rest); } finally {
+      const ms = watch && began !== undefined ? Date.parse(watch.now()) - Date.parse(began) : 0;
+      if (ms > SLOW_MS) watch?.slow(came.door.name, doneBy(came.door.name, body, answer), ms);
+    }
+    return written(answer);
   };
 }
 

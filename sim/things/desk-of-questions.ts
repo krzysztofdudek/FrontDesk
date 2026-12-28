@@ -5,6 +5,8 @@ export type InventedDesk = {
   silent: boolean;
   /** Whether the computer on which it runs is off. */
   isOff?(): boolean;
+  /** Hears each question whether it is up, and whether that one is asked only once. */
+  tried?(once: boolean): void;
   /** Why this computer cannot reach it, though it may well be up. */
   lost: 'no such name' | 'unknown certificate' | null;
   /** What its clock shows. */

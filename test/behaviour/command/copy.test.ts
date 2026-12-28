@@ -154,3 +154,12 @@ test('a mark that would steer the terminal makes the file about the desk unreada
     }
   }
 });
+
+test('status --json says how old the copy is, and on another computer it says nothing of one', async () => {
+  const computer = deskComputer();
+  computer.disk.files.set(COPIED, JSON.stringify(begun(computer.clock.now(), 51 * HOUR)));
+  const [old, other] = [await computer.types('status', '--json'), await deskComputer({ told: null }).types('status', '--json')];
+  const { copy } = JSON.parse(old.says);
+  assert.deepEqual([old.code, copy.state, copy.folder, copy.age_minutes, copy.where], [5, 'old', FOLDER, 51 * 60, copied.where]);
+  assert.deepEqual([other.code, JSON.parse(other.says).copy], [0, null]);
+});

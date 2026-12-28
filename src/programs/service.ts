@@ -88,7 +88,7 @@ async function opensDesk(folder: string): Promise<DeskSettings> {
   }, opens);
   const page = await pageFrom(pageFolders(root));
   await running.start();
-  stands.resolve({ desk: running, page });
+  stands.resolve({ desk: running, page, watch: { now: clock.now, slow: (door, does, ms) => { says(log.slow(door, does, ms)); } } });
   ends.push(doors.close);
   says(log.isOpen(name, address, doors.port));
   for (const name of settings.passedOver) says(log.passedOver(join(folder, DESK), lineIn(text, [name]), name));

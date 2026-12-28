@@ -99,6 +99,8 @@ This only finds. Before you act on one: front-desk show <number> checks it.
 | it waits, and the repository has another line by now, or none | the thread that asked changes it with `front-desk change`, or takes it back with `front-desk withdraw`. When that is not yours, tell it |
 | it hangs in the repository, and none waits with its line | ask it. When an answer to the same line is in already, say in the question what is new |
 
+A question that they answered only with a question back still waits: it waits also while `front-desk list --all` names it.
+
 **At most three of a product wait at a time,** first those that hold something up. One whose thread is gone for good counts too, until the coordinator closes it.
 
 **An answer is in** when a sentence quotes a source with its mark, or a file in `.whycheck/cuts` has the mark in its name. There `147/1` reads `147 1`. This looks at both, in the main branch, and prints nothing when it is not in:

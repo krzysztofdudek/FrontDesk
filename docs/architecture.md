@@ -43,7 +43,7 @@ It is TypeScript that Node 24 runs without a build, and plain JavaScript for the
 4. The desk writes the question into its journal, with its number and its print, and calls the person when work stands still.
 5. The command works the print out again from the reply and writes it into `asked.jsonl` with number and thread. A print that does not fit is a fault, said aloud.
 
-**Nothing is asked twice.** Every call that changes something carries an `id` that the computer made up. When the answer to a call was lost, the same call goes again and gets the first answer. The same open question of the same thread gets its old number, and a thread that another agent started is told to ask that agent. `change` goes on only when the desk shows the number that was typed, of this desk: else the change would be written down under another one, and the old answer would go on counting.
+**Nothing is asked twice.** Every call that changes something carries an `id` that the computer made up. When the answer to a call was lost, the same call goes again and gets the first answer. The question whether the desk is up, which anybody may ask and which changes nothing, goes twice too where nothing comes, each try with its own five seconds, but once for what an agent hears at the start of a session. The same open question of the same thread gets its old number, and a thread that another agent started is told to ask that agent. `change` goes on only when the desk shows the number that was typed, of this desk: else the change would be written down under another one, and the old answer would go on counting.
 
 **What may stand in a question.** The code refuses what holds for everybody: a limit that is passed (400 characters for what a choice leads to, 200,000 for a text to agree to), a password or a key, a character that nobody sees or that turns the direction of a text. What depends on a language or a house stands in `wording.json` beside `computer.json`: patterns, each with the sentence that the agent hears. A bad file is said aloud, and the question goes out.
 
@@ -269,7 +269,7 @@ No file, or no `server`: this computer has no desk, and questions stay in the ch
 
 - **It compares fields and no text:** for `computer.json` those that the line can say, for `desk.json` the person, the port, and key and area of each computer that the line names. A port that the line does not say is neither compared nor changed. What stands there besides is neither compared nor changed. A path counts by where it leads (part 9).
 - **One function decides,** `src/people/forms/desk.ts`: out of the text and the line it makes `same`, `differs` with a list, `needs` with the missing line, or the new text with a list of what changed. The act only reads, asks it and writes. The new text goes through `readDesk` before it is written, so what no desk would open is never there.
-- **A new area** goes to the end of `areas`, for the first one is that of the page. Its `first` is 100,000 above the highest there. No `coordinator` and no right comes with it. `no_page_for` is neither compared nor changed; where it is missing, `setup` says that the page opens for nobody until it stands there.
+- **A new area** goes to the end of `areas`, for the first one is that of the page. Its `first` is 100,000 above the highest there. No `coordinator` and no right comes with it. `no_page_for` changes only as `--no-page-for` says: without `--exactly` addresses are added; where it is missing, `setup` says that the page opens for nobody until it stands there.
 - **Two walls need a line by hand first:** when `copies` names a computer, for that one would read the new area too, and when whoever runs the page has a list of areas without this one.
 - **`--exactly`** keeps the computer of the desk itself, by the name in `computer.json`, though the line never names it. It takes out no computer to which `confirms`, `answers`, `alarms`, `first_keys`, `copies` or a `coordinator` points, and changes no `runs_the_page` and no area.
 - **A second folder** is refused as long as `beside.json` names another one with a `desk.json` in it, or one into which nobody can look.
@@ -374,6 +374,7 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
 | `proof.signed` | `null` | `{ "key", "proof" }` as it came. Nobody here looks at it |
 | `proof` itself | `null` only for an answer that was taken back before its agent had it. Then only its name is left, and `ended` | the same |
 | `question` | the question as it was answered, or `null` at words to the coordinator, which have `to` | the same |
+| `to.area`, at words to the coordinator | the area of their talk, which is the one in which the desk counts this computer. The command asks the desk for it with `status`; desk and computer send each other nothing new | the same |
 | `ended`, `use`, `replies` | as before: taken back or replaced, and since when; which computer used it, and what came of it; what the agent said beside it | the same |
 | `here` | `null` | `null` |
 | `keys` beside `answers` | `null`, never an empty list | |
@@ -756,7 +757,7 @@ With a server the address is one name. Another one is a new page for every devic
 
 **From outside,** in `test/outside/`: the shipped service is started once, on a computer whose files lie at the old place, and every kind of asker tries every door: the page, a refused address, another origin, a computer, nobody in particular. Then the command as it is typed, and the script of the plugin.
 
-**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.9 goes on, on the desk and on a computer, with what this version wrote.
+**Beside the version before,** with its saved programs in `test/saved/programs/`: a computer of this version asks a desk of 0.1.8, the desk is updated under it, and an open page of 0.1.8 answers. The program of 0.1.10 goes on, on the desk and on a computer, with what this version wrote.
 
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the `Origin` that each sends, for the page itself, for another page and for a name turned to the desk; the locked frame, the worker, the policy, no network and back.
 

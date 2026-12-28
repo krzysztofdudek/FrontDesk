@@ -29,17 +29,17 @@ export type Lost = 'stranger' | 'unknown';
 export type Reached = Pick<Extract<Where, { is: 'desk' }>, 'computer' | 'passedOver'> & { apart: number; key: OpenKey; send(door: string, body: Uint8Array): Promise<Uint8Array | Lost>; /** Null when a desk that says this of its last return is believed here. Whoever reads a reply asks it first. */ believes(said: WentBack | null): Promise<Unbelieved | null> };
 
 /** Whether a question can leave this computer now, and what is in its way. */
-async function look({ clock, settings, keyIn, deskAt }: Around): Promise<Look> {
+async function look({ clock, settings, keyIn, deskAt }: Around, isOnce: boolean): Promise<Look> {
   const where = await whereTo(settings);
   if (where.is !== 'desk') return { where, key: null, desk: null };
   const { address, keyFile } = where.computer.server;
-  const [key, health] = await Promise.all([keyIn(keyFile).open(), deskAt(address).health()]);
+  const [key, health] = await Promise.all([keyIn(keyFile).open(), deskAt(address).health(isOnce)]);
   return { where, key, desk: typeof health === 'string' ? { answers: false, why: health } : { answers: true, apart: Math.floor(Math.abs(between(health.at, clock.now())) / MINUTE) } };
 }
 
 /** The way to the desk, or what is in its way. The desk is asked first whether it is up, so a call to a silent one never leaves. */
-export async function reach(around: Around): Promise<{ to: Reached } | { not: Look }> {
-  const { where, key, desk } = await look(around);
+export async function reach(around: Around, { once: isOnce = false }: { /** Whoever only wants to know quickly whether the desk is up. */ once?: boolean } = {}): Promise<{ to: Reached } | { not: Look }> {
+  const { where, key, desk } = await look(around, isOnce);
   if (where.is !== 'desk' || key === null || typeof key === 'string' || desk?.answers !== true || desk.apart > APART_MOST) return { not: { where, key, desk } };
   const line = around.deskAt(where.computer.server.address);
   async function once(door: string, body: Uint8Array) {

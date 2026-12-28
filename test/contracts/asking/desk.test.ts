@@ -90,3 +90,22 @@ test('real desk: one that never ends its answer, or says too much, is silent', a
   const long = await serverFor(t, (_, response) => { response.end(JSON.stringify({ at: NOW, more: 'a'.repeat(2000) })); });
   assert.equal(await deskAt(LIMITS)(long.page).health(), 'could not ask');
 });
+
+test('real desk: one that drops the first question whether it is up is asked once more, on a new connection', async (t) => {
+  const sockets: unknown[] = [];
+  const { page } = await serverFor(t, (request, response) => {
+    sockets.push(request.socket);
+    if (sockets.length === 1) return void response.destroy();
+    response.end(JSON.stringify({ at: NOW }));
+  });
+  assert.deepEqual(await deskAt(LIMITS)(page).health(), { at: NOW });
+  assert.deepEqual([sockets.length, sockets[0] === sockets[1]], [2, false]);
+  sockets.length = 0;
+  assert.deepEqual([await deskAt(LIMITS)(page).health(true), sockets.length], ['could not ask', 1], 'and only once where it is to be asked once');
+});
+
+test('real desk: one that answers nonsense has answered, and is not asked a second time', async (t) => {
+  let asked = 0;
+  const { page } = await serverFor(t, (_, response) => { asked += 1; response.end('hello'); });
+  assert.deepEqual([await deskAt(LIMITS)(page).health(), asked], ['could not ask', 1]);
+});

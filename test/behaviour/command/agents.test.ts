@@ -37,7 +37,11 @@ test('a bad file is said at the start too, with its field, and a child still hea
 test('while the desk is silent an agent hears one sentence at the start, and a child hears its own without a look at the desk', async () => {
   const [computer, child] = [agentsComputer(), agentsComputer({ thread: CHILD_THREAD })];
   computer.desk.silent = true;
+  const asked: boolean[] = [];
+  computer.desk.tried = (once) => { asked.push(once); };
   const { code, says } = await computer.types('help', 'agents');
+  await computer.types('status');
+  assert.deepEqual(asked, [true, false], 'the start of a session asks once, and every other command may ask a second time');
   assert.deepEqual([code, says.split('\n').length], [0, 1]);
   assert.match(says, /does not answer now\. Until it does, ask in the chat\.$/);
   child.desk.now = () => { throw new Error('the desk was asked'); };

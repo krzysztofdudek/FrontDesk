@@ -148,16 +148,17 @@ const rowsWith = <One extends Row>(rows: readonly One[], names: readonly string[
 const written = (settings: unknown) => `${JSON.stringify(settings, null, 2)}\n`;
 
 /** The settings of a desk that begins: the area of `own` first, one person who runs the page and `own`, the computer of the desk. */
-export const writeDesk = ({ desk, address, port, area, own, others, person }: { desk: string; address: string; port: number; area: string; own: { name: string; key: string }; others: readonly { name: string; key: string; area: string }[]; person: string }) => written({
+export const writeDesk = ({ desk, address, port, area, own, others, person, shut }: { desk: string; address: string; port: number; area: string; own: { name: string; key: string }; others: readonly { name: string; key: string; area: string }[]; person: string; shut: readonly string[] | null }) => written({
   form: FORM, desk, address, port, areas: rowsWith([{ name: area, first: 1 }], others.map((one) => one.area)), computers: [{ ...own, area }, ...others],
   people: [{ name: person, runs_the_page: true }],
+  ...shut === null ? {} : { no_page_for: shut },
 });
 
 /** What somebody types who sets up a desk that is there. `port`: null when the line says none. `own`: the name of the computer of the desk, which the line never has to name. */
-export type TypedDesk = { person: string; port: number | null; exactly: boolean; own: string; others: readonly { name: string; key: string; area: string }[] };
-export type Change = { is: 'added'; name: string; area: string } | { is: 'key'; name: string } | { is: 'gone'; name: string } | { is: 'port'; port: number };
+export type TypedDesk = { person: string; port: number | null; exactly: boolean; own: string; others: readonly { name: string; key: string; area: string }[]; /** The addresses of `--no-page-for`, or null when the line has none. */ shut: readonly string[] | null };
+export type Change = { is: 'added'; name: string; area: string } | { is: 'key'; name: string } | { is: 'gone'; name: string } | { is: 'port'; port: number } | { is: 'shut'; list: readonly string[] };
 /** `held`: the field that points at a computer which the line does not name. */
-export type Differs = { is: 'key'; name: string } | { is: 'area'; name: string; there: string; typed: string } | { is: 'port'; there: number; typed: number } | { is: 'person'; there: string; typed: string } | { is: 'held'; name: string; at: string };
+export type Differs = { is: 'key'; name: string } | { is: 'area'; name: string; there: string; typed: string } | { is: 'port'; there: number; typed: number } | { is: 'person'; there: string; typed: string } | { is: 'held'; name: string; at: string } | { is: 'shut'; there: readonly string[] };
 export type Judged =
   | { is: 'same' }
   | { is: 'changed'; text: string; changes: readonly Change[]; areas: readonly Row[]; all: readonly string[]; /** The computers of a new area, where the file says nothing yet of who must not see the page. */ unlisted: readonly string[] }
@@ -175,7 +176,7 @@ function pointsAt({ areas, confirms = [], answers = [], alarms = [], first_keys:
   return Object.entries(lists).find(([, names]) => names.includes(name))?.[0] ?? null;
 }
 /** What the line makes of these settings. It compares fields and no text, and changes none that the line does not say. */
-export function judgeDesk(text: string, { person, port, exactly, own, others }: TypedDesk): Judged {
+export function judgeDesk(text: string, { person, port, exactly, own, others, shut }: TypedDesk): Judged {
   const read = readDesk(text);
   /** Somebody may have written a new area into the list of a person first, as they were told to. What comes out is read again before it counts. */
   if (!read.ok && read.why !== 'unknown-area') return { is: 'unreadable' };
@@ -188,13 +189,19 @@ export function judgeDesk(text: string, { person, port, exactly, own, others }: 
   const keyed = others.filter((one) => { const there = known(one.name); return there !== undefined && there.area === one.area && there.key !== one.key; });
   const left = said.computers.filter((one) => one.name !== own && !others.some(({ name }) => name === one.name));
   const gone = left.filter((one) => pointsAt(said, one.name) === null);
+  const there = said.no_page_for;
+  const listed = (there ?? []).map((one) => addressOf(one) ?? one);
+  const lacks = (shut ?? []).filter((one) => !listed.includes(one));
+  const isOther = shut !== null && (there === undefined || lacks.length > 0 || listed.some((one) => !shut.includes(one)));
+  const isEmptied = shut?.length === 0 && listed.length > 0;
+  const next = shut === null ? null : exactly ? (isOther ? shut : null) : there === undefined || lacks.length > 0 ? [...there ?? [], ...lacks] : null;
   const fixed: Differs[] = [
     ...runs.name === person ? [] : [{ is: 'person', there: runs.name, typed: person } as const],
     ...others.flatMap((one) => { const there = known(one.name); return there === undefined || there.area === one.area ? [] : [{ is: 'area', name: one.name, there: there.area, typed: one.area } as const]; }),
   ];
-  const soft: Differs[] = [...port === null || port === said.port ? [] : [{ is: 'port', there: said.port, typed: port } as const], ...keyed.map(({ name }) => ({ is: 'key', name }) as const)];
+  const soft: Differs[] = [...port === null || port === said.port ? [] : [{ is: 'port', there: said.port, typed: port } as const], ...keyed.map(({ name }) => ({ is: 'key', name }) as const), ...!exactly && isEmptied ? [{ is: 'shut', there: listed } as const] : []];
   const held = exactly ? left.flatMap((one) => { const at = pointsAt(said, one.name); return at === null ? [] : [{ is: 'held', name: one.name, at } as const]; }) : [];
-  const exact: Change[] = [...port === null || port === said.port ? [] : [{ is: 'port', port } as const], ...keyed.map(({ name }) => ({ is: 'key', name }) as const), ...gone.map(({ name }) => ({ is: 'gone', name }) as const)];
+  const exact: Change[] = [...port === null || port === said.port ? [] : [{ is: 'port', port } as const], ...keyed.map(({ name }) => ({ is: 'key', name }) as const), ...gone.map(({ name }) => ({ is: 'gone', name }) as const), ...isOther ? [{ is: 'shut', list: shut } as const] : []];
   const isHeld = left.length > gone.length;
   if (fixed.length > 0 || held.length > 0 || (!exactly && soft.length > 0)) return { is: 'differs', list: [...fixed, ...soft, ...held], would: exactly || fixed.length > 0 || isHeld ? null : exact };
   const rows = rowsWith(said.areas, added.map((one) => one.area));
@@ -203,12 +210,12 @@ export function judgeDesk(text: string, { person, port, exactly, own, others }: 
   if (said.copies !== undefined && begun[0] !== undefined) return { is: 'needs-copies', keeper: said.copies, area: begun[0] };
   const unseen = added.find(({ area }) => runs.areas !== undefined && !runs.areas.includes(area) && !said.computers.some((one) => one.area === area));
   if (unseen) return { is: 'needs-person', person: runs.name, area: unseen.area };
-  const changes: Change[] = [...added.map(({ name, area }) => ({ is: 'added', name, area }) as const), ...exactly ? exact : []];
+  const changes: Change[] = [...added.map(({ name, area }) => ({ is: 'added', name, area }) as const), ...exactly ? exact : next === null ? [] : [{ is: 'shut', list: next } as const]];
   if (changes.length === 0) return read.ok ? { is: 'same' } : { is: 'odd', bad: read };
   const stays = said.computers.filter((one) => !exactly || !gone.includes(one)).map((one) => { const now = exactly ? keyed.find(({ name }) => name === one.name) : undefined; return now ? { ...one, key: now.key } : one; });
-  const next = written({ ...said, port: exactly && port !== null ? port : said.port, areas: rows, computers: [...stays, ...added] });
-  const opens = readDesk(next);
-  return opens.ok ? { is: 'changed', text: next, changes, areas: begun, all: rows.map(({ name }) => name), unlisted: said.no_page_for === undefined ? added.filter(({ area }) => begun.some(({ name }) => name === area)).map(({ name }) => name) : [] } : { is: 'odd', bad: opens };
+  const out = written({ ...said, port: exactly && port !== null ? port : said.port, areas: rows, computers: [...stays, ...added], ...next === null ? {} : { no_page_for: next } });
+  const opens = readDesk(out);
+  return opens.ok ? { is: 'changed', text: out, changes, areas: begun, all: rows.map(({ name }) => name), unlisted: there === undefined && shut === null ? added.filter(({ area }) => begun.some(({ name }) => name === area)).map(({ name }) => name) : [] } : { is: 'odd', bad: opens };
 }
 
 /** The settings of a copied desk that goes on at another computer: `key` is the new one of the computer of this name, and the numbers of every area begin so much higher, so each row keeps its length and its place. All else stays. */

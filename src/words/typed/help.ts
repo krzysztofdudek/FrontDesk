@@ -21,7 +21,7 @@ const COMMANDS: readonly Line[] = [
   ['alarm <name> --since <when>', 'something is broken, and is no question: the text comes in by itself, its first line is what they read. The same name calls once. --night calls at night too, --from "..." says who tells it when it is not your thread'],
   ['alarm <name> --over', 'it is no longer broken; it calls nobody'],
   ['release <letter>', 'lets a letter such as 141/2 go out again; only after you have seen in the thread that it is not there'],
-  ['status', 'where the questions of this computer go, and what is wrong when they go nowhere'],
+  ['status [--json]', 'where the questions of this computer go, and what is wrong when they go nowhere'],
   ['setup --desk <address> --name <name>', 'sets this computer up for the first time: which desk is its own, and its key; it says what comes next. For whoever installs Front Desk'],
   ['setup <folder> --person <name>', 'then, on the computer of the desk, the settings of the desk; --computer <name>=<key>@<area> for each other computer, as that one printed it, --port <port>'],
   ['go-back <copies> <folder>', 'on a new computer, after that of the desk is lost: makes the desk out of the last good copy; --name <name of the computer of the desk>. For whoever installs Front Desk'],

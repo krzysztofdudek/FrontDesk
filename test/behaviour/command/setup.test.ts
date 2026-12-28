@@ -45,8 +45,8 @@ test('what somebody wrote before stays as it is, in both files, and the same lin
   const [files, steps] = [new Map(server.disk.files), server.disk.steps()];
   const again = [await server.types(...lines[0]), await server.types(...lines[1])];
   assert.deepEqual(again.map(({ code }) => code), [0, 0]);
-  assert.match(again[0]!.says, /^~\/\.config\/front-desk\/computer\.json says that already, and nothing was changed\.\nFor the computer of the desk: --computer "Server=B[\w-]{86}@Home"$/);
-  assert.equal(again[1]!.says, 'desk/desk.json says that already, and nothing was changed.');
+  assert.match(again[0]!.says, /^~\/\.config\/front-desk\/computer\.json says that already, and nothing was changed\.\nFor the computer of the desk: --computer "Server=B[\w-]{86}@Home"\nChanged: no$/);
+  assert.equal(again[1]!.says, 'desk/desk.json says that already, and nothing was changed.\nChanged: no');
   for (const line of [['setup', '--desk', PAGE, '--name', 'Attic'], ['setup', '--desk', PAGE, '--name', 'Server', '--area', 'Halden'], ['setup', '--desk', PAGE, '--name', 'Server', '--called', 'attic']]) {
     const { code, says: said } = await server.types(...line);
     assert.deepEqual([code, /is there already and says something else, so it was left as it is\./.test(said)], [1, true], said);
@@ -78,7 +78,7 @@ test('whatever makes no good file is refused with the word that has to change, a
   for (const [line, why] of onComputer) {
     const computer = fresh();
     const { code, says: said } = await computer.types(...line);
-    assert.deepEqual([code, why.test(said), /Nothing was written\.$/.test(said), computer.disk.files.size], [2, true, true, 0], `${line.join(' ')}: ${said}`);
+    assert.deepEqual([code, why.test(said), /Nothing was written\.\nChanged: no$/.test(said), computer.disk.files.size], [2, true, true, 0], `${line.join(' ')}: ${said}`);
   }
   const server = fresh();
   assert.match((await server.types('setup', 'desk', '--person', 'Hanna Wilk')).says, /First: front-desk setup --desk/);
@@ -115,7 +115,7 @@ test('for a desk of one computer alone the two lines name no network, no port an
   const [server, page] = [fresh('Laptop'), 'http://localhost:4710'];
   const { code, says: said } = await server.types('setup', '--desk', page, '--name', 'Laptop');
   assert.deepEqual([code, says(server.disk.files.get(COMPUTER))], [0, { form: 1, server: { address: page, key_file: KEY }, name: 'Laptop', desk: 'Laptop', area: 'Home' }], said);
-  assert.match(said, /serves this computer alone\.\nThat is for a computer that one person uses: [\s\S]*\n {2}front-desk setup <folder> --person <name>$/);
+  assert.match(said, /serves this computer alone\.\nThat is for a computer that one person uses: [\s\S]*\n {2}front-desk setup <folder> --person <name>\nChanged: yes$/);
   const { code: ends, says: next } = await server.types('setup', 'desk', '--person', 'Hanna Wilk');
   const read = readDesk(server.disk.files.get(DESK) ?? '');
   assert.deepEqual([ends, read.ok && [read.value.address, read.value.port, read.value.computers.map((one) => one.name)]], [0, [page, 4710, ['Laptop']]], next);
@@ -143,7 +143,7 @@ test('a new desk takes each computer in the area that somebody typed beside it, 
   const [other, same] = [keyFrom((await laptop.types('setup', '--desk', PAGE, '--name', 'Laptop', '--area', 'Halden')).says), keyFrom((await attic.types('setup', '--desk', PAGE, '--name', 'Attic')).says)];
   assert.deepEqual([other.endsWith('@Halden'), same.endsWith('@Home')], [true, true], `${other} ${same}`);
   const none = await server.types('setup', 'desk', '--person', 'Hanna Wilk', '--computer', same.replace('@Home', ''));
-  assert.deepEqual([none.code, /^The line of "Attic" names no area.*Nothing was written\.$/.test(none.says), server.disk.files.has(DESK)], [2, true, false], none.says);
+  assert.deepEqual([none.code, /^The line of "Attic" names no area.*Nothing was written\.\nChanged: no$/.test(none.says), server.disk.files.has(DESK)], [2, true, false], none.says);
   const { code, says: said } = await server.types('setup', 'desk', '--person', 'Hanna Wilk', '--computer', other, '--computer', same);
   assert.equal(code, 0, said);
   assert.match(said, /This desk has 2 areas now, "Home" and "Halden", and the computers of one learn nothing of the other\. The questions of "Halden" begin at 100001\.\n/);
@@ -178,6 +178,7 @@ test('a computer of a second area comes into a desk in use by its line, above th
     'This desk has 4 areas now, "Home", "Depot", "Yard" and "Halden", and the computers of one learn nothing of the other. The questions of "Halden" begin at 600000.',
     'The page opens for nobody until "no_page_for" stands there: the addresses of "Mill" in the network, or [] when it may see the page.',
     'Start the desk again, for it reads this file only then.',
+    'Changed: yes',
   ].join('\n')]);
   const after = written();
   assert.deepEqual(after, { ...before, areas: [...areas, { name: 'Halden', first: 600000 }], computers: [...before.computers, after.computers.at(-1)] });
@@ -185,7 +186,7 @@ test('a computer of a second area comes into a desk in use by its line, above th
   const again = await desk(mill);
   assert.deepEqual([again.code, /says that already/.test(again.says)], [0, true], again.says);
   const one = await desk(await lineFor('Book', 'Halden'));
-  assert.deepEqual([one.code, one.says.split('\n').length, written().areas.length], [0, 2, 4], one.says);
+  assert.deepEqual([one.code, one.says.split('\n').length, written().areas.length], [0, 3, 4], one.says);
 });
 
 test('a line that says something else than the desk changes nothing, and with --exactly the desk says what the line says', async () => {
@@ -193,10 +194,10 @@ test('a line that says something else than the desk changes nothing, and with --
   const [other, book] = [(await lineFor('Spare')).replace('Spare=', 'Laptop='), await lineFor('Book')];
   const before = server.disk.files.get(DESK);
   const { code, says: said } = await desk(other, book);
-  assert.deepEqual([code, said], [1, 'desk/desk.json says something else, and nothing was changed:\n- "Laptop" has another key there.\nWith --exactly the file says what this line says: "Laptop" gets this key.']);
+  assert.deepEqual([code, said], [1, 'desk/desk.json says something else, and nothing was changed:\n- "Laptop" has another key there.\nWith --exactly the file says what this line says: "Laptop" gets this key.\nChanged: no']);
   const port = await desk('--port', '4800');
   assert.deepEqual([port.code, port.says.split('\n')[1]], [1, '- It has port 4600, and the line says 4800.']);
-  assert.match((await desk(other.replace('@Home', '@Halden'))).says, /"Laptop" is in the area "Home" there, and the line says "Halden"\. Only somebody's hand changes that\.$/);
+  assert.match((await desk(other.replace('@Home', '@Halden'))).says, /"Laptop" is in the area "Home" there, and the line says "Halden"\. Only somebody's hand changes that\.\nChanged: no$/);
   const person = await server.types('setup', 'desk', '--person', 'Aunt Vera', '--exactly');
   assert.deepEqual([person.code, /Hanna Wilk runs the page there, and the line names Aunt Vera/.test(person.says)], [1, true], person.says);
   assert.equal(server.disk.files.get(DESK), before);
@@ -224,14 +225,14 @@ test('a new area waits for a line by hand while a computer keeps the copies, or 
   const copied = await inUse({ copies: 'Laptop' });
   const before = copied.server.disk.files.get(DESK);
   const came = await copied.desk(copied.mill);
-  assert.deepEqual([came.code, came.says], [1, '"Laptop" keeps the copies of this desk and would read "Halden" too. When it may, write { "name": "Halden", "first": 100001 } into "areas" and type the same again.']);
+  assert.deepEqual([came.code, came.says], [1, '"Laptop" keeps the copies of this desk and would read "Halden" too. When it may, write { "name": "Halden", "first": 100001 } into "areas" and type the same again.\nChanged: no']);
   assert.equal(copied.server.disk.files.get(DESK), before);
   copied.server.disk.files.set(DESK, JSON.stringify({ ...copied.written(), areas: [{ name: 'Home', first: 1 }, { name: 'Halden', first: 100001 }] }));
   assert.equal((await copied.desk(copied.mill)).code, 0);
 
   const listed = await inUse({ people: [{ name: 'Hanna Wilk', runs_the_page: true, areas: ['Home'], keys: [] }] });
   const not = await listed.desk(listed.mill);
-  assert.deepEqual([not.code, not.says], [1, 'Hanna Wilk would not see the questions of "Halden". Write it into "areas" of Hanna Wilk and type the same again.']);
+  assert.deepEqual([not.code, not.says], [1, 'Hanna Wilk would not see the questions of "Halden". Write it into "areas" of Hanna Wilk and type the same again.\nChanged: no']);
   listed.server.disk.files.set(DESK, JSON.stringify({ ...listed.written(), people: [{ name: 'Hanna Wilk', runs_the_page: true, areas: ['Home', 'Halden'], keys: [] }] }));
   const then = await listed.desk(listed.mill);
   assert.deepEqual([then.code, listed.written().areas.at(-1)], [0, { name: 'Halden', first: 100001 }], then.says);
@@ -241,7 +242,7 @@ test('a second folder for the desk of this computer gets no settings, and nothin
   const { server } = await inUse();
   server.disk.files.set('~/.config/front-desk/beside.json', JSON.stringify({ form: 1, desk: '~/work/desk', added: null }));
   const { code, says: said } = await server.types('setup', 'other', '--person', 'Hanna Wilk');
-  assert.deepEqual([code, said, server.disk.files.has('~/work/other/desk.json')], [1, 'The desk of this computer lies in ~/work/desk already, so no second one was written. To bring it here, end its service, type mv ~/work/desk other, name other in the start of the service, and start it.', false]);
+  assert.deepEqual([code, said, server.disk.files.has('~/work/other/desk.json')], [1, 'The desk of this computer lies in ~/work/desk already, so no second one was written. To bring it here, end its service, type mv ~/work/desk other, name other in the start of the service, and start it.\nChanged: no', false]);
   for (const spoils of ['blind', 'damaged'] as const) {
     if (spoils === 'blind') server.disk.blind.add('~/work/desk/desk.json'); else server.disk.files.set('~/.config/front-desk/beside.json', '{');
     const came = await server.types('setup', 'other', '--person', 'Hanna Wilk');
@@ -280,4 +281,33 @@ test('after its files have moved, a computer is set up by the same line all the 
   /** The way back to a copy asks this, and takes a computer only when the file is what it would write itself. */
   const wanted = { address: PAGE, name: 'Studio', area: 'Home', called: null, network: null };
   for (const place of ['old', 'new'] as const) assert.equal(await maySetUp({ get: async () => ({ text }) }, wanted, place), 'set', place);
+});
+
+test('--no-page-for writes who must not see the page, and takes an address out only with --exactly', async () => {
+  const { server, desk, written } = await inUse();
+  const before = server.disk.files.get(DESK);
+  const odd = await desk('--no-page-for', '192.0.2.7', 'mill.example.com');
+  assert.deepEqual([odd.code, odd.says.startsWith('"mill.example.com" is no address of a device.'), server.disk.files.get(DESK)], [2, true, before], odd.says);
+  const added = await desk('--no-page-for', '192.0.2.7', '2001:DB8::31');
+  assert.deepEqual([added.code, written().no_page_for], [0, ['192.0.2.7', '2001:db8::31']], added.says);
+  const more = await desk('--no-page-for', '192.0.2.8');
+  assert.deepEqual([more.code, written().no_page_for], [0, ['192.0.2.7', '2001:db8::31', '192.0.2.8']], more.says);
+  const listed = server.disk.files.get(DESK);
+  for (const line of [['--no-page-for', '192.0.2.8'], []]) {
+    const same = await desk(...line);
+    assert.deepEqual([same.code, /says that already/.test(same.says), server.disk.files.get(DESK)], [0, true, listed], same.says);
+  }
+  const nobody = await desk('--no-page-for', 'nobody');
+  assert.deepEqual([nobody.code, nobody.says.includes('and the line says nobody.'), server.disk.files.get(DESK)], [1, true, listed], nobody.says);
+  const exactly = await desk('--no-page-for', '192.0.2.9', '--exactly');
+  assert.deepEqual([exactly.code, written().no_page_for], [0, ['192.0.2.9']], exactly.says);
+});
+
+test('a new desk has the list that the line gives it, and nobody makes an empty one', async () => {
+  for (const [line, list] of [[['--no-page-for', 'nobody'], []], [['--no-page-for', '192.0.2.7'], ['192.0.2.7']], [[], undefined]] as const) {
+    const server = fresh();
+    await server.types('setup', '--desk', PAGE, '--name', 'Server');
+    const came = await server.types('setup', 'desk', '--person', 'Hanna Wilk', ...line);
+    assert.deepEqual([came.code, says(server.disk.files.get(DESK)).no_page_for], [0, list], came.says);
+  }
 });

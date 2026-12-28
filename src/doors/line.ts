@@ -1,14 +1,19 @@
-/** What a command takes: so many words that stand by themselves, words of a closed list, names with a value behind them, and such names that may come more than once. */
-export type Takes = { given?: number; words?: readonly string[]; values?: readonly string[]; many?: readonly string[] };
-export type Line = { given: readonly string[]; words: ReadonlySet<string>; values: ReadonlyMap<string, string>; many: readonly string[] };
+/** What a command takes: so many words that stand by themselves, words of a closed list, names with a value behind them, such names that may come more than once, and names behind which all that is no name belongs to them. */
+export type Takes = { given?: number; words?: readonly string[]; values?: readonly string[]; many?: readonly string[]; lists?: readonly string[] };
+export type Line = { given: readonly string[]; words: ReadonlySet<string>; values: ReadonlyMap<string, string>; many: readonly string[]; lists: ReadonlyMap<string, readonly string[]> };
 
 /** The typed words in their places, or the first one that has none. */
-export function placed(typed: readonly string[], { given = 0, words = [], values = [], many = [] }: Takes): Line | { odd: string } {
-  const line = { given: [] as string[], words: new Set<string>(), values: new Map<string, string>(), many: [] as string[] };
+export function placed(typed: readonly string[], { given = 0, words = [], values = [], many = [], lists = [] }: Takes): Line | { odd: string } {
+  const line = { given: [] as string[], words: new Set<string>(), values: new Map<string, string>(), many: [] as string[], lists: new Map<string, string[]>() };
   for (let at = 0; at < typed.length; at += 1) {
     const [word, next] = [typed[at] ?? '', typed[at + 1]];
     if (values.includes(word) && next !== undefined && !line.values.has(word)) { line.values.set(word, next); at += 1; }
     else if (many.includes(word) && next !== undefined) { line.many.push(next); at += 1; }
+    else if (lists.includes(word) && next !== undefined && !next.startsWith('--')) {
+      const all = line.lists.get(word) ?? [];
+      line.lists.set(word, all);
+      for (; typed[at + 1] !== undefined && !typed[at + 1]?.startsWith('--'); at += 1) all.push(typed[at + 1] ?? '');
+    }
     else if (words.includes(word)) line.words.add(word);
     else if (line.given.length < given && (word === '-' || !word.startsWith('-'))) line.given.push(word);
     else return { odd: word };

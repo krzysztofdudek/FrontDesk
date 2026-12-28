@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.11 (2026-12-28)
+
+### Before you upgrade
+- `front-desk setup` prints one more line, the last one: `Changed: yes` or `Changed: no`. A script that compares its whole output has to expect it.
+
+### For the agent that updates
+- **Why:** the answer of `front-desk setup` has one more line.
+- **Do:** let a script of your own that reads that answer expect the line. Update the command and the service together, in any order of the computers.
+- **Only when:** a script of yours reads what `front-desk setup` prints.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- `front-desk setup` writes who must not see the page: `--no-page-for <address>…`, or `--no-page-for nobody`. It adds addresses, and with `--exactly` the list is what the line says.
+- `front-desk status --json` gives a program what `status` says.
+- In `front-desk answers --json`, words to the coordinator name their area in `to.area`.
+- The log of the service says which calls took the desk longer than two seconds.
+
+### Changed
+- Before a command says that the desk does not answer, it asks a second time whether the desk is up. Each try has five seconds. The start of a session asks once.
+
 ## 0.1.10 (2026-12-28)
 
 ### Before you upgrade

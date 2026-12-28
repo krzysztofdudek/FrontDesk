@@ -19,3 +19,17 @@ test('another program gets every answer as the desk has it, with no signature, n
   assert.deepEqual(given.answers.map((one: { mark: string; here: unknown; proof: { text: { key: string }; signed: unknown } }) => [one.mark, one.here, one.proof.text.key, one.proof.signed]), [[`${item}/1`, null, 'none', null]]);
   assert.deepEqual(its.studio.disk.files, before, 'the command writes nothing down');
 });
+
+test('words to the coordinator name their area, and an answer goes on naming it in its question', async () => {
+  const { at } = await twoAreas({ answers: ['Attic'] });
+  const its = await studioIn(at, { called: 'Attic', wants: { coordinator: COORDINATOR.title } });
+  const page = await at.browser('Hanna Wilk', 'computer');
+  const item = await its.asks(decision());
+  await answers(at, page, item, '30 days');
+  await page.write('say', 'What went out?');
+  await page.press(page.buttons().find((one) => one.act === 'send' && one.value === 'say')!);
+  await at.pass(GONE_OUT);
+  const given = JSON.parse((await its.types('answers', '--since', '2020-01-01T00:00Z', '--json')).says);
+  assert.deepEqual(given.answers.map((one: { to?: object; question: { area: string } | null }) => [one.question?.area ?? null, one.to ?? null]), [[null, { id: null, title: COORDINATOR.title, area: 'Home' }], ['Home', null]], 'in the order in which they came');
+  assert.equal(given.form, 1);
+});
