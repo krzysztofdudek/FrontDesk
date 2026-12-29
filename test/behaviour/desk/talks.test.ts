@@ -196,19 +196,6 @@ test('what Maya puts under words and under an answer is not shown', async () => 
   assert.deepEqual(entries.map(({ by, text }) => [by ?? null, text]), [['spoken', 'How long?'], ['maya', 'And then?'], [null, 'Thirty days. [choices: this stays]']]);
 });
 
-test('nothing of another area reaches the page or a computer of this one', async () => {
-  const at = await house(['returns']);
-  const mill = at.own.computer('Mill');
-  mill.talks = { environment: 'environment-mill', list: null };
-  const { studio } = await opens(at);
-  const theirs = { ...ROW, id: 'thread-orchard', title: 'Orchard • Lead', group: { id: 'group-orchard', name: 'Orchard' }, project: 'Orchard' };
-  assert.equal((await mill.call('threads', { list: 'open', rows: [theirs] }))!.refused, 'gone');
-  assert.equal((await mill.call('turns', { thread: theirs.id, turns: [], earlier: false }))!.refused, 'gone');
-  const page = await at.browser('Hanna Wilk', 'computer');
-  const all = [await looks(page, { on: 'Mill', thread: theirs.id }), await studio.call('turns', { thread: theirs.id, turns: [], earlier: false }), await studio.call('round', { counts: [], doubt: null, working: null, talks: studio.talks! })];
-  assert.equal(JSON.stringify(all).includes('Orchard'), false);
-});
-
 test('the desk keeps only so much of what agents wrote, and the oldest goes first', () => {
   const read = (id: string) => ({ turns: [ended([], { id })], earlier: false, at: '2026-12-23T04:58:00.000Z' });
   const most = new TextEncoder().encode(JSON.stringify(read('turn-one').turns)).length * 2;

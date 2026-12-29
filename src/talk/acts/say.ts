@@ -11,7 +11,7 @@ export function unreadable(): Talk {
   const no = async (): Promise<Result<null>> => refuse('no-disk');
   return { book: EMPTY, add: no, decide: no, shorten: no };
 }
-type Around = { /** Whether anybody coordinates here. */ isLed: boolean; now: string; hasFiles(all: readonly { sha256: string; bytes: number }[]): Promise<boolean>; /** The disk takes nothing new. */ isFull: boolean; /** Whether these files still go beside those of this person that wait here. */ takesFiles(files: Words['text']['files']): boolean; /** The thread that the words name, with its title, or null when it takes none. */ thread?(on: string, id: string): To | null };
+type Around = { /** Whether anybody coordinates here. */ isLed: boolean; now: string; hasFiles(all: readonly { sha256: string; bytes: number }[]): Promise<boolean>; /** The disk takes nothing new. */ isFull: boolean; /** Whether these files still go beside those of this person that wait here. */ takesFiles(files: Words['text']['files']): boolean; /** The thread that the words name, with its title and the area of its computer, or null when it takes none. */ thread?(on: string, id: string): (To & { area: string | null }) | null };
 
 /** Words are kept in the form of an answer, for a desk and a print that are those of no question. */
 const [DESK, NO_QUESTION] = ['front-desk', `1:${'0'.repeat(64)}`];
@@ -29,7 +29,11 @@ export async function say(talk: Talk, who: Seer, came: unknown, { isLed, now, ha
     const line = { at: now, id, person: text.person, text, signed: { key: 'none', proof: {} } };
     if (!handed.to) return done([{ kind: 'said', ...line }]);
     const to = thread?.(handed.to.on, handed.to.thread) ?? null;
-    return to ? done([{ kind: 'wrote', ...line, to }]) : refuse('gone');
+    if (!to) return refuse('gone');
+    const { area, ...named } = to;
+    if (area === null) return done([{ kind: 'wrote', ...line, to: named }]);
+    const { text: said, signed, ...rest } = line;
+    return done([{ kind: 'again', ...rest, apart: { area, text: said, signed, to: named } }]);
   };
   const first = said(talk.book);
   if (!first.ok) return first;

@@ -7,6 +7,7 @@ import { house, PAGE } from '../../../sim/worlds/hanna-house.ts';
 import { AGENTS, ANSWER, ANSWERED, LISTED, REFUSED, SAME, TAKE_BACK, WAITING, WAITS } from '../../../src/answers/forms/maya.ts';
 import type { Form } from '../../../src/shared/domain/closed.ts';
 import saved from '../../saved/answers/maya/1.json' with { type: 'json' };
+import areas from '../../saved/answers/maya/1-areas.json' with { type: 'json' };
 
 const [SOON, MINUTE, TEN_SECONDS] = [20_000, 60_000, 10_000];
 type House = Awaited<ReturnType<typeof house>>;
@@ -25,7 +26,7 @@ const ID = 'b7c1-0000-0000-0001';
 const answer = (one: { item: number; print: string }, more: object = {}) => ({ form: 1, id: ID, item: one.item, print: one.print, pick: 1, words: null, ...more });
 
 test('each saved call and reply fits its form', () => {
-  for (const [form, all] of [[WAITING, saved.waiting], [SAME, [saved.same]], [WAITS, [saved.waits]], [ANSWER, saved.answer], [TAKE_BACK, [saved.take_back]], [ANSWERED, saved.answered], [REFUSED, saved.refused], [AGENTS, saved.agents], [LISTED, [saved.listed]]] as const) for (const one of all) fits(form, one);
+  for (const [form, all] of [[WAITING, saved.waiting], [SAME, [saved.same]], [WAITS, [saved.waits]], [ANSWER, saved.answer], [TAKE_BACK, [saved.take_back]], [ANSWERED, saved.answered], [REFUSED, saved.refused], [AGENTS, saved.agents], [LISTED, [saved.listed, areas.listed]]] as const) for (const one of all) fits(form, one);
 });
 
 test('what waits is what the page counts, in its order, and the same state is said in one word', async () => {
@@ -135,6 +136,18 @@ test('another web page, and a computer that finds no page, get the bytes of an a
 
 const ROW_OF = { id: 'thread-returns', title: 'Returns portal • Lead', group: { id: 'group-shop', name: 'Shop' }, project: 'Returns portal', lead: true, child: false, closed: false, working: null, asks: true, talked: null };
 
+test('a row of the list names its area, and none for the area of the page', async () => {
+  const at = await house(['returns']);
+  const computers = ['Studio', 'Mill'].map((one) => at.own.computer(one));
+  for (const one of computers) one.talks = { environment: `environment-${one === computers[0] ? 'studio' : 'mill'}`, list: null };
+  await calls(at, 'agents', { form: 1, find: false });
+  for (const one of computers) { await one.round(at.clock.now()); assert.equal((await one.call('threads', { list: 'open', rows: [ROW_OF] }))!.ok, true); }
+  const came = (await calls(at, 'agents', { form: 1, find: false })).said;
+  fits(LISTED, came);
+  const rows = came.groups.flatMap((group: { rows: { computer: string; area: string | null }[] }) => group.rows);
+  assert.deepEqual(rows.map(({ computer, area }: { computer: string; area: string | null }) => [computer, area]).sort(), [['Mill', 'Halden'], ['Studio', null]]);
+});
+
 test('the list of threads is that of the page, keeps the computers reading for a minute, and holds no text of a message', async () => {
   const at = await house(['returns']);
   const studio = at.own.computer('Studio');
@@ -148,7 +161,7 @@ test('the list of threads is that of the page, keeps the computers reading for a
   const came = (await calls(at, 'agents', { form: 1, find: false })).said;
   fits(LISTED, came);
   assert.deepEqual(came.groups.map((group: { id: string | null; name: string | null }) => [group.id, group.name]), [['group-shop', 'Shop']]);
-  assert.deepEqual(came.groups[0].rows, [{ environment: 'environment-studio', thread: ROW_OF.id, computer: 'Studio', title: ROW_OF.title, lead: true, works: false, asks: true, talked: null, closed: false, silent: false }]);
+  assert.deepEqual(came.groups[0].rows, [{ environment: 'environment-studio', thread: ROW_OF.id, computer: 'Studio', area: null, title: ROW_OF.title, lead: true, works: false, asks: true, talked: null, closed: false, silent: false }]);
   assert.deepEqual((await calls(at, 'agents', { form: 1, find: true })).said, { form: 1, ok: false, why: 'no-search' });
   await at.pass(2 * MINUTE);
   await studio.round(at.clock.now());

@@ -39,14 +39,14 @@ test('words that were taken back are begun by nobody', async () => {
   assert.equal(came!.refused, 'ended');
 });
 
-test('a computer of another area that says it lets the page talk is answered as one that does not, and its lists are not taken', async () => {
+test('a computer of another area that says it lets the page talk is asked nothing of another one, and one that does not say so is heard as before', async () => {
   const at = await house(['returns', 'halden']);
   const mill = at.own.computer('Mill');
   const round = { counts: [], doubt: null, working: null };
   const plain = await mill.call('round', round);
-  const asked = await mill.call('round', { ...round, talks: { environment: 'EXAMPLE-environment', list: null } });
-  assert.equal(JSON.stringify(asked), JSON.stringify(plain));
   assert.equal((await mill.call('threads', { list: 'open', rows: [] }))!.refused, 'gone');
+  const asked = await mill.call('round', { ...round, talks: { environment: 'EXAMPLE-environment', list: null } });
+  assert.equal(JSON.stringify(asked), JSON.stringify({ ...plain, talks: { list: 'no', read: [], next_ms: 5000 } }));
   assert.equal((await mill.call('turns', { thread: 'thread-returns', turns: [], earlier: false }))!.refused, 'gone');
 });
 

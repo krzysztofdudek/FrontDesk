@@ -37,6 +37,10 @@ test('whoever sends an alarm hears whether it calls now, not again, or nobody', 
   await night.page.press('Notifications on this device');
   assert.match((await night.says('copy', '--since', '5:52')).says, /^Written down\. It calls now\./);
   assert.match((await night.says('gate', '--since', '5:52', '--night')).says, /It calls now/);
+  /** A device keeps back what is not urgent while it saves power, also at night. */
+  night.page.close();
+  await night.at.pass(5 * 60_000);
+  assert.deepEqual([...night.at.services.came.values()].flat().map(({ urgent }) => urgent), [true]);
 });
 
 test('a computer that may send no alarm is told whom that hangs on, and one with too many what to end', async () => {

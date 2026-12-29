@@ -8,7 +8,7 @@ import { tabs } from './tabs.js';
 import { fileOf } from '../../shared/both/address.js';
 import { question } from '../../words/sentences/question.js';
 import { fileRow } from './files.js';
-import { b, button, div, el, icon, link, note, p, press, shape, span, strip } from './parts.js';
+import { b, button, div, el, icon, link, note, p, press, shape, span, strip, whose } from './parts.js';
 import { prose } from './prose.js';
 import { say } from './say.js';
 import { bandOf, entryOf as loggedOf, field, filesOf, footOf as coordinatorFoot, newsLine, noRoomOf, offerOf, pinOf } from './talk.js';
@@ -22,7 +22,7 @@ const nameRow = (row, now) => {
     : row.isShut ? [agents.closed]
     : row.talked ? say(agents.talked, { time: sinceOf(row.talked, now) }) : [];
   return press('agent', row.value, `row${row.lead ? ' lead' : ''}${row.answered ? ' new' : ''}`, [
-    div('gr', [b([row.title]), el('small', '', [says, row.twin ? [' · ', say(agents.onComputer, { computer: row.twin })] : null])]), icon('chevR', 's'),
+    div('gr', [b([whose(row.area ?? null), row.title]), el('small', '', [says, row.twin ? [' · ', say(agents.onComputer, { computer: row.twin })] : null])]), icon('chevR', 's'),
   ], { key: `agent ${row.value}`, ...row.current ? { pressed: true } : {} });
 };
 
@@ -111,7 +111,7 @@ export function agentTalk(seen) {
   return el('section', 'talk', [
     el('header', 'head two', [
       press('unagent', null, 'back', [icon(device === 'computer' ? 'x' : 'chevL')], { label: agents.title }),
-      div('gr', [el('h2', '', [shown.title]), el('small', '', [say(agents.onComputer, { computer: shown.on }), shown.isShut ? [' · ', agents.closedToo] : null])]),
+      div('gr', [el('h2', '', [whose(shown.area ?? null), shown.title]), el('small', '', [say(agents.onComputer, { computer: shown.on }), shown.isShut ? [' · ', agents.closedToo] : null])]),
     ]),
     bandOf(seen),
     shown.waiting ? strip('waits', 'am', shown.waiting.stands ? 'bars' : 'wait', say(common.waits, { n: shown.waiting.n }), [shown.waiting.title], 'open', shown.waiting.id) : null,

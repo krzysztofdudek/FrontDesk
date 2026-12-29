@@ -33,11 +33,12 @@ import talk from '../../saved/talk/talk/1.json' with { type: 'json' };
 import coordinated from '../../saved/talk/talk/1-coordinator.json' with { type: 'json' };
 import alarms from '../../saved/talk/talk/1-alarms.json' with { type: 'json' };
 import threaded from '../../saved/talk/talk/1-talks.json' with { type: 'json' };
+import apart from '../../saved/talk/talk/1-apart.json' with { type: 'json' };
 
 const MINUTE = 60_000;
 const FORMS = { people: { saved: [...people, ...away, ...compared, ...firstKey], read: readPeople, write: writePeople }, answers: { saved: [...answers, ...told, ...usedThere, ...answersBack], read: readAnswers, write: writeAnswers }, questions: { saved: [...questions, ...closing, ...questionsBack], read: readQuestions, write: writeQuestions }, talk: { saved: [...talk, ...coordinated, ...alarms], read: readTalk, write: writeTalk } };
 /** Lines that no older desk wrote. They go through the forms, and into no folder of an older one. */
-const NEWER: Partial<Record<keyof typeof FORMS, readonly { kind: string }[]>> = { talk: threaded };
+const NEWER: Partial<Record<keyof typeof FORMS, readonly { kind: string }[]>> = { talk: [...threaded, ...apart] };
 /** `1-each-line.json` holds lines that the desk before the areas wrote in its own tests: every kind it had, with each field once empty and once filled where it wrote both. Every kind of line that these forms have. One that came later has its example in a file of its own. */
 const KINDS = {
   people: ['away', 'compared', 'device', 'digits', 'end', 'expects', 'first-key', 'gone', 'key', 'let-in', 'mine', 'person', 'read', 'second-key', 'thrown', 'wrong', 'wrong-digits'],
@@ -46,7 +47,7 @@ const KINDS = {
   talk: ['again', 'alarm', 'answered', 'got', 'heard', 'letter', 'over', 'replied', 'said', 'told', 'typed', 'wrote'],
 };
 /** What came later to a kind that was there. A line from before is read without it. */
-const LATER: Readonly<Record<string, readonly string[]>> = { withdrawn: ['cites', 'tells', 'crossing'], wrong: ['device'] };
+const LATER: Readonly<Record<string, readonly string[]>> = { withdrawn: ['cites', 'tells', 'crossing'], wrong: ['device'], again: ['apart'] };
 /** The lines that version 0.1.0 wrote, the first one that was installed: every kind that it had, with each field once empty and once filled where it wrote both. */
 const THEN = { people: peopleThen, answers: answersThen, questions: questionsThen, talk: talkThen };
 const linesOf = (name: keyof typeof FORMS) => FORMS[name].saved.map((line) => JSON.stringify(line));

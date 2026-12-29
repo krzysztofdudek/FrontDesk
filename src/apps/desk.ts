@@ -34,7 +34,7 @@ import type { Chance } from '../shared/ports/chance.ts';
 import type { Clock } from '../shared/ports/clock.ts';
 import type { FileStore } from '../shared/ports/file-store.ts';
 import type { Journal, Written } from '../shared/ports/journal.ts';
-import { afterTalk, alarm, carriedWords, ends, filesFor, filesOfTalk, filesUnheard, FORGOTTEN, hear, isTheirThread, keyOf, listed, listens, NO_TALK, over, readIn, readTalk, readUntil, replied, rowIn, say, standingSaid, type Standing, takeBackWords, tell, threadOf, unreadable, wanted, wordsByMark, wordsIn, writeTalk, type Memory, type Talk } from '../talk/offers.ts';
+import { afterTalk, alarm, carriedWords, ends, filesFor, filesOfTalk, filesUnheard, FORGOTTEN, hear, isTheirThread, keyOf, listed, listens, NO_TALK, over, readIn, readTalk, readUntil, replied, rowIn, say, standingSaid, type Standing, takeBackWords, tell, threadOf, unreadable, wanted, wordsByMark, markIn, wordsIn, writeTalk, type Memory, type Talk } from '../talk/offers.ts';
 import { agentFor, agentsFor, listedFor, callsFor, unreadIn, unreadOld, type Want } from '../talk/views/agents.ts';
 import { alarmsFor } from '../talk/views/alarms.ts';
 import { isWhereTheyTalk, oneOf, wordLettersFor, wordsOf } from '../talk/views/heard.ts';
@@ -117,8 +117,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const opensClosed = new Set<string>();
   /** How a thread stands for words, as its computer said with what was said there. */
   const standings = new Map<string, Standing>();
-  /** The computers whose threads the page may talk with are of its own area. */
-  const isOfThePage = (who: Seer) => apart[0] !== undefined && isOfArea(who, apart[0].name);
+  /** The area under which the words of this computer are kept and counted: null for that of the page, and undefined for a computer of no area of this desk. */
+  const apartName = (who: Seer): string | null | undefined => areaOf(who) === undefined ? undefined : areaOf(who) === apart[0] ? null : areaOf(who)!.name;
+  const areaNameOf = (computer: string) => [...named.values()].find((one) => one.name === computer)?.area;
   const leading = lead && { on: lead.on, title: lead.title };
   let room: Room = 'enough';
   function standsWith(is: Room): void { if (is !== room) behind.room(room = is); }
@@ -151,7 +152,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const isOfTheTalk = (mark: string) => mark.startsWith('W');
   const isTheirPlace = (who: Seer) => lead !== null && isWhereTheyTalk(who, lead);
   /** Whether words of this mark are for this computer to carry: those to a thread, or those to the coordinator. */
-  const carriesWords = (who: Seer, mark: string) => { const one = wordsByMark(opened().talk.book, mark); return one?.to ? isOfThePage(who) && who.computer === one.to.on : isTheirPlace(who); };
+  const carriesWords = (who: Seer, mark: string) => { const area = apartName(who); const one = area === undefined ? null : wordsByMark(opened().talk.book, markIn(mark, area)); return one?.to ? who.computer === one.to.on : isTheirPlace(who); };
+  /** The name under which the journal has the words that a computer calls so. A computer of no area names nothing that is there. */
+  const theirMark = (who: Seer, mark: string) => markIn(mark, apartName(who) ?? null);
   const isOurs = (who: Seer, mark: string) => isOfTheTalk(mark) ? carriesWords(who, mark) : aboutOf(who, mark) !== null;
   /** The question that a letter to its asker is about, for a computer of its area. */
   const aboutOf = (who: Seer, mark: string) => questionFor(who, opened().questions.book, itemOf(mark) ?? '');
@@ -258,7 +261,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const who = person();
     if (who.name === null || behind.calls === null) return null;
     const { waiting, mine } = ownParts(who);
-    const answered = callsFor(who, opened().talk.book, { lead: leading, now: now(), opened: (news) => readAt(opened().people.book, who, news) !== null });
+    const answered = callsFor(who, opened().talk.book, { lead: leading, now: now(), areaOf: areaNameOf, opened: (news) => readAt(opened().people.book, who, news) !== null });
     return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who), answered }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who: Seer) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
@@ -273,7 +276,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const takesFiles = (who: Seer) => (more: readonly { sha256: string; bytes: number }[]) => more.length === 0 || together([...filesFrom(who), ...more]) <= ownFiles;
   function aroundFor(who: Seer) {
     const at = now();
-    return { memory, lead: leading, now: at, reopens: (on: string) => opensClosed.has(on), stands: (on: string, thread: string) => standings.get(keyOf(on, thread)), silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(opened().people.book, who, news) !== null };
+    return { memory, lead: leading, now: at, areaOf: areaNameOf, reopens: (on: string) => opensClosed.has(on), stands: (on: string, thread: string) => standings.get(keyOf(on, thread)), silent: (on: string) => silentSince(heard, on, at), opened: (news: string) => readAt(opened().people.book, who, news) !== null };
   }
   /** The threads and the open talk, for whoever runs the page. */
   function talksFor(who: Seer, want: Want | null) {
@@ -287,20 +290,22 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     /** No thread is named for the talk of before with the coordinator. */
     const isOld = want.thread === '';
     if (!isOld) openTalks.set(keyOf(want.on, want.thread), { want, at: clock.passed() });
-    const around = { lead: leading, now: now(), opened: (one: string) => readAt(opened().people.book, who, one) !== null };
+    const around = { lead: leading, now: now(), areaOf: areaNameOf, opened: (one: string) => readAt(opened().people.book, who, one) !== null };
     for (const news of isOld ? unreadOld(who, opened().talk.book, around) : unreadIn(who, opened().talk.book, around, want)) await read(opened().people, who, news, now());
   }
   /** Where words that name a thread go, when that takes any. */
-  function threadFor(on: string, id: string) {
-    if (!apart[0] || ![...named.values()].some((one) => one.name === on && one.area === apart[0]!.name)) return null;
+  function threadFor(who: Seer, on: string, id: string) {
+    const its = areaNameOf(on);
+    if (its === undefined || !who.areas.includes(its)) return null;
+    const area = its === apart[0]?.name ? null : its;
     const row = rowIn(memory, on, id);
-    if (row) return row.child === false && row.closed === false ? { id, title: row.title, on } : null;
+    if (row) return row.child === false && row.closed === false ? { id, title: row.title, on, area } : null;
     const known = opened().talk.book.words.map((one) => threadOf(one, leading)).find((one) => one?.on === on && one.thread === id);
     /** Before the list of a computer has come, nobody knows that the thread is gone, so the computer decides. */
-    if (!memory.lists.has(on) && !mute.has(on)) return { id, title: known?.title ?? '', on };
+    if (!memory.lists.has(on) && !mute.has(on)) return { id, title: known?.title ?? '', on, area };
     /** It stands in no list, so it is closed or gone, and the computer that opens closed threads decides which. */
     const title = known?.title || memory.reads.get(keyOf(on, id))?.title;
-    return opensClosed.has(on) && memory.talks.has(on) && title ? { id, title, on } : null;
+    return opensClosed.has(on) && memory.talks.has(on) && title ? { id, title, on, area } : null;
   }
   const partsFor = (who: Seer, place: unknown, about: unknown) => ({ ...shownTo(who, place, about), full: !takesWords(room), files: { left: Math.max(0, ownFiles - together(filesFrom(who))), short: room !== 'enough' } });
   /** The sum by which the page knows the place where this desk calls it: what it says of that switch in `calls.has`. */
@@ -343,7 +348,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async 'put-off'(who, { item, until }) { return isText(item) && isText(until) ? putOff(opened().answers, who, asksNow(who, item), `${until}`, { now: now(), tells: questionFor(who, opened().questions.book, `${item}`)?.thread != null }) : refuse('bad-call'); },
     async 'bring-back'(who, { item }) { const one = asksNow(who, item); return one ? bringBack(opened().answers, who, one, now()) : refuse('bad-call'); },
     async say(who, handed) {
-      return say(opened().talk, who, handed, { isLed: lead !== null, now: now(), hasFiles: hasFiles(who), isFull: await isFull(), takesFiles: takesFiles(who), thread: threadFor });
+      return say(opened().talk, who, handed, { isLed: lead !== null, now: now(), hasFiles: hasFiles(who), isFull: await isFull(), takesFiles: takesFiles(who), thread: (on, id) => threadFor(who, on, id) });
     },
     async 'call-me'(who, { device, zone }) {
       const { calls } = opened();
@@ -450,7 +455,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const { answers, questions, talk } = opened();
     const own = [...[...questions.book.questions.values()].map((one) => one.asked), ...everyAnswer(answers.book).map(({ question }) => question)].filter(({ area }) => isOfArea(who, area)).map(({ shown }) => shown.files);
     const beside = everyAnswer(answers.book).filter(({ question }) => isOfArea(who, question.area)).map(({ text }) => text.files);
-    const said = isTheirPlace(who) || isOfThePage(who) ? filesFor(talk.book, who.computer ?? '', isTheirPlace(who)) : [];
+    const area = apartName(who);
+    const said = area === undefined ? [] : filesFor(talk.book, who.computer ?? '', area, isTheirPlace(who));
     return [...own, ...beside, ...said].some((files) => files.some((file) => file.sha256 === sha256));
   }
   const allOfIt: WholeDesk = {
@@ -550,19 +556,20 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async say(who, call, { on, id }) { return who.area === lead?.area && isCoordinator(who, call.thread.title) ? quiet(await tell(opened().talk, { id: `${on} ${id}`, text: call.text }, { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
     async talk(who, { said }) { return isTheirPlace(who) ? quiet(await hear(opened().talk, said.map(({ text, ...one }) => ({ ...one, text: text ?? '' })), { now: now(), isFull: await isFull() })) : refuse('not-yours'); },
     async threads(who, { rows }) {
-      if (!isOfThePage(who) || !memory.talks.has(who.computer ?? '')) return refuse('gone');
-      memory = listed(memory, who.computer ?? '', rows, now());
+      const on = who.computer ?? '';
+      if (apartName(who) === undefined || !memory.talks.has(on)) return refuse('gone');
+      memory = listed(memory, on, rows, now());
       return done({});
     },
     async turns(who, { thread, turns, earlier }) {
-      const on = who.computer ?? '';
-      if (!isOfThePage(who) || !memory.talks.has(on) || !isTheirThread(memory, opened().talk.book, on, thread, leading)) return refuse('gone');
-      const came = await ends(opened().talk, turns, { on, thread, lead: leading?.on ?? null, now: now() });
+      const [on, area] = [who.computer ?? '', apartName(who)];
+      if (area === undefined || !memory.talks.has(on) || !isTheirThread(memory, opened().talk.book, on, thread, leading, area)) return refuse('gone');
+      const came = await ends(opened().talk, turns, { on, thread, lead: leading?.on ?? null, now: now(), area });
       if (!came.ok) return came;
       memory = readIn(memory, keyOf(on, thread), { turns, earlier, at: now(), title: rowIn(memory, on, thread)?.title ?? memory.reads.get(keyOf(on, thread))?.title });
       return done({});
     },
-    async words(who, { mark }) { const one = oneOf(who, opened().talk.book, lead, mark, isOfThePage(who)); return one ? done(one) : refuse('gone'); },
+    async words(who, { mark }) { const one = oneOf(who, opened().talk.book, lead, mark, apartName(who)); return one ? done(one) : refuse('gone'); },
     async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '') }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
     /** The desk keeps nothing of a copy that is on its way. */
@@ -580,14 +587,14 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       if (!isOfTheTalk(call.mark) && call.files) return { ...refuse('bad-call'), at: 'files' };
       if (!isOfTheTalk(call.mark)) return !isOurs(who, call.mark) ? refuse('gone') : quiet(await reply(opened().answers, once, call, now()));
       /** A computer that has said that the page may not talk with it shows no later answer, and nobody is called for it. */
-      if (!isOfThePage(who) || mute.has(who.computer ?? '')) return refuse('gone');
+      if (apartName(who) === undefined || mute.has(who.computer ?? '')) return refuse('gone');
       const [on, more] = [who.computer ?? '', call.files ?? []];
       if (together(more) > FILES_MOST) return { ...refuse('bad-call'), at: 'files', why: 'long' };
       /** One whose first try arrived asks for no room and no file once more. */
       const lacks = opened().talk.book.replied.some(({ id }) => id === `${on} ${call.id}`) ? null : await missing(who, more);
       if (lacks) return lacks;
       const sent = more.map((one) => ({ ...one, says: null }));
-      return quiet(await replied(opened().talk, { mark: call.mark, words: call.words, files: sent, thread: call.thread, id: `${on} ${call.id}` }, { on, lead: leading, now: now(), isFull: await isFull(), isOpen: (thread) => rowIn(memory, on, thread)?.closed === false }));
+      return quiet(await replied(opened().talk, { mark: theirMark(who, call.mark), words: call.words, files: sent, thread: call.thread, id: `${on} ${call.id}` }, { on, lead: leading, now: now(), isFull: await isFull(), isOpen: (thread) => rowIn(memory, on, thread)?.closed === false }));
     },
     async use(who, call, once) {
       const { questions, answers } = opened();
@@ -602,12 +609,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       return own || hasTaken(answers.book, call.mark, who.computer) ? quiet(await did(answers, once, call, { now: now(), isAsker: own?.on === who.computer })) : refuse('gone');
     },
     async look(who, { item, agreed }) { const one = agreedTo(who, `${item}`, agreed); const stands = one && standsFor(who, opened().answers.book, one); return stands ? done({ ...stands, ...back() }) : refuse('gone'); },
-    async release(who, { mark }) { return !isOurs(who, mark) ? refuse('gone') : quiet(await carried(who, mark, letGo(now(), who.computer))); },
+    async release(who, { mark }) { return !isOurs(who, mark) ? refuse('gone') : quiet(await carried(who, isOfTheTalk(mark) ? theirMark(who, mark) : mark, letGo(now(), who.computer))); },
     async letter(who, { mark, became, by, thread, doubt, on }) {
       /** `on` of the call is the computer to which a thread moved. Who writes is still the one that asks. */
       const said = { became, at: now(), on: became === 'moved' ? on ?? null : who.computer, by, thread, doubt };
       const asker = { on: who.computer, by };
-      if (isOfTheTalk(mark)) return carriesWords(who, mark) ? quiet(await carried(who, mark, said, asker)) : refuse('not-yours');
+      if (isOfTheTalk(mark)) return carriesWords(who, mark) ? quiet(await carried(who, theirMark(who, mark), said, asker)) : refuse('not-yours');
       if (became === 'taken-back') return refuse('bad-call');
       const asked = aboutOf(who, mark);
       if (!asked) return refuse('gone');
@@ -627,12 +634,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** What the desk asks of a computer that lets the page talk with its threads. */
   function asksOfTalks(who: Seer, talks: CallOf<'round'>['talks']) {
     const on = who.computer ?? '';
-    const environment = isOfThePage(who) ? talks?.environment ?? null : null;
+    const environment = apartName(who) === undefined ? null : talks?.environment ?? null;
     memory = listens(memory, on, environment);
     if (environment === null) mute.add(on); else mute.delete(on);
     if (environment === null) return null;
     for (const [key, one] of openTalks) if (clock.passed() - one.at >= MINUTE) openTalks.delete(key);
-    const read = wanted(opened().talk.book, [...openTalks.values()].map(({ want }) => want), { on, lead: leading, now: now() }).map((thread) => ({ thread, turns: 20, after: null }));
+    const read = wanted(opened().talk.book, [...openTalks.values()].map(({ want }) => want), { on, lead: leading, now: now(), area: apartName(who)! }).map((thread) => ({ thread, turns: 20, after: null }));
     /** A computer sends its list only when it has changed, so one whose list this desk has not is told to stop first, and forgets the sum of what it sent. */
     const list = clock.passed() - Math.max(looked, listAsked) < MINUTE && (talks?.list === null || memory.lists.has(on)) ? 'open' as const : 'no' as const;
     return { list, read, next_ms: read.length > 0 ? SECOND : 5 * SECOND };
@@ -646,7 +653,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** The letters that this computer has to carry, the oldest first. */
   function lettersOf(who: Seer) {
     const { people, questions, answers, talk } = opened();
-    const words = wordLettersFor(who, talk.book, lead, ({ text }) => !isEnded(people.book, text.key), isOfThePage(who));
+    const words = wordLettersFor(who, talk.book, lead, ({ text }) => !isEnded(people.book, text.key), apartName(who));
     return [...words, ...lettersFor(who, answers.book, (item) => questionFor(who, questions.book, item), now()), ...closingsFor(who, questions.book.questions.values(), (mark) => markedFor(who, answers.book, mark), questions.book.back)].toSorted((one, other) => one.at.localeCompare(other.at));
   }
   /** What became of a letter to an asker. */

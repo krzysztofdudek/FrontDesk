@@ -11,9 +11,9 @@ export type Parts = {
   waits: readonly Item[];
   log: readonly { id: string; key?: string | null; replies?: readonly { at: string }[]; question?: Pick<Item, 'item' | 'print' | 'area' | 'project' | 'shown'> }[];
   /** Answers to words that the person wrote on the page, which they have not read. `burst`: the first of those that came shortly after one another. */
-  answered?: readonly { mark: string; title: string; talk: string; burst: string }[];
+  answered?: readonly { mark: string; title: string; /** That of the thread, or null for the person's own. */ area?: string | null; talk: string; burst: string }[];
   /** What is broken. `own`: it belongs to their own area. */
-  alarms: readonly { id: string; area: string; from: string; text: string; night: boolean; over: string | null; opened: string | null; own: boolean }[];
+  alarms: readonly { id: string; area: string; from: string; text: string; over: string | null; opened: string | null; own: boolean }[];
 };
 
 /** Replies that follow each other within so long are one call. */
@@ -36,7 +36,8 @@ export function reasonsFor(who: Seer, { waits, log, alarms, answered = [] }: Par
   const replied = [...latest.values()].filter(({ question, replies }) => maySee(who, question) && !isReworded(question) && (replies.at(-1)?.at ?? '') > later(at, -REPLY_CALLS_MS)).map(({ question, replies }) => ({ row: question.item, mark: `${question.print} ${burstOf(replies)}`, ...saysOf(question), urgent: false, alone: !mine.some((one) => one.item === question.item) }));
   const questions = mine.filter((one) => !replied.some(({ row }) => row === one.item)).map((one) => ({ row: one.item, mark: one.print, ...saysOf(one), urgent: one.shown.stands !== null, alone: false, again: log.some(({ key, replies = [], question }) => (Boolean(key) || replies.length > 0) && question?.item === one.item && question.print === one.print) }));
   /** The first line is what they read on the device. */
-  const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, night, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: night, alone: false, alarm: true as const }));
-  const talked = answered.map(({ mark, title, talk, burst }) => ({ row: `talk ${mark} ${talk}`, mark: burst, title, text: says.answeredYou, urgent: false, alone: true, inTalk: true as const }));
+  const broken = alarms.filter(({ over, opened }) => over === null && opened === null).map(({ id, area, from, text, own }) => ({ row: id, mark: id, ...own ? { title: from, text: text.trim().split('\n')[0] ?? '' } : { title: area, text: says.broken.one }, urgent: true, alone: false, alarm: true as const }));
+  /** Of another area only its name is said, as of a question there. */
+  const talked = answered.map(({ mark, title, area = null, talk, burst }) => ({ row: `talk ${mark} ${talk}`, mark: burst, ...area === null ? { title, text: says.answeredYou } : { title: area, text: says.agentAnswered }, urgent: false, alone: true, inTalk: true as const }));
   return { reasons: [...replied, ...talked, ...questions, ...broken], waits: waits.filter((one) => maySee(who, one) && waitsFor(one, who.name)).length };
 }

@@ -11,6 +11,7 @@ export const common = {
   cannotTellWaits: 'This page cannot tell whether something waits.',
   waitsForYou: 'A question waits for you.',
   answeredYou: 'Answered you.',
+  agentAnswered: 'An agent answered you.',
   oddOnes: { one: 'One more cannot be shown here', many: '{n} more cannot be shown here' },
   neededBy: 'needed by {time}', wasNeededBy: 'was needed by {time}',
   steps: '{n} of {of}',

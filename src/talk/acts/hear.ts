@@ -17,7 +17,7 @@ export const tell = (talk: Talk, { id, text }: { id: string; text: string }, { n
 });
 
 /** Writes down that the turns which got words have ended, each way once. `on`: the computer that says it, and `lead`: that of the coordinator. */
-export const ends = (talk: Talk, turns: readonly Turn[], { on, thread, lead, now }: { on: string; thread: string; lead: string | null; now: string }): Promise<Result<null>> => talk.decide((book) => done(heardIn(book, turns, { on, thread, lead, now })));
+export const ends = (talk: Talk, turns: readonly Turn[], came: { on: string; thread: string; lead: string | null; now: string; area: string | null }): Promise<Result<null>> => talk.decide((book) => done(heardIn(book, turns, came)));
 
 const sumsOf = (files: Replied['files']) => files.map(({ sha256 }) => sha256).join(' ');
 

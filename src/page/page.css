@@ -154,6 +154,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .talk { --edge: 12px; --page: 100%; &:has(> .room) { --edge: var(--g); --page: 44rem; } }
 .talk > .head { padding-inline: max(var(--edge), 50% - var(--page) / 2); > .tap:last-child { justify-content: flex-end; } }
 .talk > .room > * { max-width: var(--page); margin-inline: auto; }
+/* A button is inline, where the margins that center a column do nothing. */
+.talk > .room > .btn.wide { display: flex; }
 .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -8px; padding-right: 8px; font-size: 15px; font-weight: 600; }
 .band { flex: none; margin: 0 12px 6px; }
 .alarm {

@@ -22,5 +22,5 @@ const WAIT = closed({
   since: moment, by: orNull(moment), how: only('pick', 'page'), options: list(OPTION, 100), link: text(2000),
 });
 export const WAITS = closed({ form, state: text(200), count: whole(0), waits: list(WAIT, 10_000) });
-const ROW = closed({ environment: name, thread: name, computer: name, title: name, lead: yesOrNo, works: yesOrNo, asks: yesOrNo, talked: orNull(moment), closed: yesOrNo, silent: yesOrNo });
+const ROW = closed({ environment: name, thread: name, computer: name, title: name, lead: yesOrNo, works: yesOrNo, asks: yesOrNo, talked: orNull(moment), closed: yesOrNo, silent: yesOrNo }, { area: orNull(name) });
 export const LISTED = closed({ form, groups: list(closed({ id: orNull(name), name: orNull(name), rows: list(ROW, 10_000) }), 10_000) });

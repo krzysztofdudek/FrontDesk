@@ -16,7 +16,6 @@ const DEVICES = ['phone', 'tablet', 'computer'];
 const LATER = [
   ['a notification, which the device draws; test/behaviour/desk/calls.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice fault-call area-notice'],
   ['a page whose program did not load', 'not-loaded'],
-  ['a later piece of the talk with any agent brings it', 'agents-find agents-find-none agent-child agent-area'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 /** What this page does and the prototype does not show, because it shows one person alone and each rule once. */
@@ -27,11 +26,7 @@ const OURS = [
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 /** The talks of docs/prototype.html that the page shows. */
-const TALKS = 'agent-talk agent-first agent-working agent-next agent-asks agent-marks agent-shared agent-late agent-wrote-nothing agent-stopped agent-computer-silent agent-own-window agent-held agent-dropped agent-choice agent-moved agent-closed agent-replaced agent-gone agent-too-long agent-files';
-const talksBut = (...names) => TALKS.split(' ').filter((one) => !names.includes(one)).join(' ');
-const NOT_HERE = ['Find an agent by name', 'Find an agent by name'];
-/** The row of another area. It goes out as it stands, for one of its lines stands in another row too. */
-const HALDEN = ['Halden Depots • Lead', 'You talked yesterday'];
+const TALKS = 'agent-talk agent-first agent-working agent-next agent-asks agent-marks agent-shared agent-late agent-wrote-nothing agent-stopped agent-computer-silent agent-own-window agent-held agent-dropped agent-choice agent-moved agent-closed agent-replaced agent-gone agent-too-long agent-files agent-area';
 
 const PRICE = (day) => `Please send your price per parcel by ${day} January, for each depot separately.`;
 /** Where the page says something else on purpose. `on` holds the first letter of the device; without it, on each. `lost` stands only in the prototype, `more` only on the page; a number counts lines in another language. */
@@ -47,10 +42,6 @@ const DIFFERS = [
   { states: 'consent-again', lost: [`${PRICE('15')}${PRICE('22')}`], more: [PRICE('15'), PRICE('22')], why: 'the old paragraph and the new one stand in lines of their own' },
   { states: 'no-network-question', on: 'p', more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'this line lies under the question' },
   { states: 'no-network-question', on: 't c', lost: ['No network. What you write stays here. The buttons come back with the network.'], more: ['No network. You see the state of 10:38. You can read and write, sending waits for the network.'], why: 'beside the talk its line says it already' },
-  { states: 'agents agents-many agents-empty agent-called agents-answered', lost: NOT_HERE, row: HALDEN, why: 'the search comes later, and the first piece lists no other area' },
-  { states: 'agents-one-computer agents-twins agents-loading', lost: NOT_HERE, why: 'the search comes later' },
-  { states: TALKS, on: 'c', lost: NOT_HERE, row: HALDEN, why: 'the same beside a talk' },
-  { states: talksBut('agent-first', 'agent-replaced'), lost: ['Show earlier'], why: 'earlier turns come later' },
   { states: 'agent-files', more: ['Enlarge: Old label.jpg', 'Later, at 10:38, to “It should look like this one.”'], why: 'a picture has a name to be pressed by, and a later answer says to what it is one' },
   { states: 'agent-called', lost: ['Returns portal • LeadAnswered you.'], why: 'the device draws it; test/behaviour/desk says what stands on it' },
   { states: 'sent', lost: ['Went out 19 December'], more: ['Went out 19 December, 14:01'], why: 'an hour of another day is said with its day' },

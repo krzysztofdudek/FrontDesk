@@ -1,5 +1,5 @@
 import { earliest, later, MINUTE } from '../../shared/domain/moment.ts';
-import { byMark, markOf, threadOf, type Book, type Line } from './book.ts';
+import { byMark, markIn, threadOf, type Book, type Line } from './book.ts';
 
 /** A thread as the list of its computer has it. */
 export type Row = { id: string; title: string; group: { id: string; name: string } | null; project: string | null; lead: boolean; child: boolean; closed: boolean; working: string | null; asks: boolean; talked: string | null };
@@ -40,15 +40,16 @@ export function readIn(memory: Memory, key: string, read: Read, most = KEPT_MOST
 export const rowIn = (memory: Memory, on: string, thread: string) => memory.lists.get(on)?.rows.find(({ id }) => id === thread) ?? null;
 
 /** Whether a computer may say what stands in this thread: it was in its list, words named it, or words went into it, which the disk says after a restart. */
-export const isTheirThread = (memory: Memory, book: Book, on: string, thread: string, lead: { on: string; title: string } | null) =>
-  rowIn(memory, on, thread) !== null || book.words.some((one) => one.to?.on === on && one.to.id === thread) || book.words.some((one) => { const its = one.post.state === 'ended' ? threadOf(one, lead) : null; return its?.on === on && its.thread === thread; });
+export const isTheirThread = (memory: Memory, book: Book, on: string, thread: string, lead: { on: string; title: string } | null, area: string | null) =>
+  rowIn(memory, on, thread) !== null || book.words.some((one) => one.area === area && one.to?.on === on && one.to.id === thread) || book.words.some((one) => { const its = one.area === area && one.post.state === 'ended' ? threadOf(one, lead) : null; return its?.on === on && its.thread === thread; });
 
 /** The lines that say which of the words in these turns now have an end to their turn. */
-export function heardIn(book: Book, turns: readonly Turn[], { on, thread, lead, now }: { on: string; thread: string; lead: string | null; now: string }): Line[] {
+export function heardIn(book: Book, turns: readonly Turn[], { on, thread, lead, now, area }: { on: string; thread: string; lead: string | null; now: string; area: string | null }): Line[] {
   const lines: Line[] = [];
   for (const turn of turns) {
     if (turn.state !== 'ended' && turn.state !== 'stopped' && turn.state !== 'cancelled') continue;
-    for (const { by, mark, answered } of turn.said) {
+    for (const { by, mark: said, answered } of turn.said) {
+      const mark = said === null ? null : markIn(said, area);
       const one = by === 'page' && mark !== null ? byMark(book, mark) : null;
       if (!one || mark === null || (one.to?.on ?? lead) !== on) continue;
       const [end, message] = [answered ? 'answered' as const : turn.state, turn.last?.id ?? null];
@@ -63,10 +64,11 @@ const isThreadId = (one: string) => one.trim() !== '' && one.length <= 200;
 /** So long the desk asks for the turns of words whose turn is not known to have ended. */
 const ASKED_MS = 7 * 24 * 60 * MINUTE;
 /** The threads of a computer whose turns the desk asks for: those open on a page, and those with words that have no known end. */
-export function wanted(book: Book, open: readonly { on: string; thread: string }[], { on, lead, now }: { on: string; lead: { on: string; title: string } | null; now: string }): string[] {
-  const unended = book.words.flatMap((one, n) => {
+export function wanted(book: Book, open: readonly { on: string; thread: string }[], { on, lead, now, area }: { on: string; lead: { on: string; title: string } | null; now: string; area: string | null }): string[] {
+  const unended = book.words.flatMap((one) => {
+    if (one.area !== area) return [];
     const its = threadOf(one, lead) ?? (one.to === null && lead ? { on: lead.on, thread: null } : null);
-    const isDone = one.post.state === 'taken-back' || one.post.lost !== null || book.heard.some((each) => each.mark === markOf(n) && each.end !== 'stopped');
+    const isDone = one.post.state === 'taken-back' || one.post.lost !== null || book.heard.some((each) => each.mark === one.mark && each.end !== 'stopped');
     return its?.on !== on || its.thread === null || isDone || later(one.at, ASKED_MS) <= now ? [] : [its.thread];
   });
   /** A page may name anything, and a computer refuses the whole reply for one thread that no reply can carry. */

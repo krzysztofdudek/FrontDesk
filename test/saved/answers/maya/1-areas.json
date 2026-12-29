@@ -1,0 +1,6 @@
+{
+  "listed": { "form": 1, "groups": [ { "id": null, "name": null, "rows": [
+    { "environment": "environment-studio", "thread": "thread-returns", "computer": "Studio", "area": null, "title": "Returns portal • Lead", "lead": true, "works": false, "asks": false, "talked": null, "closed": false, "silent": false },
+    { "environment": "environment-mill", "thread": "thread-orchard", "computer": "Mill", "area": "Halden", "title": "Orchard • Lead", "lead": true, "works": false, "asks": false, "talked": null, "closed": false, "silent": false }
+  ] } ] }
+}

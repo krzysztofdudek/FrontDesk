@@ -258,3 +258,9 @@ test('a call for what was said to an answer whose question waits no more leads t
   assert.equal(page.state.place, 'answers', page.lines().join('\n'));
   assert.ok(page.says('It is on the label now.'), page.lines().join('\n'));
 });
+
+test('a thread of another area bears its name: #agent-area', () => {
+  const apart = reach('agent-area', 'phone');
+  assert.deepEqual(has(apart, 'whose').length, 1, apart.lines().join('\n'));
+  assert.ok(field(apart));
+});

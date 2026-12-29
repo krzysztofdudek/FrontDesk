@@ -1046,8 +1046,7 @@ What of this part is still to come says "In which order", below. A talk always l
 1. **What must not be missed,** as today: a line for an alarm or for news.
 2. **What waits,** the card of today.
 3. **What the person did last,** an answer or "not now", with **Take back**. It stays until the next one, or until its agent has it and the page was opened anew. One that has reached nobody stays, the newest on top. The rest, with what can still be done to each and what its agent said to it, stands under Your answers, and so does what was put off. `#agents-answered`
-4. (not built yet) **Find an agent by name.**
-5. **The agents, in the groups of T3.** In a group leads come first, and among them the one the person talked to last. The group with the latest talk is on top, and "In no group" at the end.
+4. **The agents, in the groups of T3.** In a group leads come first, and among them the one the person talked to last. The group with the latest talk is on top, and "In no group" at the end.
 
 A row has the name of the thread as T3 has it, before it the area when it is not the person's own, and one line: "Working since 10:31", "Answered at 10:38" with a gold dot until it is opened, "You talked yesterday", or "Studio has been silent since 9:15". `#agents-many` Two agents of one name have their computers beside it. `#agents-twins`
 
@@ -1056,7 +1055,6 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 | nothing waits | the agents alone, without a card `#agents-empty` |
 | one computer alone, without groups | one short list without a heading `#agents-one-computer` |
 | the computers have not answered since the desk started | two empty rows; after a minute the name of each silent one `#agents-loading` |
-| some words in the field | every thread with all these words in its name, also closed ones and those that another agent started, each saying so `#agents-find` `#agents-find-none` |
 
 **Agents, Sent and More** stand at the top. More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
 
@@ -1071,7 +1069,7 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 - **Its questions that wait,** each as a row that opens the question. `#agent-asks`
 - **What came later** (below).
 
-It begins with the last twenty such turns. (not built yet) **Show earlier** brings twenty more out of T3. An answer of more than 20,000 characters ends with "The rest stands only in T3." `#agent-too-long` Keys and passwords are blacked out before they leave the computer.
+It begins with the last twenty such turns. An answer of more than 20,000 characters ends with "The rest stands only in T3." `#agent-too-long` Keys and passwords are blacked out before they leave the computer.
 
 **Files go both ways.** The person adds them as beside an answer, and a picture shows itself. The agent sends them with a command, `front-desk reply W12 "…" --file <path>`, and they stand under its words with "Look". `#agent-files` A path that an agent only writes into its answer brings no file.
 
@@ -1092,7 +1090,6 @@ It begins with the last twenty such turns. (not built yet) **Show earlier** brin
 | the thread is closed | This thread is closed. When you write, it opens again. An archived thread does not open this way and says "This thread is archived in T3.", and one whose computer still runs a version before 0.1.17 has no field. `#agent-closed` |
 | a lead was replaced by a new thread of the same name in the same project | the words go to the new one. Its talk begins with "This thread took the place of an older one of the same name on 27 December." **Open the older talk** `#agent-replaced` The older talk has no field: "Another thread of the same name took the place of this one." **Open that talk**. It never opens again, also when the new one is closed: the words go to the new one and open that. |
 | the thread moved to another computer | This thread has moved to Studio. Nobody has read it. **Open it there** `#agent-moved` |
-| (not built yet) another agent started the thread | no field: Returns portal • Lead started this agent. Write to that one. `#agent-child` |
 | the thread was deleted | This thread is not there any more, so nobody has read it. **Copy these words** `#agent-gone` |
 | no network, or nobody knows whether they arrived | as for an answer (part 11) |
 
@@ -1129,7 +1126,7 @@ These words count as if typed in the chat. They are no yes for a client's system
 
 ### Several areas
 
-**(not built yet).** An agent of Halden bears its area everywhere on the page. `#agent-area` No computer hears a name, a number or an error of another area. The search looks at the desk and asks no computer, for the words that somebody looks for could tell.
+An agent of Halden bears its area everywhere on the page. `#agent-area` No computer hears a name, a number or an error of another area.
 
 ### Sent
 
@@ -1176,8 +1173,7 @@ The page does not talk with the agents of this computer. "talks": true in ~/.oma
 2. **Sent,** which is built. It needs nothing of the first piece.
 3. **For Maya:** the bubble's calls and the links.
 4. **Files from the agent, and the rest of the talk:** files from the person to every agent, what the person did last in its new place, opening a closed thread by writing, and the tablet. Built.
-5. (not built yet) **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
-6. (not built yet) **Search** for closed threads and those that another agent started, and "Show earlier".
+5. **Other areas,** the client's among them: each joins when its computers have `"talks": true`. Until then its agents stand nowhere on the page, and its questions come as today.
 
 What waits for later:
 

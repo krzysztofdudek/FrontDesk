@@ -2,11 +2,13 @@ import { isOwn, type Seer } from '../../people/offers.ts';
 import { isMoved, isUnheard } from '../../shared/domain/letter.ts';
 import { later, latest, MINUTE } from '../../shared/domain/moment.ts';
 import { keyOf, rowIn, type Memory, type Row, type Standing, type Turn } from '../domain/agents.ts';
-import { arrivedAt, markOf, threadOf, type Book, type Words } from '../domain/book.ts';
+import { arrivedAt, shownMark, threadOf, type Book, type Words } from '../domain/book.ts';
 
 /** What the desk knows beside the journal. `silent`: since when a computer says nothing, or null. `opened`: whether the person has read this. */
 export type Around = {
   memory: Memory; lead: { on: string; title: string } | null; now: string;
+  /** The area of a computer. */
+  areaOf(on: string): string | undefined;
   silent(on: string): string | null; opened(news: string): boolean;
   /** Whether that computer brings words into a closed thread. */
   reopens?(on: string): boolean;
@@ -19,28 +21,36 @@ const CUT_AT = 20_000;
 const ONE_CALL_MS = 10 * MINUTE;
 const CALLS_MS = 24 * 60 * MINUTE;
 
+/** Whether the threads of this computer are of an area that is open to this person. */
+const sees = (who: Seer, { areaOf }: Pick<Around, 'areaOf'>, on: string) => { const area = areaOf(on); return area !== undefined && who.areas.includes(area); };
+/** The area of a computer where it is not the person's own, and else null. */
+const apartOf = (who: Seer, { areaOf }: Pick<Around, 'areaOf'>, on: string) => { const area = areaOf(on); return area === undefined || area === who.areas[0] ? null : area; };
+
 /** Each thing that an agent wrote for words of this person, the oldest first, by what the journal says of it. */
-function answersOf(who: Seer, book: Book, lead: Around['lead']) {
-  const mine = new Map(book.words.flatMap((one, n) => { const its = isOwn(who, one.person) ? threadOf(one, lead) : null; return its ? [[markOf(n), its] as const] : []; }));
+function answersOf(who: Seer, book: Book, around: Pick<Around, 'lead' | 'areaOf'>) {
+  const mine = new Map(book.words.flatMap((one) => { const its = isOwn(who, one.person) ? threadOf(one, around.lead) : null; return its && sees(who, around, its.on) ? [[one.mark, its] as const] : []; }));
   return [...book.heard.filter(({ end, message }) => (end === 'ended' && message !== null) || end === 'answered'), ...book.replied]
     .flatMap(({ mark, at }) => { const its = mine.get(mark); return its ? [{ mark, at, ...its }] : []; })
     .toSorted((one, other) => one.at.localeCompare(other.at));
 }
 const newsOf = ({ mark, at }: { mark: string; at: string }) => `talk ${mark} ${at}`;
 /** What has not been read in one talk, by the names under which it is read. */
-export const unreadIn = (who: Seer, book: Book, { lead, opened }: Pick<Around, 'lead' | 'opened'>, { on, thread }: Want) =>
-  !who.runsThePage ? [] : answersOf(who, book, lead).filter((one) => one.on === on && one.thread === thread && !opened(newsOf(one))).map(newsOf);
+export const unreadIn = (who: Seer, book: Book, around: Pick<Around, 'lead' | 'opened' | 'areaOf'>, { on, thread }: Want) =>
+  !who.runsThePage ? [] : answersOf(who, book, around).filter((one) => one.on === on && one.thread === thread && !around.opened(newsOf(one))).map(newsOf);
 /** The same in the talk of before with the coordinator. */
-export const unreadOld = (who: Seer, book: Book, { lead, opened, now }: Pick<Around, 'lead' | 'opened' | 'now'>) =>
-  !who.runsThePage || !lead ? [] : [...heardFrom(book, { opened, now }).map(({ name }) => name), ...answersOf(who, book, lead).filter((one) => one.on === lead.on && one.title === lead.title && !opened(newsOf(one))).map(newsOf)];
+export const unreadOld = (who: Seer, book: Book, around: Pick<Around, 'lead' | 'opened' | 'now' | 'areaOf'>) => {
+  const { lead, opened, now } = around;
+  return !who.runsThePage || !lead ? [] : [...heardFrom(book, { opened, now }).map(({ name }) => name), ...answersOf(who, book, around).filter((one) => one.on === lead.on && one.title === lead.title && !opened(newsOf(one))).map(newsOf)];
+};
 /** The words for whose answers somebody can be called, each with the first of the answers that came shortly after one another. */
-export function callsFor(who: Seer, book: Book, { lead, opened, now }: Pick<Around, 'lead' | 'opened' | 'now'>) {
+export function callsFor(who: Seer, book: Book, around: Pick<Around, 'lead' | 'opened' | 'now' | 'areaOf'>) {
+  const { opened, now } = around;
   if (!who.runsThePage) return [];
-  const all = answersOf(who, book, lead).filter((one) => !opened(newsOf(one)) && one.at > later(now, -CALLS_MS));
+  const all = answersOf(who, book, around).filter((one) => !opened(newsOf(one)) && one.at > later(now, -CALLS_MS));
   return [...new Set(all.map(({ mark }) => mark))].map((mark) => {
     const these = all.filter((one) => one.mark === mark);
     const { on, thread, title } = these.at(-1)!;
-    return { mark, title, talk: keyOf(on, thread), burst: these.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '') };
+    return { mark: shownMark(mark), title, area: apartOf(who, around, on), talk: keyOf(on, thread), burst: these.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '') };
   });
 }
 
@@ -52,26 +62,34 @@ const heardFrom = (book: Book, { opened, now }: Pick<Around, 'opened' | 'now'>) 
 
 const NEVER_OLD: { old?: true } = {};
 
-/** The threads with which the page may talk, in the groups of T3 and in the order of the page, or null when no computer lets it. */
-function groupsOf(who: Seer, book: Book, around: Around) {
-  const { memory, lead, silent } = around;
-  if (!who.runsThePage || memory.talks.size === 0) return null;
-  const lists = [...memory.lists].filter(([on]) => memory.talks.has(on));
-  const unread = answersOf(who, book, lead).filter((one) => !around.opened(newsOf(one)));
+/** What a row says of a thread that a list holds. */
+function rowsFor(who: Seer, book: Book, around: Around) {
+  const { lead, silent, memory } = around;
+  const unread = answersOf(who, book, around).filter((one) => !around.opened(newsOf(one)));
   const written = book.words.flatMap((one) => { const its = isOwn(who, one.person) ? threadOf(one, lead) : null; return its ? [{ ...its, at: one.at }] : []; });
-  const shown = lists.flatMap(([on, { rows }]) => rows.filter(({ child, closed }) => child === false && closed === false).map((row) => ({ on, row })));
-  const rows = shown.map(({ on, row }) => {
+  const shown = [...memory.lists].filter(([on]) => memory.talks.has(on) && sees(who, around, on)).flatMap(([on, { rows }]) => rows.filter(({ child, closed }) => child === false && closed === false).map((row) => ({ on, row })));
+  const isTwin = (row: Row) => shown.some((other) => other.row !== row && other.row.title === row.title);
+  return { unread, written, shown, valueOf: (on: string, row: Row) => {
     const isCoordinator = lead?.on === on && row === coordinatorIn(memory, lead);
     const isIt = (one: Want) => one.on === on && one.thread === row.id;
     const talked = written.filter(isIt).reduce<string | null>((last, { at }) => last === null ? at : latest(last, at), row.talked);
+    const area = apartOf(who, around, on);
     return {
-      group: row.group, asks: silent(on) === null && row.asks, value: {
-        on, thread: row.id, title: row.title, lead: row.lead, works: silent(on) === null ? row.working : null, talked,
-        answered: unread.filter(isIt).at(-1)?.at ?? null, closed: row.closed, twin: shown.some((other) => other.row !== row && other.row.title === row.title),
-        ...isCoordinator && { coordinator: true }, ...NEVER_OLD,
-      },
+      on, thread: row.id, title: row.title, lead: row.lead, works: silent(on) === null ? row.working : null, talked,
+      answered: unread.filter(isIt).at(-1)?.at ?? null, closed: row.closed, twin: isTwin(row),
+      ...area !== null && { area }, ...isCoordinator && { coordinator: true }, ...NEVER_OLD,
     };
-  });
+  } };
+}
+
+/** The threads with which the page may talk, in the groups of T3 and in the order of the page, or null when no computer lets it. */
+function groupsOf(who: Seer, book: Book, around: Around) {
+  const { memory, lead, silent } = around;
+  const talks = [...memory.talks].filter(([on]) => sees(who, around, on));
+  if (!who.runsThePage || talks.length === 0) return null;
+  const lists = [...memory.lists].filter(([on]) => memory.talks.has(on) && sees(who, around, on));
+  const { unread, shown, valueOf } = rowsFor(who, book, around);
+  const rows = shown.map(({ on, row }) => ({ group: row.group, asks: silent(on) === null && row.asks, value: valueOf(on, row) }));
   /** A coordinator without a row here keeps one, which leads to the talk of before. */
   if (lead && !rows.some(({ value }) => 'coordinator' in value)) {
     const talked = book.words.filter((one) => isOwn(who, one.person) && one.to === null).at(-1)?.at ?? null;
@@ -85,7 +103,7 @@ function groupsOf(who: Seer, book: Book, around: Around) {
     const these = rows.filter(({ group }) => (group?.id ?? null) === id);
     return { id, name: these[0]?.group?.name ?? null, talked: these.map(({ value }) => value.talked ?? '').toSorted().at(-1) ?? '', rows: these.toSorted((one, other) => order(one.value, other.value)) };
   }).toSorted((one, other) => Number(one.id === null) - Number(other.id === null) || other.talked.localeCompare(one.talked));
-  return { lists, groups };
+  return { talks, lists, groups };
 }
 
 export function agentsFor(who: Seer, book: Book, around: Around) {
@@ -94,9 +112,9 @@ export function agentsFor(who: Seer, book: Book, around: Around) {
   const { memory, silent } = around;
   return {
     read: came.lists.map(([, { at }]) => at).toSorted()[0] ?? null,
-    silent: [...memory.talks.keys()].flatMap((on) => { const since = silent(on); return since === null ? [] : [{ on, since }]; }),
+    silent: came.talks.flatMap(([on]) => { const since = silent(on); return since === null ? [] : [{ on, since }]; }),
     /** A link to a talk names the computer as T3 does. */
-    computers: [...memory.talks].map(([on, environment]) => ({ on, environment, listed: memory.lists.has(on) })),
+    computers: came.talks.map(([on, environment]) => ({ on, environment, listed: memory.lists.has(on) })),
     groups: came.groups.map(({ name, rows }) => ({ name, rows: rows.map(({ value }) => value) })),
   };
 }
@@ -105,7 +123,7 @@ export function listedFor(who: Seer, book: Book, around: Around) {
   const { memory, silent } = around;
   const groups = (groupsOf(who, book, around)?.groups ?? []).map(({ id, name, rows }) => ({
     id, name, rows: rows.flatMap(({ asks, value }) => 'old' in value && value.old ? [] : [{
-      environment: memory.talks.get(value.on)!, thread: value.thread, computer: value.on, title: value.title, lead: value.lead,
+      environment: memory.talks.get(value.on)!, thread: value.thread, computer: value.on, area: apartOf(who, around, value.on), title: value.title, lead: value.lead,
       works: value.works !== null, asks, talked: value.talked, closed: !(value.closed === false), silent: silent(value.on) !== null,
     }]),
   }));
@@ -152,16 +170,16 @@ function wayOf(one: Words, mark: string, on: string, turns: readonly Turn[], boo
 /** One talk, as it is open on the page. `asks`: the questions that wait from this thread. */
 export function agentFor(who: Seer, book: Book, around: Around, want: Want | null, asks: readonly string[]) {
   const { memory, lead, silent } = around;
-  if (!who.runsThePage || memory.talks.size === 0 || !want || want.thread === '') return null;
+  if (!who.runsThePage || !want || want.thread === '' || ![...memory.talks.keys()].some((on) => sees(who, around, on)) || (around.areaOf(want.on) !== undefined && !sees(who, around, want.on))) return null;
   const { on, thread } = want;
   const row: Row | null = rowIn(memory, on, thread);
   const read = memory.reads.get(keyOf(on, thread)) ?? null;
   const turns = read?.turns ?? [];
   const isCoordinator = lead?.on === on && row !== null && row === coordinatorIn(memory, lead);
-  const words = book.words.flatMap((one, n) => {
+  const words = book.words.flatMap((one) => {
     const its = threadOf(one, lead);
     const isHere = its ? its.on === on && its.thread === thread : isCoordinator && one.to === null;
-    return isHere && isOwn(who, one.person) && one.post.state !== 'taken-back' ? [{ one, mark: markOf(n), title: its?.title ?? lead?.title ?? '' }] : [];
+    return isHere && isOwn(who, one.person) && one.post.state !== 'taken-back' ? [{ one, mark: one.mark, title: its?.title ?? lead?.title ?? '' }] : [];
   });
   /** Words that named this thread and went to the one that took its place. */
   const named = book.words.find((one) => one.to?.on === on && one.to.id === thread && isOwn(who, one.person));
@@ -208,7 +226,9 @@ export function agentFor(who: Seer, book: Book, around: Around, want: Want | nul
   /** Words that named this one and went elsewhere say the same where no computer has. */
   const went = named && threadOf(named, lead);
   const tookPlace = state !== 'closed' ? null : stands?.is === 'newer' ? stands.thread : went && went.on === on && went.thread !== thread ? went.thread : null;
+  const area = apartOf(who, around, on);
   return {
+    ...area !== null && { area },
     on, thread, title: row?.title ?? words.at(-1)?.title ?? named?.to?.title ?? read?.title ?? '', state,
     ...tookPlace !== null && { newer: { on, thread: tookPlace } }, ...stands?.is === 'archived' && { archived: true },
     ...stands?.is === 'open' && tookPlace === null && around.reopens?.(on) === true && { reopens: true }, ...isCoordinator && { coordinator: true },

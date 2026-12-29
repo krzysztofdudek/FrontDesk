@@ -896,6 +896,15 @@ test('chromium: in a window of 1440 points the bar begins and ends where what st
   assert.deepEqual(at.wrong, []);
 });
 
+test('chromium: on a tablet the button of an opened alarm stands in the column of its text', async (t) => {
+  const at = await openGlass({ width: 820, height: 1154, ...PLAIN }, { isTouched: true });
+  t.after(at.close);
+  await at.lost(reach('fault', 'tablet'));
+  const [text, button] = await at.page.evaluate(() => ['.ctx', '.btn.wide'].map((what) => { const { left, right } = [...document.querySelectorAll(`#page .talk > .room > ${what}`)].at(-1)!.getBoundingClientRect(); return [left, right]; }));
+  assert.deepEqual(button, text);
+  assert.deepEqual(at.wrong, []);
+});
+
 test('chromium: a window of 1180 points is that of a tablet, and one of 1181 that of a computer', async (t) => {
   const at = await openGlass({ width: 1181, height: 700, ...PLAIN }, { isTouched: false });
   t.after(at.close);

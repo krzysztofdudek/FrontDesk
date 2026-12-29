@@ -404,7 +404,7 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
 
 An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
 
-**An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at any hour. `front-desk alarm` still takes `--night` and the call still has `night`, by which only a desk before 0.1.18 waits.
+**An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at any hour, as urgent, so that a phone that saves power rings too. `front-desk alarm` still takes `--night` and the call still has `night`, by which only a desk before 0.1.18 waits.
 
 **The desk itself can send one,** when the copy of part 9 is too old. `src/people/domain/may.ts` makes the `Seer` for it, with the right `alarms` and the area of the page. Its name is `the copy`: with a space in it no computer can send it. The page writes its sentence, in the hours of whoever reads.
 
@@ -803,9 +803,7 @@ The design has it in its part 15. T3 on each computer holds the conversations. T
 - **A lead** is one whose title ends as `lasting` in `computer.json` says.
 - **Groups** are those of T3, by the id of the group. In a group the leads come first, then the latest talked with, then by name. The groups stand by the latest talk of any member, and "In no group" is last.
 - **A talk** is a message that the person typed there, wrote on the page or spoke. What agents and schedules write counts for nothing, nor does the `/compact` that T3 writes by itself (`idleCompaction`).
-- **Closed threads, and those that another agent started,** are found by name alone. The second can only be read, for T3 lists them nowhere and no letter reaches them.
-
-**(not built yet) The search** needs more titles. When somebody first types into the field, each computer sends all of them, at most the 5,000 newest, and the desk looks through them itself. The words that somebody looks for go to no computer.
+- **Closed threads, and those that another agent started,** are not in it, and there is no search.
 
 ### On the wire
 
@@ -817,7 +815,7 @@ The design has it in its part 15. T3 on each computer holds the conversations. T
 { …, "talks": { "list": "open", "read": [ { "thread": "…", "turns": 20, "after": "<id of the last known message, or null>" } ], "next_ms": 1000 } }
 ```
 
-`list` is `no`, `open` or `all`, the last (not built yet). Two calls bring what was asked for, and twice is as good as once:
+`list` is `no` or `open`. The form takes `all` too, which no desk sends. Two calls bring what was asked for, and twice is as good as once:
 
 | Call | What it holds |
 |---|---|
@@ -850,7 +848,7 @@ What the person said has the id of the message, its hour, whether it came from t
 - **`to` names the thread,** by its id and title, and no longer the coordinator alone.
 - **Which thread takes them,** in this order: the one named, when it is open; the one that took its place, by `placeOf`; the one named, when it is closed, for a message into a settled or snoozed thread opens it again. Never one that was archived, for T3 refuses it, never one that another agent started or whose project is gone, never one that was deleted, and never one that moved to another computer (`handoff.state` is `departed`), for T3 refuses a message there. Then the letter is `lost`, and for a moved one the desk hears computer and thread, for the link.
 - **The person can take words back** until they are `begun`, and `use` never takes them, whatever they say.
-- **The marks `W` are counted for each area by itself,** or a gap would tell one area that another was written to. So every look-up of a mark takes the area too. This comes with the step of the other areas; before it one area alone has marks.
+- **The marks `W` are counted for each area by itself,** or a gap would tell one area that another was written to. So every look-up of a mark takes the area too. The first area's marks stand as before. Words to an agent of another area are written into `talk.jsonl` as an `again` line with `apart` (area, text, signature, thread), a kind that a desk of 0.1.18 reads and passes over, so on the way back it numbers its own words as before and shows nothing of the others.
 - **A letter to a thread that asks in its own window** waits, and is looked at every five seconds in the database. The command `t3` is started only when that says that the thread takes letters.
 
 **A letter must not become the answer to such a question.** `t3 thread send` gives a message to a thread that asks as its answer, and the thread may begin to ask in the moment between the look and the sending. So:
@@ -940,7 +938,7 @@ Each file fits a type that is there, so the law stays as it is.
 | words come into the thread once, and their answer onto the page once | the run is cut after every write and call, on both sides, and begun again: one letter in the thread, one answer on the page, one call of the device. So too when the turn ended while the computer had no network, or the desk was off, or was started anew with no page open |
 | an answer is never another's | a helper's result and a message of another thread come into the turn, before and after the first words of the agent: `before` stands on the page |
 | words answer no question of a thread | the thread begins to ask between the look and the sending: the page says it, and the agent hears it. Words cancelled or held in the queue are told as such |
-| no area hears of another | every thread, title and group carries a word of its own; all bytes to Mill are searched, also after a search, and after a call for a thread of Attic. Marks have no gaps |
+| no area hears of another | every thread, title and group carries a word of its own; all bytes to Mill are searched, also after a call for a thread of Attic. Marks have no gaps |
 | without the word nothing leaves | the word is missing, `false`, misspelt, and taken out between two rounds, while the desk asks for everything: no title goes, and no words come in |
 | words never pass as the answer to a question | `use` with each mark `W` says no, whatever the words are, and says why |
 | nobody looks, nobody reads | the clock goes on for a day without a page: T3 is not asked once |
@@ -1036,16 +1034,17 @@ Silence is no answer: the same call goes again. A field that is not named here i
   "groups": [
     { "id": "…", "name": "Shop",
       "rows": [
-        { "environment": "…", "thread": "…", "computer": "Studio", "title": "Returns portal • Lead",
+        { "environment": "…", "thread": "…", "computer": "Studio", "area": null, "title": "Returns portal • Lead",
           "lead": true, "works": false, "asks": true,
           "talked": "2031-03-10T10:38:00.000Z", "closed": false, "silent": false } ] },
     { "id": null, "name": null, "rows": [] } ] }
 ```
 
 - **Groups and rows are those of the page,** in its order, of all areas that it shows, from the same view. The group without a name comes last. A group without rows is left out.
+- **`area`:** `null` for the area of the page, else the name of the area, as in `/waiting`.
 - **`asks`:** T3 holds a question open there. **`talked`:** when the person last talked there, or `null`. **`silent`:** the computer does not answer now. The row stays, and `works` and `asks` are `false`.
 - **The row that only leads to an older talk** with the coordinator is not there, for it is no thread of T3.
-- **(not built yet) `find: true`** searches. Until the page has a search of its own it is refused: `{ "form": 1, "ok": false, "why": "no-search" }`.
+- **`find: true`** is refused, for there is no search: `{ "form": 1, "ok": false, "why": "no-search" }`.
 - **An asked list keeps the computers reading T3 for a minute,** as an open page does. So the first reply after a quiet hour, or after a new start of the desk, can lack rows that the next one has.
 - **No text of any message is in it.** Where no computer has `"talks": true`, `groups` is empty.
 

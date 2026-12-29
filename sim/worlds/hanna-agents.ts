@@ -6,13 +6,14 @@ import { open, type Around } from './hanna-page.ts';
 /** The same words of an agent in the talk and beside an answer. */
 export const MARKS = '## Where it stands\n\nThe form is **finished**, as in [the plan](https://plan.example/returns).\nTwo things wait for you:\n\n- how long a customer can send things back\n- the text messages at the provider\n\n| Carrier | Price per parcel |\n|---|---|\n| North | 4.20 |\n| South | 3.90 |\n\n```\nnpm test\n```';
 
-/** The agents of docs/prototype.html, by the short names that it gives them. The area of Halden has no row, for the first piece lists the own area alone. */
+/** The agents of docs/prototype.html, by the short names that it gives them. The area of Halden has no row. */
 const THREADS = {
   returns: ['Attic', 'Returns portal • Lead', 'Shop', true, clock('10:21')],
   rates: ['Studio', 'Carrier rates • Lead', 'Shop', true, clock('9:05')],
   label: ['Studio', 'Returns portal: the label for parcel machines', 'Shop', false, clock('10:00', -1)],
   garden: ['Attic', 'Orchard • Lead', 'At home', true, clock('10:00', -2)],
   recipes: ['Attic', 'Rezepte: die Einkaufsliste', 'At home', false, clock('10:00', -9)],
+  halden: ['Mill', 'Depots • Lead', null, true, clock('10:00', -1)],
   till: ['Attic', 'Which till report do we need?', null, false, clock('10:00', -19)],
   old: ['Attic', 'Returns portal: the label, first try', 'Shop', false, clock('10:00', -33)],
   rates2: ['Attic', 'Carrier rates • Lead', 'Shop', true, clock('10:00', -2)],
@@ -20,11 +21,13 @@ const THREADS = {
 export type Thread = keyof typeof THREADS;
 const idOf = (name: Thread) => `thread-${name}`;
 export const named = (name: Thread) => JSON.stringify([THREADS[name][0], idOf(name)]);
-const LISTED: Thread[] = ['returns', 'rates', 'label', 'garden', 'recipes', 'till'];
+const LISTED: Thread[] = ['returns', 'rates', 'label', 'garden', 'recipes', 'halden', 'till'];
+/** What a row says of a thread beside what the list above does. */
+const APART: Partial<Record<Thread, Partial<AgentRow>>> = { halden: { area: 'Halden' } };
 
 const rowOf = (name: Thread, more: Partial<AgentRow> = {}): AgentRow => {
   const [on, title, , lead, talked] = THREADS[name];
-  return { on, thread: idOf(name), title, lead, works: name === 'rates' ? clock('10:31') : null, talked, answered: null, closed: false, twin: false, ...more };
+  return { on, thread: idOf(name), title, lead, works: name === 'rates' ? clock('10:31') : null, talked, answered: null, closed: false, twin: false, ...APART[name], ...more };
 };
 export type More = Partial<Record<Thread, Partial<AgentRow>>>;
 export function agentsOf(names: Thread[] = LISTED, { silent = [], more = {} }: { silent?: Agents['silent']; more?: More } = {}): Agents {
@@ -93,5 +96,6 @@ export const TALKS: Record<string, (around: Around) => Page> = {
   }),
   'agent-replaced': talking({ entries: [], more: { replaced: clock('10:00', 4), older: { on: 'Attic', thread: idOf('old') } } }),
   'agent-gone': talking({ name: 'till', entries: [mine('Take the short one.', clock('10:41'), { state: 'gone', since: clock('10:41'), on: 'Attic' })], more: { state: 'gone' } }),
+  'agent-area': talking({ name: 'halden', entries: [mine('Is the list from May complete?', clock('10:02')), answer('All but two addresses.', clock('10:02'))], more: { area: 'Halden' } }),
   'agent-too-long': talking({ entries: [...BASE, mine('Show me the whole text for the shop.', clock('10:30')), answer(MARKS, clock('10:31'), 'answer', true)] }),
 };

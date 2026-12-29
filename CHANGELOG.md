@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.19 (2026-12-29)
+
+### Before you upgrade
+- The way back from 0.1.19 leads only to 0.1.18. There the page shows no agent of another area and nothing that was said to one, and files that you sent to such an agent are deleted from the desk.
+- A computer of another area that already has `"talks": true` in its `computer.json` shows its agents on the page after the upgrade. Take the word out first if you do not want that.
+
+### For the agent that updates
+- **Why:** the page shows the agents of your other areas.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.18 and no older version.
+- **Only when:** always for the update. For the agents of another area, `"talks": true` in the `computer.json` of each of its computers.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- You can talk with the agents of your other areas, once their computers have `"talks": true`. Each bears the name of its area. The call on your device says only that name.
+- The list for a program beside the page names the area of each agent.
+
+### Fixed
+- An alarm now reaches a phone that saves power at once.
+- On a tablet, the button "Tell the coordinator" of an opened alarm now stands below its text.
+
 ## 0.1.18 (2026-12-29)
 
 ### Before you upgrade

@@ -3,7 +3,7 @@ import type { Reason } from './book.ts';
 import { own } from '../../shared/both/own.js';
 
 /** The sentences that a call needs. Whoever puts the desk together hands them in. */
-export type Sentences = Readonly<Record<'name' | 'waitsForYou' | 'answeredYou', string>> & Readonly<Record<'waits' | 'broken', { one: string; many: string }>>;
+export type Sentences = Readonly<Record<'name' | 'waitsForYou' | 'answeredYou' | 'agentAnswered', string>> & Readonly<Record<'waits' | 'broken', { one: string; many: string }>>;
 /** What the worker of the page reads: `item` is what a touch opens, and `waits` the number on the icon. */
 export type Said = { title: string; text: string; item: string | null; waits: number; over: readonly string[] };
 

@@ -104,6 +104,7 @@ const rowsFor = (state, given) => {
     rows: rows.map((row) => ({
       value: keyOfAgent(row), title: row.title, lead: row.lead, twin: row.twin ? row.on : null, silent: silent.has(row.on) ? { on: row.on, since: silent.get(row.on) } : null,
       answered: row.answered, works: row.works, talked: row.talked, isShut: !(row.closed === false), current: state.device === 'computer' && state.agent !== null && keyOfAgent(state.agent) === keyOfAgent(row),
+      area: row.area ?? null,
     })),
   }));
 };
@@ -144,7 +145,7 @@ export function talkWithSeen(state) {
   const waits = waitingOf(state);
   const [first] = waits;
   const head = {
-    device, title: came?.title || name?.title || '', on: agent.on, isShut: came?.state === 'closed',
+    device, title: came?.title || name?.title || '', area: came?.area ?? name?.area ?? null, on: agent.on, isShut: came?.state === 'closed',
     waiting: device !== 'computer' && first ? { n: waits.length, id: first.id, title: first.item.shown.text, stands: Boolean(first.item.shown.stands) } : null,
   };
   if (!came) return { ...head, loading: true, entries: [], foot: null };
