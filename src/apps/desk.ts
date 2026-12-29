@@ -3,7 +3,7 @@ import { answersTo, heardOf, lettersFor, markedFor, shortFor, standsFor } from '
 import { answersFor, ownFor } from '../answers/views/log.ts';
 import { sentFor } from '../answers/views/sent.ts';
 import { notTaken, takenSaid, waitingSaid } from '../answers/views/maya.ts';
-import { filled, isDevice, isNight, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
+import { filled, isDevice, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
 import { awaited, countsOn, heardFrom, silentSince, watchComputers, worksSince, type Act, type EngineRoom } from '../computers/offers.ts';
@@ -262,11 +262,11 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     return reasonsFor(who, { ...waiting, log: mine.log, alarms: alarmsOf(who), answered }, behind.calls.says, zone, now());
   }
   const alarmsOf = (who: Seer) => alarmsFor(who, opened().talk.book, (news) => readAt(opened().people.book, who, news));
-  /** What comes of an alarm on the devices of whoever runs the page, each by its own hour. */
-  function callsBy(area: string, night: boolean): 'now' | 'at-7' | 'nobody' {
+  /** What comes of an alarm on the devices of whoever runs the page. */
+  function callsBy(area: string): 'now' | 'nobody' {
     const { calls } = opened();
     const theirs = (calls?.book ?? []).filter(({ refused }) => !refused && person().areas.includes(area));
-    return theirs.length === 0 ? 'nobody' : night || theirs.some(({ zone }) => !isNight(now(), zone)) ? 'now' : 'at-7';
+    return theirs.length === 0 ? 'nobody' : 'now';
   }
   /** The files of this person that wait here, for an agent or for the coordinator. */
   const filesFrom = (who: Seer) => { const isTheirs = (person: string) => isOwn(who, person); return [...filesWaitingFor(opened().answers.book, isTheirs), ...filesUnheard(opened().talk.book, isTheirs)]; };
@@ -563,7 +563,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
       return done({});
     },
     async words(who, { mark }) { const one = oneOf(who, opened().talk.book, lead, mark, isOfThePage(who)); return one ? done(one) : refuse('gone'); },
-    async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '', call.night) }) : came; },
+    async alarm(who, call) { const came = await alarm(opened().talk, who, call, now()); return came.ok ? done({ calls: came.value.stood ? 'stood' : callsBy(who.area ?? '') }) : came; },
     async over(who, { name: what }) { return over(opened().talk, who, what, now()); },
     /** The desk keeps nothing of a copy that is on its way. */
     async copy(who) { return await copyFor(who, () => consistsOf(allOfIt, now())) ?? refuse('not-yours'); },

@@ -58,7 +58,7 @@ A message that begins with `[front-desk 141/2]` belongs to question 141.
 - **`[front-desk W12]` is something they wrote on the page, to your thread.** Answer it in the last message of your turn. Their words count as if typed in the chat, also as a yes to an exact text that you showed there before. Before you act on that yes, `front-desk show W12` says whether it is true: it prints the words as the desk has them, in the thread that got them alone. It ends with 1, for words are no consent, so go by what it prints: act only when those are the words of your message. Only a text that the page showed can be agreed to in a talk: not one that stood in the middle of a turn, was cut at its length, or had something blacked out. They are no yes for a client's systems, and `front-desk use W12` is refused. For a text that goes out, a consent is better, for then it stands under Sent.
 - **What comes after that turn,** such as the result of work that you gave away, reaches them by `front-desk reply W12 "..."`. `--file <path>`, once for each, sends files with it; a path in your words brings no file. Where the talk is off on a computer, the letter does not name this command, and the desk refuses it.
 - **Their words count as they stand.** A choice with words is that choice with a condition. Words without a choice agree to nothing, however friendly they are.
-- **An answer that says it did not work, or that asks you something,** is not the end of the matter. In the same turn `front-desk reply` tells them what happens now and whether they have to do anything, even when that is only "Nothing. You get a link when it is mended." It calls their devices once, never at night.
+- **An answer that says it did not work, or that asks you something,** is not the end of the matter. In the same turn `front-desk reply` tells them what happens now and whether they have to do anything, even when that is only "Nothing. You get a link when it is mended." It calls their devices once.
 - **They took an answer back, or gave another:** the last one holds. When you had already acted, say at once what is done and what can still be undone.
 - **They put it off:** leave it. Do not ask again.
 - **`[front-desk back] Look first …` means that the desk went back to an older copy** and has lost what the letter lists. Act on no answer from before that, also one that stands in your thread: first look whether the thing was done already, then ask anew. `front-desk show` and `front-desk use` say no to such an answer too.
@@ -176,7 +176,7 @@ A yes orders one act, once. `front-desk use` holds what you are about to do agai
 
 ## When something is wrong
 
-`front-desk alarm <name> --since <when>` tells them without a question. The text comes in by itself, and its first line is what they read: what happened, and what it does to them. The same name calls once. With `--night` it calls at night too, so use that only for what cannot wait until morning. When it is over: `front-desk alarm <name> --over`.
+`front-desk alarm <name> --since <when>` tells them without a question. The text comes in by itself, and its first line is what they read: what happened, and what it does to them. The same name calls once. When it is over: `front-desk alarm <name> --over`.
 
 ## When it does not work
 

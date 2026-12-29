@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.18 (2026-12-29)
+
+### Before you upgrade
+- The way back from 0.1.18 leads only to 0.1.17.
+- Front Desk now calls your devices at any hour. To keep them quiet at night, use the night mode of the phone or computer.
+
+### For the agent that updates
+- **Why:** the silence from 23:00 to 7:00 is gone, for a phone and a computer have a night mode of their own.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.17 and no older version.
+- **Only when:** always for the update. Nothing has to be written into a config file.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Changed
+- A call that waited for 7:00 now goes at once: a question that is not urgent, a reply beside an answer, an answer of an agent in a talk, and an alarm.
+- `front-desk alarm` no longer needs `--night`. A script that still types it works as before.
+
+### Fixed
+- The bar at the top now begins and ends where what stands below it does. On a wide window with no question open, "More" stood in the middle of the window, above a list that went over all of it. On a tablet the bar was wider than the page below.
+
 ## 0.1.17 (2026-12-29)
 
 ### Before you upgrade

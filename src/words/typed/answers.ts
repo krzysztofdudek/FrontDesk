@@ -106,7 +106,7 @@ export const noUseOfWords = (mark: string) => `NO. ${mark} is words from a talk,
 export const talkOff = 'The talk is off on this computer, so nothing went to the page. They do not see these words there.';
 /** Of a later answer to words, what a refusal of the desk means. */
 export const NOT_REPLIED = (mark: string): Readonly<Record<string, string>> => ({ gone: `The desk has no words ${mark} for this computer.`, 'not-yours': `${mark} went to another thread, and only that one, or the one that took its place, answers it.` });
-export const repliedToWords = (mark: string) => `It stands in the talk on the page, under ${mark}. It calls their devices, never at night.`;
+export const repliedToWords = (mark: string) => `It stands in the talk on the page, under ${mark}. It calls their devices.`;
 export const news = (mark: string) => `${mark} only tells that a question was asked: front-desk show ${mark.slice(1)}.`;
 export const elsewhere = (item: number, mark: string) => `Question ${item} has no answer ${mark}, or not among its last ten.`;
 
@@ -193,7 +193,7 @@ export const said = 'It stands in the conversation. It calls nobody.';
 const ends = (name: string) => `When it is over: front-desk alarm ${name} --over`;
 export const ALARMED = {
   now: (name: string) => `Written down. It calls now. ${ends(name)}`,
-  'at-7': (name: string) => `Written down. It calls at 7:00, for it is night there. When it may not wait until then, type the same with --night. ${ends(name)}`,
+  'at-7': (name: string) => `Written down. Their desk still runs an older version, and it calls later. ${ends(name)}`,
   nobody: (name: string) => `Written down. It stands on their page and calls nobody, for no device of theirs can be called. ${ends(name)}`,
   stood: (name: string) => `Written down. It stood there already, and one alarm calls once. ${ends(name)}`,
 } as const;

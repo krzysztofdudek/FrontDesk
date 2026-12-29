@@ -404,9 +404,9 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
 
 An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
 
-**An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at night when it says that it may not wait.
+**An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at any hour. `front-desk alarm` still takes `--night` and the call still has `night`, by which only a desk before 0.1.18 waits.
 
-**The desk itself can send one,** when the copy of part 9 is too old. `src/people/domain/may.ts` makes the `Seer` for it, with the right `alarms` and the area of the page. Its name is `the copy`: with a space in it no computer can send it. The page writes its sentence, in the hours of whoever reads. It waits until 7:00.
+**The desk itself can send one,** when the copy of part 9 is too old. `src/people/domain/may.ts` makes the `Seer` for it, with the right `alarms` and the area of the page. Its name is `the copy`: with a space in it no computer can send it. The page writes its sentence, in the hours of whoever reads.
 
 ## 9. Data
 

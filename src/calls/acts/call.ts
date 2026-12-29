@@ -2,7 +2,7 @@ import { MINUTE } from '../../shared/domain/moment.ts';
 import { done, refuse, type Result } from '../../shared/domain/result.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
 import type { FileStore } from '../../shared/ports/file-store.ts';
-import { add, calledFor, isNight, newOf, overIn, refusedAt, without, type Book, type Callee, type Reason } from '../domain/book.ts';
+import { add, calledFor, newOf, overIn, refusedAt, without, type Book, type Callee, type Reason } from '../domain/book.ts';
 import { callsOf, type Sentences } from '../domain/call.ts';
 import type { Device } from '../domain/device.ts';
 import { readCalls, writeCalls } from '../forms/calls.ts';
@@ -59,7 +59,7 @@ export async function openCalls({ store, push, clock, tells }: { store: FileStor
     const isSeen = (one: Reason) => !one.inTalk && lookedAt(callee.id) > sinceOf(one);
     const seen = fresh.filter(isSeen);
     if (seen.length > 0) { await change((all) => calledFor(all, now, seen), false); tells('open'); }
-    const due = fresh.filter((one) => !isSeen(one) && (one.urgent || !isNight(clock.now(), callee.zone)));
+    const due = fresh.filter((one) => !isSeen(one));
     if (!due.some((one) => at - sinceOf(one) >= MINUTE)) return;
     const over = now.called.filter((one) => one.over).map(({ row }) => row);
     for (const { said, urgent, replaces, reasons: these } of callsOf(due, { waits, over }, says)) {

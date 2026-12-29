@@ -16,8 +16,6 @@ export function isZone(zone: unknown): zone is string {
     throw error;
   }
 }
-const [EVENING, MORNING] = [23, 7];
-export function isNight(now: string, zone: string): boolean { const { hour } = wallOf(now, zone); return hour >= EVENING || hour < MORNING; }
 
 /** What a device was not called for yet. */
 export const newOf = ({ called }: Callee, reasons: readonly Reason[]): readonly Reason[] => reasons.filter((reason) => !reason.again && !called.some(({ row, mark, over }) => row === reason.row && mark === reason.mark && !over));

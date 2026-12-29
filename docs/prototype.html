@@ -500,7 +500,7 @@ const block = (label, html) => `<div>${label ? `<p class="label">${label}</p>` :
 const roomBox = (title, back, html, to = 'more') => `<section class="talk" data-k="talk"><header class="head"><button type="button" class="back" ${at('go', to)}>${ic('chevL')}${back}</button></header>${band()}<div class="room" data-s="room" data-k="room-${S.place}"><h1>${title}</h1>${html}</div></section>`;
 const moreW = () => _('More');
 const NOTICE = {
-  on: () => [1, _('You get one when something waits. From 23:00 to 7:00 only when it cannot wait.')],
+  on: () => [1, _('You get one when something waits.')],
   off: () => [0, _('Off. Questions wait here.')],
   blocked: () => [0, _('This device blocks them. Allow notifications for Front Desk in its settings, then come back here.'), 'disabled'],
   tab: () => [0, _('An iPhone shows them only for a page on the Home Screen. Tap Share, then “Add to Home Screen”, and open the page from there.'), 'disabled'],

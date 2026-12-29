@@ -1,7 +1,7 @@
 /** The switch under More, by what this device can do. */
 export const calls = {
   title: 'Notifications on this device',
-  on: 'You get one when something waits. From 23:00 to 7:00 only when it cannot wait.',
+  on: 'You get one when something waits.',
   unsure: 'On, and Safari may still show none: at this address Front Desk has no contact to give, so Apple may refuse to pass them on. Another browser on this computer gets them.',
   off: 'Off. Questions wait here.',
   blocked: 'This device blocks them. Allow notifications for Front Desk in its settings, then come back here.',

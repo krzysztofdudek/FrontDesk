@@ -26,7 +26,7 @@ test('the switch stands on only while the desk has this very place, and a touch 
   const page = open({ who: 'hanna', device: 'phone' });
   page.press('go');
   const touched = () => { page.press(SWITCH); return page.wanted.at(-1); };
-  assert.ok(page.button(SWITCH).checked === true && page.says('You get one when something waits. From 23:00 to 7:00 only when it cannot wait.'));
+  assert.ok(page.button(SWITCH).checked === true && page.says('You get one when something waits.'));
   assert.deepEqual(touched(), { want: 'notice', on: false });
   page.desk.given.calls = { key: 'the key of the desk', has: 'another place', lost: null };
   page.give();

@@ -33,7 +33,7 @@ In the examples Hanna Wilk runs the page, on Attic. Her agents work there, on St
 - **Do the steps** that no agent can. `#steps`
 - **Find an old answer** under Your answers, by any word in it. `#answers` `#answers-none`
 - **Write to the coordinator,** with files. The words say when they arrived, or after a minute what they wait for: "Studio has been silent since 9:15. It goes in once Studio is awake." `#talk-arrived` `#talk-computer-silent` `#talk-no-thread` What they type to the coordinator in T3 stands in the talk too, with keys and passwords blacked out. What the coordinator writes stands with its headings, lists, tables and code, as in a question, and what the person wrote exactly as typed. `#talk-marks`
-- **Be called** when something waits, unless the page is before their eyes. From 23:00 to 7:00, by the clock of the device, only for what cannot wait. When a project answers beside your answer, the device calls once, never at night, and answers to one question within ten minutes of the first one call once. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` The number on the icon says how many wait. The page sets it when it opens, when it comes back and after each answer, and takes away the notifications of what is over. While the page is closed only the next call changes it: no system lets a call take a notification away without showing another. An iPhone may also ignore the page that takes one away (WebKit bug 258922), and then it stays until you touch or clear it. Whatever you touch, it opens the question. A notification the device cannot read says "Something waits. Open the page." `#calls-cannot-read`
+- **Be called** when something waits, unless the page is before their eyes. When a project answers beside your answer, the device calls once, and answers to one question within ten minutes of the first one call once. `#calls-notice` `#calls-off` `#calls-blocked` `#calls-iphone` `#calls-none` The number on the icon says how many wait. The page sets it when it opens, when it comes back and after each answer, and takes away the notifications of what is over. While the page is closed only the next call changes it: no system lets a call take a notification away without showing another. An iPhone may also ignore the page that takes one away (WebKit bug 258922), and then it stays until you touch or clear it. Whatever you touch, it opens the question. A notification the device cannot read says "Something waits. Open the page." `#calls-cannot-read`
 
 Everywhere:
 
@@ -392,7 +392,7 @@ Without Engine Room, More has no row "Computers". `#computers-none`
 
 An agent or a program that finds something broken sends an alarm: who says it, since when, and what happened. **It is no question,** and no number counts it.
 
-1. **The device calls** with its first line. At night only when it cannot wait, else at 7:00. `#fault-call`
+1. **The device calls** with its first line. `#fault-call`
 2. **A red line** stands above the talk, until opened. Several at once are one line and one notification. `#fault-home` `#faults-many`
 3. **Opened,** it stands as it came. "Tell the coordinator" puts it into the talk, ready to send. `#fault`
 4. **When it is over,** the same alarm with `--over` says so, without a call. Above the talk a green tick stands until opened. `#fault-over` `#fault-over-home`
@@ -407,7 +407,7 @@ END
 Written down. It calls now.
 ```
 
-`--night` calls at night too. The same alarm sent twice calls once. The settings name who may send one.
+The same alarm sent twice calls once. The settings name who may send one.
 
 ## 10. What an agent reads
 
@@ -511,7 +511,7 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | Command | What it does or says |
 |---|---|
 | `change 141 <file>` | changes the wording, until something is chosen; for the asker alone |
-| `reply 141 "…"` | Your words stand beside question 141, which waits again. The person's devices call once, never at night; replies within ten minutes of the first one call once. |
+| `reply 141 "…"` | Your words stand beside question 141, which waits again. The person's devices call once; replies within ten minutes of the first one call once. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
 | `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk count as part 15 says. |
@@ -788,7 +788,7 @@ The file "list.png" of question 90001 is missing on the computer of the desk. No
 
 What the desk threw away by its own rule is not missing: 90 days after the end of a question, or because an answer was taken back. Neither is a file that is still on its way in. Of an answer that the desk refused as it came nobody can tell whether its files ever arrived, so those are not named.
 
-**On the page** stands an alarm of the desk itself (part 9) once the copy is older than 50 hours, never at night. The next good copy ends it:
+**On the page** stands an alarm of the desk itself (part 9) once the copy is older than 50 hours. The next good copy ends it:
 
 ```
 The copy of Front Desk is too old
@@ -1060,7 +1060,7 @@ A row has the name of the thread as T3 has it, before it the area when it is not
 
 **Agents, Sent and More** stand at the top. More has what it had. The coordinator is an agent like any other, and "Tell the coordinator" opens the talk with them.
 
-**On a phone** a talk or a question takes the whole screen. **On a tablet, and in a window of 600 to 1180 points,** the question stands above and the agents below, and a talk, or a text that was sent, takes all. **On a computer** the agents stand on the left, and on the right the one thing that is open: a question or a talk. When a talk is open, the card on the left says what waits.
+**On a phone** a talk or a question takes the whole screen. **On a tablet, and in a window of 600 to 1180 points,** the question stands above and the agents below, and a talk, or a text that was sent, takes all. **On a computer** the agents stand on the left, and on the right the one thing that is open: a question or a talk. When a talk is open, the card on the left says what waits. On every screen the bar at the top begins and ends where what stands below it does.
 
 ### A talk
 
@@ -1106,7 +1106,7 @@ An agent says "it runs now, I tell you here", its turn ends, and the result is t
 
 Words that were spoken to Maya or typed in T3 have no mark. A result that comes after such a talk comes as a question, as today.
 
-**The device calls** for an answer to words that were written on the page, at the end of its turn, and for each later one: "Returns portal • Lead. Answered you." `#agent-called` Of another area it says only "Halden. An agent answered you." Not at night, but at 7:00; not when that talk is before the person's eyes; and several within ten minutes to the same words call once.
+**The device calls** for an answer to words that were written on the page, at the end of its turn, and for each later one: "Returns portal • Lead. Answered you." `#agent-called` Of another area it says only "Halden. An agent answered you." Not when that talk is before the person's eyes; and several within ten minutes to the same words call once.
 
 **What was typed in T3 or spoken to Maya calls nobody here.** Its answer comes back where it began.
 

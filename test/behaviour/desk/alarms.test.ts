@@ -27,10 +27,8 @@ async function away(at: At, who = 'Hanna Wilk') {
   page.close();
   return page;
 }
-/** Until a clock in the zone of the house shows this hour. */
-const until = (at: At, utc: string) => at.pass(Date.parse(utc) - Date.parse(at.clock.now()));
-/** Six in the morning there, and shortly before seven. */
-const [NIGHT, EARLY] = ['2026-12-24T00:15:00.000Z', '2026-12-24T01:13:00.000Z'];
+/** Six in the morning there. */
+const NIGHT = '2026-12-24T00:15:00.000Z';
 
 test('an alarm calls the phone once with its first line, whatever comes under its name, and stands on the page as it came', async () => {
   const { at, attic } = await twoAreas(RIGHTS);
@@ -87,24 +85,20 @@ test('when it is over nobody is called, and it is something new to read; the sam
   assert.deepEqual([(await alarmsOf(page)).map((one) => [one.over === null, one.opened !== null]), page.calls.length], [[[true, false], [false, true]], 2]);
 });
 
-test('at night only what cannot wait calls, and the rest calls at seven', async () => {
+test('at night an alarm calls at once, with --night or without', async () => {
   const { at, attic, mill } = await twoAreas(RIGHTS, NIGHT);
   const page = await away(at);
-  assert.equal((await says(attic))!['calls'], 'at-7');
-  await at.pass(10 * MINUTE);
-  assert.deepEqual(page.calls, []);
+  assert.equal((await says(attic))!['calls'], 'now');
+  await at.pass(GATHERED);
+  assert.deepEqual(texts(page), [[COPY.from, 'The nightly copy stopped']]);
   assert.equal((await says(attic, { name: 'gate', from: 'Attic, the gate', text: 'The gate stands open', night: true }))!['calls'], 'now');
   await at.pass(GATHERED);
-  assert.deepEqual(texts(page), [['Attic, the gate', 'The gate stands open']]);
-  /** What turns out not to wait after all calls then. */
-  assert.equal((await says(mill, { night: false }))!['calls'], 'at-7');
-  await says(mill, { night: true });
+  assert.deepEqual(texts(page).slice(1), [['Attic, the gate', 'The gate stands open']]);
+  assert.equal((await says(mill, { night: false }))!['calls'], 'now');
   await at.pass(GATHERED);
-  assert.equal(page.calls.length, 2);
-  await until(at, EARLY);
-  assert.equal(page.calls.length, 2);
-  await at.pass(5 * MINUTE);
-  assert.deepEqual(texts(page).slice(2), [[COPY.from, 'The nightly copy stopped']]);
+  assert.equal((await says(mill, { night: true }))!['calls'], 'stood');
+  await at.pass(HOUR);
+  assert.equal(page.calls.length, 3);
 });
 
 test('several at once are one call beside that of the questions, and what was read or is over calls nobody', async () => {

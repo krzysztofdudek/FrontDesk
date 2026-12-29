@@ -18,7 +18,7 @@ export type Parts = {
 
 /** Replies that follow each other within so long are one call. */
 const ONE_CALL_MS = 10 * MINUTE;
-/** So long a reply can still call, which covers a night. */
+/** So long a reply can still call. */
 const REPLY_CALLS_MS = 24 * HOUR;
 const burstOf = (replies: readonly { at: string }[]) => replies.reduce((first, { at }) => first === '' || at >= later(first, ONE_CALL_MS) ? at : first, '');
 

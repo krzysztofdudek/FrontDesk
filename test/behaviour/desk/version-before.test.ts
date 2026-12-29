@@ -12,7 +12,7 @@ import { agreesTo, answerText } from '../../../src/shared/both/text.js';
 import { sumOf } from '../../../src/shared/domain/sum.ts';
 import { answerTo, hand, moment, pageOfBefore, unsigned, waiting } from '../../../sim/past-the-page.ts';
 import * as before from '../../saved/programs/0.1.8.mjs';
-import * as last from '../../saved/programs/0.1.16.mjs';
+import * as last from '../../saved/programs/0.1.17.mjs';
 
 const [SOON, MINUTE] = [4_000, 60_000];
 const says = async (at: OpenHouse, door: string, what: unknown) => {
@@ -147,7 +147,7 @@ test('a computer beside the desk of 0.1.8 tells it that every key counts there a
   assert.deepEqual(rounds.at(-1), { counts: at.own.keys.map(({ made }) => ({ key: made.id, why: null })), doubt: null });
 });
 
-test('the desk and a computer of 0.1.16 go on with what this version wrote, and a used answer stays used', async () => {
+test('the desk and a computer of 0.1.17 go on with what this version wrote, and a used answer stays used', async () => {
   const at = await house([]);
   const its = await studioIn(at);
   const page = await at.browser('Hanna Wilk');
@@ -169,7 +169,7 @@ test('the desk and a computer of 0.1.16 go on with what this version wrote, and 
 });
 
 /** A page hands a question back with what it showed beside it. */
-for (const [desk, took] of [['this desk', null], ['0.1.16, and was read by this one', last.desk]] as const) {
+for (const [desk, took] of [['this desk', null], ['0.1.17, and was read by this one', last.desk]] as const) {
   test(`an answer whose question came back with \`now\` is shown on the computer that asked, when it was taken by ${desk}`, async () => {
     const at = await house([]);
     if (took) await runs(at, took);

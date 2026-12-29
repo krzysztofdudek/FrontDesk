@@ -194,7 +194,7 @@ export const CALL = either('do', {
   say: closed({ do: only('say'), ...WRITES, thread: THREAD, text: text(20_000) }),
   /** What was said in the thread of the coordinator, from the one computer where that works. It says each thing under the same name again, so twice is as good as once. */
   talk: closed({ do: only('talk'), ...READS, said: list(SAID_THERE, THERE_MOST.said, 1) }),
-  /** A message that something is wrong, from a computer that the settings name for it. The same name from the same computer calls once until it is over; what comes meanwhile takes the place of its words. `night` calls at night too. */
+  /** A message that something is wrong, from a computer that the settings name for it. The same name from the same computer calls once until it is over; what comes meanwhile takes the place of its words. A desk before 0.1.18 calls at night only for one with `night`, which is why it is still sent. */
   alarm: closed({ do: only('alarm'), ...WRITES, name: trouble, from: name, since: moment, text: text(1000), night: yesOrNo }),
   /** What was wrong under this name on this computer is over. It calls nobody. */
   over: closed({ do: only('over'), ...WRITES, name: trouble }),
@@ -253,7 +253,7 @@ const LINE = { item: number, project: name, kind: only(...KINDS), short: text(45
 const KEY = closed({ person: name, entry: anything });
 export const REPLIES = {
   ask: ONE, change: ONE, withdraw: QUIET, close: QUIET, reply: QUIET, use: QUIET, done: QUIET, say: QUIET, talk: QUIET, release: QUIET, letter: QUIET, copied: QUIET, threads: QUIET, turns: QUIET,
-  /** What comes of it: it calls now, at 7:00, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. */
+  /** What comes of it: it calls now, or nobody, for no device of theirs can be called; `stood`: it was there already and calls no second time. `at-7` comes only from a desk before 0.1.18. */
   alarm: closed({ ...SAID, calls: only('now', 'at-7', 'nobody', 'stood') }),
   /**
    * `until`: so long the digits are good at `address`. It is null when somebody runs the page already, and `runs` says since when and with how many keys.

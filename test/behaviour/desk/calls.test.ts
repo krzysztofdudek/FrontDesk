@@ -104,20 +104,18 @@ test('whoever has the page before them is not called there, and their other devi
   assert.equal(computer.calls.length, 0);
 });
 
-test('from 23:00 to 7:00 by the clock of the device only what cannot wait calls, and the rest at 7:00', async () => {
+test('at night what is not urgent calls at once too, and once', async () => {
   const at = await house([], [], { ...HERE, now: clock('23:01') });
   const page = await away(at);
   await asks(at, 'label');
-  await at.pass(10 * MINUTE);
-  assert.deepEqual(page.calls, []);
+  await at.pass(GATHERED);
+  assert.deepEqual(page.calls.map(({ item }) => item), ['141']);
   await asks(at, 'returns');
   await at.pass(GATHERED);
-  assert.deepEqual(page.calls.map(({ item }) => item), ['142']);
-  at.clock.set(clock('6:55', 1));
-  await at.pass(4 * MINUTE);
-  assert.equal(page.calls.length, 1);
+  assert.deepEqual(page.calls.map(({ item }) => item), ['141', '142']);
+  at.clock.set(clock('7:04', 1));
   await at.pass(5 * MINUTE);
-  assert.deepEqual(page.calls.map(({ item }) => item), ['142', '141']);
+  assert.equal(page.calls.length, 2);
 });
 
 test('nobody is called for what is not open to whoever runs the page, and of another area only its name is said', async () => {
@@ -324,7 +322,7 @@ test('a question that waits again after its agent answered the words calls nobod
   assert.equal(page.calls.length, 2);
 });
 
-test('#words-answered: two replies within ten minutes call once, a later one calls again, and none of them at night', async () => {
+test('#words-answered: two replies within ten minutes call once, a later one calls again, at night too', async () => {
   const at = await house([]);
   const page = await away(at);
   const item = await asks(at, 'returns');
@@ -345,7 +343,7 @@ test('#words-answered: two replies within ten minutes call once, a later one cal
   assert.equal(page.calls.length, before + 2);
   await at.pass(Date.parse(clock('23:30')) - Date.parse(at.clock.now()));
   await reply('It is mended.');
-  assert.equal(page.calls.length, before + 2);
+  assert.equal(page.calls.length, before + 3);
   await at.pass(8 * HOUR);
   assert.equal(page.calls.length, before + 3);
 });

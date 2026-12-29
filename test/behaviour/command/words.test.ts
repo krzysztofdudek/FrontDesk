@@ -37,7 +37,7 @@ test('the letter that brings words says what they count for, and all that closes
 test('a later answer to words goes to the desk from the thread that says it', async () => {
   const at = await studio();
   const { code, says } = await at.types('reply', 'W1', 'All three are printed.');
-  assert.deepEqual([code, says], [0, 'It stands in the talk on the page, under W1. It calls their devices, never at night.']);
+  assert.deepEqual([code, says], [0, 'It stands in the talk on the page, under W1. It calls their devices.']);
   assert.deepEqual(at.desk.heard('reply').map(({ mark, words, thread }) => [mark, words, thread]), [['W1', 'All three are printed.', { id: LEAD, title: TITLE }]]);
   assert.equal((await at.typesOutside('reply', 'W1', 'From nobody.')).code, 1);
 });

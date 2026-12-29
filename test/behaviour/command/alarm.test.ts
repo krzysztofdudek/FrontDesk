@@ -25,7 +25,7 @@ test('an alarm is typed with an hour of the clock on the wall, and the last such
   assert.deepEqual([again.code, /nothing had to end/.test(again.says)], [0, true]);
 });
 
-test('whoever sends an alarm hears whether it calls now, at seven, not again, or nobody', async () => {
+test('whoever sends an alarm hears whether it calls now, not again, or nobody', async () => {
   const day = await studio();
   assert.match((await day.says('copy', '--since', '8:52')).says, /calls nobody/);
   await day.page.room('more');
@@ -35,7 +35,7 @@ test('whoever sends an alarm hears whether it calls now, at seven, not again, or
   const night = await studio({ start: '2026-12-24T00:15:00.000Z' });
   await night.page.room('more');
   await night.page.press('Notifications on this device');
-  assert.match((await night.says('copy', '--since', '5:52')).says, /It calls at 7:00.*--night/);
+  assert.match((await night.says('copy', '--since', '5:52')).says, /^Written down\. It calls now\./);
   assert.match((await night.says('gate', '--since', '5:52', '--night')).says, /It calls now/);
 });
 

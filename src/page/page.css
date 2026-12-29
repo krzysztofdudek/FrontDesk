@@ -133,12 +133,12 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .meter { height: 4px; margin-top: 7px; border-radius: 2px; background: var(--lit); overflow: hidden; b { display: block; width: var(--w); height: 100%; border-radius: 2px; background: var(--gold-dim); } }
 
 /* The agents and a talk with one of them */
-.scr.agents { gap: 16px; padding: 14px 12px max(28px, var(--safe)); > * { max-width: none; } }
+.scr.agents { gap: 16px; padding: 14px max(var(--edge), 50% - var(--page) / 2) max(28px, var(--safe)); > * { max-width: none; } }
 .field > textarea:first-child { padding-left: 14px; }
 .agents .label { padding: 0 4px 7px; }
 .agents .row { min-height: 52px; padding-block: 8px; b { font-weight: 550; } &.lead b { font-weight: 650; } &.new { border-radius: 6px; } &.new b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--gold); } &[aria-pressed=true] { background: var(--gold-wash); b { color: var(--gold); } } }
 .agents .sk { min-height: 52px; }
-.tabs { display: flex; gap: 2px; margin-left: -10px; button { min-height: 44px; padding: 0 10px; color: var(--gray); font-size: 16px; font-weight: 600; } button[aria-pressed=true] { color: var(--bone); box-shadow: inset 0 -2px 0 var(--gold); } }
+.tabs { display: flex; gap: 2px; button { min-height: 44px; padding: 0 10px; color: var(--gray); font-size: 16px; font-weight: 600; } button[aria-pressed=true] { color: var(--bone); box-shadow: inset 0 -2px 0 var(--gold); } }
 .head.two { justify-content: flex-start; min-height: 56px; > .gr { flex: 1; } h2 { line-height: 1.3; } small { display: block; overflow: hidden; color: var(--gray); font-size: 13px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; } }
 .head.two .back { margin: 0; }
 .me > .by { display: block; color: var(--gray); font-size: 13px; line-height: 1.4; }
@@ -150,6 +150,10 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 /* The talk and the rooms beside it */
 .talk { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--ink); }
 .head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 calc(var(--g) - 10px) 0 var(--g); h2 { overflow: hidden; font-size: 16px; font-weight: 650; letter-spacing: -.005em; text-overflow: ellipsis; white-space: nowrap; } }
+/* A bar begins and ends where what stands below it does: --edge is the least room at each side, --page the widest it gets. */
+.talk { --edge: 12px; --page: 100%; &:has(> .room) { --edge: var(--g); --page: 44rem; } }
+.talk > .head { padding-inline: max(var(--edge), 50% - var(--page) / 2); > .tap:last-child { justify-content: flex-end; } }
+.talk > .room > * { max-width: var(--page); margin-inline: auto; }
 .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -8px; padding-right: 8px; font-size: 15px; font-weight: 600; }
 .band { flex: none; margin: 0 12px 6px; }
 .alarm {
@@ -307,28 +311,30 @@ button.opt:active { transform: scale(.985); }
 .shot { display: block; width: 100%; max-width: 260px; aspect-ratio: 16 / 10; margin-top: 8px; padding: 0; overflow: hidden; border: 1px solid var(--lit); border-radius: 10px; background: var(--panel); img { display: block; width: 100%; height: 100%; object-fit: cover; } }
 
 /* Where the parts stand. On wide screens what is read is no wider than a page of a book. */
-[data-device=phone] { @container (min-width: 600px) { :is(.in, .talk > .foot > *, .agents > *, .head) { width: 100%; max-width: 720px; margin-inline: auto; } :is(.pin, .alarm, .band) { width: calc(100% - 24px); max-width: 720px; margin-inline: auto; } } :is(.talk, .ask) { position: absolute; inset: 0; } .col { display: contents; } &:not([data-asks]) .ask { display: none; } .ask { animation: opens var(--spring); } }
+[data-device=phone] { @container (min-width: 600px) { .talk { --page: 720px; } :is(.in, .talk > .foot > *, .talk > .room > *, .ask .head) { width: 100%; max-width: 720px; margin-inline: auto; } :is(.pin, .alarm, .band) { width: calc(100% - 24px); max-width: 720px; margin-inline: auto; } } :is(.talk, .ask) { position: absolute; inset: 0; } .col { display: contents; } &:not([data-asks]) .ask { display: none; } .ask { animation: opens var(--spring); } }
 [data-device=tablet] {
   --g: 28px; --high: max(62cqh, 100cqh - 330px); display: grid; grid-template-rows: auto minmax(0, 1fr); padding-top: 14px;
   .col { display: contents; }
   .ask { --safe: 0px; --bottom: 14px; grid-row: 1; max-height: var(--high); margin: 0 16px; border: 1px solid var(--amber-line); border-radius: 20px; background: var(--panel); }
   .talk { grid-row: 2; > .foot { padding-inline: 28px; } }
-  :is(.in, .talk > .foot > *, .room > *, .pin, .band) { width: 100%; max-width: 720px; margin-inline: auto; }
+  .talk { --edge: 28px; --page: 720px; }
+  :is(.in, .talk > .foot > *, .talk > .room > *, .pin, .band) { width: 100%; max-width: 720px; margin-inline: auto; }
   .alarm { width: calc(100% - 56px); max-width: 720px; margin-inline: auto; }
   .opts.two { grid-template-columns: 1fr 1fr; .opt { align-content: start; } }
   .sheet .opts { max-height: calc(var(--high) - 380px); }
   .outs { gap: 20px; }
-  .scr.agents { padding-inline: max(28px, 50cqw - 360px); }
 }
 [data-device=computer] {
   --g: 28px; --bottom: max(20px, var(--safe)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  &:not([data-some]) { grid-template-columns: minmax(0, 1fr); .col { display: none; } :is(.in, .talk > .foot > *, .room > *, .head, .band, .alarm) { width: 100%; max-width: 760px; margin-inline: auto; } }
+  .talk:not(:has(> .room)) { --edge: 20px; }
+  .talk > .pin { width: calc(100% - 40px); margin-inline: 20px; }
+  .talk > .band { margin-inline: 20px; }
+  &:not([data-some]) { grid-template-columns: minmax(0, 1fr); .col { display: none; } .talk { --page: 760px; } :is(.in, .talk > .foot > *, .talk > .room > *, .pin, .band, .alarm) { width: 100%; max-width: 760px; margin-inline: auto; } }
   .talk > .head { min-height: 64px; }
   .talk > .foot { padding-inline: 20px; }
   .alarm { width: calc(100% - 40px); margin-inline: 20px; }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 16px 20px max(16px, var(--safe)) 0; }
   .col > .talk { flex: 1; border: 1px solid var(--border); border-radius: 20px; background: var(--panel); overflow: hidden; }
-  .scr.agents { padding-inline: 20px; }
   .ask { --safe: 0px; --bottom: 20px; flex: 0 1 auto; min-height: 260px; border: 1px solid var(--amber-line); border-radius: 20px; background: var(--panel); box-shadow: inset 0 1px 0 var(--gold-ring); }
   .next { flex: 0 1000 auto; min-height: 132px; scrollbar-width: thin; scrollbar-color: var(--lit) transparent; }
   .drawer { display: none; }

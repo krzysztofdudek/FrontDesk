@@ -93,7 +93,7 @@ test('a reply after the turn stands once, from another thread it is refused, and
   assert.deepEqual(came.agent!.entries.filter(({ kind }) => kind === 'later').map(({ text, to }) => [text, to]), [['It is printed.', 'Print it.'], ['All three.', 'Print it.']]);
 });
 
-test('nobody is called at night, and at seven then', async () => {
+test('an agent that answers at night calls at once', async () => {
   /** Six in the morning where the house stands. */
   const { at, studio } = await opens(await house(['returns'], [], { ...HERE, now: '2026-12-24T00:15:00.000Z' }));
   const phone = await away(at);
@@ -103,8 +103,6 @@ test('nobody is called at night, and at seven then', async () => {
   page.close();
   await turns(studio, [ended(['W1'], { since: at.clock.now() })]);
   await at.pass(GATHERED);
-  assert.deepEqual(called(phone), []);
-  await at.pass(Date.parse('2026-12-24T01:25:00.000Z') - Date.parse(at.clock.now()));
   assert.deepEqual(called(phone), [ANSWERED]);
 });
 

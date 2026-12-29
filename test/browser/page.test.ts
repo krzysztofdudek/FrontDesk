@@ -861,6 +861,41 @@ for (const [name, { device, ...glass }] of Object.entries(GLASSES)) {
   });
 }
 
+/** In a window: where the words and lines of the bar begin and end, and where what stands below it does. */
+const edges = () => {
+  const bar = [...document.querySelectorAll('#page section.talk > .head')].at(-1)!;
+  const stands = [...bar.parentElement!.querySelectorAll(':scope > .scr > *, :scope > .room > *, :scope > .foot > *')].map((one) => one.getBoundingClientRect()).filter(({ width }) => width > 0);
+  const tab = bar.querySelector('.tabs button, .head.two > button');
+  const back = bar.matches('.two') ? null : bar.querySelector(':scope > .back path');
+  const last = document.createRange();
+  last.selectNodeContents(bar.lastElementChild!);
+  const end = bar.matches('.two') ? bar.lastElementChild! : last;
+  return { bar: [(back ?? tab)!.getBoundingClientRect().left, back ? null : end.getBoundingClientRect().right], stands: [Math.min(...stands.map(({ left }) => left)), Math.max(...stands.map(({ right }) => right))] };
+};
+
+test('chromium: in a window of 1440 points the bar begins and ends where what stands below it does, with a question beside it and without one', async (t) => {
+  const at = await openGlass({ width: 1440, height: 858, ...PLAIN }, { isTouched: false });
+  t.after(at.close);
+  const [sent, talk] = [reach('sent', 'computer').desk.given.sent, reach('agent-talk', 'computer').desk.given.agent];
+  const ways = { agents: null, sent: ['go', 'sent'], 'a sent text': ['letter', '144 sent'], more: ['go', 'more'], 'a talk': ['agent', JSON.stringify(['Attic', 'thread-returns'])] } as const;
+  for (const state of ['agents', 'agents-empty']) for (const [view, way] of Object.entries(ways)) {
+    const page = reach(state, 'computer');
+    Object.assign(page.desk.given, { sent, agent: talk });
+    page.give();
+    if (view === 'a sent text') page.event({ what: 'press', act: 'go', value: 'sent' });
+    if (way) page.event({ what: 'press', act: way[0], value: way[1] });
+    await at.lost(page);
+    const { bar: [left, right], stands: [from, to] } = await at.page.evaluate(edges);
+    const where = `${view}, ${state}: bar ${left}..${right}, below ${from}..${to}`;
+    /** The line of a way back begins inside its sign. */
+    assert.ok(Math.abs(left! - from!) <= (view === 'a sent text' || view === 'more' ? 3 : 1), where);
+    if (right !== null) assert.ok(Math.abs(right! - to!) <= 1, where);
+    /** A talk opens beside the agents, so the window has two parts then. */
+    if (state === 'agents-empty' && view !== 'a talk') assert.deepEqual([from, to], [340, 1100], where);
+  }
+  assert.deepEqual(at.wrong, []);
+});
+
 test('chromium: a window of 1180 points is that of a tablet, and one of 1181 that of a computer', async (t) => {
   const at = await openGlass({ width: 1181, height: 700, ...PLAIN }, { isTouched: false });
   t.after(at.close);
