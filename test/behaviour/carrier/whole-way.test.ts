@@ -152,7 +152,7 @@ test('an answer that arrived before the page was opened anew stands under Your a
   await phone.reload();
   await at.pass(SOON);
   assert.equal(phone.says('Change'), false, phone.lines().join('\n'));
-  assert.equal((await types('reply', item, 'Noted, thank you.')).code, 0);
+  assert.equal((await types('reply', item, 'Noted, thank you.', '--waits')).code, 0);
   await at.pass(SOON);
   await phone.sight(true);
   await at.pass(SOON);

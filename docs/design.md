@@ -127,7 +127,10 @@ Words go into the thread of the project as they are. The agent does what they sa
 
 | What the agent does | What stands under the answer |
 |---|---|
-| it answers beside the question | its words, and **Open the question**. The question waits again, and the device calls once `#words-answered` `#question-answered-back` Words with several lines, a list, a table or code stand below, as in a question. `#words-answered-marks` |
+| it answers beside the question, and the person has to answer again | its words, and **Open the question**. The question waits again, and the device calls once `#words-answered` `#question-answered-back` Words with several lines, a list, a table or code stand below, as in a question. `#words-answered-marks` |
+| it answers beside the question, and nothing is left to answer | its words. The question stays over and counts nowhere. The device calls once, and a touch on the call opens it as over, with the words under the answer and neither options nor a field: "Returns portal says it is settled. Nothing is left for you to answer." `#words-settled` `#question-over` |
+| the person has nothing more to say | A question that waits again because of a reply has **Nothing more to say** beside "Not now". It is closed as it was answered before, and agrees to nothing that was not agreed to then. The agent hears in a short letter that its last answer stands. |
+| "Nothing more to say" pressed late | When a later answer stands in its place, nothing changes and the question opens with that answer. When the agent has said more than the page showed, nothing changes and the question waits. |
 | it writes the question anew | The question was rewritten after your words. **Open it** The device calls again `#words-anew` |
 
 ### Where an answer is
@@ -511,7 +514,13 @@ A thread cannot ask the same question twice: "138. You have asked this already, 
 | Command | What it does or says |
 |---|---|
 | `change 141 <file>` | changes the wording, until something is chosen; for the asker alone |
-| `reply 141 "…"` | Your words stand beside question 141, which waits again. The person's devices call once; replies within ten minutes of the first one call once. |
+| `reply 141 "…" --waits` | Your words stand beside question 141, which waits again. The person's devices call once; replies within ten minutes of the first one call once. |
+| `reply 141 "…" --settled` | Your words stand beside question 141, which stays over. The devices call once. |
+| `reply 141 "…"` | Nothing is sent: "Add --waits when they have to answer again, or --settled when nothing is left to answer." Words of the talk, such as W12, take neither. |
+| `reply 141 "…" --settled` from a thread that may not take the question back | Nothing is sent: "Only whoever asked a question may say that it is settled: the same computer, and the thread that asked or the newest open one with the same title. So may the coordinator of its area. Tell that thread, or send your words with --waits." |
+| `reply 141 "…" --settled` to a desk before 0.1.20 | Nothing is sent: "The desk does not know --settled: it has to be updated to 0.1.20 first." |
+| `reply` after its answer was used, or the question was closed or reworded | It says so: "Its answer was used already, so it does not wait again", "which is closed and does not wait again", or "which was reworded since. They call nobody." Of an answer that holds no more: "See how question 141 stands: front-desk show 141". |
+| `reply 141 "…" --waits` after `--settled` | The question came back, so the devices call again, also within the ten minutes. |
 | `withdraw 141 --why "…"` | takes the question back; for the asker alone |
 | `list` | the questions of this thread, each with its state; with `--all` those of every thread of the area |
 | `show 141` | the question, its technical details, and the answer with its exact words. Words from the talk count as part 15 says. |
@@ -565,13 +574,14 @@ To check it: front-desk show 141
 | What happened | The letter begins | and adds |
 |---|---|---|
 | a choice, or steps that are done | Act on it. | |
-| words alone | Act on the words. | Nothing was chosen. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "…" If the question needs other words: front-desk change 141. |
+| words alone | Act on the words. | Nothing was chosen. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "…" with --settled when nothing is left to answer, or --waits when they have to answer again. If the question needs other words: front-desk change 141. |
 | "Do not send it" | Act on it. | The text is refused. Nothing goes out. |
-| another answer than before | Act on this one. | It replaces the answer of 10:36. If you have begun, say what is done. |
+| another answer than before | Act on this one. | It replaces the answer of 10:36. If you have begun, say what is done: front-desk reply 141 "…" with --settled when nothing is left to answer, or --waits when they have to answer again. Where the letter already says that they wait to hear what comes next, it ends at the hour. |
 | a consent, or a choice that cannot be undone | Look first. | Just before it goes out: front-desk use 144. |
 | closed by the coordinator | Look first. | The coordinator closed 141, because Hanna Wilk said to question 96: "30 days, also for sale items." This is no answer to 141. If it does not settle it, ask anew. |
-| words alone, where only a touched answer counts | Ask anew. | Nothing was agreed to. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 144 "…" Mend it by the words, then: front-desk change 144. |
+| words alone, where only a touched answer counts | Ask anew. | Nothing was agreed to. They wait to hear what comes next. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 144 "…" with --settled when nothing is left to answer, or --waits when they have to answer again. Mend it by the words, then: front-desk change 144. |
 | taken back | Wait. | The answer of 10:36 does not count any more. Do not begin. |
+| nothing more to say | Act on it. Where the answer orders an act: Look first. | They have nothing more to say to question 141. Their answer 141/1 stands. |
 | put off | Wait. | Until 18:00. Do not ask again, and go on with the rest. |
 
 The coordinator gets the words from the talk with the last line of part 15, "What the words count for". And each new question: "Nothing to do, unless it was answered before: front-desk close 143 --cites 96."

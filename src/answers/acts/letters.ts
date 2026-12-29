@@ -43,8 +43,8 @@ const once = (answers: Answers, call: Once, mark: string, how: (one: Answer, by:
 });
 
 /** The agent says something beside an answer. */
-export const reply = (answers: Answers, call: Once, { mark, words }: CallOf<'reply'>, now: string): Promise<Result<null>> =>
-  once(answers, call, mark, (one) => done({ kind: 'replied', at: now, ...nameOf(one), once: call, words }));
+export const reply = (answers: Answers, call: Once, { mark, words, settled }: CallOf<'reply'>, now: string): Promise<Result<null>> =>
+  once(answers, call, mark, (one) => done({ kind: 'replied', at: now, ...nameOf(one), once: call, words, ...settled ? { settled } : {} }));
 
 /** Whether the desk went back to a copy that held this answer, or its question. Only one that can be undone may have been answered since. */
 const wasCopied = (book: Book, mark: string, isFinal: (one: Asked) => boolean) => {

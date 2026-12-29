@@ -187,7 +187,18 @@ export const NOT_DONE: Readonly<Record<string, string>> = {
   used: 'That it was done stands there already.',
 };
 export const nothingUsed = 'No answer to that question was used up. Before an act that a consent orders: front-desk use.';
-export const replied = (item: number) => `Your words stand beside question ${item}. They call nobody.`;
+/** How the question stands once something was said beside this answer to it. */
+export type Stood = 'waits' | 'over' | 'used' | 'closed' | 'reworded' | 'replaced';
+export function replied(item: number, mark: string, stood: Stood): string {
+  if (stood === 'reworded') return `Your words stand beside an answer to the old wording of question ${item}, which was reworded since. They call nobody.`;
+  if (stood === 'replaced') return `Your words stand beside answer ${mark}, which does not hold any more. See how question ${item} stands: front-desk show ${item}`;
+  const how = { waits: ', which waits again', over: ', which stays over', used: '. Its answer was used already, so it does not wait again', closed: ', which is closed and does not wait again' }[stood];
+  return `Your words stand beside question ${item}${how}. Their devices are called.`;
+}
+export const NOT_SETTLED: Readonly<Record<string, string>> = { 'not-yours': 'Nothing was sent. Only whoever asked a question may say that it is settled: the same computer, and the thread that asked or the newest open one with the same title. So may the coordinator of its area. Tell that thread, or send your words with --waits.' };
+export const deskBeforeSettled = 'Nothing was sent. The desk does not know --settled: it has to be updated to 0.1.20 first.';
+export const sayWhether = 'Nothing was sent. Add --waits when they have to answer again, or --settled when nothing is left to answer.';
+export const wordsTakeNeither = 'Nothing was sent. Words from the page take neither --settled nor --waits.';
 export const nothingToReply = 'That question has no answer that holds, so there is nothing to reply to.';
 export const said = 'It stands in the conversation. It calls nobody.';
 const ends = (name: string) => `When it is over: front-desk alarm ${name} --over`;
@@ -221,7 +232,7 @@ export const NO_ANSWERS: Readonly<Record<string, string>> = { 'not-yours': 'This
 export const noMark = 'It takes the number of a question, such as 141, or of one answer, such as 141/2.';
 export const noLetter = 'It takes the mark of a letter as it stands in the thread: 141/2, C141, W12 or Q141.';
 export const noWhat = 'Say what is done with it and where, for whoever reads it later: front-desk use 141 --for "the mail to Alder Parcel" --text mail.txt, or --pick B when they chose';
-export const noReply = 'It takes the number and the words: front-desk reply 141 "...", or the mark of words from the page: front-desk reply W12 "..."';
+export const noReply = 'It takes the number, the words and one of two: front-desk reply 141 "..." --settled when nothing is left to answer, or front-desk reply 141 "..." --waits when they have to answer again. Words from the page take the mark and neither: front-desk reply W12 "..."';
 export const filesToWordsOnly = 'Files go only with a later answer to words from the page, such as W12. Nothing was sent.';
 export const noSince = 'Say since when: --since 8:52 for the last time it was so late here, or with the day and the zone: --since 2031-03-10T09:00Z';
 export const noAnswers = 'It is for a script, and takes the moment with its zone: front-desk answers --since 2031-03-10T09:00Z --json';

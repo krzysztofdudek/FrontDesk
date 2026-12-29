@@ -427,6 +427,8 @@ On each computer that acts: `computer.json`, `wording.json` and the key, written
 
 **The form** is a journal: one line of JSON for each thing that happened, on the disk before anybody hears "done". Each form has a number, a reader for the number before, and an example that a released version really wrote (`form-has-an-example`), held by its sum. **A new form is read one version before it is written,** so the version before can always take over. Whatever a version has written opens under the one before it: what is new stands where that version does not look, such as in a file of its own, until it can read it. One form breaks this on purpose: after a return no version before 0.1.8 starts (below).
 
+**What 0.1.20 adds is passed over by 0.1.19.** `replied` may carry `settled`, and a `clear` line with `stands` says that the person has nothing more to say. A desk of 0.1.19 reads the first as any reply, and the question waits again there. It reads the second as the end of a doubt about the page, so the letter keeps its number and says that the answer counts. A computer of 0.1.19 gets that letter too, with `stands` beside no signature, as `replaces` is. It sends a reply without `settled`. A desk of 0.1.19 refuses a reply with it, so the desk is updated first.
+
 | What goes wrong | What happens |
 |---|---|
 | power fails while a line is written | the half line is set aside, and what it said was never called done |

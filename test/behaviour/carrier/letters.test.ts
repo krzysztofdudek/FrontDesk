@@ -25,9 +25,9 @@ test('a letter begins with what comes next, and holds the question and the answe
     [[decision({ permanent: true, permanent_says: 'The form is printed today.' }), '30 days'], /\] Look first\..*\nChosen: A, 30 days\nJust before it is done: front-desk use 141\n/s],
     [[consent(), 'Do not send it'], /\] Act on it\..*\nThey refused the text\. Nothing goes out\./s],
     [[steps(), 'Done'], /\] Act on it\..*\nThe steps are done\./s],
-    [[decision(), 'Send', {}, 'Ask Omar.'], /\] Act on the words\..*\nWords:\n  Ask Omar\.\nNothing was chosen\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." If the question needs other words: front-desk change 141 <file>/s],
-    [[steps(), 'Send', {}, 'I do not know it.'], /\] Act on the words\..*\nThey do not say that the steps are done\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." /s],
-    [[consent(), 'Send', {}, 'Leave out Tern Post.'], /\] Ask anew\..*\nWords:\n  Leave out Tern Post\.\nNothing was agreed to\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." Mend the question by the words, then: front-desk change 141 <file>/s],
+    [[decision(), 'Send', {}, 'Ask Omar.'], /\] Act on the words\..*\nWords:\n  Ask Omar\.\nNothing was chosen\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." with --settled when nothing is left to answer, or --waits when they have to answer again\. If the question needs other words: front-desk change 141 <file>/s],
+    [[steps(), 'Send', {}, 'I do not know it.'], /\] Act on the words\..*\nThey do not say that the steps are done\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." with --settled when nothing is left to answer, or --waits when they have to answer again\. /s],
+    [[consent(), 'Send', {}, 'Leave out Tern Post.'], /\] Ask anew\..*\nWords:\n  Leave out Tern Post\.\nNothing was agreed to\. They wait to hear what comes next\. Tell them on the page in this turn, also when they have nothing to do: front-desk reply 141 "\.\.\." with --settled when nothing is left to answer, or --waits when they have to answer again\. Mend the question by the words, then: front-desk change 141 <file>/s],
   ];
   for (const [given, reads] of cases) {
     const { at, thread } = await answered(...given);
@@ -167,7 +167,7 @@ test('an older answer that comes once more after a newer one orders nothing', as
   await page.press('change');
   await page.press('14 days');
   await at.pass(GONE_OUT);
-  assert.match(thread.got[1] ?? '', /\] Act on this one\..*Chosen: B, 14 days\nIt replaces the answer of /s);
+  assert.match(thread.got[1] ?? '', /\] Act on this one\..*Chosen: B, 14 days\nIt replaces the answer of [^\n]*\. If you have begun, say what is done: front-desk reply 141 "\.\.\." with --settled when nothing is left to answer, or --waits when they have to answer again\.\nTo check/s);
   await at.pass(MINUTE);
   for (const letter of thread.got.slice(2)) assert.match(letter, /\] Look first\. Something came .*has seen a later answer/s);
 });

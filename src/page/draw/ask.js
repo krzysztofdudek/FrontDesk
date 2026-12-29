@@ -132,7 +132,7 @@ function endOf(end, now, part) {
   if (why === 'changed' && canShowNew) return part === 'above' ? null : div('foot', [note('am', 'wait', [closed.changed]), button('show-new', null, [closed.showNew], 'go wide')]);
   const values = { person, answer: answer ? answer.option ? choiceOf(answer, answer.option) : closed.inWords : '', quotes, time: at ? atOf(at, now) : '' };
   const [look, sign, says] = why === 'by-other' ? ['ok', 'ok', say(closed.byOther, values)]
-    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'settled' ? ['ok', 'ok', say(at ? closed.settledAt : closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : why === 'went-back' ? ['am', 'wait', [closed.wentBack]] : ['', 'way', say(reason ? at ? closed.withdrawnAtWhy : closed.withdrawnWhy : at ? closed.withdrawnAt : closed.withdrawn, { reason, time: values.time })];
+    : why === 'elsewhere' ? ['ok', 'ok', say(own(ANSWERED_ON, device) ?? closed.onPhone, values)] : why === 'over-by-them' ? ['ok', 'ok', say(closed.overByThem, { project: end.project })] : why === 'over-by-you' ? ['ok', 'ok', [closed.overByYou]] : why === 'settled' ? ['ok', 'ok', say(at ? closed.settledAt : closed.settled, values)] : why === 'answered-before' ? ['ok', 'ok', beforeOf(end, now)] : why === 'went-back' ? ['am', 'wait', [closed.wentBack]] : ['', 'way', say(reason ? at ? closed.withdrawnAtWhy : closed.withdrawnWhy : at ? closed.withdrawnAt : closed.withdrawn, { reason, time: values.time })];
   const told = note(look, sign, [says, words ? [' ', closed.wordsStay] : null]);
   /** Whoever opened it after its end reads that above the text. For whoever was reading it, nothing above the buttons moves. */
   if (part === 'above') return late ? told : null;
@@ -157,11 +157,11 @@ function agreeingOf({ read, to, toDiffers, files }, { device, alive, below }) {
 }
 
 function outsOf({ foot, id, isRedo, alive }) {
-  const { refuse, when, computer } = foot;
+  const { refuse, when, computer, stands } = foot;
   const drop = (look) => refuse ? button('pick', refuse.n, [choiceOf({ kind: 'consent' }, refuse.option)], look, { off: !alive }) : null;
   if (isRedo) return [drop('wide'), div('outs redo', [button('keep', id, [question.leaveAsItWas], 'quiet')])];
   if (when) return [p('hint', [question.whenBack]), div('acts', when.map((name) => press('put-off', name, 'chip', [CHIPS[name]], { off: !alive })))];
-  return div('outs', [button('when', id, [question.notNow], 'quiet', { off: !alive }), computer ? button('put-off', 'computer', [question.onComputer], 'quiet', { off: !alive }) : null, drop('quiet')]);
+  return div('outs', [button('when', id, [question.notNow], 'quiet', { off: !alive }), stands ? button('stand-by', stands, [question.nothingMore], 'quiet', { off: !alive }) : null, computer ? button('put-off', 'computer', [question.onComputer], 'quiet', { off: !alive }) : null, drop('quiet')]);
 }
 
 const moreAnswers = (below) => below?.answers ? press('read-on', 'answers', 'moretext answers', [say(question.moreAnswers, { n: below.answers }), icon('chevD', 's')], { key: 'more answers' }) : null;

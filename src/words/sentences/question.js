@@ -16,13 +16,14 @@ export const question = {
   wordsHoldUp: 'Words hold this up. Nothing is done until the agent has read them, and it may ask you again.',
   aloneDecideNothing: 'Words alone decide nothing here. The agent reads them, and asks you again.',
   youAt: 'You, {time}', projectAt: '{project}, {time}',
-  notNow: 'Not now', onComputer: 'On the computer', leaveAsItWas: 'Leave it as it was',
+  notNow: 'Not now', nothingMore: 'Nothing more to say', onComputer: 'On the computer', leaveAsItWas: 'Leave it as it was',
   whenBack: 'When should it come back?', inAnHour: 'In an hour', thisEvening: 'This evening', tomorrowMorning: 'Tomorrow morning',
   moreScreens: { one: '1 more screen', many: '{n} more screens' }, moreAnswers: { one: '1 more answer', many: '{n} more answers' },
 };
 
 /** What stands in place of the buttons once a question was closed while somebody read it. */
 export const closed = {
+  overByThem: '{project} says it is settled. Nothing is left for you to answer.', overByYou: 'Closed. Your answer stands as it was.',
   withdrawn: 'The project no longer asks this.', withdrawnWhy: 'The project no longer asks this: {reason}', withdrawnAt: 'The project withdrew this question ({time}).', withdrawnAtWhy: 'The project withdrew this question ({time}): {reason}', settledAt: 'You settled this in a chat ({time}): “{quotes}”', wordsStay: 'Your words were not sent. They stay until you close the question.',
   before: 'You answered this on {day}: {answer}. The coordinator closed it with that answer.', beforeToday: 'You answered this today: {answer}. The coordinator closed it with that answer.', quoted: '“{words}”', anyway: 'Answer anyway',
   changed: 'The project has changed this question. What you see is the old one, so it cannot be answered.', showNew: 'Show the new one', inWords: 'in words',

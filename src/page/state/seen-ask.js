@@ -83,9 +83,9 @@ export function askSeen(state) {
     askedBy: given.you.runs === true ? shown.asks ?? item.asks ?? null : null, stands: end || redo ? null : shown.stands, due: end ? null : dueOf(state, item),
     final: item.kind !== 'consent' && !canBeTakenBack(item) ? { says: shown.permanent_says ?? null } : null,
     area: apartOf(state, item), project: item.project,
-    end: end && { ...end, ...endWords(state, end, text), late: open.late === true },
+    end: end && { ...end, ...endWords(state, end, text), project: item.project, late: open.late === true },
     waitsFor: mine ? null : item.for, nobody: !mine && isForNobody(open) ? { find: ['front-desk', item.item, 'for-nobody'].join(' ') } : null, mine, print: item.print, later: later && end === null ? later : null, copied: item.now.copied === true && mine && end === null && redo === null,
-    spoke: end || redo ? null : spokeOf(state, id),
+    spoke: redo || (end && !end.why.startsWith('over-')) ? null : spokeOf(state, id),
     text: seenText && { ...seenText, about, canRemark: canAnswer, unseen: unseenIn([shown.agree.text, shown.agree.to, shown.agree.place, ...shown.files.filter(goesOut).map(({ name }) => name)].join('\n')) },
     files: shown.files.map((file) => ({ ...fileSeen(state, file), differs: seenText?.files.has(file) === true, old: item.now.gone?.includes(file.sha256) === true })),
     options: item.kind === 'consent' ? [] : drawn, alive, long, near: own(state.fits, id) === 'near', sheet: state.sheet, isRedo: redo !== null, ticks: own(state.ticks, id) ?? [], opened: openedOf(state, id),
@@ -96,13 +96,16 @@ export function askSeen(state) {
       refuse: item.kind === 'consent' && !wasRefused ? drawn.find(({ option }) => option.code === 'drop') ?? null : null,
       about: about === null ? null : { paragraph: seenText.paragraphs.find(({ at }) => at === about)?.text ?? '' },
       field: { id, text, files, arrow: text.trim() !== '' || files.length > 0 }, noRoom: noRoomIn(state, id), hint: hintFor(state, item, text, files.length > 0 || about !== null),
-      when: state.asksWhen ? Object.keys(hoursOf(state)) : null, computer: device === 'phone',
+      when: state.asksWhen ? Object.keys(hoursOf(state)) : null, computer: device === 'phone', stands: redo ? null : standsBy(state, id, item.print),
     },
   };
 }
-/** What went back and forth: the last answer to this, with what its agent said to it while the question went on waiting. */
+const repliedAt = (state, id) => entriesOf(state).findLast((one) => one.kind === 'answer' && rowIdOf(one) === id && one.state === 'arrived' && one.replies?.length > 0);
+/** The answer that "Nothing more to say" leaves standing: the one that was answered beside, at the wording that waits. */
+const standsBy = (state, id, print) => { const entry = repliedAt(state, id); return entry && !entry.over && !entry.said?.begun && entry.question.print === print ? entry.id : null; };
+/** What went back and forth: the last answer to this, with what its agent said to it. */
 function spokeOf(state, id) {
-  const entry = entriesOf(state).findLast((one) => one.kind === 'answer' && rowIdOf(one) === id && one.state === 'arrived' && one.replies?.length > 0);
+  const entry = repliedAt(state, id);
   return entry ? { answer: { kind: entry.question.kind, options: answersOf(entry.question), option: entry.pick === null ? null : answersOf(entry.question)[entry.pick - 1] ?? null }, words: entry.words, at: entry.said?.at ?? entry.at, project: entry.project, replies: entry.replies } : null;
 }
 /** A letter goes out as an answer only while the buttons work. */

@@ -9,12 +9,14 @@ import { isAsker, once, type Questions } from './ask.ts';
 /** `isHeld`: an answer is here that stands in the way. `isCoordinator`: whoever calls leads the area of the question. */
 type Around = { now: string; isHeld(asked: Asked): boolean; isCoordinator: boolean };
 
+/** Who may end a question: whoever asked, and the coordinator of its area. */
+export const mayEnd = (one: Parameters<typeof isAsker>[0], call: Once, thread: Parameters<typeof isAsker>[2], isCoordinator: boolean): boolean => isAsker(one, call, thread) || isCoordinator === true;
 /** Whoever asked takes it back, and so may the coordinator of its area. Then whoever asked gets a letter that says so. */
 export const withdraw = (questions: Questions, who: Seer, call: Once, { item, thread, why, quotes }: Omit<CallOf<'withdraw'>, 'crossing'>, { now, isHeld, isCoordinator }: Around): Promise<Result<Gives>> => once(questions, who, call, (book) => {
   const one = questionFor(who, book, `${item}`);
   if (!one || one.ended) return refuse('gone');
   const isOwn = isAsker(one, call, thread);
-  if (!isOwn && !(isCoordinator === true)) return refuse('not-yours');
+  if (!mayEnd(one, call, thread, isCoordinator)) return refuse('not-yours');
   return isHeld(one.asked) ? refuse('answered') : done({ kind: 'withdrawn', at: now, once: call, item: `${item}`, why, quotes, cites: null, tells: !isOwn && one.thread !== null });
 });
 /** The coordinator closes a question that was answered before. `cited`: that answer, or null when there is none for this computer. */

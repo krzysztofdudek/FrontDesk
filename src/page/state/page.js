@@ -73,7 +73,7 @@ const ACTS = {
 const MOVED_MS = 500;
 /** So long a phone may take from an event until its drawing begins to wait. */
 const DRAWS_MS = 250;
-const IN_QUESTION = ['pick', 'agree', 'send', 'when', 'put-off', 'sheet', 'remark', 'read-on', 'keep', 'fold', 'look', 'fetch', 'tick', 'show-new', 'anyway', 'words-on', 'close-ended'];
+const IN_QUESTION = ['pick', 'agree', 'send', 'when', 'put-off', 'sheet', 'remark', 'read-on', 'keep', 'fold', 'look', 'fetch', 'tick', 'show-new', 'anyway', 'words-on', 'close-ended', 'stand-by'];
 const LEAVES = ['change', 'open-again', 'open', 'bring-back', 'fill-about'];
 /** What gives an answer or words away. */
 const GIVES = ['pick', 'agree', 'send', 'to-coordinator'];
@@ -125,7 +125,8 @@ const heardOf = (state) => state.given.full === true ? state : state.sending.fil
 
 /** With agents what was said to an answer stands under Your answers, so a call for it leads there. */
 function openReplied(state, item) {
-  if (!talks.agentsOn(state) || !state.given.log.some((one) => one.kind === 'answer' && one.item === item && one.replies?.length > 0)) return null;
+  /** Where nothing is left to answer, the call opens the question with its end. */
+  if (!talks.agentsOn(state) || !state.given.log.some((one) => one.kind === 'answer' && one.item === item && one.replies?.length > 0 && !one.over)) return null;
   return { ...state, place: 'answers', open: null, agent: null, list: false, sheet: false, viewer: null };
 }
 /** What a notification was about: a question, or a line above the talk. A question that has ended opens with its end, once the desk has been asked about it by name. */
@@ -178,6 +179,9 @@ function refused(before, { id, code }) {
   const state = own(before.unsaying, id) ? { ...before, unsaying: put(before.unsaying, id) } : before;
   const one = state.sending.find((entry) => entry.id === id);
   if (one) return { ...state, sending: state.sending.map((entry) => entry === one ? { ...one, state: 'refused', code } : entry) };
+  /** "Nothing more to say" came after a later answer. The question opens with its end once the desk has been asked about it. */
+  const late = code === 'answered' ? answering.answerOf(state, id) : null;
+  if (late) return { ...state, called: answering.rowIdOf(late) };
   return toast({ ...state, hidden: alarms.unread(put(state.hidden, id), id) }, 'notSent');
 }
 

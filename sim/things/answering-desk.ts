@@ -50,6 +50,16 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
     says(id: string, said: Partial<Said>, more: Partial<Answer> = {}) { const one = answer(id); Object.assign(one, { state: 'arrived', until: null, code: null }, more); one.said = { ...one.said ?? there(), ...said }; },
     /** Its agent says something beside an answer. */
     replies(id: string, words: string) { const one = answer(id); one.replies.push({ at: now(), words }); back(one.item); },
+    /** The same, when nothing is left to answer: the question stays over. */
+    settles(id: string, words: string) {
+      const one = answer(id);
+      one.replies.push({ at: now(), words });
+      one.over = 'settled';
+      away(one.item);
+      /** The desk gives it by its name to a page that a call has opened. */
+      Object.assign(given, { over: aside.get(one.item) });
+      given.ended.push({ item: one.item, print: one.question.print, why: 'answered', person: 'Hanna Wilk', device: null, pick: one.pick, at: one.at, over: 'settled' } as Given['ended'][number]);
+    },
     /** The answer did not count, or did not get in. */
     refuses(id: string, code: string, said: Partial<Said> | null = null, after: string | null = null) { Object.assign(answer(id), { state: 'refused', code, after, until: null, said: said && { at: now(), ...said } }); },
     /** It was given on another page than the computers know, so it does not count and its question waits again. */
@@ -102,6 +112,7 @@ export function makeAnsweringDesk(given: Given, clock: () => number) {
           break;
         }
         case 'put-off': { const item = waiting(what.item as string); item.now.later = { person: null, until: what.until as string }; given.log.push({ kind: 'put-off', id: `${item.item} put off`, at: now(), item: item.item, title: item.shown.text, until: what.until as string }); break; }
+        case 'stand-by': { answer(id).over = 'closed'; break; }
         case 'bring-back': { const row = what.item as string; waiting(row).now.later = null; drop(`${row} put off`); break; }
         case 'say': if (what.to && given.agent) { given.agent.entries.push({ kind: 'mine', id, at: now(), text: what.words as string, by: 'page', way: { state: 'on-way', since: now(), on: what.to.on } }); break; }
           if (!log.some((one) => one.id === id)) log.push({ kind: 'mine', id, at: now(), text: what.words as string, files: what.files ?? [], state: 'on-way', arrived: null }); break;

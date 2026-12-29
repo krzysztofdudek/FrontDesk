@@ -1,4 +1,4 @@
-import { AGENTS, ANSWER, TAKE_BACK, WAITING, afterAnswers, answerNamed, isPickable, saidIn, whyNot, type Why as NotTaken, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, isAskedBack, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
+import { AGENTS, ANSWER, TAKE_BACK, WAITING, afterAnswers, answerNamed, isPickable, saidIn, whyNot, type Why as NotTaken, bringBack, carriedAnswer, clears, did, endedBy, hasTaken, everyAnswer, filesWaitingFor, give, IN_HAND_MS, isDecided, isHeld, isHere, isInTheWay, keepBack, KEPT_MS, isAskedBack, laterFor, NO_ANSWERS, open, putOff, readAnswers, reply, send, standBy, standingOf, takeBack, use, wornOut, writeAnswers, wroteLast, type Answer, type Answers } from '../answers/offers.ts';
 import { answersTo, heardOf, lettersFor, markedFor, shortFor, standsFor } from '../answers/views/carried.ts';
 import { answersFor, ownFor } from '../answers/views/log.ts';
 import { sentFor } from '../answers/views/sent.ts';
@@ -13,7 +13,7 @@ import { opensFor } from '../people/views/opens.ts';
 import { answeredTo, bytesFor, isKnown, lookOf, nothingFor, placeFor, repliedTo } from '../people/views/look.ts';
 import { consistsOf, copyStands, pieceNow, type WholeDesk } from '../copies/offers.ts';
 import { copyFor, pieceOfAll } from '../copies/views/given.ts';
-import { ask, BRING, CALL, CALL_MOST, carriedEnd, change, close, closedBy, consentFor, COPY_PIECE, itemOf, nextFor, openFor, openQuestions, PIECE_OF, questionFor, withdraw, type Asked as Question, type Call, type CallOf, type Gives, type Heard, type Questions } from '../questions/offers.ts';
+import { ask, BRING, CALL, CALL_MOST, carriedEnd, change, close, closedBy, consentFor, COPY_PIECE, itemOf, mayEnd, nextFor, openFor, openQuestions, PIECE_OF, questionFor, withdraw, type Asked as Question, type Call, type CallOf, type Gives, type Heard, type Questions } from '../questions/offers.ts';
 import { closingsFor, countFor, foundFor, listFor, toldTo, wholeFor, type Why } from '../questions/views/told.ts';
 import { overFor, waitingFor } from '../questions/views/waiting.ts';
 import { isFinal } from '../shared/both/answers.js';
@@ -328,13 +328,14 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const newsBy = (who: Seer, id: string): string | null => alarmsOf(who).find((one) => one.id === id)?.news ?? (newsFor(who).includes(id) ? id : null);
 
   /** What a person can do with one thing that they name. */
-  const NAMED: Record<string, (who: Seer, id: string) => Promise<Result<null>>> = {
+  const NAMED: Record<string, (who: Seer, id: string, handed: Handed) => Promise<Result<null>>> = {
     'take-back': async (who, id) => who.name !== null && wordsIn(opened().talk.book, who.name, id) ? takeBackWords(opened().talk, who.name, id, now()) : takeBack(opened().answers, who, id, now()),
     opened: async (who, id) => {
       if (answerNamed(opened().answers.book, id)) return open(opened().answers, who, id, now());
       const news = newsBy(who, id);
       return news === null ? refuse('unknown-news') : read(opened().people, who, news, now());
     },
+    'stand-by': async (who, id, { shown }) => Number.isInteger(shown) ? standBy(opened().answers, who, id, Number(shown), (item) => asksNow(who, item), now()) : refuse('bad-call'),
   };
   const DOES: Record<string, (who: Seer, handed: Handed) => Promise<Result<null>>> = {
     async answer(who, handed) {
@@ -374,7 +375,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const work = Object.entries(DOES).find(([name]) => name === what)?.[1];
     if (handed && work) return work(who, handed);
     const named = Object.entries(NAMED).find(([name]) => name === what)?.[1];
-    return named && isText(id) ? named(who, `${id}`) : refuse('bad-call');
+    return handed && named && isText(id) ? named(who, `${id}`, handed) : refuse('bad-call');
   }
 
   /** What came of it: taken, with until when it can be taken back, or why not. */
@@ -585,7 +586,14 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     },
     async reply(who, call, once) {
       if (!isOfTheTalk(call.mark) && call.files) return { ...refuse('bad-call'), at: 'files' };
-      if (!isOfTheTalk(call.mark)) return !isOurs(who, call.mark) ? refuse('gone') : quiet(await reply(opened().answers, once, call, now()));
+      if (isOfTheTalk(call.mark) && call.settled) return { ...refuse('bad-call'), at: 'settled' };
+      if (!isOfTheTalk(call.mark)) {
+        const about = aboutOf(who, call.mark);
+        if (!about) return refuse('gone');
+        /** Saying that nothing is left to answer ends the question, so it takes the same right as taking it back. */
+        if (call.settled && !mayEnd(about, once, call.thread ?? null, isCoordinator(who, call.thread?.title))) return refuse('not-yours');
+        return quiet(await reply(opened().answers, once, call, now()));
+      }
       /** A computer that has said that the page may not talk with it shows no later answer, and nobody is called for it. */
       if (apartName(who) === undefined || mute.has(who.computer ?? '')) return refuse('gone');
       const [on, more] = [who.computer ?? '', call.files ?? []];

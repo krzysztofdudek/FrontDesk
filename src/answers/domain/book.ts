@@ -29,7 +29,8 @@ export type Line =
   /** The same by a computer of another area. */
   | ({ kind: 'used-there'; area: string; once: Once; what: string } & Named)
   | ({ kind: 'done'; once: Once; known: boolean } & Named)
-  | ({ kind: 'replied'; once: Once; words: string } & Named)
+  /** A version before 0.1.20 passes over `settled`, and the question waits again there. */
+  | ({ kind: 'replied'; once: Once; words: string; settled?: true } & Named)
   | { kind: 'later'; at: string; person: string; item: string; title: string; until: string }
   /** Whoever asked is told of it, and what became of that letter. */
   | { kind: 'later-told'; at: string; person: string; item: string; n: number }
@@ -38,7 +39,8 @@ export type Line =
   /** What a person did at the desk of another area, from when each area had a desk of its own. Nobody writes it any more, and it says nothing of an answer here. */
   | { kind: 'note'; at: string; person: string; id: string; area: string; what: string }
   /** The doubt about the page on which it was signed is over, and what became of the letter that says so. */
-  | ({ kind: 'clear'; n: number } & Named) | ({ kind: 'clear-letter' } & Became & Named)
+  /** With `stands` the person has nothing more to say. A version before 0.1.20 reads this line as that doubt, and its letter says that the answer counts. */
+  | ({ kind: 'clear'; n: number; stands?: true } & Named) | ({ kind: 'clear-letter' } & Became & Named)
   /** The desk went back to a copy, and all that stands before this line was in it. */
   | WentBackLine;
 
@@ -140,7 +142,7 @@ function standsAgain(book: Book, line: { person: string; id: string }, next: Boo
   return before && !answerIn(next, before.person, before.id) ? { ...next, answers: [...next.answers, before] } : next;
 }
 const isSame = (one: { person: string; item: string }, other: { person: string; item: string }) => one.person === other.person && one.item === other.item;
-const counted = (book: Book, line: { person: string; id: string }, n: number | null): Book => { const one = answerIn(book, line.person, line.id); return one && n !== null ? { ...book, letters: new Map(book.letters).set(one.text.item, n) } : book; };
+const counted = (book: Book, line: { person: string; id: string }, n: number | null): Book => { const one = everyAnswer(book).find(isOne(line)); return one && n !== null ? { ...book, letters: new Map(book.letters).set(one.text.item, n) } : book; };
 const heard = (book: Book, once: Once): Book => ({ ...book, calls: answeredCall(book.calls, once, null) });
 
 export function after(book: Book, line: Line): Book {
@@ -158,11 +160,11 @@ export function after(book: Book, line: Line): Book {
     case 'opened': return leaves({ ...book, answers: book.answers.map((one) => isOne(line)(one) ? { ...one, opened: true } : one) }, line);
     case 'used': case 'used-there': return heard(onWay(book, line, (way) => ({ ...way, use: { at: line.at, on: line.once.on, area: line.kind === 'used' ? null : line.area, what: line.what, done: null } })), line.once);
     case 'done': return heard(onWay(book, line, (way) => ({ ...way, use: way.use && { ...way.use, done: { at: line.at, known: line.known, on: line.once.on } } })), line.once);
-    case 'replied': return heard(onWay(book, line, (way) => ({ ...way, replies: [...way.replies, { at: line.at, words: line.words }] })), line.once);
+    case 'replied': return heard(onWay(book, line, (way) => ({ ...way, replies: [...way.replies, { at: line.at, words: line.words }], over: line.settled ? 'settled' : null, ...way.over !== null && !line.settled ? { cameBack: line.at } : {} })), line.once);
     case 'later': return { ...book, later: [...book.later.filter((one) => !isSame(one, line)), { person: line.person, item: line.item, title: line.title, at: line.at, until: line.until, letter: null }] };
     case 'later-told': return { ...book, later: book.later.map((one) => isSame(one, line) ? { ...one, letter: { n: line.n, post: posted(line.at) } } : one), letters: new Map(book.letters).set(line.item, line.n) };
     case 'later-letter': return { ...book, later: book.later.map((one) => isSame(one, line) && one.letter?.n === line.n ? { ...one, letter: { ...one.letter, post: moved(one.letter.post, line) } } : one) };
-    case 'clear': return counted(onWay(book, line, (way) => ({ ...way, cleared: { n: line.n, post: posted(line.at) } })), line, line.n);
+    case 'clear': return counted(onWay(book, line, (way) => ({ ...way, cleared: { n: line.n, post: posted(line.at) }, ...line.stands ? { over: 'closed' as const } : {} })), line, line.n);
     case 'clear-letter': return onWay(book, line, (way) => ({ ...way, cleared: way.cleared && { ...way.cleared, post: moved(way.cleared.post, line) } }));
     case 'now': return { ...book, later: book.later.filter((one) => !isSame(one, line)) };
     case 'note': return book;
@@ -174,8 +176,8 @@ export function after(book: Book, line: Line): Book {
 export const isHeld = (book: Book, asked: { item: string; print: string }) => { const one = standingOf(book, asked); return one !== null && one.way.post?.state !== 'ended'; };
 /** Whether an answer to this wording stands in the way of whoever would end the question. Words that chose nothing do not, once its agent has them. */
 export const isInTheWay = (book: Book, asked: { item: string; print: string }) => isHeld(book, asked) || (standingOf(book, asked)?.text.pick ?? null) !== null;
-/** Whether somebody has decided this wording. Words alone decide nothing. */
-export const isDecided = (book: Book, asked: { item: string; print: string }) => (endedBy(book, asked)?.text.pick ?? null) !== null;
+/** Whether somebody has decided this wording. Words alone decide nothing, unless nothing was left to answer. */
+export const isDecided = (book: Book, asked: { item: string; print: string }) => { const one = endedBy(book, asked); return one !== null && (one.text.pick !== null || one.way.over !== null); };
 /** The answer that ended this wording of a question: its ten seconds are over. */
 export const endedBy = (book: Book, asked: { item: string; print: string }) => { const one = standingOf(book, asked); return one?.way.state === 'sent' ? one : null; };
 export { isUnsaid };

@@ -387,9 +387,9 @@ test('whoever waits hears the answer once it is there, over a silence of the des
 
 test('an agent answers beside an answer, tells of a trouble, speaks as the coordinator and lets a letter go again', async () => {
   const { says, types, desk, computer, now } = await studio();
-  assert.match((await types('reply', '141', 'It is so.'))[1], /nothing to reply to/);
+  assert.match((await types('reply', '141', 'It is so.', '--waits'))[1], /nothing to reply to/);
   await says(141, { words: 'What does it cost?' });
-  assert.equal((await types('reply', '141', 'Two days of work.'))[0], 0);
+  assert.equal((await types('reply', '141', 'Two days of work.', '--waits'))[0], 0);
   assert.match((await types('show', '141'))[1], /You said beside it.*\n  Two days of work\./);
   computer.lays('say.txt', 'The gate is open.');
   assert.equal((await types('say', 'say.txt'))[0], 0);

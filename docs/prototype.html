@@ -394,7 +394,7 @@ const ST = {
   wentback: a => ['wait', _('Front Desk went back to a copy, and nobody knows whether this was already done. Nothing was done with your answer. Have it asked anew.'), tell(a), 0, 'am'],
   // The agent came back after words: it answered beside the question, or wrote it anew.
   // One plain line stands in the sentence. Whatever has more lines or marks stands below it.
-  reply: a => ['ok', `${_('{project} answered you:', { project: name(a) })}${isPlain(a.says) ? ` ${_('“{words}”', { words: esc(a.says) })}` : ''}`, lnk('open', a.q, _('Open the question'))],
+  reply: a => ['ok', `${_('{project} answered you:', { project: name(a) })}${isPlain(a.says) ? ` ${_('“{words}”', { words: esc(a.says) })}` : ''}`, a.over ? '' : lnk('open', a.q, _('Open the question'))],
   anew: a => ['ok', _('The question was rewritten after your words.'), lnk('open', a.to, _('Open it'))],
   unread: a => ['way', a.pick ? _('Arrived. Nothing is done until the agent has read your words.') : _('Arrived. Words alone decide nothing here. The agent reads them, and asks you again.'), a.pick ? hold(a) : ''],
   // An answer that cannot be taken back, and a consent.
@@ -441,7 +441,8 @@ function fileRow(id) {
 }
 const later = q => S.later.find(l => l.id === q.id);
 function askHead(q, many) {
-  const w = askIds(), i = w.indexOf(q.id), all = w.length;
+  // One that ended and was opened from a call is the last of the walk.
+  const over = S.ontop === q.id, w = askIds(), i = over ? w.length : w.indexOf(q.id), all = w.length + (over ? 1 : 0);
   return `<header class="head">${phone() ? `<button type="button" class="back" ${at('close')}>${ic('chevL')}${homeW()}</button>` : '<span></span>'}${i >= 0 && all > 1 ? `<span class="pages"><button type="button" class="tap" ${at('step', -1)} aria-label="${_('Previous question')}">${ic('chevL')}</button><button type="button" class="n" ${at('list')}>${_('{n} of {of}', { n: i + 1, of: all })}</button><button type="button" class="tap" ${at('step', 1)} aria-label="${_('Next question')}">${ic('chevR')}</button></span>` : ''}</header>`;
 }
 const fold = (k, title, html) => `<div class="fold ${S.open[k] ? 'open' : ''}" data-k="fold-${k}"><button type="button" ${at('fold', k)} aria-expanded="${!!S.open[k]}">${title}${ic('chevD', 's')}</button><div><div>${html}</div></div></div>`;
@@ -480,11 +481,12 @@ function ask() {
   const signs = goes.length, sign = q.agree && !words && !file && S.about[id] == null && !(redo && was === 'sign') ? `${desk() ? '' : on}<p class="hint" style="margin:0 2px 8px">${_('Goes to {people}.', { people: S.diff ? `<b class="differs">${S.diff.to}</b>` : `<b>${q.agree.to}</b>` })} ${signs > 3 ? _('Your consent covers the recipients, the way, the text and {n} files, exactly as they are.', { n: signs }) : signs ? _('Your consent covers {all}, exactly as they are.', { all: inLine([_('the recipients'), _('the way'), _('the text'), ...goes.map(f => F[f].n)]) }) : _('Your consent covers the recipients, the way and the text, exactly as they are.')}</p>${btn('sign', id, _('Agree and send'), unread ? 'wide' : 'go wide', dead)}${desk() ? on : ''}` : '';
   const refuse = q.agree && !(redo && was === 'drop') ? btn('pick', 'drop', _('Do not send it'), redo ? 'wide' : 'quiet', dead) : '';
   const onDesk = phone();
-  const outs = redo ? `<div style="height:10px"></div>${refuse}<div class="outs">${btn('keep', id, _('Leave it as it was'), 'quiet')}</div>` : S.when === id ? `<p class="hint">${_('When should it come back?')}</p><div class="acts" style="margin-bottom:8px">${[['hour', _('In an hour')], ['evening', _('This evening')], ['morning', _('Tomorrow morning')]].map(([v, t]) => `<button type="button" class="chip" ${at('put', v)}>${t}</button>`).join('')}</div>` : `<div class="outs">${btn('when', id, _('Not now'), 'quiet', dead)}${onDesk ? btn('desk', id, _('On the computer'), 'quiet', dead) : ''}${refuse}</div>`;
+  const stands = S.spoke[id] && !redo ? btn('standby', id, _('Nothing more to say'), 'quiet', dead) : '';
+  const outs = redo ? `<div style="height:10px"></div>${refuse}<div class="outs">${btn('keep', id, _('Leave it as it was'), 'quiet')}</div>` : S.when === id ? `<p class="hint">${_('When should it come back?')}</p><div class="acts" style="margin-bottom:8px">${[['hour', _('In an hour')], ['evening', _('This evening')], ['morning', _('Tomorrow morning')]].map(([v, t]) => `<button type="button" class="chip" ${at('put', v)}>${t}</button>`).join('')}</div>` : `<div class="outs">${btn('when', id, _('Not now'), 'quiet', dead)}${stands}${onDesk ? btn('desk', id, _('On the computer'), 'quiet', dead) : ''}${refuse}</div>`;
   const aboutN = S.about[id] != null ? `<p class="hint" style="margin:0 2px 6px">${(t => _('About the paragraph “{title}…”', { title: t }))(esc((q.agree.md ? q.agree.text[S.about[id]].split('\n')[0].replace(/[#|*`]/g, ' ') : q.agree.text[S.about[id]].split('\n').pop()).trim().split(/\s+/).slice(0, 5).join(' ')))}</p>` : '';
-  const foot = shut ? `<div class="foot">${r1}${r2 || ''}</div>`
+  const foot = shut ? `<div class="foot">${S.ontop === id ? '' : r1}${r2 || ''}</div>`
     : `<div class="foot">${S.askband ? S.askband() : S.noact && phone() ? S.offline ? noNet() : S.band() : ''}${long && opts.length === 1 && !desk() ? optsH : long && opts.length ? `<button type="button" class="drawer ${S.sheet ? 'open' : ''}" ${at('sheet')} aria-expanded="${!!S.sheet}">${S.sheet ? _('Read on') : _('Answers')}<span>${S.sheet ? '' : opts.find(o => o.k && o.rec) ? _('Advised: {letter}', { letter: opts.find(o => o.rec).k }) : ''}</span>${ic('chevD', 's')}</button><div class="sheet ${S.sheet ? 'open' : ''}" data-k="sheet"><div><div style="height:8px"></div>${optsH}</div></div>` : ''}${sign}${aboutN}${field(id, q.agree ? _('Write what to change') : q.steps ? _('Something went wrong?') : _('Write an answer'))}${S.full === id ? `<div style="margin-top:8px">${note('am', 'wait', _('There is no room for another file, because 500 MB of your files still wait to be handed over. There is room again when a project takes them, or when you take an answer back.'))}</div>` : ''}${hint}${outs}</div>`;
-  return `<section class="ask" data-k="ask">${askHead(q)}<div class="q ${long ? 'long' : ''} ${S.near[id] ? 'near' : ''}" data-k="q-${id}"><div class="scr" data-s="q">${said}<h1>${q.h}</h1><div class="ctx">${q.ctx.map(p => `<p>${p}</p>`).join('')}</div>${parts}${agree}${picsH}${files}${links}${steps}${back}${mean}${copied}${put}${q.tech ? fold('tech', _('Technical details'), `<div class="tech">${q.tech}</div>`) : ''}${long || shut ? '' : `<div class="opts" data-k="wrap" style="gap:0"><div style="height:8px"></div>${optsH}</div>`}</div>${foot}</div></section>`;
+  return `<section class="ask" data-k="ask">${askHead(q)}<div class="q ${long ? 'long' : ''} ${S.near[id] ? 'near' : ''}" data-k="q-${id}"><div class="scr" data-s="q">${S.ontop === id ? r1 : ''}${said}<h1>${q.h}</h1><div class="ctx">${q.ctx.map(p => `<p>${p}</p>`).join('')}</div>${parts}${agree}${picsH}${files}${links}${steps}${back}${mean}${copied}${put}${q.tech ? fold('tech', _('Technical details'), `<div class="tech">${q.tech}</div>`) : ''}${long || shut ? '' : `<div class="opts" data-k="wrap" style="gap:0"><div style="height:8px"></div>${optsH}</div>`}</div>${foot}</div></section>`;
 }
 // ── All that waits ──
 const lrow = id => { const q = Q[id], l = S.later.find(l => l.id === id), d = due(q); q.id = id; return `<button type="button" class="row lrow" data-k="l-${id}" ${at('open', id)}>${sg(l ? 'way' : q.bars ? 'bars' : 'wait')}<div class="gr"><b>${q.h}</b><small>${project(q.p)}${when(q.since)}${l ? ` · ${_('until {until}', { until: l.until })}` : ''}${d && !d[1] ? ` · ${dueWords(d)}` : ''}</small>${q.bars ? `<small class="am">${q.bars}</small>` : ''}${d && d[1] ? `<small class="am">${dueWords(d)}</small>` : ''}</div>${ic('chevR', 's')}</button>`; };
@@ -764,6 +766,7 @@ const shutBtn = () => btn('shutdone', null, _('Close'), 'wide');
 // What somebody began to write can still be used after the question has closed.
 const wordsBtn = () => (S.draft[S.q] || '').trim() ? `<div class="raw" style="margin-bottom:8px">${esc(S.draft[S.q])}</div>` + btn('asword', null, copies(S.q) ? _('Copy these words') : _('Send these words to the coordinator'), 'wide') + shutBtn() : shutBtn();
 const noAnswer = () => { S.news = [{ q: 'returns', s: _('Your answer does not count') }]; };
+const settledBack = () => { const e = ans('returns', 'sent', { pick: null, at: '10:36', words: 'And what does the warehouse say?' }); done(e); replies(e, 'You are right, it is settled. You have nothing to do.'); e.over = true; S.waits = S.waits.filter(q => q !== 'returns'); if (!phone()) S.q = S.waits[0] || null; };
 const answered = says => { const e = ans('returns', 'sent', { pick: null, at: '10:36', words: 'And what does the warehouse say?' }); done(e); replies(e, says); };
 // A page without a coordinator: what was answered on two days, and one question put off.
 const alone = more => () => { S.solo = 1; S.waits = ['returns', 'texts', 'halden']; S.later = [{ id: 'halden', until: '18:00' }];
@@ -852,6 +855,7 @@ const STATES = [
   ['question-other-language', 'A question', 'Written in another language', H, () => show('recipes')],
   ['question-answered-back', 'A question', 'The agent answered your words', H, () => { answered('It takes things back for 60 days. Longer returns would cost it nothing.'); S.q = 'returns'; }],
   ['question-withdrawn', 'A question', 'Withdrawn while you read', H, () => { show('returns'); S.draft.returns = '30 days, but'; S.shut.returns = closed('way', '', () => `${_('The project withdrew this question ({time}): {reason}', { time: '10:42', reason: 'you settled it in the talk, 30 days.' })} ${_('Your words were not sent. They stay until you close the question.')}`, wordsBtn); }],
+  ['question-over', 'A question', 'The agent says it is settled', H, () => { settledBack(); show('returns'); S.waits = S.waits.filter(q => q !== 'returns'); S.ontop = 'returns'; S.shut.returns = closed('ok', 'ok', () => _('{project} says it is settled. Nothing is left for you to answer.', { project: PROJECT[Q.returns.p] }), shutBtn); }],
   ['question-changed', 'A question', 'Changed while you read', H, () => { show('returns'); S.shut.returns = closed('wait', 'am', () => _('The project has changed this question. What you see is the old one, so it cannot be answered.'), () => btn('showNew', 'returns', _('Show the new one'), 'go wide')); }],
   ['question-closed', 'A question', 'Closed: you had answered it before', H, () => { show('returns'); S.shut.returns = closed('ok', 'ok', () => _('You answered this on {day}: {answer}. The coordinator closed it with that answer.', { day: day(12, 12), answer: '“30 days, also for sale items”' }), () => btn('anyway', 'returns', _('Answer anyway'), 'wide') + btn('shutdone', null, _('Close'), 'quiet wide')); }],
   ['answered-elsewhere', 'A question', 'Answered on your other device', H, () => { show('returns'); S.shut.returns = closed('ok', 'ok', () => phone() ? _('Answered on your laptop at {time}: {answer}.', { answer: '30 days', time: '10:41' }) : _('Answered on your phone at {time}: {answer}.', { answer: '30 days', time: '10:41' }), shutBtn); }],
@@ -869,6 +873,7 @@ const STATES = [
   ['answer-change', 'Where an answer is', 'Changing it', H, () => { done(ans('returns', 'sent', { at: '10:41' })); S.q = 'returns'; S.changing = 'returns'; }],
   ['answer-changed', 'Where an answer is', 'Changed', H, () => done(ans('returns', 'sent', { pick: 'C', was: { t: 'A · 30 days', at: '10:36' } }))],
   ['words-answered', 'Where an answer is', 'The agent answered your words, and the question waits again', H, () => answered('It takes things back for 60 days. Longer returns would cost it nothing.')],
+  ['words-settled', 'Where an answer is', 'The agent answered your words, and nothing is left to answer', H, settledBack],
   ['words-answered-marks', 'Where an answer is', 'The agent answered your words with a list, a table and code', H, () => answered(MARKS)],
   ['words-anew', 'Where an answer is', 'After your words the question was rewritten', H, () => { done(ans('returns', 'anew', { pick: null, words: 'It depends on whether we pay for the delivery.', to: 'money' })); S.waits.unshift('money'); if (!phone()) S.q = 'money'; }],
   ['answer-computer-silent', 'Where an answer is', 'The computer of the thread is silent', H, () => done(ans('returns', 'asleep'))],
@@ -1004,7 +1009,7 @@ const tooSoon = a => ['pick', 'sign'].includes(a) && (!L.bare || L.live) && (per
 function draw() {
   const l = layout(), wantQ = !S.gate && (S.q || S.list), n = !S.gate && (askIds().length || S.q || S.list || S.agent);
   if (l !== 'phone' && !S.gate && !S.q && !S.agent && askIds().length) S.q = askIds()[0];
-  if (S.q && !S.list && l !== 'phone' && !S.waits.includes(S.q) && S.changing !== S.q) S.q = askIds()[0] || null;
+  if (S.q && !S.list && l !== 'phone' && !S.waits.includes(S.q) && S.changing !== S.q && S.ontop !== S.q) S.q = askIds()[0] || null;
   const next = app.cloneNode(false); next.innerHTML = html(); next.dataset.l = l; next.toggleAttribute('data-q', !!(l === 'phone' ? wantQ : S.q)); next.toggleAttribute('data-n', !!n);
   // The talk opens at its newest line, which stands lowest, and whoever is at the end stays there.
   const newest = () => app.querySelector('.log:not(.list)'), old = newest(), ends = !old || old.scrollHeight - old.clientHeight - old.scrollTop < 2;

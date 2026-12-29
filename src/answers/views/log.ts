@@ -44,7 +44,7 @@ function entryOf(who: Seer, one: Answer, askedOn: AskedOn, isGone: IsGone, count
   return {
     kind: 'answer', id: one.id, project: question.project, item: text.item, question: standsOpen(question, isGone), pick: text.pick, words: text.words, files: namesOf(text.files), about: one.about, at: one.at,
     state: isUnsure(way, now) ? 'unsure' as const : stateOf(way), until: way.until, code: way.state === 'taken-back' ? null : way.code, said: first ?? saidOf(one), held: heldOf(who, one, askedOn(text.item)),
-    signed: doubt === null, not_signed: doubt === null ? null : { why: doubt, on: computer(who, on), since: at, at }, replies: way.replies,
+    signed: doubt === null, not_signed: doubt === null ? null : { why: doubt, on: computer(who, on), since: at, at }, replies: way.replies, ...way.over ? { over: way.over } : {}, ...way.cameBack ? { came_back: way.cameBack } : {},
     before: before && { pick: before.text.pick, words: before.text.words, at: before.at, signed: doubtNow(before.way.post, (there) => counts(there, before.text.key)) === null }, key: isUnsaid(way) ? text.key : null,
   };
 }
@@ -68,7 +68,7 @@ export function answersFor(who: Seer, book: Book, askedOn: AskedOn, read: (news:
     log: [...shown, ...later.map(({ item, title: of, at, until }) => ({ kind: 'put-off', id: `later ${item} ${at}`, at, item, title: of, until } as const))],
     news,
     /** How the questions ended that somebody has answered. Whoever gave the answer hears from which device. */
-    ended: book.answers.filter((one) => hasAnswered(one.way) && maySee(who, one.question) && (isOwn(who, one.person) || one.way.state === 'sent')).map(({ person, text, at }) => ({ item: text.item, print: text.print, why: 'answered', person, ...isOwn(who, person) ? { key: text.key } : {}, pick: text.pick, at })),
+    ended: book.answers.filter((one) => hasAnswered(one.way) && maySee(who, one.question) && (isOwn(who, one.person) || one.way.state === 'sent')).map(({ person, text, at, way }) => ({ item: text.item, print: text.print, why: 'answered', person, ...isOwn(who, person) ? { key: text.key } : {}, pick: text.pick, at, ...way.over ? { over: way.over } : {} })),
   };
 }
 

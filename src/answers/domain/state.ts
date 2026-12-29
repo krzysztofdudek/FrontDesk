@@ -13,11 +13,12 @@ export type Reply = { at: string; words: string };
  * Where an answer stands on its way. `until` is the end of its ten seconds. `n` counts the letters about its question, and stands in the
  * name of its own one. `late`: somebody wanted it back when it had left. `back` tells its agent that it no longer holds, `ended` since when.
  */
-export type Way = { state: 'kept' | 'sent' | 'refused' | 'taken-back'; until: string | null; /** When its ten seconds were over and the computers could hear of it. */ out: string | null; code: string | null; first: First | null; n: number | null; post: Post | null; back: { n: number; post: Post } | null; /** The letter that says that a doubt about the page is over. */ cleared: { n: number; post: Post } | null; ended: string | null; late: boolean; use: Use | null; replies: readonly Reply[] };
+export type Way = { state: 'kept' | 'sent' | 'refused' | 'taken-back'; until: string | null; /** When its ten seconds were over and the computers could hear of it. */ out: string | null; code: string | null; first: First | null; n: number | null; post: Post | null; back: { n: number; post: Post } | null; /** The letter that says that a doubt about the page is over. */ cleared: { n: number; post: Post } | null; ended: string | null; late: boolean; use: Use | null; replies: readonly Reply[]; /** Nothing is left to answer after what was said beside it: its agent said so, or the person. */ over: Over | null; /** When a reply last brought back a question that was over, so that it calls again. */ cameBack: string | null };
+export type Over = 'settled' | 'closed';
 
 /** The key that signed it was removed before its letter was fetched. */
 export const KEY_ENDED = 'key-ended';
-const NEW: Way = { state: 'kept', until: null, out: null, code: null, first: null, n: null, post: null, back: null, cleared: null, ended: null, late: false, use: null, replies: [] };
+const NEW: Way = { state: 'kept', until: null, out: null, code: null, first: null, n: null, post: null, back: null, cleared: null, ended: null, late: false, use: null, replies: [], over: null, cameBack: null };
 export const held = (until: string): Way => ({ ...NEW, until });
 export const refusedAt = (code: string, first: First | null = null): Way => ({ ...NEW, state: 'refused', code, first });
 export const sentAt = (way: Way, n: number, at: string): Way => ({ ...way, state: 'sent', until: null, out: at, n, post: posted(at) });
@@ -43,8 +44,8 @@ export const isUnsure = ({ state, post }: Way, now: string) => state === 'sent' 
 export const isUnsaid = ({ state, code }: Way) => state === 'refused' && code === KEY_ENDED;
 /** It was taken back before its agent had it, so nothing of it is left to see. */
 export const isGone = ({ state, code }: Way) => state === 'taken-back' && code === null;
-/** Its agent answered beside the question and has done nothing by it yet, so the question waits again. */
-export const isAskedBack = ({ state, replies, use }: Way) => state === 'sent' && replies.length > 0 && use === null;
+/** Its agent answered beside the question and has done nothing by it yet, so the question waits again, unless nothing is left to answer. */
+export const isAskedBack = ({ state, replies, use, over }: Way) => state === 'sent' && replies.length > 0 && use === null && over === null;
 /** Its question no longer waits for this person. */
 export const hasAnswered = ({ state }: Way) => state === 'kept' || state === 'sent';
 

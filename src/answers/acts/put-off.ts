@@ -2,7 +2,8 @@ import { isOwn, mayAnswer, maySee, whoseOf, type Seer } from '../../people/offer
 import type { Asked } from '../../questions/offers.ts';
 import { isMoment } from '../../shared/domain/moment.ts';
 import { done, refuse, type Result } from '../../shared/domain/result.ts';
-import { answerNamed, nextLetter, UNTIL_THERE } from '../domain/book.ts';
+import { answerNamed, nextLetter, placedIn, UNTIL_THERE } from '../domain/book.ts';
+import { isAskedBack } from '../domain/state.ts';
 import { sweep, type Answers } from './give.ts';
 
 /** "Not now". The question stays where it is, and whoever asked goes on with the rest. `tells`: there is a thread that can hear of it. */
@@ -25,4 +26,18 @@ export async function open(answers: Answers, who: Seer, id: string, now: string)
   const came = await answers.add({ kind: 'opened', at: now, person: one.person, id });
   if (came.ok) await sweep(answers);
   return came;
+}
+
+/** "Nothing more to say", to a question that waits again because of what was said beside the answer. Nothing is answered anew, and whoever asked hears that the answer stands. */
+export async function standBy(answers: Answers, who: Seer, id: string, shown: number, question: (item: string) => Asked | null, now: string): Promise<Result<null>> {
+  return answers.decide((book) => {
+    const one = answerNamed(book, id);
+    if (!one || !isOwn(who, one.person)) return refuse('unknown-answer');
+    if (one.way.over === 'closed') return done([]);
+    if (placedIn(book, one.text.item).some((other) => other.by !== null && other.one.id === id)) return refuse('answered');
+    const asked = question(one.text.item);
+    if (!asked || !mayAnswer(who, asked) || !isAskedBack(one.way)) return refuse('gone');
+    if (asked.print !== one.text.print || one.way.replies.length > shown) return refuse('changed');
+    return done([{ kind: 'clear', at: now, person: one.person, id, n: nextLetter(book, one.text.item), stands: true }]);
+  });
 }

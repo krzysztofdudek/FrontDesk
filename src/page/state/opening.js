@@ -35,7 +35,9 @@ export function filled(state) {
 
 /** The end of the question that stands open, as the desk tells it. */
 function endOf(state, { item }) {
-  const end = (state.given.ended ?? []).find((one) => one.item === item.item);
+  const ends = (state.given.ended ?? []).filter((one) => one.item === item.item);
+  const end = ends.find(({ over, print }) => over && print === item.print) ?? ends[0];
+  if (end?.why === 'answered' && end.over) return { why: end.over === 'settled' ? 'over-by-them' : 'over-by-you' };
   if (end?.why === 'settled') return { why: 'settled', quotes: end.quotes, at: end.at };
   if (end?.why === 'answered-before') return { why: 'answered-before', quotes: end.quotes ?? null, at: end.answered ?? null };
   if (end?.why === 'went-back') return { why: 'went-back' };

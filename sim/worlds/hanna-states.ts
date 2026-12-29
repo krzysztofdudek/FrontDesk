@@ -76,7 +76,10 @@ const silent = (around: Around) => ({ why: 'silent', on: named(around, 'Studio')
 const CLOSED = { why: 'no-thread', on: null, since: clock('9:36') };
 /** She asked something in words, and the project answered beside the question. */
 const SAID_BACK = 'It takes things back for 60 days. Longer returns would cost it nothing.';
+const SAID_SETTLED = 'You are right, it is settled. You have nothing to do.';
 const askedBack = (words: string) => (around: Around) => settled(since(wrote(around, 'And what does the warehouse say?', () => {}, clock('10:36')), NOW), ({ desk }) => desk.replies(ROW.returns, words));
+/** The same, where the project says that nothing is left to answer. */
+const settledBack = (around: Around) => settled(since(wrote(around, 'And what does the warehouse say?', () => {}, clock('10:36')), NOW), ({ desk }) => desk.settles(ROW.returns, SAID_SETTLED));
 /** The last thing that came is from this hour, and nothing came since. */
 const lastHeard = (around: Around, at: string, then: (page: Page) => void, change: (given: Given) => void = () => {}) => { const page = open(around, change, { at }); then(page); page.after(Date.parse(NOW) - Date.parse(at)); return page; };
 const news = (page: Page, code: string, name: Name, more: object = {}) => page.desk.given.news.push({ id: 'news', code, title: ASKS[name]().shown.text, entry: page.desk.answer(ROW[name]).id, ...more });
@@ -154,6 +157,7 @@ export const STATES: Record<string, State> = {
   'question-went-back': own(asked('returns', (item) => { item.now.copied = true; })),
   'question-asked-before': own(asked('returns', ({ shown }) => { shown.was = '121'; })),
   'question-answered-back': own((around) => { const page = askedBack(SAID_BACK)(around); if (around.device === 'phone') return go(page, ROW.returns); page.press('Open the question'); return page; }),
+  'question-over': own((around) => { const page = settledBack(around); page.event({ what: 'called', item: ROW.returns }); return page; }),
   'question-files': own(asked('label')),
   'question-settled': own((around) => { const page = asked('returns')(around); page.answer('30 days, but'); return settled(page, ({ desk }) => desk.ends(ROW.returns, { why: 'settled', quotes: 'Make it 45 days, the warehouse agreed.', at: clock('10:41') })); }),
   'question-changed': own((around) => settled(asked('returns')(around), ({ desk }) => desk.changes(ROW.returns, (shown) => { shown.text = 'How many days can a customer send things back?'; }))),
@@ -184,7 +188,7 @@ export const STATES: Record<string, State> = {
   'file-part-missing': own((around) => { const page = asked('label')(around); page.press('Fetch'); for (const part of [0, 1]) page.event({ what: 'part', file: FILES.film.sha256, part, parts: 4, there: true }); page.event({ what: 'part', file: FILES.film.sha256, part: 2, parts: 4, there: false }); return page; }),
   'put-off-by-other': own((around) => asked('returns', ({ now }) => { now.later = { person: other(around), until: clock('18:00') }; })(around)),
   'answer-nobody-home': own((around) => { const page = since(answered(around, 'returns', '30 days', { at: clock('9:36'), held: CLOSED }), NOW); return settled(page, () => news(page, 'not-read', 'returns', { at: clock('9:36') })); }),
-  'words-answered': own(askedBack(SAID_BACK)), 'words-answered-marks': own(askedBack(MARKS)),
+  'words-answered': own(askedBack(SAID_BACK)), 'words-settled': own(settledBack), 'words-answered-marks': own(askedBack(MARKS)),
   'words-anew': own((around) => settled(wrote(around, 'It depends on whether we pay for the delivery.'), ({ desk }) => { const item = structuredClone(desk.answer(ROW.returns).question); Object.assign(item, { print: `${item.print}+`, since: ASKS.money().since, shown: structuredClone(ASKS.money().shown) }); desk.ask(item); })),
   'words-unread': own((around) => wrote(around, 'A month is fine, but not over Christmas.')),
   'words-beside': own((around) => answered(around, 'returns', '30 days', { words: 'but show the last day as a date too.' })),

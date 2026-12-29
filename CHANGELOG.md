@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.20 (2026-12-29)
+
+### Before you upgrade
+- `front-desk reply <number> "..."` now needs `--waits` or `--settled`. Without one it sends nothing. A script that calls it has to say which. Words with a mark such as W12 take neither.
+- A desk of 0.1.19 refuses `--settled`, so update the desk first.
+- The way back from 0.1.20 leads only to 0.1.19. There a question that was settled or closed with "Nothing more to say" waits for you again.
+
+### For the agent that updates
+- **Why:** an answer of an agent no longer has to bring the question back.
+- **Do:** update the desk first, then the other computers. To go back, install 0.1.19 and no older version.
+- **Only when:** always.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- The agent that asked, or the coordinator of its area, can say that nothing is left to answer, with `--settled`. The question stays over, your device calls once, and the call opens the question with the agent's words.
+- A question that waits again after an agent's reply has the button "Nothing more to say". It keeps your last answer and tells the agent.
+
 ## 0.1.19 (2026-12-29)
 
 ### Before you upgrade

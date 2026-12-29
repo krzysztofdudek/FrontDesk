@@ -421,3 +421,25 @@ test('#question-files, #steps-ticked: files stand at the question, and ticks onl
     assert.equal(page.buttons().find(({ act }) => act === 'tick')?.pressed, false);
   }
 });
+
+test('#words-settled, #question-over: where nothing is left to answer, the words stand beside the answer and with the end, and nothing is asked', () => {
+  for (const device of EACH) {
+    const talk = reach('words-settled', device);
+    assert.ok(talk.says('Returns portal answered you: “You are right, it is settled. You have nothing to do.”'));
+    assert.equal(talk.says('Open the question'), false);
+    const page = reach('question-over', device);
+    assert.ok(page.says('Returns portal says it is settled. Nothing is left for you to answer.'), page.lines().join('\n'));
+    assert.ok(page.lines().includes('You are right, it is settled. You have nothing to do.'));
+    for (const gone of ['Not now', 'Nothing more to say', 'Write an answer']) assert.equal(page.says(gone), false, gone);
+  }
+});
+
+test('#question-answered-back: "Nothing more to say" stands beside "Not now" only where a question waits because of a reply', () => {
+  assert.equal(asked('returns').says('Nothing more to say'), false);
+  for (const device of EACH) {
+    const page = reach('question-answered-back', device);
+    page.after(1000);
+    page.press('Nothing more to say');
+    assert.equal(last(page)?.do, 'stand-by');
+  }
+});

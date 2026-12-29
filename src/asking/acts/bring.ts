@@ -17,7 +17,7 @@ import type { Free, Heard } from './call.ts';
 import { note, noteThread, threadsIn } from './remember.ts';
 
 /** What stands in a letter. `opening`: its first characters, by which it is found again. `isFinal`: what they were asked cannot be undone, or is a consent. `replaces`: when the answer was given whose place it takes. */
-export type Brought = { opening: string; item: string } & ({ kind: 'answer'; question: Asked; answer: Judged; isFinal: boolean; replaces: string | null } | { kind: 'back'; of: string } | { kind: 'clear'; of: string; question: Asked; answer: Judged; isFinal: boolean } | { kind: 'later'; until: string | null } | { kind: 'closed'; why: string | null; quotes: string | null; /** The answer to an earlier question because of which it was closed. */ cites: { item: string; answer: Judged } | null; /** The return of the desk that closed it, or null. */ wentBack: WentBack | null } | { kind: 'words'; words: Judged; isShown: boolean } | { /** T3 gave words from the page to a question of this thread. */ kind: 'unanswered' } | ({ /** The desk went back to a copy, and has lost this of the thread. This computer says that by itself, so no letter of the desk stands behind it. */ kind: 'went-back'; lost: readonly Lost[] } & WentBack));
+export type Brought = { opening: string; item: string } & ({ kind: 'answer'; question: Asked; answer: Judged; isFinal: boolean; replaces: string | null } | { kind: 'back'; of: string } | { kind: 'clear'; of: string; /** The person has nothing more to say. Else a doubt about the page is over. */ stands: boolean; question: Asked; answer: Judged; isFinal: boolean } | { kind: 'later'; until: string | null } | { kind: 'closed'; why: string | null; quotes: string | null; /** The answer to an earlier question because of which it was closed. */ cites: { item: string; answer: Judged } | null; /** The return of the desk that closed it, or null. */ wentBack: WentBack | null } | { kind: 'words'; words: Judged; isShown: boolean } | { /** T3 gave words from the page to a question of this thread. */ kind: 'unanswered' } | ({ /** The desk went back to a copy, and has lost this of the thread. This computer says that by itself, so no letter of the desk stands behind it. */ kind: 'went-back'; lost: readonly Lost[] } & WentBack));
 /**
  * What became of a letter. `later`: it is looked at again with the next round. `another`: another program brings it. `no-asker`: this computer asked no such
  * question, so nothing of it goes into a thread. `closed-threads`: nobody can look into the threads. `not-taken`: the program that keeps them refused it. `other-lead`: words for another thread than the one that this
@@ -67,7 +67,7 @@ function worded(letter: Exclude<Letter, { kind: 'news' }>, answer: Judged | null
     case 'back': return { ...its, kind: 'back', of: letter.of };
     case 'later': return { ...its, kind: 'later', until: letter.until };
     case 'closed': { const { why, quotes, cites } = letter; return { ...its, kind: 'closed', why, quotes, wentBack: letter.went_back ?? null, cites: cites && { item: cites.question.item, answer: answer as Judged } }; }
-    case 'clear': return { ...its, kind: 'clear', of: letter.of, question: letter.answer.question, answer: answer as Judged, isFinal: isFinal(letter.answer.question) };
+    case 'clear': return { ...its, kind: 'clear', of: letter.of, stands: standsIn(letter.answer.proof), question: letter.answer.question, answer: answer as Judged, isFinal: isFinal(letter.answer.question) };
     case 'answer': {
       const { question, proof } = letter.answer;
       return { ...its, kind: 'answer', question, answer: answer as Judged, isFinal: isFinal(question), replaces: replacedIn(proof) };
@@ -79,6 +79,8 @@ function worded(letter: Exclude<Letter, { kind: 'news' }>, answer: Judged | null
 function replacedIn({ signed }: { signed: Readonly<Record<string, unknown>> }): string | null {
   return typeof signed['replaces'] === 'string' ? signed['replaces'] : null;
 }
+
+const standsIn = ({ signed }: { signed: Readonly<Record<string, unknown>> }): boolean => typeof signed['stands'] === 'string';
 
 /** Brings one letter into its thread, once. The desk hears of it before and after, so whoever goes on after a cut looks into the thread first. */
 export async function bring({ by, threads, asked, brought, talks, own, lasting, coordinator, at, now, says, tells, letsGo }: Bringing, letter: Letter): Promise<Went> {

@@ -18,7 +18,7 @@ export type Said = { at: string; thread?: boolean; begun?: string; /** The area 
 export type Doubt = { why: string; on: string | null; since: string; until: string | null };
 export type Answer = {
   kind: 'answer'; id: string; project: string; item: string; question: Item; pick: number | null; words: string | null; files: { name: string }[]; about: number | null; at: string;
-  state: string; until: string | null; code: string | null; said: Said | null; held: { why: string; on: string | null; since: string } | null; signed: boolean; not_signed: { why: string; on: string | null; since: string | null; at: string | null } | null; replies: { at: string; words: string }[];
+  state: string; until: string | null; code: string | null; said: Said | null; held: { why: string; on: string | null; since: string } | null; signed: boolean; not_signed: { why: string; on: string | null; since: string | null; at: string | null } | null; replies: { at: string; words: string }[]; over?: 'settled' | 'closed';
   before: { pick: number | null; words: string | null; at: string; signed: boolean } | null; key: { name: string | null; device: string; at: string } | null;
 };
 export type Words = { kind: 'mine'; id: string; at: string; text: string; files: { name: string }[]; state: string; arrived: string | null; /** Why nobody has fetched them yet, once that lasts. */ held?: { why: string; on?: string | null; since: string } | null };

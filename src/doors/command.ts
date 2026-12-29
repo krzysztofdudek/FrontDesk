@@ -131,6 +131,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       case 'old-desk': return { code: ENDS.broken, says: back.oldDesk(not.went) };
       case 'closed-return': return { code: ENDS.broken, says: back.closedReturn(names.file) };
       case 'other-version': return { code: ENDS.broken, says: asks.otherVersion };
+      case 'no-settled': return { code: ENDS.broken, says: answers.deskBeforeSettled };
       case 'refused': {
         const { refused, at, why } = not.refused;
         if (refused === 'gone' && at === 'cites') return { code: ENDS.no, says: closes.notCited };
@@ -288,16 +289,21 @@ export function typed(command: Command, beside: Beside): (words: readonly string
       const came = await command.done(place.item, { mark: place.mark, known });
       return noInWords(came, answers.NOT_DONE) ?? orNo(came, answers.done(known), answers.nothingUsed);
     } },
-    reply: { sends: true, given: 2, many: ['--file'], async does(line) {
+    reply: { sends: true, given: 2, many: ['--file'], words: ['--settled', '--waits'], async does(line) {
       const [place, words, letter] = [placeIn(line), line.given[1], markIn(line.given[0] ?? '')];
+      const [settled, waits] = [line.words.has('--settled'), line.words.has('--waits')];
       if (letter?.talk && words !== undefined) {
+        if (settled || waits) return wrong(answers.wordsTakeNeither);
         if ((await command.where()).is === 'desk' && !await command.isShown()) return { code: ENDS.no, says: answers.talkOff };
         const came = await command.replyToWords(letter.mark, words === '-' ? await beside.heard() : words, line.many);
         return noInWords(came, answers.NOT_REPLIED(letter.mark)) ?? answer(came, () => answers.repliedToWords(letter.mark));
       }
       if (place === null || words === undefined) return wrong(answers.noReply);
       if (line.many.length > 0) return wrong(answers.filesToWordsOnly);
-      return orNo(await command.reply(place.item, { mark: place.mark, words: words === '-' ? await beside.heard() : words }), answers.replied(place.item), answers.nothingToReply);
+      if (settled === waits) return wrong(answers.sayWhether);
+      const came = await command.reply(place.item, { mark: place.mark, words: words === '-' ? await beside.heard() : words, settled });
+      if (came.ok) return came.value === null ? { code: ENDS.no, says: answers.nothingToReply } : yes(answers.replied(place.item, came.value.mark, came.value.stood));
+      return noInWords(came, settled ? answers.NOT_SETTLED : {}) ?? answer(came, () => '');
     } },
     find: { given: 20, values: ['--before'], async does({ given, values }) {
       const [typedBefore, before] = [values.get('--before'), numberIn(values.get('--before') ?? '')];

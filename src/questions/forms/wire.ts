@@ -181,8 +181,8 @@ export const CALL = either('do', {
   withdraw: closed({ do: only('withdraw'), ...WRITES, item: number, thread: orNull(THREAD), why: line, quotes: orNull(text(5000)), crossing: NOTHING }),
   /** The coordinator closes a question that was answered before, at the question `cites`. Whoever asked gets a letter with that answer. */
   close: closed({ do: only('close'), ...WRITES, item: number, thread: orNull(THREAD), cites: number }),
-  /** Says something beside an answer. It calls nobody. With a mark `W` it answers words after their turn, calls, and names the thread that says it, and it may bring files. A desk before 0.1.17 refuses a call with `files`, so none goes without one. */
-  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }, { thread: THREAD, files: list(SENT_FILE, 24, 1) }),
+  /** Says something beside an answer. With `settled` nothing is left to answer; without it a question that was answered waits again. A desk before 0.1.20 refuses a call with `settled`. With a mark `W` it answers words after their turn, calls, and names the thread that says it, and it may bring files. A desk before 0.1.17 refuses a call with `files`, so none goes without one. */
+  reply: closed({ do: only('reply'), ...WRITES, mark, words: text(5000) }, { thread: THREAD, files: list(SENT_FILE, 24, 1), settled: only(true) }),
   /**
    * Uses an answer up, just before the one act that it orders: a consent, or an answer that cannot be undone. `agreed` is the SHA-256 of all that is about to go out, as `sentText` spells it, and null at a decision.
    * `answer` is that of the signed text that this computer has checked: when another answer stands there now, nothing is taken. The same call gets the same yes again, unless the person wanted it back meanwhile.

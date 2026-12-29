@@ -1,5 +1,5 @@
 export { ask, carried, change, openQuestions, MOST, type Questions } from './acts/ask.ts';
-export { carriedEnd, close, withdraw } from './acts/end.ts';
+export { carriedEnd, close, mayEnd, withdraw } from './acts/end.ts';
 export { after as afterQuestions, closedBy, closingOf, consentFor, isNews, EMPTY as NO_QUESTIONS, itemOf, newsOf, nextFor, openFor, questionFor, type Book as QuestionBook, type Gives, type Line as QuestionLine, type Question as Kept } from './domain/book.ts';
 export { lastIn, returned as questionsReturned, stepOf } from './domain/return.ts';
 export { inOrder, isWhole, isFinal, printOf } from './domain/question.ts';

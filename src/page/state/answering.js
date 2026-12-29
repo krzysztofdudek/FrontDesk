@@ -142,6 +142,13 @@ export const acts = {
     const waits = state.given.waits.map((item) => idOf(item) === row.id ? back.item : item);
     return openRow({ ...send(hide(state, entry), { do: 'bring-back', item: entry.item }), given: { ...state.given, waits } }, back);
   },
+  /** The question leaves the list at once, and the desk says the same with its next look. */
+  'stand-by': (state, id) => {
+    const row = answerable(state);
+    if (!row || !isAlive(state) || isTooSoon(state)) return state;
+    const waits = state.given.waits.filter((item) => idOf(item) !== row.id);
+    return openNext({ ...send(state, { do: 'stand-by', id, shown: answerOf(state, id).replies.length }), topAt: state.at, given: { ...state.given, waits } });
+  },
   tick: (state, n) => { const row = answerable(state); if (!row) return state; const had = own(state.ticks, row.id) ?? []; return { ...state, ticks: { ...state.ticks, [row.id]: had.includes(Number(n)) ? had.filter((one) => one !== Number(n)) : [...had, Number(n)] } }; },
   'show-new': (state) => openId(state, state.open?.id),
   /** The coordinator had closed it with an earlier answer, and this person wants to say something else. */

@@ -62,7 +62,7 @@ export type DeskSet = { is: 'set'; file: string; desk: string; address: string; 
  * question and shows another one. `reads-otherwise`: a question that was asked here reads otherwise now. `no-first-words`: a question that was changed since, and this computer kept nothing of how it read first. `not-seen`: it fell silent before it showed it. `not-kept`: it was asked, and this computer could not write that down. `not-noted`: the desk took
  * an answer as used, and this computer could not write that down, so nobody heard a yes.
  */
-export type Not = { is: 'mend'; mends: readonly Mend[] } | { is: 'child' | 'unknown-thread' } | { is: 'not-reached'; look: Status } | { is: Lost | 'not-remembered' | 'not-noted' | 'other-version' } | { is: 'not-as-sent' | 'reads-otherwise' | 'no-first-words' | 'not-seen' | 'not-kept'; item: number } | { is: 'taken'; taken: Taken } | Unbelieved | { is: 'refused'; refused: Refused };
+export type Not = { is: 'mend'; mends: readonly Mend[] } | { is: 'child' | 'unknown-thread' | 'no-settled' } | { is: 'not-reached'; look: Status } | { is: Lost | 'not-remembered' | 'not-noted' | 'other-version' } | { is: 'not-as-sent' | 'reads-otherwise' | 'no-first-words' | 'not-seen' | 'not-kept'; item: number } | { is: 'taken'; taken: Taken } | Unbelieved | { is: 'refused'; refused: Refused };
 export type Came<T> = { ok: true; value: T } | { ok: false; not: Not };
 export type Shown = {
   question: Asked; ended: ReplyTo<'show'>['ended']; answers: readonly Judged[];
@@ -645,12 +645,22 @@ export function command({ chance, threads, asked, brought, talks, given, folderA
       const last = mark ?? taken ?? (there?.ok ? there.value.answers.findLast(({ use }) => use !== null)?.mark : undefined);
       return last === undefined ? came(false) : writes(to, 'done', { mark: last, known }).then((one) => one.ok ? came(true) : one);
     }),
-    /** Says something beside the answer that holds, or beside this one. */
-    reply: (item: number, { mark, words }: { mark: string | null; words: string }) => fitting({ words }, () => toDesk(async (to) => {
-      const there = mark === null ? await show(to, item) : null;
-      if (there && !there.ok) return there;
-      const last = mark ?? (there?.ok ? there.value.holds?.mark : undefined);
-      return last === undefined ? came(false) : writes(to, 'reply', { mark: last, words }).then((one) => one.ok ? came(true) : one);
+    /** Says something beside the answer that holds, or beside this one. It comes back with how the question stands then, or null when there is nothing to say it beside. */
+    reply: (item: number, { mark, words, settled }: { mark: string | null; words: string; settled: boolean }) => fitting({ words }, () => toDesk(async (to) => {
+      const there = await show(to, item);
+      if (!there.ok) return there;
+      const { question, ended, answers, holds } = there.value;
+      const last = mark ?? holds?.mark;
+      if (last === undefined) return came(null);
+      const beside = answers.find((one) => one.mark === last);
+      const mine = settled ? await whoTypes() : null;
+      const said = await writes(to, 'reply', { mark: last, words, ...settled ? { settled } : {}, ...mine ? { thread: mine } : {} });
+      if (!said.ok) return settled && said.not.is === 'refused' && said.not.refused.refused === 'bad-call' && said.not.refused.at === 'settled' ? not({ is: 'no-settled' }) : said;
+      const stood = beside && beside.ended !== null ? 'replaced' as const
+        : ended !== null && ended.why !== 'answered' ? 'closed' as const
+          : beside && beside.proof.text['print'] !== question.print ? 'reworded' as const
+            : settled ? 'over' as const : beside?.use ? 'used' as const : 'waits' as const;
+      return came({ mark: last, stood });
     })),
     async say(text: string): Promise<Came<unknown>> {
       const mine = await whoTypes();
