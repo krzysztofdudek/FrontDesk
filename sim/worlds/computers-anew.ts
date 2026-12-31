@@ -42,7 +42,7 @@ function much(written: Written) {
     group(['Attic'], { processors: 4, used_cores: 0.2, used_by_jobs: 0, computers: [{ name: 'Attic', state: 'free', since: null }] }),
   );
   written.standing = [
-    stands(LONG, 38, 'ceiling', { on: 'The computer under the stairs', needs_cores: 12, free_cores: 10, ceiling: 30 }), stands('brook/tidebook', 14, 'cores', { needs_cores: 4 }), stands('osprey/tidebook', 9, 'rent-not-named', { ends_by: 'project' }), stands('brook/harbour', 7, 'kept-off', { on: 'Attic' }),
+    stands(LONG, 38, 'ceiling', { on: 'The computer under the stairs', needs_cores: 12, free_cores: 10, ceiling: 30 }), stands('brook/tidebook', 14, 'cores', { needs_cores: 4 }), stands('osprey/tidebook', 9, 'card-says-no', { ends_by: 'person' }), stands('brook/harbour', 7, 'kept-off', { on: 'Attic' }),
     stands('brook/letters', 5, 't3-late'), stands('brook/lantern', 3, 'short-memory', { on: 'Heron' }), stands('brook/lantern', 2, 'hot'), stands(null, 2, 'of-a-new-kind'), stands('brook/almanac', 1, 'lacks', { on: 'Anvil', since: null }),
   ];
   written.waiting = written.standing.flatMap(({ project, count, since }) => Array.from({ length: count as number }, (_, n) => ({ project, title: 'all tests', since, system: 'any', why: 'no-free-cores', on: null, ahead: n, not_rented: null, starts_about: null, reasons: [] })));

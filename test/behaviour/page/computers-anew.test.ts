@@ -34,18 +34,18 @@ test('#computers-broken, #computers-broken-otherwise, #computers-broken-paused: 
   says(reach('computers-broken-otherwise'), 'What Engine Room says of it stands below. Its project has to change something. 3 jobs wait, the first since 10:40.');
   const both = reach('computers-broken-paused');
   says(both, 'Something has been broken since 10:19.', 'Resume all');
-  assert.ok(both.says('Paused by you since 9:50. 3 jobs still run and will finish. New work starts again at 11:32.'));
+  assert.ok(both.says('Paused since 9:50. 3 jobs still run and will finish. New work starts again at 11:32.'));
 });
 test('#computers-all-paused, #computers-all-paused-by-program: a pause of everything stands above and ends there, and no card repeats it or has a button of its own', () => {
   const page = reach('computers-all-paused');
-  says(page, 'Paused by you since 9:50.', '3 jobs still run and will finish. New work starts again at 11:32. 9 jobs wait, the first since 9:52.', '3 of 12 cores in use.', 'harbour: Harbour waves');
+  says(page, 'Paused since 9:50.', '3 jobs still run and will finish. New work starts again at 11:32. 9 jobs wait, the first since 9:52.', '3 of 12 cores in use.', 'harbour: Harbour waves');
   assert.deepEqual(steers(page), ['resume-all', 'rent off']);
   saysNot(page, 'What is running will finish', 'lunch', 'pausing one', 'A pause stops');
   const program = reach('computers-all-paused-by-program');
   says(program, 'Paused by a program since 9:50.', 'No job runs any more. Nothing new starts until you resume it. 9 jobs wait, the first since 9:52.');
   /** "Free" would say that new work starts there. */
   const bare = answered(ANSWERS.paused, (one) => { delete one.state; for (const of of one.groups) { delete of.used_cores; of.runs = []; for (const machine of of.computers) machine.state = 'free'; } })(HANNA);
-  says(bare, 'Paused by you since 9:50.', 'Nothing runs here.');
+  says(bare, 'Paused since 9:50.', 'Nothing runs here.');
   assert.ok(!bare.lines().includes('Free'));
   /** Asleep during such a pause it stays, for nobody took it out. */
   says(answered(ANSWERS.paused, (one) => { one.groups[0]!.runs = []; Object.assign(one.groups[0]!.computers[0]!, { state: 'asleep', since: null }); })(HANNA), 'Anvil is asleep.');
@@ -60,13 +60,13 @@ test('#computers-pause-reaches-none, #computers-pause-reaches-one: a pause says 
 test('#computers-slow: what stands still is told in groups with one reason each, and a code without words is another reason', () => {
   const page = reach('computers-slow');
   assert.equal(after(page, '6 jobs of harbour'), 'The first since 10:01. Cores are free on Heron, but all jobs together may have only 6 there, and each of these needs 5.');
-  assert.equal(after(page, '3 jobs of tidebook'), 'The first since 10:30. A rented computer could do it, but the project’s settings do not allow that. The project can change that.');
+  assert.equal(after(page, '3 jobs of tidebook'), 'The first since 10:30. This work cannot run on a rented computer.');
   assert.equal(after(page, '1 job without a project'), 'Since 10:24. Anvil can give 2 more cores to jobs, and this one needs 6.');
   const line = (why: string, more: Record<string, unknown> = {}) => after(slow((one) => { one.standing = [{ project: 'x', count: 2, why, since: null, ends_by: 'by-itself', on: null, needs_cores: null, free_cores: null, ceiling: null, ...more }]; }), '2 jobs of x');
   const lines: [string, Record<string, unknown>, string][] = [
     ['ceiling', {}, 'Jobs already have all the cores that they may have.'], ['ceiling', { on: 'Heron' }, 'Jobs already have all the cores that they may have on Heron.'], ['cores', {}, 'No computer has room now.'], ['cores', { on: 'Heron', needs_cores: 4, free_cores: 0 }, 'Heron can give no more cores to jobs now.'],
     ['cores', { on: 'Heron', needs_cores: 4, free_cores: 1 }, 'Heron can give 1 more core to jobs, and each of these needs 4.'], ['kept-off', { on: 'Heron' }, 'The project keeps off Heron for now.'], ['t3-late', {}, 'T3 answers late, and nothing new starts until it is quick again.'],
-    ['money-used-up', { ends_by: 'person' }, 'The money for renting is used up. Work goes on here, only slower.'], ['silent', { on: 'Heron' }, 'Only Heron can take it, and it does not answer now.'], ['short-memory', { on: 'Heron' }, 'Heron: low on memory.'], ['hot', {}, 'On several computers: too hot.'],
+    ['money-used-up', { ends_by: 'person' }, 'The money for renting is used up.'], ['silent', { on: 'Heron' }, 'Only Heron can take it, and it does not answer now.'], ['short-memory', { on: 'Heron' }, 'Heron: low on memory.'], ['hot', {}, 'On several computers: too hot.'],
     ['lacks', { on: 'Heron' }, 'Heron: a program is missing or too old.'], ['system', { on: 'Heron' }, 'Heron: the wrong system.'], ['of-a-new-kind', { on: 'Heron' }, 'The reason is not known.'], ['constructor', {}, 'The reason is not known.'], ['reserved', {}, 'Running jobs have the free cores and may take them again.'],
   ];
   for (const [why, more, words] of lines) assert.equal(line(why, more), words, why);
@@ -118,20 +118,20 @@ test('how long a run probably takes is said only until it has run so long', () =
 test('#computers-rented-on, #computers-rented-off, #computers-money-used-up: the price of what is there, until when the money lasts, and who switched it', () => {
   says(reach('computers-rented-on'), 'Together they cost $1.80 an hour.', 'At this rate the money lasts until 13:00.', 'On since 8:47, switched by a program.');
   const off = reach('computers-rented-off');
-  says(off, 'Rents nothing', 'Off since 9:34, switched by you.');
+  says(off, 'Rents nothing', 'Off since 9:34, switched by hand.');
   saysNot(off, 'an hour');
-  says(reach('computers-money-used-up'), 'Work waits longer than usual, because the money for renting is used up.', 'Work goes on here, only slower. 5 jobs wait, the first since 10:03. Probably done about 11:37.');
+  says(reach('computers-money-used-up'), 'Work waits longer than usual, because the money for renting is used up.', 'It needs you. 5 jobs wait, the first since 10:03. Probably done about 11:37.');
   /** What was switched since and what stands there now are two things. */
   saysNot(slow((one) => { (one.rented as any).switched.on = false; }), 'switched by');
 });
 test('#computers-well, #computers-without-usual, #computers-much: how many jobs today, of which projects, and whether that is more than usual', () => {
-  assert.deepEqual(reach('computers-well').lines().slice(-5, -1), ['Today', '1,155 jobs, more than usual', 'By this hour it is usually about 1,010.', 'harbour 569, tidebook 468, letters 40 and 78 without a name here.']);
+  assert.deepEqual(reach('computers-well').lines().slice(-5, -1), ['Today', '1,155 jobs, more than usual', 'By this hour it is usually about 1,010.', 'harbour 569, tidebook 468, letters 40, and 78 without a name here.']);
   assert.ok(reach('computers-without-usual').lines().includes('1,293 jobs'));
   const jobs = (n: number, usual: number, since?: string) => well((one) => { Object.assign(one.today!, { jobs: n, usual_by_now: usual, ...since && { since } }); });
   says(jobs(109, 100), '109 jobs, about as many as usual');
   says(jobs(89, 100), '89 jobs, fewer than usual');
   says(jobs(111, 100, ANSWERS.well.at), '111 jobs, more than usual');
-  assert.ok(reach('computers-much').says('117 of other projects and 212 without a name here.'));
+  assert.ok(reach('computers-much').says('117 of other projects, and 212 without a name here.'));
   says(reach('computers-nothing'), 'No job yet');
 });
 test('#computers-anew-silent: while Engine Room is silent the first line speaks of then, and nothing can be touched', () => {
@@ -148,7 +148,7 @@ test('#computers-engine-before: an Engine Room that says none of the new fields 
   const lost = (name: string) => { const left = reach(name).lines(); return whole.filter((line) => !left.includes(line)); };
   assert.deepEqual(lost('computers-without-pause'), ['Running work finishes, and nothing new starts. This also pauses 2 computers of another area.', 'Pause these 3']);
   assert.deepEqual(lost('computers-without-price'), ['Together they cost $1.80 an hour.']);
-  assert.deepEqual(lost('computers-without-switched'), ['On since 6:32, switched by you.']);
+  assert.deepEqual(lost('computers-without-switched'), ['On since 6:32, switched by hand.']);
   assert.deepEqual(lost('computers-without-state').length, 2);
   assert.deepEqual(lost('computers-without-expected'), []);
   assert.deepEqual(lost('computers-without-ceiling').length, 2);
@@ -185,7 +185,7 @@ test('#computers-pause-all-under-way, #computers-pause-all-unknown, #computers-p
 test('#computers-pause-all: a touch pauses every computer, and the next one lets them go on', () => {
   const page = reach('computers-pause-all');
   says(page, 'Resume all');
-  assert.ok(page.says('Paused by you since 10:42.'));
+  assert.ok(page.says('Paused since 10:42.'));
   assert.deepEqual(steers(page), ['resume-all', 'rent off']);
   page.press('Resume all');
   says(page, 'All is well.', 'Pause all');
@@ -194,4 +194,11 @@ test('#computers-unusual: while renting is broken its card says so and since whe
   const page = reach('computers-unusual');
   says(page, 'Nothing can be rented since 9:05.');
   assert.ok(!page.lines().includes('Rents when nothing here is free'));
+});
+test('why no rented computer takes a job is told at the top and in the group, and a reason that nobody gives is not known', () => {
+  for (const [why, ends, words] of [['card-says-no', 'person', 'Rented computers may not take this work. You can change that.'], ['project-says-no', 'project', 'This work cannot run on a rented computer.'], [null, null, 'The reason is not known.']] as const) {
+    const page = slow((one) => { one.standing = [{ project: 'x', count: 2, why, since: null, ends_by: ends, on: null, needs_cores: null, free_cores: null, ceiling: null }]; if (why) Object.assign(one.state!, { why, ends_by: ends }); });
+    assert.equal(after(page, '2 jobs of x'), words);
+    if (why) says(page, 'Work waits longer than usual, because rented computers may not take this work.');
+  }
 });

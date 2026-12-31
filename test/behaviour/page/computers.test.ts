@@ -92,9 +92,9 @@ test('every reason that Engine Room can give for a computer has words of its own
 test('a job that waits for free cores says where the least is missing, and nothing where nobody said how many', () => {
   const cores = (on: string, needs: unknown, free: unknown, why = 'cores') => ({ on, why, program: null, needs_cores: needs, free_cores: free });
   const line = (reasons: object[], more: Record<string, unknown> = {}, why = 'no-free-cores') => opened(waits(job('A', 'b', why, 0, { reasons, ...more }))).lines().at(-2);
-  assert.equal(line([cores('Loft', 8, 2), cores('Shed', 5, 4), cores('Barn', 6, 3)]), 'No computer has room for it now. Shed has 4 free cores, and the job needs 5.');
-  assert.equal(line([cores('Loft', 4, 1, 'busy-beside')], { not_rented: 'too-large' }), 'No computer has room for it now. Loft has 1 free core, and the job needs 4. It needs a larger computer than the rented ones.');
-  assert.equal(line([cores('Loft', 2, 0)], { on: 'Loft' }, 'one-computer-only'), 'It can run only on Loft. Loft has no free core, and the job needs 2.');
+  assert.equal(line([cores('Loft', 8, 2), cores('Shed', 5, 4), cores('Barn', 6, 3)]), 'No computer has room for it now. Shed can give 4 more cores to jobs, and this one needs 5.');
+  assert.equal(line([cores('Loft', 4, 1, 'busy-beside')], { not_rented: 'too-large' }), 'No computer has room for it now. Loft can give 1 more core to jobs, and this one needs 4. It needs a larger computer than the rented ones.');
+  assert.equal(line([cores('Loft', 2, 0)], { on: 'Loft' }, 'one-computer-only'), 'It can run only on Loft. Loft can give no more cores to jobs now, and this one needs 2.');
   for (const reasons of [[], [cores('Loft', null, null)], [cores('Loft', undefined, undefined)], [cores('Loft', 4, null)], [cores('Loft', 2, 2)], [cores('Loft', 4, 1, 'out')]]) assert.equal(line(reasons), 'No computer has room for it now.', JSON.stringify(reasons));
   assert.equal(line([cores('Loft', 4, 1)], {}, 'no-free-memory'), 'It waits for free memory.');
 });

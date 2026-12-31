@@ -102,7 +102,7 @@ function waitsOf({ n, first, hasUnseen }, now) {
   if (first === null || (hasUnseen && n === 1)) return say(whole.waits, { n });
   return say(hasUnseen ? whole.waitsSome : whole.waitsSince, { n, time: atOf(first, now) });
 }
-const endsOf = ({ ends, isTold, why: code, isOwed }) => code === 'money-used-up' ? [whole.slower] : ends === null || (ends === 'by-itself' && isOwed) ? null : ends === 'person' && isTold ? [whole.told] : own(whole.ends, ends) ? [own(whole.ends, ends)] : null;
+const endsOf = ({ ends, isTold, isOwed }) => ends === null || (ends === 'by-itself' && isOwed) ? null : ends === 'person' && isTold ? [whole.told] : own(whole.ends, ends) ? [own(whole.ends, ends)] : null;
 /** For each state its sign, its title and what stands under it. */
 const WHOLE = {
   well: () => ['ok', [whole.well], []],
@@ -138,7 +138,7 @@ function whyOf({ why: code, on }) {
   const [nameless, named] = own(ABOUT_ONE, code) ?? [];
   return !nameless ? [wordsOf(why, code)].flat() : on === null ? [nameless] : say(named, { computer: on });
 }
-const roomOf = ({ on, needs, free }) => say(free === 0 ? room.none : free === 1 ? room.one : room.many, { computer: nameOf(on), n: free, needs });
+const roomOf = ({ on, needs, free }) => say(free === 0 ? room.none : room.some, { computer: nameOf(on), free: plain(still.free, { n: free }), needs });
 function waitingRow(one, key, now) {
   const { since, ahead, notRented: whyNot, causes, room: missing, startsAbout } = one;
   const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), whyNot === null ? null : [wordsOf(notRented, whyNot)].flat()]);
@@ -165,7 +165,7 @@ const roomFor = ({ on, needs, free, count: n }) => on !== null && needs !== null
 const STILL = {
   ceiling: ({ on, needs, ceiling, count: n }) => on === null ? [still.ceiling] : needs === null || ceiling === null ? say(still.ceilingOn, { computer: on }) : say(still.ceilingAll, { n, computer: on, ceiling, needs }),
   cores: (one) => roomFor(one) ?? [still.cores], 'busy-beside': roomFor, reserved: () => [still.reserved], 'kept-off': ({ on }) => on === null ? [still.keptOff] : say(still.keptOffOn, { computer: on }),
-  't3-late': () => [still.t3], 'rent-not-named': () => [still.rentNotNamed], 'money-used-up': () => [still.moneyUsedUp], silent: ({ on }) => on === null ? null : say(still.silentOn, { computer: on }),
+  't3-late': () => [still.t3], 'card-says-no': () => [still.cardSaysNo], 'project-says-no': () => [still.projectSaysNo], 'money-used-up': () => [still.moneyUsedUp], silent: ({ on }) => on === null ? null : say(still.silentOn, { computer: on }),
 };
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
@@ -178,7 +178,7 @@ function stillWhy(one) {
   if (!known) return [still.other];
   return one.on === null ? say(still.several, { cause: known }) : say(cause.one, { computer: one.on, cause: known });
 }
-const CHANGES = { person: still.person, project: still.project };
+const CHANGES = { person: still.person };
 /** A sentence that says by itself what a person would be told to change, and one that stands above already. */
 const SAID_ALL = ['paused', 'money-used-up'];
 function stillRow(one, now) {
@@ -203,7 +203,7 @@ function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, n
   const all = n === 0 ? [today.none] : say(today.jobs, { n, count: counts.format(n) });
   const parts = [...projects.map(({ project, jobs: of }) => plain(today.of, { project, count: counts.format(of) })), others ? plain(today.others, { count: counts.format(others) }) : null, unseen ? plain(today.unseen, { count: counts.format(unseen) }) : null].filter(Boolean);
   return block(today.title, [div('row', [div('gr', [
-    b(than === null || n === 0 ? all : say(today[than], { jobs: all })), usual === null ? null : el('small', '', say(today.usual, { count: counts.format(usual) })), parts.length ? el('small', '', [inLine(parts), '.']) : null,
+    b(than === null || n === 0 ? all : say(today[than], { jobs: all })), usual === null ? null : el('small', '', say(today.usual, { count: counts.format(usual) })), parts.length ? el('small', '', [unseen && parts.length > 1 ? [parts.slice(0, -1).join(', '), say(today.lastly, { last: parts.at(-1) })].flat() : inLine(parts), '.']) : null,
     since === null || isMidnight(since, now) ? null : el('small', '', say(today.since, { time: atOf(since, now) })),
   ])])], '', { key: 'today' });
 }

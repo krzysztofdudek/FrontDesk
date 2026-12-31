@@ -52,7 +52,7 @@ export const ANSWERS = {
     unusual: [],
     standing: [
       { project: 'brook/harbour', count: 6, why: 'ceiling', since: '2027-04-14T11:29:00Z', ends_by: 'by-itself', on: 'Heron', needs_cores: 5, free_cores: 5, ceiling: 6 },
-      { project: 'brook/tidebook', count: 3, why: 'rent-not-named', since: '2027-04-14T11:58:00Z', ends_by: 'project', on: null, needs_cores: 4, free_cores: null, ceiling: null },
+      { project: 'brook/tidebook', count: 3, why: 'project-says-no', since: '2027-04-14T11:58:00Z', ends_by: 'project', on: null, needs_cores: 4, free_cores: null, ceiling: null },
       { project: null, count: 1, why: 'cores', since: '2027-04-14T11:52:00Z', ends_by: 'by-itself', on: 'Anvil', needs_cores: 6, free_cores: 2, ceiling: null },
     ],
     standing_hidden: 3,
