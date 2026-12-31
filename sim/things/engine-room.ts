@@ -43,10 +43,29 @@ export function makeRoom(written: Written): InventedRoom {
 
 /** What Engine Room does when somebody asks this of it. Says no to a group that it does not have. */
 export function happens(written: Written, act: Act): boolean {
+  if (act.do === 'pause-all' || act.do === 'resume-all') return pausesAll(written, act.do === 'pause-all');
   if (!('group' in act)) { if (written.rented) written.rented.on = act.do === 'rent-on'; return true; }
   const group = written.groups.find(({ name }) => name === act.group);
   if (!group) return false;
   /** It lets a group in for everybody, whoever held it. */
   group.held = act.do === 'pause' ? [{ by: 'person', why: null, until: null }, ...(group.held ?? []).filter(({ by }) => by !== 'person')] : [];
+  return true;
+}
+
+/** `whole` marks what this pause alone holds, so that "go on" ends it and no other. The page passes over it. */
+type Holds = { by: string; why: string | null; until: string | null; whole?: true };
+/** A pause of everything. An Engine Room that says nothing of a pause knows no such command. */
+function pausesAll(written: Written, on: boolean): boolean {
+  const { pause } = written;
+  if (!pause) return false;
+  if ((pause['on'] === true) === on) return true;
+  const reaches = pause['reaches'];
+  const running = written.groups.reduce((all, { runs, hidden }) => all + runs.length + hidden.jobs, 0);
+  written.pause = on ? { on, by: 'person', since: written.at, until: null, running, reaches } : { on, reaches };
+  for (const group of written.groups) {
+    const others = (group.held as Holds[] | null ?? []).filter(({ whole }) => !whole);
+    group.held = on ? [...others, { by: 'person', why: null, until: null, whole: true } as Holds] : others;
+  }
+  if (written.state) written.state = on ? { ...written.state, is: 'paused', why: 'paused', since: written.at, likely_done_at: null, ends_by: 'person' } : { ...written.state, is: 'well', why: null, since: null, likely_done_at: null, ends_by: null };
   return true;
 }

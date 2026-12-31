@@ -80,10 +80,10 @@ test('simulated engine-room: the command gets each act as words of its own, afte
   const heard: (readonly string[])[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
   await room.ask();
-  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
+  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all' }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
   /** A name that the command would read as an option never gets there. */
   for (const what of ['pause', 'resume'] as const) assert.equal(await room.act({ do: what, group: '--all' }), 'could not ask');
-  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
+  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
 });
 test('simulated engine-room: whether an act was done is said by the way the real command ends, and why it was not by its own words', async () => {
   for (const { code, out = '', err = '', reads, typed: words } of await typed()) {
@@ -93,3 +93,38 @@ test('simulated engine-room: whether an act was done is said by the way the real
   /** Whatever else a program writes when it fails is no refusal. */
   for (const aside of ['', 'Nothing changed', 'Error: spawn failed. Nothing changed', 'lease: something new']) assert.equal(await engineRoomBy(ENGINE, LIMITS, playing({ [`--quiet out ${NAME}`]: { text: '', aside, code: 1 } })).act(PAUSE), 'could not ask', aside);
 });
+
+/** The same for the pause of everything. The real adapter talks to a program that is only played, so that no more programs are started. */
+type All = 'ordinary' | 'silent' | 'refuses';
+const offering = (on: boolean) => async () => ({ ...await written(), pause: { on, reaches: { computers: 3, hidden: 0 } } });
+const heardBy = (day: All) => async (): Promise<EngineRoom> => {
+  const room = makeRoom(await offering(false)());
+  if (day === 'refuses') room.refusesActs = 'may-not-steer';
+  room.silent = day === 'silent';
+  return invented(room);
+};
+const played = (day: All) => async (): Promise<EngineRoom> => {
+  if (day === 'silent') return engineRoomBy(ENGINE, LIMITS, async () => { throw new Error('silent'); });
+  const refused: Says = { text: '', aside: 'lease: this computer decides only about itself. Nothing changed\n', code: 1 };
+  const done = day === 'refuses' ? refused : { text: 'done\n' };
+  const after = JSON.stringify(await offering(true)()), before = JSON.stringify(await offering(false)());
+  let isPaused = false;
+  return engineRoomBy(ENGINE, LIMITS, async (program, given) => {
+    const typed = given.join(' ');
+    if (day === 'ordinary' && typed !== '--quiet status --json') isPaused = typed === '--quiet pause';
+    return playing({ '--quiet pause': done, '--quiet go on': done, '--quiet status --json': { text: isPaused ? after : before } })(program, given);
+  });
+};
+for (const [side, make] of [['simulated', heardBy], ['real', played]] as const) {
+  test(`${side} engine-room: a pause of everything and its end are done, and the question after each says how it stands`, async () => {
+    const room = await make('ordinary')();
+    for (const act of [{ do: 'pause-all' }, { do: 'resume-all' }] as const) {
+      assert.equal(await room.act(act), 'done');
+      assert.equal(isShown(standingIn(await room.ask()), act), true, act.do);
+    }
+  });
+  test(`${side} engine-room: whoever may not steer is refused a pause of everything, and silence is silence`, async () => {
+    assert.deepEqual(await (await make('refuses')()).act({ do: 'pause-all' }), { refused: 'may-not-steer' });
+    assert.equal(await (await make('silent')()).act({ do: 'pause-all' }), 'could not ask');
+  });
+}

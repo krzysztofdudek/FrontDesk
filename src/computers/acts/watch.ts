@@ -3,6 +3,7 @@ import type { Clock } from '../../shared/ports/clock.ts';
 import { endOf, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
 import { aboutOf, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type Standing } from '../domain/standing.ts';
+import { steadied, type Looks } from '../domain/steady.ts';
 import type { Acted, Answered, EngineRoom } from '../ports/engine-room.ts';
 
 /** So long an answer is young enough for everybody who looks. */
@@ -26,6 +27,8 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
   /** The groups that are not there, although Engine Room named them. */
   let gone: readonly (string | null)[] = [];
   const orders = new Map<string, Order>();
+  /** In memory alone: after a start the first answer counts at once. */
+  let looks: Looks = new Map();
   const change = (order: Order, how: Partial<Order>) => { if (orders.get(aboutOf(order.act)) === order) orders.set(aboutOf(order.act), { ...order, ...how }); };
 
   const isGone = (act: Act) => 'group' in act && gone.includes(act.group);
@@ -36,13 +39,15 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     code = came.kind === 'refused' ? came.code : null;
     /** An answer from later than its question comes from a clock that is ahead. */
     standing = came.kind === 'standing' ? { ...came.standing, at: earliest(came.standing.at, at) } : null;
-    if (standing === null) return;
+    if (standing === null) { looks = new Map(); return; }
     isSeenOff = false;
     heard = passed;
     const [whole, seen] = [standing, present(standing)];
-    standing = seen;
+    const steady = steadied(looks, seen, passed);
+    [looks, standing] = [steady.looks, steady.standing];
     gone = whole.groups.map(({ name }) => name).filter((name) => !seen.groups.some((one) => one.name === name));
-    for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
+    /** What was asked of one group says nothing while everything is paused. */
+    for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (whole.pause?.on === true && 'group' in order.act) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
   }
   async function reads(): Promise<Answered> {
     const [at, passed] = [clock.now(), clock.passed()];
@@ -56,6 +61,8 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     if (orders.get(about) !== first || !isOpen(first, clock.passed())) return;
     const order: Order = { ...first, sent: first.sent + 1, isOut: true, became: 'under-way' };
     orders.set(about, order);
+    /** Everything may have been paused while it waited. */
+    if ('group' in order.act && standing?.pause?.on === true) { orders.delete(about); return; }
     /** A program may have taken it since somebody looked. */
     if (order.act.do === 'resume') {
       const before = await reads();
@@ -92,7 +99,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
       orders.delete(about);
       if (orders.size >= MOST) orders.delete([...orders.keys()][0] ?? about);
       if (standing === null) { orders.set(about, { ...order, became: 'lapsed' }); return; }
-      if (isGone(act)) return;
+      if (isGone(act) || ('group' in act && standing.pause?.on === true)) return;
       const whyNot = whyNotNow(standing, act);
       /** Whether a program still holds it is asked anew before it is sent. */
       if (whyNot !== null && whyNot !== PROGRAM_HOLDS) { orders.set(about, { ...order, became: 'turned-down', code: whyNot }); return; }

@@ -421,6 +421,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   /** What a person can ask of the computers. Whatever else came only looks. */
   const ASKS_OF_THEM: Record<string, (group: unknown) => Act | null> = {
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
+    'pause-all': () => ({ do: 'pause-all' }), 'resume-all': () => ({ do: 'resume-all' }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
   };
 

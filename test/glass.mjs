@@ -62,8 +62,6 @@ export async function opened(browser, root, more, look, { width, height, bottom 
 /** The page of that copy in one state. `isWhole`: the glass is made as high as what it holds, so nothing lies below its edge. */
 export async function pictureOf(browser, copy, picture, { state: name, device, look, who, isWhole = false }) {
   const { reach, seen, titleOf, next, STATES } = copy;
-  /** What the program cannot do yet is drawn by the state itself. */
-  const draw = (now) => (STATES[name].sketch ?? ((drawn) => drawn))(copy.draw(now));
   const size = SIZES[device];
   const { page, go, close } = await opened(browser, copy.root, { '/picture': { contentType: 'image/png', body: picture } }, look, size, '/', scaleOf(device));
   const told = [];
@@ -86,7 +84,7 @@ export async function pictureOf(browser, copy, picture, { state: name, device, l
     await page.evaluate(() => Promise.all([...document.fonts].map((one) => one.load())));
     for (let round = 0; ; round += 1) {
       const now = seen(state);
-      await page.evaluate(([drawn_, title]) => window.glass.show(drawn_, title), [draw(now), titleOf(now)]);
+      await page.evaluate(([drawn_, title]) => window.glass.show(drawn_, title), [copy.draw(now), titleOf(now)]);
       await rests(page);
       const all = told.splice(0).filter(hears);
       for (const { from, kind } of all) if (kind === 'img') await page.evaluate((one) => window.glass.give(one, '/picture'), from);

@@ -1,4 +1,4 @@
-import type { Drawn, Page } from '../page.ts';
+import type { Page } from '../page.ts';
 import type { Written } from '../things/engine-room.ts';
 import { ANSWERS } from './computers-answers.ts';
 import { toComputers } from './computers-states.ts';
@@ -23,6 +23,8 @@ export const answered = (answer: Written, change: (written: Written) => void = (
   return toComputers(page);
 };
 const { well, slow, paused, broken, away, rentOn, rentOff, moneyUsedUp, older } = ANSWERS;
+/** Somebody touches the button for all computers, and this becomes of it. */
+const pressed = (answer: Written, button: string, became: string, code?: string) => (around: Around) => { const page = answered(answer)(around); page.machines!.becomes = { became, ...code && { code } }; page.press(button); return page; };
 const without = (...names: (keyof Written)[]) => (written: Written) => { for (const name of names) delete written[name]; };
 const eachGroup = (change: (group: Group) => void) => (written: Written) => written.groups.forEach(change);
 const eachRun = (change: (run: Group['runs'][number]) => void) => (written: Written) => [...written.groups, ...written.rented ? [written.rented] : []].flatMap(({ runs }) => runs).forEach(change);
@@ -50,57 +52,45 @@ function nothing(written: Written) {
 }
 
 /** Every state of the page that the new fields bring, for the gallery. */
-export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page; sketch?: (drawn: Drawn) => Drawn }> = {
-  ...Object.fromEntries(Object.entries<(around: Around) => Page>({
-    'computers-well': answered(well),
-    'computers-slow': answered(slow),
-    'computers-without-questions': (around) => toComputers(open(around, (given) => { given.waits = []; }, { written: today(slow, NOW) })),
-    'computers-each-job': (around) => { const page = answered(slow)(around); page.press('one-by-one'); return page; },
-    'computers-all-paused': answered(paused),
-    'computers-all-paused-by-program': answered(paused, (written) => { Object.assign(written.pause!, { by: 'program', until: null, running: 0 }); for (const one of written.groups) { one.runs = []; one.hidden.jobs = 0; if (one.used_cores !== null) Object.assign(one, { used_cores: 0.8, used_by_jobs: 0 }); for (const machine of one.computers) machine.state = 'free'; } }),
-    'computers-broken': answered(broken),
-    'computers-broken-otherwise': answered(broken, (written) => { Object.assign(written.state!, { why: 'of-a-new-kind', ends_by: 'project' }); written.unusual = []; }),
-    'computers-broken-paused': answered(paused, (written) => { written.state = { ...broken.state, since: clock('10:19') }; written.unusual = [{ ...broken.unusual[0], since: clock('10:19') }]; }),
-    'computers-away': answered(away),
-    'computers-cores-unknown': answered(well, eachGroup((one) => { one.used_cores = null; one.used_by_jobs = null; })),
-    'computers-pause-reaches-none': answered(well, (written) => { written.pause = { on: false, reaches: { computers: 6, hidden: 0 } }; }),
-    'computers-pause-reaches-one': answered(well, (written) => { written.pause = { on: false, reaches: { computers: 7, hidden: 1 } }; }),
-    'computers-rented-on': answered(rentOn),
-    'computers-rented-off': answered(rentOff),
-    'computers-money-used-up': answered(moneyUsedUp),
-    'computers-much': answered(slow, much),
-    'computers-nothing': answered(well, nothing),
-    'computers-anew-silent': answered(slow, () => {}, (page) => { page.machines!.since = clock('10:14'); }, clock('10:14')),
-    'computers-anew-looks-only': answered(slow, (written) => { written.may_steer = false; delete written.pause; }),
-    'computers-engine-before': answered(older),
-    'computers-without-state': answered(slow, without('state')),
-    'computers-without-standing': answered(slow, without('standing', 'standing_hidden')),
-    'computers-without-today': answered(slow, without('today')),
-    'computers-without-usual': answered(slow, (written) => { written.today!['usual_by_now'] = null; }),
-    'computers-without-pause': answered(slow, without('pause')),
-    'computers-without-cores': answered(slow, eachGroup((one) => { delete one.used_cores; })),
-    'computers-without-processors': answered(slow, eachGroup((one) => { delete one.processors; })),
-    'computers-without-cores-of-jobs': answered(slow, eachGroup((one) => { delete one.used_by_jobs; })),
-    'computers-without-ceiling': answered(slow, eachGroup((one) => { delete one.ceiling; })),
-    'computers-without-expected': answered(slow, eachRun((one) => { delete one.expected_seconds; })),
-    'computers-without-price': answered(slow, (written) => { delete written.rented!['price_hour']; }),
-    'computers-without-switched': answered(slow, (written) => { delete written.rented!['switched']; }),
-  }).map(([name, reach]) => [name, { who: HANNA, reach }])),
-  /** No field for this exists yet, and no word of it stands in the program. */
-  'sketch computer-mode': { who: HANNA, reach: answered(slow), sketch: withModes },
-};
-
-const el = (tag: string, look: string, children: (Drawn | string)[]): Drawn => ({ tag, look, children });
-/** Under the cores of each computer that is there, how much of it jobs may have now, and the way to the other mode. */
-function withModes(drawn: Drawn): Drawn {
-  let n = 0;
-  const walk = (one: Drawn | string): Drawn | string => {
-    if (typeof one === 'string') return one;
-    const children = one.children.map(walk);
-    if (!one.look.split(' ').includes('machine')) return { ...one, children };
-    const [says, turns] = n++ % 2 === 0 ? ['Full until Saturday', 'Share it'] : ['Shared', 'Make it full'];
-    const after = children.findLastIndex((child) => typeof child !== 'string' && /\b(parts|top)\b/.test(child.look)) + 1;
-    return { ...one, children: children.toSpliced(after, 0, el('div', 'top mode', [el('div', '', [el('p', 'small', [says!])]), el('button', 'btn sm', [turns!])])) };
-  };
-  return walk(drawn) as Drawn;
-}
+export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page }> = Object.fromEntries(Object.entries<(around: Around) => Page>({
+  'computers-well': answered(well),
+  'computers-slow': answered(slow),
+  'computers-without-questions': (around) => toComputers(open(around, (given) => { given.waits = []; }, { written: today(slow, NOW) })),
+  'computers-each-job': (around) => { const page = answered(slow)(around); page.press('one-by-one'); return page; },
+  'computers-all-paused': answered(paused),
+  'computers-pause-all': (around) => { const page = answered(slow)(around); page.press('Pause all'); return page; },
+  'computers-pause-all-under-way': pressed(slow, 'Pause all', 'under-way'),
+  'computers-pause-all-unknown': pressed(slow, 'Pause all', 'nobody-knows'),
+  'computers-pause-all-lapsed': pressed(slow, 'Pause all', 'lapsed'),
+  'computers-pause-all-taken': pressed(slow, 'Pause all', 'taken'),
+  'computers-pause-all-refused': pressed(slow, 'Pause all', 'turned-down', 'may-not-steer'),
+  'computers-resume-all-under-way': pressed(paused, 'Resume all', 'under-way'),
+  'computers-all-paused-by-program': answered(paused, (written) => { Object.assign(written.pause!, { by: 'program', until: null, running: 0 }); for (const one of written.groups) { one.runs = []; one.hidden.jobs = 0; if (one.used_cores !== null) Object.assign(one, { used_cores: 0.8, used_by_jobs: 0 }); for (const machine of one.computers) machine.state = 'free'; } }),
+  'computers-broken': answered(broken),
+  'computers-broken-otherwise': answered(broken, (written) => { Object.assign(written.state!, { why: 'of-a-new-kind', ends_by: 'project' }); written.unusual = [{ what: 'of-a-new-kind', computer: 'Anvil', since: null, ends: null, who: null, why: null }]; }),
+  'computers-broken-paused': answered(paused, (written) => { written.state = { ...broken.state, since: clock('10:19') }; written.unusual = [{ ...broken.unusual[0], since: clock('10:19') }]; }),
+  'computers-away': answered(away),
+  'computers-cores-unknown': answered(well, eachGroup((one) => { one.used_cores = null; one.used_by_jobs = null; })),
+  'computers-pause-reaches-none': answered(well, (written) => { written.pause = { on: false, reaches: { computers: 6, hidden: 0 } }; }),
+  'computers-pause-reaches-one': answered(well, (written) => { written.pause = { on: false, reaches: { computers: 7, hidden: 1 } }; }),
+  'computers-rented-on': answered(rentOn),
+  'computers-rented-off': answered(rentOff),
+  'computers-money-used-up': answered(moneyUsedUp),
+  'computers-much': answered(slow, much),
+  'computers-nothing': answered(well, nothing),
+  'computers-anew-silent': answered(slow, () => {}, (page) => { page.machines!.since = clock('10:14'); }, clock('10:14')),
+  'computers-anew-looks-only': answered(slow, (written) => { written.may_steer = false; delete written.pause; }),
+  'computers-engine-before': answered(older),
+  'computers-without-state': answered(slow, without('state')),
+  'computers-without-standing': answered(slow, without('standing', 'standing_hidden')),
+  'computers-without-today': answered(slow, without('today')),
+  'computers-without-usual': answered(slow, (written) => { written.today!['usual_by_now'] = null; }),
+  'computers-without-pause': answered(slow, without('pause')),
+  'computers-without-cores': answered(slow, eachGroup((one) => { delete one.used_cores; })),
+  'computers-without-processors': answered(slow, eachGroup((one) => { delete one.processors; })),
+  'computers-without-cores-of-jobs': answered(slow, eachGroup((one) => { delete one.used_by_jobs; })),
+  'computers-without-ceiling': answered(slow, eachGroup((one) => { delete one.ceiling; })),
+  'computers-without-expected': answered(slow, eachRun((one) => { delete one.expected_seconds; })),
+  'computers-without-price': answered(slow, (written) => { delete written.rented!['price_hour']; }),
+  'computers-without-switched': answered(slow, (written) => { delete written.rented!['switched']; }),
+}).map(([name, reach]) => [name, { who: HANNA, reach }]));

@@ -18,7 +18,7 @@ export type Unusual = { what: string | null; computer: string | null; since: str
 /** Jobs that wait for the same reason. `on` is null when it is no single computer. */
 export type Still = { project: string | null; count: number; why: string | null; since: string | null; ends: string | null; on: string | null; needs: number | null; free: number | null; ceiling: number | null };
 /** How all of it stands, in one word, and why. */
-export type Whole = { is: string; why: string | null; since: string | null; doneAbout: string | null; ends: string | null };
+export type Whole = { is: string; why: string | null; since: string | null; doneAbout: string | null; ends: string | null; /** Since when the oldest of all that waits has waited, hidden ones too. */ waitingSince: string | null };
 export type Today = { since: string | null; jobs: number; byProject: readonly { project: string | null; jobs: number }[]; unseen: number; usual: number | null };
 /** The pause of everything. `stops`: how many computers it stops that may not be named here. */
 export type Pause = { on: boolean; by: string | null; since: string | null; until: string | null; running: number | null; stops: number };
@@ -28,9 +28,9 @@ export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
 
-export type Act = { do: 'pause' | 'resume'; group: string } | { do: 'rent-on' | 'rent-off' };
+export type Act = { do: 'pause' | 'resume'; group: string } | { do: 'pause-all' | 'resume-all' } | { do: 'rent-on' | 'rent-off' };
 /** Two acts about the same thing: the later one takes the place of the earlier. */
-export const aboutOf = (act: Act) => ('group' in act ? `group ${act.group}` : 'renting');
+export const aboutOf = (act: Act) => ('group' in act ? `group ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
 
 const PERSON = 'person';
 /** Several people may take out one computer each. Then the whole group stands still, though no single pause holds it. Where a computer may not be named nobody can tell, and each word stays about the ones it names. */
@@ -46,6 +46,7 @@ export const isOut = (held: readonly Held[], name: string | null) => held.some((
 const named = ({ groups }: Standing, name: string) => groups.filter((one) => one.name === name);
 /** Whether this answer shows that the act has happened. Renting that nobody speaks of is off. */
 export function isShown(standing: Standing, act: Act): boolean {
+  if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause?.on === (act.do === 'pause-all');
   if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
   const mine = named(standing, act.group);
   return mine.length > 0 && mine.every(({ held }) => held !== null && (act.do === 'pause' ? isPaused(held) : !held.some(({ by }) => by === PERSON)));
@@ -57,9 +58,11 @@ export const PROGRAM_HOLDS = 'program-holds';
 /** Why a person cannot ask for this now, by the last thing that Engine Room said, or null when they can. */
 export function whyNotNow(standing: Standing, act: Act): 'may-not-steer' | 'unknown-group' | 'not-offered' | typeof PROGRAM_HOLDS | null {
   if (standing.maySteer !== true) return 'may-not-steer';
+  if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause === null ? 'not-offered' : null;
   if (!('group' in act)) return typeof standing.rented?.on === 'boolean' ? null : 'not-offered';
   const mine = named(standing, act.group);
   if (mine.length === 0) return 'unknown-group';
-  if (isOption(act.group) || mine.some(({ held }) => held === null)) return 'not-offered';
+  /** While everything is paused one pause cannot be told from another. */
+  if (standing.pause?.on === true || isOption(act.group) || mine.some(({ held }) => held === null)) return 'not-offered';
   return act.do === 'resume' && mine.some(({ held }) => held?.some(({ by }) => by !== PERSON)) ? PROGRAM_HOLDS : null;
 }

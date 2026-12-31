@@ -10,6 +10,8 @@ export type Command = { program: string; given: readonly string[] };
 const wordsOf = (act: Act) => { switch (act.do) {
   case 'pause': return ['out', act.group];
   case 'resume': return ['in', act.group];
+  case 'pause-all': return ['pause'];
+  case 'resume-all': return ['go', 'on'];
   case 'rent-on': return ['rent', 'on'];
   case 'rent-off': return ['rent', 'off'];
 } };

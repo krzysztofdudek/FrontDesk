@@ -8,7 +8,7 @@ const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMomen
 const IS = may((value) => typeof value === 'boolean');
 /** What a desk of a version before this one does not say. */
 const LATER = {
-  whole: may(has({ is: isText, why: TEXT, since: AT, doneAbout: AT, ends: TEXT })), unseenStill: may(isCount),
+  whole: may(has({ is: isText, why: TEXT, since: AT, doneAbout: AT, ends: TEXT, waitingSince: may(isMoment) })), unseenStill: may(isCount),
   still: may(listOf(has({ project: TEXT, count: isCount, why: TEXT, since: AT, ends: TEXT, on: TEXT, needs: NUMBER, free: NUMBER, ceiling: NUMBER }))),
   today: may(has({ since: AT, jobs: isCount, byProject: listOf(has({ project: TEXT, jobs: isCount })), unseen: isCount, usual: NUMBER })),
   pause: may(has({ on: IS, by: TEXT, since: AT, until: AT, running: NUMBER, stops: isCount })),
@@ -24,7 +24,7 @@ const STANDING = has({
 });
 const SAID = has({ said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, became: isText, code: TEXT })) });
 
-export const aboutOf = (group) => group === null ? 'renting' : `group ${group}`;
+export const aboutOf = (what, group = null) => group !== null ? `group ${group}` : what.endsWith('-all') ? 'everything' : 'renting';
 /** The rooms that show something of the computers. */
 const SHOWN_IN = ['more', 'computers'];
 export const isWatched = ({ place, given, homeFirst }) => !homeFirst && given?.computers === true && SHOWN_IN.includes(place);
@@ -34,16 +34,17 @@ export const isThere = ({ given }, place) => place !== 'computers' || given?.com
 
 /** Asks the desk now, and not only in its next round. */
 export const asks = (state) => isWatched(state) ? want(state, { want: 'computers', what: {} }) : state;
-const order = (state, what, group = null) => own(state.steering, aboutOf(group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group } } });
+const order = (state, what, group = null) => own(state.steering, aboutOf(what, group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(what, group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group } } });
 export const acts = {
   pause: (state, group) => order(state, 'pause', group), resume: (state, group) => order(state, 'resume', group),
+  'pause-all': (state) => order(state, 'pause-all'), 'resume-all': (state) => order(state, 'resume-all'),
   rent: (state, to) => ['on', 'off'].includes(to) ? order(state, `rent-${to}`) : state,
   'one-by-one': (state) => ({ ...state, oneByOne: state.oneByOne !== true }),
   'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
 };
 /** Nothing here knows how the computers stand, so nothing of the page speaks of them. */
 export const gone = (state) => ({ ...state, computers: null, steering: {}, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
-const ended = (state, { do: what, group = null }) => what === undefined ? state : { ...state, steering: put(state.steering, aboutOf(group)) };
+const ended = (state, { do: what, group = null }) => what === undefined ? state : { ...state, steering: put(state.steering, aboutOf(what, group)) };
 export const events = {
   /** The desk has answered. Whatever became of an order stands in what it says. */
   computers: (state, { given, of }) => given === null ? gone(state) : { ...ended(state, of), computers: { ...SAID(given) ? given : { said: 'strange', code: null, standing: null, orders: [], silent: false }, heard: state.at } },

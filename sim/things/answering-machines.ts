@@ -1,5 +1,5 @@
 import { present } from '../../src/computers/domain/present.ts';
-import { PROGRAM_HOLDS, type Act } from '../../src/computers/domain/standing.ts';
+import { aboutOf, PROGRAM_HOLDS, type Act } from '../../src/computers/domain/standing.ts';
 import { readStatus } from '../../src/computers/forms/status.ts';
 import { happens, type Written } from './engine-room.ts';
 
@@ -21,7 +21,8 @@ export function makeMachines(written: Written, now: () => string) {
       if (what.do === 'seen') return null;
       if (what.do) {
         const group = what.group ?? null;
-        machines.orders = machines.orders.filter((one) => one.group !== group);
+        const about = aboutOf({ do: what.do, ...group === null ? {} : { group } } as Act);
+        machines.orders = machines.orders.filter((one) => aboutOf({ do: one.do, ...one.group === null ? {} : { group: one.group } } as Act) !== about);
         const holds = what.do === 'resume' && machines.written.groups.some(({ name, held }) => name === group && held?.some(({ by }) => by === 'program'));
         const becomes = machines.becomes ?? (holds ? { became: 'turned-down', code: PROGRAM_HOLDS } : null);
         if (becomes) machines.orders.push({ do: what.do, group, code: null, ...becomes });

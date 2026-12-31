@@ -19,7 +19,7 @@ export const computers = {
 export const brief = { ended: 'Connection ended', newer: 'Newer version than this page', refused: 'They say nothing to this page', never: 'Engine Room does not answer' };
 
 export const stands = {
-  free: 'Free', works: 'Working', nothing: 'Nothing runs here.', paused: 'Paused. What is running will finish. Nothing new starts.',
+  here: 'Computers here', free: 'Free', works: 'Working', nothing: 'Nothing runs here.', paused: 'Paused. What is running will finish. Nothing new starts.',
   heldUntil: 'No new work until {time}.', held: 'No new work for now.', why: '“{why}”',
   silent: 'Silent since {time}. It may be asleep.', silentNow: 'Silent. It may be asleep.', asleep: 'Asleep since {time}.', asleepNow: 'Asleep.', silentOne: '{computer} is silent.', asleepOne: '{computer} is asleep.', unsaidOne: 'Engine Room does not say how {computer} stands.',
   outOne: '{computer} is paused. What is running there will finish.', heldOne: '{computer} gets no new work for now.', heldOneUntil: '{computer} gets no new work until {time}.',
@@ -28,8 +28,21 @@ export const stands = {
 };
 /** How many cores are in use. The last three stand beside their piece of the bar. */
 export const cores = {
-  ofAll: '{used} of {n} cores in use.', used: { one: '1 core in use.', many: '{n} cores in use.' }, unknown: 'Nobody knows how many cores are in use.',
+  ofAll: '{used} of {n} cores in use.', used: { one: '1 core in use.', many: '{n} cores in use.' }, unknown: 'Cores in use: not known.',
   jobs: 'Jobs {n}', jobsMost: 'Jobs {n}, at most {most}', other: 'Other work {n}', all: 'In use {n}', free: 'Free {n}',
+};
+/** What became of a pause or a resume of all computers. */
+export const everything = {
+  'pause-all': {
+    'under-way': 'Asking all computers to pause…', 'nobody-knows': 'Cannot tell whether all computers paused. The page asks again for a minute.',
+    lapsed: 'The computers did not answer within a minute, so the request to pause all of them has ended. Nothing more will happen from it.',
+    taken: 'Engine Room says that all computers are paused, though what stands above does not show it.', refused: 'Engine Room did not pause all computers: “{code}”.',
+  },
+  'resume-all': {
+    'under-way': 'Asking all computers to go on…', 'nobody-knows': 'Cannot tell whether all computers go on. The page asks again for a minute.',
+    lapsed: 'The computers did not answer within a minute, so the request to resume all of them has ended. Nothing more will happen from it.',
+    taken: 'Engine Room says that all computers go on, though what stands above does not show it.', refused: 'Engine Room did not resume all computers: “{code}”.',
+  },
 };
 /** Computers that are away: one quiet line, and no alarm. */
 export const away = {
@@ -62,36 +75,36 @@ export const refusals = {
 export const whole = {
   well: 'All is well.', slow: 'Work waits longer than usual, because {because}.', slowOther: 'Work waits longer than usual, for another reason.',
   paused: 'Everything is paused.', pausedSince: 'Everything is paused since {time}.', pausedBy: { person: 'Paused by you.', program: 'Paused by a program.' }, pausedBySince: { person: 'Paused by you since {time}.', program: 'Paused by a program since {time}.' },
-  broken: 'Something is broken.', brokenSince: 'Something has been broken since {time}.', brokenOther: 'It is broken for another reason.',
+  broken: 'Something is broken.', brokenSince: 'Something has been broken since {time}.', brokenOther: 'What Engine Room says of it stands below.', slower: 'Work goes on here, only slower.',
   then: { well: 'All was well at {time}.', slow: 'Work waited longer than usual at {time}.', paused: 'Everything was paused at {time}.', broken: 'Something was broken at {time}.' },
   waits: { one: '1 job waits.', many: '{n} jobs wait.' }, waitsSince: { one: '1 job waits, since {time}.', many: '{n} jobs wait, the first since {time}.' }, waitsSome: '{n} jobs wait, the first of those named here since {time}.', nothing: 'No job waits.',
   done: 'Probably done about {time}.', runs: { one: '1 job still runs and will finish.', many: '{n} jobs still run and will finish.' }, noneRuns: 'No job runs any more.',
   until: 'New work starts again at {time}.', untilYou: 'Nothing new starts until you resume it.',
   ends: { 'by-itself': 'It passes by itself.', person: 'It needs you.', project: 'Its project has to change something.' }, told: 'It needs you: below stands what to give to an agent.',
-  pauseAll: 'Pause all', resumeAll: 'Resume all', does: 'Running work finishes, and nothing new starts.', stops: { one: 'It also stops a computer of another area.', many: 'It also stops {n} computers of another area.' },
+  pauseAll: 'Pause all', resumeAll: 'Resume all', does: 'Running work finishes, and nothing new starts.', stops: { one: 'This also pauses a computer of another area.', many: 'This also pauses {n} computers of another area.' },
 };
 /** Why work waits longer than usual. */
 export const because = {
-  ceiling: 'jobs already have all the cores that they may have', cores: 'no computer has enough free cores', 'busy-beside': 'other work takes the cores', 'short-memory': 'memory is low', memory: 'memory is low', silent: 'a computer is silent', out: 'a computer is paused', 'gpu-busy': 'the graphics card is busy',
+  ceiling: 'jobs already have all the cores that they may have', reserved: 'running jobs have the free cores', cores: 'no computer has enough free cores', 'busy-beside': 'other work takes the cores', 'short-memory': 'memory is low', memory: 'memory is low', silent: 'a computer is silent', out: 'a computer is paused', 'gpu-busy': 'the graphics card is busy',
   'kept-off': 'a project keeps off a computer for now', 't3-late': 'T3 answers late and nothing new starts meanwhile', 'rent-not-named': 'a project’s settings do not allow rented computers', 'money-used-up': 'the money for renting is used up', paused: 'everything is paused',
 };
 /** Jobs that stand still for one reason. */
 export const still = {
-  title: 'What stands still', none: 'Nothing stands still.', jobs: { one: '1 job of {project}', many: '{n} jobs of {project}' }, nameless: { one: '1 job without a project', many: '{n} jobs without a project' },
-  since: { one: 'Since {time}.', many: 'The first since {time}.' }, each: { one: 'Show the job', many: 'Show the {n} jobs one by one' }, person: 'You can change that.', project: 'The project can change that.', several: 'On several computers: {cause}.', other: 'Another reason.',
+  title: 'What waits', none: 'Nothing is held up.', jobs: { one: '1 job of {project}', many: '{n} jobs of {project}' }, nameless: { one: '1 job without a project', many: '{n} jobs without a project' },
+  since: { one: 'Since {time}.', many: 'The first since {time}.' }, each: { one: 'Show the job', many: 'Show the {n} jobs one by one' }, hide: { one: 'Hide the job', many: 'Hide the {n} jobs' }, person: 'You can change that.', project: 'The project can change that.', several: 'On several computers: {cause}.', other: 'The reason is not known.', reserved: 'Running jobs have the free cores and may take them again.',
   ceiling: 'Jobs already have all the cores that they may have.', ceilingOn: 'Jobs already have all the cores that they may have on {computer}.',
   ceilingAll: { one: 'Cores are free on {computer}, but all jobs together may have only {ceiling} there, and this one needs {needs}.', many: 'Cores are free on {computer}, but all jobs together may have only {ceiling} there, and each of these needs {needs}.' },
   cores: 'No computer has room now.', needs: { one: 'It needs {needs} cores, and no computer can give it so many now.', many: 'Each needs {needs} cores, and no computer can give it so many now.' },
   room: { one: '{computer} can give {free} to jobs, and this one needs {needs}.', many: '{computer} can give {free} to jobs, and each of these needs {needs}.' }, free: { one: '1 more core', many: '{n} more cores' }, noneFree: '{computer} can give no more cores to jobs now.',
   paused: 'Everything is paused.', keptOff: 'The project keeps off a computer for now.', keptOffOn: 'The project keeps off {computer} for now.', t3: 'T3 answers late, and nothing new starts until it is quick again.', silentOn: 'Only {computer} can take it, and it does not answer now.',
-  rentNotNamed: 'A rented computer could do it, but the project’s settings do not allow that.', moneyUsedUp: 'A rented computer could do it, but the money for renting is used up.',
+  rentNotNamed: 'A rented computer could do it, but the project’s settings do not allow that.', moneyUsedUp: 'The money for renting is used up. Work goes on here, only slower.',
 };
 export const today = {
   title: 'Today', jobs: { one: '1 job', many: '{count} jobs' }, none: 'No job yet', more: '{jobs}, more than usual', fewer: '{jobs}, fewer than usual', same: '{jobs}, about as many as usual', usual: 'By this hour it is usually about {count}.',
   of: '{project}\u00a0{count}', others: '{count} of other projects', unseen: '{count} without a name here', since: 'Counted since {time}.',
 };
 export const jobs = {
-  named: '{project}: {title}', on: '{computer}, ', ofAbout: '{minutes} of about {of} min', minutes: '{minutes} min', oldest: '{n} jobs, the oldest {minutes} min', count: '{n} jobs', starts: 'starting', certain: 'It can run only on {computer}.', justOne: 'It can run only on one computer.',
+  named: '{project}: {title}', on: '{computer}, ', ofAbout: '{minutes} of about {of} min', minutes: '{minutes} min', longer: '{minutes} min, longer than usual', oldest: '{n} jobs, the oldest {minutes} min', count: '{n} jobs', starts: 'starting', certain: 'It can run only on {computer}.', justOne: 'It can run only on one computer.',
   waits: 'Waits for a computer', nothingWaits: 'Nothing waits.', nothingWaited: 'Nothing waited then.', since: 'Since {time}.', memory: 'It waits for free memory.', memoryOn: 'It waits for free memory on {computer}.', ahead: '{n} ahead of it.', startsAbout: 'Probably starts about {time}.',
 };
 export const why = {
@@ -118,7 +131,7 @@ export const cause = {
 };
 export const rented = {
   title: 'Rented computers', on: 'Rents when nothing here is free', off: 'Rents nothing', control: 'Rent computers',
-  work: { one: '1 works now.', many: '{n} work now.' }, none: 'None works now.', ends: { one: '1 is finishing its work, then it goes back.', many: '{n} are finishing their work, then they go back.' }, nothing: 'Nothing is being spent.',
+  work: { one: '1 rented computer works now.', many: '{n} rented computers work now.' }, stopped: 'Nothing can be rented since {time}.', stoppedNow: 'Nothing can be rented.', none: 'None works now.', ends: { one: '1 is finishing its work, then it goes back.', many: '{n} are finishing their work, then they go back.' }, nothing: 'Nothing is being spent.',
   spentOfDay: 'Today {today} of {day}, this month {month} of {limit}.', spent: 'Today {today}, this month {month} of {limit}.', spentOfDayNoLimit: 'Today {today} of {day}, this month {month}.', spentNoLimit: 'Today {today}, this month {month}.', price: { one: 'It costs {price} an hour.', many: 'Together they cost {price} an hour.' }, since: { on: 'On since {time}.', off: 'Off since {time}.' }, sinceBy: { on: { person: 'On since {time}, switched by you.', program: 'On since {time}, switched by a program.' }, off: { person: 'Off since {time}, switched by you.', program: 'Off since {time}, switched by a program.' } },
   lasts: 'At this rate the money lasts until {time}.',
   unsaid: 'Engine Room does not say whether computers are rented.', month: 'This month’s money for renting is used up. A higher limit is a question that will come here.',

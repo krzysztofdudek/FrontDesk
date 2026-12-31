@@ -1,4 +1,4 @@
-import type { Device, Drawn, Page } from '../page.ts';
+import type { Device, Page } from '../page.ts';
 import type { Answer, Given, Item, SentText } from '../things/given.ts';
 import { ANEW } from './computers-anew.ts';
 import { COMPUTERS } from './computers-states.ts';
@@ -10,7 +10,7 @@ import { go, open, opening, type Around, type Who } from './hanna-page.ts';
 
 export { MARKS };
 /** Every state of the six screens that docs/prototype.html shows, by its name there, and the moves that lead to it. */
-export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page; /** What the program cannot do yet, put into what it draws. */ sketch?: (drawn: Drawn) => Drawn };
+export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page };
 
 const hanna = ({ who }: Around) => who === 'hanna';
 const other = (around: Around) => hanna(around) ? 'Omar Lind' : 'Hanna Wilk';
