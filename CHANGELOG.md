@@ -18,6 +18,7 @@
 - Waiting jobs stand in groups by project, each with one reason.
 - "Today" says how many jobs ran, of which projects, and whether that is more than usual.
 - Rented computers show what they cost an hour, and by whom and since when renting was switched.
+- A computer says when its settings give jobs no cores, and until when.
 
 ### Changed
 - The bar of a computer shows jobs, other work and free cores. With an Engine Room that tells less, it shows used and free cores.

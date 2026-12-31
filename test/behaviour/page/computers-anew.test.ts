@@ -243,7 +243,7 @@ test('a code that says something of a computer and of renting is told by who can
   assert.equal(line('project'), 'It needs a graphics card, and no rented computer has one.');
   assert.equal(line('person'), 'On several computers: no graphics card. You can change that.');
 });
-test('#computers-slow: a reason of renting names none of the computers here, also where the page knows of one alone', () => {
+test('a reason of renting names none of the computers here, also where the page knows of one alone', () => {
   const alone = (why: string, ends: string) => answered(ANSWERS.slow, (one) => { one.groups.splice(1); one.groups[0]!.computers.splice(1); one.groups[0]!.hidden.computers = 0; one.standing = [{ project: 'x', count: 2, why, since: null, ends_by: ends, on: null, needs_cores: null, free_cores: null, ceiling: null }]; })(HANNA);
   assert.equal(after(alone('lacks', 'by-itself'), '2 jobs of x'), 'Anvil: a program is missing or too old.');
   assert.equal(after(alone('lacks', 'project'), '2 jobs of x'), 'The reason is not known.');
@@ -263,7 +263,7 @@ test('#computers-no-jobs: a computer whose settings give jobs no cores says unti
   says(late, 'No jobs run here for now.');
   saysNot(answered(ANSWERS.well, (one) => { for (const machine of one.groups[0]!.computers) Object.assign(machine, { state: 'silent', since: null, no_cores: { until: null } }); })(HANNA), 'No jobs run');
 });
-test('#computers-anew-looks-only: who may not pause hears of a pause of everything by its end alone', () => {
+test('who may not pause hears of a pause of everything by its end alone', () => {
   const told = (until: string | null) => answered(ANSWERS.well, (one) => { one.may_steer = false; delete one.pause; Object.assign(one.state!, { is: 'broken', paused: { until } }); })(HANNA);
   assert.ok(told(null).says('Everything is paused.'));
   saysNot(told(null), 'until you resume', 'still run', 'New work starts again');
