@@ -219,13 +219,21 @@ function spentOf({ today, ofDay, month, ofMonth, currency }) {
   ].map((line) => el('small', '', line));
 }
 const switchedOf = ({ on, by, since }, now) => { const name = on ? 'on' : 'off'; return say(own(rented.sinceBy[name], by) ?? rented.since[name], { time: atOf(since, now) }); };
+/** Those that are there cost money, busy or not. */
+function workOf({ on, works, there, price }) {
+  if (works === null) return null;
+  if (there !== null && there !== works) return say(rented.here, { n: there, working: plain(works === 0 ? rented.working.none : works === 1 ? rented.working.one : rented.working.many, { n: works }) });
+  if (on === false) return works > 0 ? say(rented.ends, { n: works }) : price ? null : [rented.nothing];
+  return works > 0 ? say(rented.work, { n: works }) : [rented.none];
+}
+const priceOf = ({ there, price }) => { const hour = moneyIn(price.currency)(price.hour); return there === null || there === 0 ? say(rented.priceOfAll, { price: hour }) : say(rented.price, { n: there, price: hour }); };
 function rentBlock(one, now) {
   const { on, stopped, works, spent, noMore: code, price, switched, lasts, control, order, runs, unseen } = one;
-  const work = works === null ? null : on === false ? works > 0 ? say(rented.ends, { n: works }) : [rented.nothing] : works > 0 ? say(rented.work, { n: works }) : [rented.none];
+  const work = workOf(one);
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
     div('row high', [
-      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? spentOf(spent) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', say(rented.price, { n: works ?? 2, price: moneyIn(price.currency)(price.hour) })) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
+      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? spentOf(spent) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
     order ? div('cg', [orderNote(order)]) : null, list,

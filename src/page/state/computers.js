@@ -19,7 +19,7 @@ const STANDING = has({
   at: isMoment, unseenWaiting: isCount,
   groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }), usage: USAGE })),
   waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER })) })),
-  rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
+  rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), there: NUMBER, priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
 });
 const SAID = has({ said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, became: isText, code: TEXT })) });

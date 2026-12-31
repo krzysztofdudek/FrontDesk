@@ -117,12 +117,12 @@ function roomSeen({ why, reasons }) {
 }
 function rentSeen(state, { rented, at, maySteer, unusual }, now) {
   if (rented === null) return null;
-  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, whyNotMore, runs, unseen, priceHour = null, switched = null } = rented;
+  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null } = rented;
   const [isOn, order] = [on === true, orderSeen(state, 'renting')];
   const stopped = unusual.find(({ what }) => what === 'renting-stopped') ?? null;
   const isMonth = whyNotMore === 'money-of-the-month';
   return {
-    on, stopped: stopped && { since: stopped.since }, works, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency }, isMonth: isOn && isMonth, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    on, stopped: stopped && { since: stopped.since }, works, there, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency }, isMonth: isOn && isMonth, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }

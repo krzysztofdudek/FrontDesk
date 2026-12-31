@@ -202,3 +202,14 @@ test('why no rented computer takes a job is told at the top and in the group, an
     if (why) says(page, 'Work waits longer than usual, because rented computers may not take this work.');
   }
 });
+test('rented computers that are there are told apart from those that work, and the price is that of all that are there', () => {
+  const rent = (more: Record<string, unknown>) => well((one) => { Object.assign(one.rented!, { price_hour: 1.2, runs: [], ...more }); });
+  says(rent({ works: 1, computers: 2 }), '2 rented computers are here, 1 works now.', 'Together they cost $1.20 an hour.');
+  says(rent({ works: 0, computers: 1 }), '1 rented computer is here, none works now.', 'It costs $1.20 an hour.');
+  says(rent({ works: 2, computers: 3 }), '3 rented computers are here, 2 work now.');
+  says(rent({ works: 1, computers: 1 }), '1 rented computer works now.', 'It costs $1.20 an hour.');
+  const older = rent({ works: 1, computers: undefined });
+  says(older, '1 rented computer works now.', 'The rented ones cost $1.20 an hour.');
+  for (const computers of [undefined, 0, 2]) saysNot(rent({ on: false, works: 0, computers }), 'Nothing is being spent.');
+  says(rent({ on: false, works: 0, computers: 0, price_hour: 0 }), 'Nothing is being spent.');
+});

@@ -48,7 +48,7 @@ const switched = (one: unknown) => { const said = one as Said; return anObject(o
 const rented = (one: Said): Rented => ({
   on: typeof one['on'] === 'boolean' ? one['on'] : null, works: number(one['works']), today: number(one['spent_today']), ofDay: number(one['limit_day']), month: number(one['spent_month']), ofMonth: number(one['limit_month']),
   currency: text(one['currency']), endsAt: moment(one['ends_at']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
-  priceHour: number(one['price_hour']), switched: switched(one['switched']),
+  there: count(one['computers']), priceHour: number(one['price_hour']), switched: switched(one['switched']),
 });
 const standing = (one: Said): Standing => ({
   at: moment(one['at']) as string, maySteer: one['may_steer'] === true, groups: groups(one['groups']), waiting: waiting(one['waiting']), unseenWaiting: one['waiting_hidden'] as number,
