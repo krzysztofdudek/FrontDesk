@@ -139,9 +139,14 @@ function whyOf({ why: code, on }) {
   return !nameless ? [wordsOf(why, code)].flat() : on === null ? [nameless] : say(named, { computer: on });
 }
 const roomOf = ({ on, needs, free }) => say(free === 0 ? room.none : room.some, { computer: nameOf(on), free: plain(still.free, { n: free }), needs });
+/** A reason of `neverRented` that has no words here says nothing in a row. */
+function notRentedOf({ neverRented: never = null, notRented: code }) {
+  if (never !== null) return own(notRented, never) ? [notRented[never]] : null;
+  return code === null ? null : [wordsOf(notRented, code)].flat();
+}
 function waitingRow(one, key, now) {
-  const { since, ahead, notRented: whyNot, causes, room: missing, startsAbout } = one;
-  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), whyNot === null ? null : [wordsOf(notRented, whyNot)].flat()]);
+  const { since, ahead, causes, room: missing, startsAbout } = one;
+  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
   return div('row', [div('gr', [
     b(titleOf(one)), small.length ? el('small', '', small) : null,
     causes ? el('small', '', spaced([...causes.first.map(causeOf), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
@@ -165,13 +170,16 @@ const roomFor = ({ on, needs, free, count: n }) => on !== null && needs !== null
 const STILL = {
   ceiling: ({ on, needs, ceiling, count: n }) => on === null ? [still.ceiling] : needs === null || ceiling === null ? say(still.ceilingOn, { computer: on }) : say(still.ceilingAll, { n, computer: on, ceiling, needs }),
   cores: (one) => roomFor(one) ?? [still.cores], 'busy-beside': roomFor, reserved: () => [still.reserved], 'kept-off': ({ on }) => on === null ? [still.keptOff] : say(still.keptOffOn, { computer: on }),
-  't3-late': () => [still.t3], 'card-says-no': () => [still.cardSaysNo], 'project-says-no': () => [still.projectSaysNo], 'money-used-up': () => [still.moneyUsedUp], silent: ({ on }) => on === null ? null : say(still.silentOn, { computer: on }),
+  't3-late': () => [still.t3], 'money-used-up': () => [still.moneyUsedUp], silent: ({ on }) => on === null ? null : say(still.silentOn, { computer: on }),
 };
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
 function stillWhy(one, only) {
   /** What ends a pause stands above, and so does that everything is paused. */
   if (one.why === 'paused') return null;
+  /** Two of these codes say something of a computer too. Why no rented one takes a job, the project can change, or for the card a person. */
+  const isOfRenting = one.ends === 'project' || one.why === 'card-says-no' || one.why === 'project-says-no';
+  if (isOfRenting && own(notRented, one.why)) return [notRented[one.why]];
   const says = own(STILL, one.why)?.(one);
   if (says) return says;
   const known = own(NAMELESS, one.why) ?? CAUSES.get(one.why);

@@ -58,8 +58,8 @@ type Holds = { by: string; why: string | null; until: string | null; whole?: tru
 function pausesAll(written: Written, on: boolean): boolean {
   const { pause } = written;
   if (!pause) return false;
-  /** One more pause says another end of the same one, and this one has none. */
-  if ((pause['on'] === true) === on) { if (on) written.pause = { ...pause, until: null }; return true; }
+  /** One more pause without an hour leaves the end of the one that runs. */
+  if ((pause['on'] === true) === on) return true;
   const reaches = pause['reaches'];
   const running = written.groups.reduce((all, { runs, hidden }) => all + runs.length + hidden.jobs, 0);
   written.pause = on ? { on, by: 'person', since: written.at, until: null, running, reaches } : { on, reaches };

@@ -4,7 +4,7 @@ export type Job = { project: string | null; title: string | null; on: string | n
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
 /** `since` is when the job was handed in, and not when what it waits for began. */
-export type Waiting = { project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
+export type Waiting = { project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; /** Why it goes to no rented computer where `notRented` has no code for it. */ neverRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
 /** `on`: only these of a group, none where they may not be named, and null for all of it. */
 export type Held = { by: string | null; why: string | null; until: string | null; on: readonly string[] | null };
 /** How many cores there are and what uses them. `used` is null when nobody knows it, and then no part of it is known either. */

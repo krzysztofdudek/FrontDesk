@@ -232,3 +232,14 @@ test('an open order for all computers stands once, also where Engine Room says n
   assert.ok(!page.says('Running work finishes'), 'the answer without the field has come');
   assert.equal(page.lines().filter((line) => line.startsWith('Cannot tell whether all computers paused')).length, 1);
 });
+test('the row of a job says why no rented computer takes it, by the field that came later where it stands', () => {
+  const rows = (more: Record<string, unknown>) => { const page = slow((one) => { one.waiting = [{ ...one.waiting[0]!, project: 'x', title: 'y', ...more }]; one.waiting_hidden = 0; }); page.press('one-by-one'); return after(page, 'x: y')!; };
+  for (const [more, words] of [[{ not_rented: 'project-says-no' }, 'This work cannot run on a rented computer.'], [{ not_rented: null, never_rented: 'card-says-no' }, 'Rented computers may not take this work.'], [{ not_rented: null, never_rented: 'gpu' }, 'It needs a graphics card, and no rented computer has one.']] as const) assert.ok(rows(more).includes(words), words);
+  const unknown = rows({ not_rented: null, never_rented: 'of-a-new-kind' });
+  assert.ok(!unknown.includes('rented') && !unknown.includes('of-a-new-kind'), unknown);
+});
+test('a code that says something of a computer and of renting is told by who can change it', () => {
+  const line = (ends: string) => after(slow((one) => { one.standing = [{ project: 'x', count: 2, why: 'gpu', since: null, ends_by: ends, on: null, needs_cores: null, free_cores: null, ceiling: null }]; }), '2 jobs of x');
+  assert.equal(line('project'), 'It needs a graphics card, and no rented computer has one.');
+  assert.equal(line('person'), 'On several computers: no graphics card. You can change that.');
+});

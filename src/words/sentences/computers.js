@@ -97,7 +97,7 @@ export const still = {
   cores: 'No computer has room now.', needs: { one: 'It needs {needs} cores, and no computer can give it so many now.', many: 'Each needs {needs} cores, and no computer can give it so many now.' },
   room: { one: '{computer} can give {free} to jobs, and this one needs {needs}.', many: '{computer} can give {free} to jobs, and each of these needs {needs}.' }, free: { one: '1 more core', many: '{n} more cores' }, noneFree: '{computer} can give no more cores to jobs now.',
   paused: 'Everything is paused.', keptOff: 'The project keeps off a computer for now.', keptOffOn: 'The project keeps off {computer} for now.', t3: 'T3 answers late, and nothing new starts until it is quick again.', silentOn: 'Only {computer} can take it, and it does not answer now.',
-  cardSaysNo: 'Rented computers may not take this work.', projectSaysNo: 'This work cannot run on a rented computer.', moneyUsedUp: 'The money for renting is used up.',
+  moneyUsedUp: 'The money for renting is used up.',
 };
 export const today = {
   title: 'Today', jobs: { one: '1 job', many: '{count} jobs' }, none: 'No job yet', more: '{jobs}, more than usual', fewer: '{jobs}, fewer than usual', same: '{jobs}, about as many as usual', usual: 'By this hour it is usually about {count}.',
@@ -138,7 +138,13 @@ export const rented = {
 };
 /** Why a job does not go to a rented computer. */
 export const notRented = {
-  'needs-a-mac': 'A Mac cannot be rented.', 'project-says-no': 'This project does not use rented computers.', 'too-large': 'It needs a larger computer than the rented ones.',
+  'needs-a-mac': 'A Mac cannot be rented.', 'project-says-no': 'This work cannot run on a rented computer.', 'too-large': 'It needs a larger computer than the rented ones.',
+  'card-says-no': 'Rented computers may not take this work.', 'queue-card-says-no': 'Rented computers may not take this work.',
+  'own-folder': 'It runs in its own folder, so it cannot run on a rented computer.', gpu: 'It needs a graphics card, and no rented computer has one.', 'needs-quiet': 'It needs a computer to itself, so it cannot run on a rented computer.',
+  'brings-packages': 'It brings its own packages, so it cannot run on a rented computer.', 'client-file': 'A client has one of its files too, so it cannot run on a rented computer.', 'not-compared': 'Nobody could check whether a client has its files, so it cannot run on a rented computer.',
+  'settings-unknown': 'Its settings cannot be read, so it cannot run on a rented computer.', 'older-version': 'An older Engine Room cannot send it to a rented computer.',
+  'lacks-there': 'A rented computer lacks a program that it needs.', 'not-prepared-there': 'A rented computer could not get ready for it.', 'lost-there': 'Two runs on rented computers ended without a result.',
+  'no-docker-there': 'Docker did not work on three rented computers.', 'came-in-vain': 'Two rented computers came for it and could not run it.',
 };
 /** Why no more computers are rented. */
 export const noMore = {

@@ -65,7 +65,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     orders.set(about, order);
     /** Everything may have been paused while it waited. */
     if ('group' in order.act && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
-    /** A program may have taken it since somebody looked, and somebody may have paused everything: a second pause would take away the hour at which the first one ends. */
+    /** A program may have taken it since somebody looked, and somebody may have paused everything: a pause that holds is not said again, and "Resume all" ends no pause that nobody here saw. */
     if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all') {
       const before = await reads();
       if (orders.get(about) !== order) return;

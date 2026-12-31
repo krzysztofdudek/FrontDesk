@@ -128,11 +128,11 @@ for (const [side, make] of [['simulated', heardBy], ['real', played]] as const) 
     assert.equal(await (await make('silent')()).act({ do: 'pause-all' }), 'could not ask');
   });
 }
-test('simulated engine-room: one more pause says another end of the same pause, as the real queue does', async () => {
+test('simulated engine-room: one more pause without an hour leaves the end of the one that runs, as the real queue does', async () => {
   const room = makeRoom(await offering(true)());
   Object.assign(room.written.pause!, { since: '2027-04-14T08:00:00Z', until: '2027-04-14T18:00:00Z' });
   assert.equal(await invented(room).act({ do: 'pause-all' }), 'done');
-  assert.deepEqual([room.written.pause!['since'], room.written.pause!['until']], ['2027-04-14T08:00:00Z', null]);
+  assert.deepEqual([room.written.pause!['since'], room.written.pause!['until']], ['2027-04-14T08:00:00Z', '2027-04-14T18:00:00Z']);
 });
 test('simulated engine-room: the refusal of a computer that does not keep the queue is that of one that may not steer', async () => {
   const aside = 'lease: only somebody at the computer that keeps the queue can say this. Type it there. Nothing changed\n';
