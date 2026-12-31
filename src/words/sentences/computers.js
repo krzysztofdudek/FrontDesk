@@ -79,7 +79,7 @@ export const whole = {
   then: { well: 'All was well at {time}.', slow: 'Work waited longer than usual at {time}.', paused: 'Everything was paused at {time}.', broken: 'Something was broken at {time}.' },
   waits: { one: '1 job waits.', many: '{n} jobs wait.' }, waitsSince: { one: '1 job waits, since {time}.', many: '{n} jobs wait, the first since {time}.' }, waitsSome: '{n} jobs wait, the first of those named here since {time}.', nothing: 'No job waits.',
   done: 'Probably done about {time}.', runs: { one: '1 job still runs and will finish.', many: '{n} jobs still run and will finish.' }, noneRuns: 'No job runs any more.',
-  until: 'New work starts again at {time}.', untilYou: 'Nothing new starts until you resume it.',
+  until: 'New work starts again at {time}.', untilYou: 'Nothing new starts until you resume it.', ended: 'It should have ended at {time}.',
   ends: { 'by-itself': 'It passes by itself.', person: 'It needs you.', project: 'Its project has to change something.' }, told: 'It needs you: below stands what to give to an agent.',
   pauseAll: 'Pause all', resumeAll: 'Resume all', does: 'Running work finishes, and nothing new starts.', stops: { one: 'This also pauses a computer of another area.', many: 'This also pauses {n} computers of another area.' },
 };

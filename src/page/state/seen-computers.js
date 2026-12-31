@@ -160,7 +160,7 @@ function wholeSeen(state, { whole = null, pause = null, waiting, unseenWaiting, 
     isUntold: !TOLD.includes(whole?.why) && unusual.length > 0,
     /** The note about it stands right below, and has the words for an agent. */
     isTold: unusual.some(({ what, ends }) => what === whole?.why || ends === 'needs-a-person'),
-    paused: pause?.on === true ? { by: pause.by, since: pause.since, until: later(pause.until, now), running: pause.running } : null,
+    paused: pause?.on === true ? { by: pause.by, since: pause.since, until: later(pause.until, now), ended: pause.until === null || later(pause.until, now) ? null : pause.until, running: pause.running } : null,
     act: maySteer === true && pause !== null ? { do: pause.on === true ? 'resume-all' : 'pause-all', since: pause.on === true ? pause.since : null, stops: pause.on === true ? 0 : pause.stops, off: isOld_ || order?.is === 'under-way' } : null,
   };
 }
@@ -185,9 +185,11 @@ export function computersSeen(state) {
   const { at, groups, waiting, unseenWaiting, unusual, still, unseenStill } = standing;
   const [now, cards, named] = [deskHour(state), groups.filter(isSeen).map((one) => cardSeen(state, standing, one)), waiting.filter(hasName)];
   const rent = rentSeen(state, standing, now);
+  const machines = groups.flatMap((one) => one.machines);
+  const only = machines.length === 1 && sum(groups, (one) => one.unseen.machines) === 0 ? machines[0].name : null;
   return {
     instead: null, at, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole: wholeSeen(state, standing, now), today: todaySeen(standing.today), still: still && { groups: still, unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
-    cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since }) => ({ names, is, since })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
+    only, cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since }) => ({ names, is, since })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
     lost: orders.filter(({ do: what, group }) => group !== null ? !groups.some(({ name }) => name === group) : aboutOf(what, group) === 'everything' ? standing.pause === null : rent === null).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group, off: true })),
     waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), startsAbout: one.startsAbout !== null && Date.parse(one.startsAbout) > now ? one.startsAbout : null })), unseenWaiting: unseenWaiting + waiting.length - named.length,

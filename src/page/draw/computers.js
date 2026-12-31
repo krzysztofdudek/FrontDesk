@@ -110,8 +110,8 @@ const WHOLE = {
   broken: (one, now) => ['bad', one.since === null ? [whole.broken] : say(whole.brokenSince, { time: atOf(one.since, now) }), [one.isUntold ? [whole.brokenOther] : null, endsOf(one)]],
   paused: (one, now) => ['bars', pausedLine({ by: one.paused?.by ?? null, since: one.since }, now), []],
 };
-function pausedMore({ until, running }, now) {
-  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until === null ? [whole.untilYou] : say(whole.until, { time: atOf(until, now) })];
+function pausedMore({ until, ended, running }, now) {
+  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : [whole.untilYou]];
 }
 function wholePanel(one, at, now) {
   const { is, old, waits, doneAbout, paused, act, order } = one;
@@ -169,29 +169,31 @@ const STILL = {
 };
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
-function stillWhy(one) {
+function stillWhy(one, only) {
   /** What ends a pause stands above, and so does that everything is paused. */
   if (one.why === 'paused') return null;
   const says = own(STILL, one.why)?.(one);
   if (says) return says;
   const known = own(NAMELESS, one.why) ?? CAUSES.get(one.why);
   if (!known) return [still.other];
-  return one.on === null ? say(still.several, { cause: known }) : say(cause.one, { computer: one.on, cause: known });
+  /** Where the page knows of one computer in all, it is that one. */
+  const on = one.on ?? only;
+  return on === null ? say(still.several, { cause: known }) : say(cause.one, { computer: on, cause: known });
 }
 const CHANGES = { person: still.person };
 /** A sentence that says by itself what a person would be told to change, and one that stands above already. */
 const SAID_ALL = ['paused', 'money-used-up'];
-function stillRow(one, now) {
+function stillRow(one, now, only) {
   const { project, count: n, since, ends, why: code } = one;
   const change = SAID_ALL.includes(code) ? undefined : own(CHANGES, ends);
-  return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one), change ? [change] : null]))])]);
+  return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one, only), change ? [change] : null]))])]);
 }
 /** What stands still in groups, and under them each job by itself for whoever asks. */
-function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent }, now) {
+function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent, only }, now) {
   const [keys, n] = [keysOf(waiting), waiting.length];
   const isEmpty = groups.length === 0 && unseen === 0;
   return block(still.title, [
-    groups.map((one) => stillRow(one, now)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
+    groups.map((one) => stillRow(one, now, only)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
     isEmpty ? div('row', [div('gr', [el('small', '', [silent ? jobs.nothingWaited : n || unseenWaiting ? still.none : jobs.nothingWaits])])]) : null,
     n ? press('one-by-one', null, isOpen ? 'row each open' : 'row each', [div('gr', say(isOpen ? still.hide : still.each, { n })), icon('chevD', 's')], { expanded: isOpen }) : null,
     n && isOpen ? waiting.map((one, at) => waitingRow(one, keys[at], now)) : null,
@@ -260,10 +262,10 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, silent, old, whole: all, unusual: odd, cards, quiet, unseen, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
+export function computersRoom({ instead, at, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
-    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old }, now) : null,
+    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old, only }, now) : null,
     cards.length || quiet.length || unseen ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null])], { key: 'cards' }) : null,
     standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
     rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,

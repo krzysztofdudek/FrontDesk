@@ -213,3 +213,13 @@ test('rented computers that are there are told apart from those that work, and t
   for (const computers of [undefined, 0, 2]) saysNot(rent({ on: false, works: 0, computers }), 'Nothing is being spent.');
   says(rent({ on: false, works: 0, computers: 0, price_hour: 0 }), 'Nothing is being spent.');
 });
+test('a pause whose hour has passed is not said to wait for you', () => {
+  const page = answered(ANSWERS.paused, (one) => { one.pause!['until'] = one.at; })(HANNA);
+  assert.ok(page.says('It should have ended at 10:42.'));
+  saysNot(page, 'Nothing new starts until you resume it', 'New work starts again');
+});
+test('a reason without a computer is about several only where there are several', () => {
+  const line = (groups: number) => after(well((one) => { one.groups = one.groups.slice(0, groups); one.standing = [{ project: 'x', count: 2, why: 'silent', since: null, ends_by: 'by-itself', on: null, needs_cores: null, free_cores: null, ceiling: null }]; }), '2 jobs of x');
+  assert.equal(line(1), 'Anvil: silent.');
+  assert.equal(line(3), 'On several computers: silent.');
+});
