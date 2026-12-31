@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.24 (2027-01-01)
+
+### Before you upgrade
+- The way back from 0.1.24 leads only to 0.1.23. There the page "Computers" cannot set how many cores jobs may take.
+
+### For the agent that updates
+- **Why:** the page "Computers" can now give jobs more or fewer cores on a computer for a time.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.23 and no older version.
+- **Only when:** always. Setting the cores needs Engine Room 0.11.0. With an older one the page works as before.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- The card of a computer offers "Give jobs more cores" or "Give jobs fewer cores" until a time you choose, and "End it" ends it earlier.
+
+### Changed
+- "You can change that." stands only for whoever may change something on the page.
+- When renting is at its limit of computers, the page says "as many are here as may be at once".
+
+### Fixed
+- A card said "Jobs 1, at most 0" while a job still ran where jobs may have no cores.
+- When the command was slow at the start of a session, the agent was told to write to you about it.
+
 ## 0.1.23 (2026-12-31)
 
 ### Before you upgrade
