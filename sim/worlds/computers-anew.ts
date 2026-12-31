@@ -26,7 +26,7 @@ const { well, slow, paused, broken, away, rentOn, rentOff, moneyUsedUp, older } 
 const without = (...names: (keyof Written)[]) => (written: Written) => { for (const name of names) delete written[name]; };
 const eachGroup = (change: (group: Group) => void) => (written: Written) => written.groups.forEach(change);
 const eachRun = (change: (run: Group['runs'][number]) => void) => (written: Written) => [...written.groups, ...written.rented ? [written.rented] : []].flatMap(({ runs }) => runs).forEach(change);
-const group = (names: string[], more: Partial<Group>): Group => ({ name: names[0]!, held: [], limits: [], only_own_jobs: false, computers: names.map((name) => ({ name, state: 'works', since: null, load_percent: null })), runs: [], hidden: { jobs: 0, cores: 0, computers: 0 }, processors: 10, used_cores: 4, used_by_jobs: 3, ceiling: 8, used_at: clock('10:41'), ...more });
+const group = (names: string[], more: Partial<Group>): Group => ({ name: names[0]!, held: [], limits: [], only_own_jobs: false, computers: names.map((name) => ({ name, state: 'works', since: null })), runs: [], hidden: { jobs: 0, cores: 0, computers: 0 }, processors: 10, used_cores: 4, used_by_jobs: 3, ceiling: 8, used_at: clock('10:41'), ...more });
 const stands = (project: string | null, count: number, why: string, more: Record<string, unknown> = {}) => ({ project, count, why, since: clock('9:20'), ends_by: 'by-itself', on: null, needs_cores: null, free_cores: null, ceiling: null, ...more });
 
 const LONG = 'fernway/the-catalogue-of-every-garden-plant-with-pictures';
@@ -34,7 +34,7 @@ function much(written: Written) {
   const run = (on: string, project: string, title: string, minutes: number, expected: number | null) => ({ on, project, title, since: new Date(Date.parse(NOW) - minutes * 60_000).toISOString(), usual_seconds: 360, expected_seconds: expected, state: 'runs' });
   written.groups.push(
     group(['The computer under the stairs', 'Its guest'], { processors: 32, used_cores: 31.7, used_by_jobs: 30.2, ceiling: 30, runs: [...[13, 9, 9, 4].map((minutes) => run('Its guest', 'brook/tidebook', 'Tides page', minutes, 420)), run('The computer under the stairs', LONG, 'comparison of all pictures with those of the last three years', 2, 2400)] }),
-    group(['Attic'], { processors: 4, used_cores: 0.2, used_by_jobs: 0, computers: [{ name: 'Attic', state: 'free', since: null, load_percent: 1 }] }),
+    group(['Attic'], { processors: 4, used_cores: 0.2, used_by_jobs: 0, computers: [{ name: 'Attic', state: 'free', since: null }] }),
   );
   written.standing = [
     stands(LONG, 38, 'ceiling', { on: 'The computer under the stairs', needs_cores: 12, free_cores: 1, ceiling: 30 }), stands('brook/tidebook', 14, 'cores', { needs_cores: 4 }), stands('osprey/tidebook', 9, 'rent-not-named', { ends_by: 'project' }), stands('brook/harbour', 7, 'kept-off', { on: 'Attic' }),

@@ -374,7 +374,7 @@ The page begins with the answer: is all well, and if not, why. It comes from Eng
 
 **Names and times.** A project is called without what stands before its last "/", unless two would then be called the same. Jobs that would read the same are one line: "4 jobs, the oldest 13 min". "4 of about 6 min" stands there until the job has run so long; then only how long it has run. A job that drags has its time in amber.
 
-**Each part stands alone.** When Engine Room does not say something yet, only its words are missing. When it says nothing of all this, the page is a card for each computer, what waits job by job, and renting. `#computers` `#computers-first` `#computers-engine-before` A code without words is "another reason". How busy a computer is beside the jobs (`load_percent`) is said nowhere, for people read it as all of its work.
+**Each part stands alone.** When Engine Room does not say something yet, only its words are missing. When it says nothing of all this, the page is a card for each computer, what waits job by job, and renting. `#computers` `#computers-first` `#computers-engine-before` An Engine Room that says only how many cores a processor has and how many are used gets that line and a bar of what is used and what is free. A code without words is "another reason". How busy a computer is beside the jobs (`load_percent`) is said nowhere, for people read it as all of its work.
 
 The states without a drawing in `prototype.html` stand in the gallery (`node test/gallery.mjs <folder>`).
 

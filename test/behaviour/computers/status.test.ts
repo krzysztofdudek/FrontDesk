@@ -92,10 +92,11 @@ test('a word that nobody here knows stays the word that came, and a later form i
   assert.deepEqual(readStatus('{ "form": 1, "refused": "some-day" }'), { kind: 'refused', code: 'some-day' });
 });
 
-test('the cores of a group are read as other numbers are, the rest of the new words is passed over, and the form stays 1', () => {
-  const read = (more: object) => { const one = ordinary(); Object.assign(one.groups[0], more); const [group] = standingOf(JSON.stringify(one)).groups; return [group!.processors, group!.usedCores]; };
-  assert.deepEqual(read({ processors: 14, used_cores: 10.1, used_by_jobs: 9, ceiling: 14, used_at: '2027-04-14T12:10:00Z' }), [14, 10.1]);
-  assert.deepEqual(read({}), [null, null]);
-  assert.deepEqual(read({ processors: null, used_cores: null }), [null, null]);
-  assert.deepEqual(read({ processors: '14', used_cores: -1 }), [null, null]);
+test('the cores of a group are read as other numbers are, its load is passed over, and the form stays 1', () => {
+  const read = (more: object) => { const one = ordinary(); Object.assign(one.groups[0], more); const [group] = standingOf(JSON.stringify(one)).groups; return group!.usage; };
+  const unknown = { cores: null, used: null, byJobs: null, ceiling: null };
+  assert.deepEqual(read({ processors: 14, used_cores: 10.1, used_by_jobs: 9, ceiling: 14, used_at: '2027-04-14T12:10:00Z' }), { cores: 14, used: 10.1, byJobs: 9, ceiling: 14 });
+  assert.equal(read({}), null);
+  assert.deepEqual(read({ processors: null, used_cores: null }), unknown);
+  assert.deepEqual(read({ processors: '14', used_cores: -1 }), unknown);
 });
