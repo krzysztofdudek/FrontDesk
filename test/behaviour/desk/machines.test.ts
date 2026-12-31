@@ -4,6 +4,9 @@ import type { InventedRoom, Written } from '../../../sim/things/engine-room.ts';
 import { byPerson, computers, today } from '../../../sim/worlds/hanna-computers.ts';
 import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
 import { request } from '../../../sim/house.ts';
+import { NOW } from '../../../sim/worlds/hanna-asks.ts';
+import several from '../../saved/computers/status/Several computers and one rented, of 0.11.0.json' with { type: 'json' };
+import severalLooks from '../../saved/computers/status/Several computers and one rented, of 0.11.0, for one who may not steer.json' with { type: 'json' };
 
 const PAUSE = { do: 'pause', group: 'Studio' };
 const [SOON, MINUTE] = [5_000, 60_000];
@@ -592,4 +595,18 @@ test('where no job runs, named or not, jobs use no core at once, whatever the la
   assert.equal((await later()).standing.groups[0].usage.byJobs, 0);
   Object.assign(group(), { used_by_jobs: 4, hidden: { jobs: 1, computers: 0, cores: 1 } });
   assert.equal((await later()).standing.groups[0].usage.byJobs, 4);
+});
+/** A real answer, with each hour as long ago as it was when it was written. */
+const asNow = (said: { at: string }): Written => {
+  const by = Date.parse(NOW) - Date.parse(said.at);
+  return JSON.parse(JSON.stringify(said), (_name, value) => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) ? `${new Date(Date.parse(value) + by).toISOString().slice(0, 19)}Z` : value) as Written;
+};
+test('real answers of 0.11.0: what the page says of them adds up, for who may steer and for who may only look', async () => {
+  for (const [said, mine] of [[several, ['Gable', 'booking: Booking form', 'harbour 2, tidebook 2, kiln-log 1, letters 1, maps 1 and 1 of other projects.']], [severalLooks, ['And 1 more computer, without a name here', 'harbour 2, tidebook 2, kiln-log 1, letters 1, maps 1, and 1 without a name here.']]] as const) {
+    const at = await house([], [], { ...HERE, engineRoom: asNow(said) });
+    const hanna = await at.browser('Hanna Wilk');
+    await hanna.room('computers');
+    await at.pass(ROUND);
+    for (const line of [...mine, '3 jobs wait, the first since 10:41.', 'Since 10:41. Anvil can give no more cores to jobs now.', '4 of 4 cores in use.', '3 of 10 cores in use.', 'Fen has been silent since 10:38.', 'At this rate the money lasts until 14:00.', '8 jobs']) assert.ok(hanna.lines().includes(line), `${line}\n--\n${hanna.lines().join('\n')}`);
+  }
 });

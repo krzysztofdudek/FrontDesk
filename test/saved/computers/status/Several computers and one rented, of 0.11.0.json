@@ -1,0 +1,602 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:01:51Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 4,
+      "given": 4,
+      "held": [],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 4,
+          "shared": 4
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 4,
+      "used_cores": 3.7,
+      "used_by_jobs": 3.7,
+      "ceiling": 4,
+      "used_at": "2027-04-14T12:01:51Z",
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "works",
+          "since": null,
+          "load_percent": 91,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 20000,
+          "gpu": null
+        }
+      ],
+      "runs": [
+        {
+          "number": 1,
+          "on": "Anvil",
+          "project": "brook/tidebook",
+          "title": "Tides page",
+          "since": "2027-04-14T12:00:21Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 2,
+          "given_at": "2027-04-14T12:00:20Z",
+          "began_at": "2027-04-14T12:00:21Z",
+          "run": "fcf4aa3cc275708cc84ecc1",
+          "expected_seconds": null,
+          "fewer_cores": false,
+          "typed_on": "Anvil",
+          "typed_at": "2027-04-14T12:00:20Z",
+          "system": "any",
+          "gpu": false,
+          "landing": false,
+          "stays": false,
+          "tree": "5555555555555555555555555555555555555555",
+          "command_sum": null
+        },
+        {
+          "number": 2,
+          "on": "Anvil",
+          "project": "brook/harbour",
+          "title": "Harbour waves",
+          "since": "2027-04-14T12:00:21Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 2,
+          "given_at": "2027-04-14T12:00:20Z",
+          "began_at": "2027-04-14T12:00:21Z",
+          "run": "ab05db01e1f45fc83a4d9d1",
+          "expected_seconds": null,
+          "fewer_cores": false,
+          "typed_on": "Heron",
+          "typed_at": "2027-04-14T12:00:20Z",
+          "system": "any",
+          "gpu": false,
+          "landing": false,
+          "stays": false,
+          "tree": "5555555555555555555555555555555555555555",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    },
+    {
+      "name": "Desk",
+      "cores": 9,
+      "given": 2,
+      "held": [],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 9,
+          "shared": 9
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 10,
+      "used_cores": 3.4,
+      "used_by_jobs": 2.2,
+      "ceiling": 9,
+      "used_at": "2027-04-14T12:01:51Z",
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "works",
+          "since": null,
+          "load_percent": 34,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 21000,
+          "gpu": "free"
+        },
+        {
+          "name": "Skiff",
+          "state": "free",
+          "since": null,
+          "load_percent": 4,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 9000,
+          "gpu": null
+        }
+      ],
+      "runs": [
+        {
+          "number": 3,
+          "on": "Heron",
+          "project": "brook/kiln-log",
+          "title": "Kiln log for the Mac",
+          "since": "2027-04-14T12:00:21Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 2,
+          "given_at": "2027-04-14T12:00:20Z",
+          "began_at": "2027-04-14T12:00:21Z",
+          "run": "431e5d4af64e92225f6b4d1",
+          "expected_seconds": null,
+          "fewer_cores": false,
+          "typed_on": "Heron",
+          "typed_at": "2027-04-14T12:00:20Z",
+          "system": "macos",
+          "gpu": false,
+          "landing": false,
+          "stays": false,
+          "tree": "5555555555555555555555555555555555555555",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    },
+    {
+      "name": "Gable",
+      "cores": 4,
+      "given": 2,
+      "held": [],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 7,
+          "shared": 4
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 8,
+      "used_cores": null,
+      "used_by_jobs": null,
+      "ceiling": 4,
+      "used_at": null,
+      "computers": [
+        {
+          "name": "Gable",
+          "state": "works",
+          "since": null,
+          "load_percent": 40,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 20000,
+          "gpu": null
+        }
+      ],
+      "runs": [
+        {
+          "number": 4,
+          "on": "Gable",
+          "project": "osprey/booking",
+          "title": "Booking form",
+          "since": "2027-04-14T12:00:21Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 2,
+          "given_at": "2027-04-14T12:00:20Z",
+          "began_at": "2027-04-14T12:00:21Z",
+          "run": "8dbdb6f2f67638ab4079041",
+          "expected_seconds": null,
+          "fewer_cores": false,
+          "typed_on": "Gable",
+          "typed_at": "2027-04-14T12:00:20Z",
+          "system": "any",
+          "gpu": false,
+          "landing": false,
+          "stays": false,
+          "tree": "5555555555555555555555555555555555555555",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    },
+    {
+      "name": "Fen",
+      "cores": 4,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 4,
+          "shared": 4
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 4,
+      "used_cores": null,
+      "used_by_jobs": null,
+      "ceiling": 4,
+      "used_at": null,
+      "computers": [
+        {
+          "name": "Fen",
+          "state": "silent",
+          "since": "2027-04-14T11:58:20Z",
+          "load_percent": null,
+          "disk_free_mb": 200000,
+          "memory_free_mb": null,
+          "gpu": null
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    }
+  ],
+  "waiting": [
+    {
+      "number": 7,
+      "project": "brook/maps",
+      "title": "Coast map",
+      "since": "2027-04-14T12:00:51Z",
+      "why": "nobody-takes-work",
+      "on": null,
+      "ahead": 0,
+      "not_rented": null,
+      "never_rented": "card-says-no",
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Kettle",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Anvil",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Heron",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Skiff",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Gable",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Fen",
+          "why": "silent",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        }
+      ],
+      "typed_on": "Heron",
+      "typed_at": "2027-04-14T12:00:51Z",
+      "system": "any",
+      "gpu": false,
+      "landing": false,
+      "stays": false,
+      "tree": "5555555555555555555555555555555555555555",
+      "command_sum": null
+    },
+    {
+      "number": 6,
+      "project": "brook/tidebook",
+      "title": "Timetable import",
+      "since": "2027-04-14T12:00:51Z",
+      "why": "one-computer-only",
+      "on": "Anvil",
+      "ahead": 1,
+      "not_rented": null,
+      "never_rented": "card-says-no",
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Kettle",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Anvil",
+          "why": "cores",
+          "program": null,
+          "needs_cores": 2,
+          "free_cores": 0
+        },
+        {
+          "on": "Heron",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Skiff",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Gable",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Fen",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        }
+      ],
+      "typed_on": "Heron",
+      "typed_at": "2027-04-14T12:00:51Z",
+      "system": "any",
+      "gpu": false,
+      "landing": false,
+      "stays": false,
+      "tree": "5555555555555555555555555555555555555555",
+      "command_sum": null
+    },
+    {
+      "number": 8,
+      "project": "brook/harbour",
+      "title": "Station signs",
+      "since": "2027-04-14T12:00:51Z",
+      "why": "nobody-takes-work",
+      "on": null,
+      "ahead": 2,
+      "not_rented": "project-says-no",
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Kettle",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Anvil",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Heron",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Skiff",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Gable",
+          "why": "may-not-go",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        },
+        {
+          "on": "Fen",
+          "why": "silent",
+          "program": null,
+          "needs_cores": null,
+          "free_cores": null
+        }
+      ],
+      "typed_on": "Heron",
+      "typed_at": "2027-04-14T12:00:51Z",
+      "system": "any",
+      "gpu": false,
+      "landing": false,
+      "stays": false,
+      "tree": "5555555555555555555555555555555555555555",
+      "command_sum": null
+    }
+  ],
+  "waiting_hidden": 0,
+  "rented": {
+    "on": true,
+    "works": 1,
+    "spent_today": 0.04,
+    "limit_day": 6,
+    "spent_month": 0.04,
+    "limit_month": 40,
+    "currency": "USD",
+    "ends_at": "2027-04-14T15:20:31Z",
+    "why_not_more": null,
+    "runs": [
+      {
+        "number": 5,
+        "on": "Rented 1",
+        "project": "brook/letters",
+        "title": "Letters in print",
+        "since": "2027-04-14T12:00:51Z",
+        "usual_seconds": null,
+        "state": "runs",
+        "cores": 2,
+        "given_at": "2027-04-14T12:00:41Z",
+        "began_at": "2027-04-14T12:00:51Z",
+        "run": "500ed8242a4bb8892434681",
+        "expected_seconds": null,
+        "fewer_cores": false,
+        "typed_on": "Heron",
+        "typed_at": "2027-04-14T12:00:21Z",
+        "system": "any",
+        "gpu": false,
+        "landing": false,
+        "stays": false,
+        "tree": "5555555555555555555555555555555555555555",
+        "command_sum": null
+      }
+    ],
+    "hidden": {
+      "jobs": 0
+    },
+    "wanted": 3,
+    "computers": 1,
+    "hours_month": 0.03,
+    "price_hour": 1.8,
+    "switched": {
+      "on": true,
+      "by": "person",
+      "since": "2027-04-14T11:55:00Z"
+    }
+  },
+  "unusual": [],
+  "wrong_tuning": [],
+  "standing": [
+    {
+      "project": "brook/maps",
+      "count": 1,
+      "why": "card-says-no",
+      "since": "2027-04-14T12:00:51Z",
+      "ends_by": "person",
+      "on": null,
+      "needs_cores": null,
+      "free_cores": null,
+      "ceiling": null
+    },
+    {
+      "project": "brook/tidebook",
+      "count": 1,
+      "why": "cores",
+      "since": "2027-04-14T12:00:51Z",
+      "ends_by": "by-itself",
+      "on": "Anvil",
+      "needs_cores": 2,
+      "free_cores": 0,
+      "ceiling": null
+    },
+    {
+      "project": "brook/harbour",
+      "count": 1,
+      "why": "project-says-no",
+      "since": "2027-04-14T12:00:51Z",
+      "ends_by": "project",
+      "on": null,
+      "needs_cores": null,
+      "free_cores": null,
+      "ceiling": null
+    }
+  ],
+  "standing_hidden": 0,
+  "state": {
+    "is": "well",
+    "why": null,
+    "since": null,
+    "likely_done_at": null,
+    "ends_by": null,
+    "waiting_since": "2027-04-14T12:00:51Z"
+  },
+  "today": {
+    "since": "2027-04-13T22:00:00Z",
+    "jobs": 8,
+    "by_project": [
+      {
+        "project": "brook/harbour",
+        "jobs": 2
+      },
+      {
+        "project": "brook/tidebook",
+        "jobs": 2
+      },
+      {
+        "project": "brook/kiln-log",
+        "jobs": 1
+      },
+      {
+        "project": "brook/letters",
+        "jobs": 1
+      },
+      {
+        "project": "brook/maps",
+        "jobs": 1
+      },
+      {
+        "project": "osprey/booking",
+        "jobs": 1
+      }
+    ],
+    "hidden": 0,
+    "usual_by_now": null
+  },
+  "pause": {
+    "on": false,
+    "reaches": {
+      "computers": 5,
+      "hidden": 0
+    }
+  }
+}
