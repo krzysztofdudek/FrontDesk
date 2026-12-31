@@ -6864,7 +6864,7 @@ const isGone = ({ held }       , { name, state }         ) => held !== null && i
 /** What a person took out and what does not answer is not there, for they know it and want to hear nothing of it. It is back with its first answer. A group goes with the last of its computers that can be seen. */
 function present(standing          )           {
   /** While everything is paused each group is held by a person, so nobody can tell which of them they took out by itself. */
-  if (standing.pause?.on === true) return standing;
+  if (standing.pause?.on === true || standing.whole?.paused) return standing;
   const names = new Set(standing.groups.flatMap((group) => group.machines.filter((one) => isGone(group, one)).map(({ name }) => name)));
   const isNamed = (name               ) => name !== null && names.has(name);
   /** A word about one of a group goes with that one. */

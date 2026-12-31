@@ -1,5 +1,5 @@
 {
-  "print": "1:8c3af509010c2409b9290d466db6a6c59d3da3dcd8704c02dbbfdb46f0b3b5c9",
+  "print": "1:891eb36898422407fd504e923abccbbc270166e4b312178dbcc4834bca951c69",
   "saved": {
     "answers/answers/1-of-0.1.0.json": "bdc1502b83686facc69e248a43f9705b198812af9ba3709c0ce12e31927aa519",
     "answers/answers/1-told.json": "ee69a3ca4bbe9583968e5e19bded488b0c73f605717ad38c6b350c333aa8a3e2",
@@ -42,6 +42,8 @@
     "computers/status/Refused, connection-ended.json": "bcc7545d3d5f45fe7965142c176551349ec5925b84325032170c43f62e2f37c7",
     "computers/status/Refused, may-not-steer.json": "63c4b728dda1dd54cd1fd05b42fe1a170ebb19257d7a513ace1e6a8f4be08f16",
     "computers/status/Refused, unknown-group.json": "6d97ff87c5fc9f6cbbc8295a304c6b47e53b374e4f249cfffd6d493ae3fbeecb",
+    "computers/status/Several computers and one rented, of 0.11.0, for one who may not steer.json": "07a2d7c96a99e360ccacf12744a8d5a423cb8a91fc433c82f6e2a64394df350a",
+    "computers/status/Several computers and one rented, of 0.11.0.json": "378729e67f2a0eb9776c8fbe55f39487ce17c0566f63bfc50bb2289b6f677f50",
     "computers/status/Today's queue.json": "2492e9268261d393c502c73b30500e6db3aafe30ee694f75b85393cf986be026",
     "computers/status/Two computers with one processor and one of them hidden.json": "d56911c2a839f3717b58116c16d4eb481f5a0858bc7e39757a2b767299b1175f",
     "computers/status/Two computers with one processor.json": "e41f7a168aae31c2ce9daa1423b704168c3b48cb7c9e7a71407e8fcedc66ac9f",
