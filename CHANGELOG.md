@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.23 (2026-12-31)
+
+### Before you upgrade
+- The way back from 0.1.23 leads only to 0.1.22. There the page of the computers has its old form, without "Pause all" and "Resume all".
+
+### For the agent that updates
+- **Why:** the page of the computers now says first whether all is well, and can pause all of them at once.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.22 and no older version.
+- **Only when:** always. "Pause all", what waits in groups and "Today" need Engine Room 0.11.0. With an older one the page works as before.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- The page "Computers" begins with how all computers stand, how many jobs wait and since when.
+- "Pause all" and "Resume all". Running work finishes, and nothing new starts.
+- Waiting jobs stand in groups by project, each with one reason.
+- "Today" says how many jobs ran, of which projects, and whether that is more than usual.
+- Rented computers show what they cost an hour, and by whom and since when renting was switched.
+
+### Changed
+- The bar of a computer shows jobs, other work and free cores. With an Engine Room that tells less, it shows used and free cores.
+- The number in use is the median of the last minute, so it no longer jumps.
+- A silent or sleeping computer is one line below the others.
+- Parts of the new page appear only once your Engine Room tells what they need.
+
 ## 0.1.22 (2026-12-31)
 
 ### Before you upgrade
