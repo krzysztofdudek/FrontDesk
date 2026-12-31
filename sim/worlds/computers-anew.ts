@@ -71,7 +71,7 @@ export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page 
   'computers-all-paused-by-program': answered(paused, (written) => { Object.assign(written.pause!, { by: 'program', until: null, running: 0 }); for (const one of written.groups) { one.runs = []; one.hidden.jobs = 0; if (one.used_cores !== null) Object.assign(one, { used_cores: 0.8, used_by_jobs: 0 }); for (const machine of one.computers) machine.state = 'free'; } }),
   'computers-broken': answered(broken),
   'computers-broken-otherwise': answered(broken, (written) => { Object.assign(written.state!, { why: 'of-a-new-kind', ends_by: 'project' }); written.unusual = [{ what: 'of-a-new-kind', computer: 'Anvil', since: null, ends: null, who: null, why: null }]; }),
-  'computers-broken-paused': answered(paused, (written) => { written.state = { ...broken.state, since: clock('10:19') }; written.unusual = [{ ...broken.unusual[0], since: clock('10:19') }]; }),
+  'computers-broken-paused': answered(paused, (written) => { written.state = { ...broken.state, since: clock('10:19'), waiting_since: written.state!.waiting_since }; written.unusual = [{ ...broken.unusual[0], since: clock('10:19') }]; }),
   'computers-away': answered(away),
   'computers-cores-unknown': answered(well, eachGroup((one) => { one.used_cores = null; one.used_by_jobs = null; })),
   'computers-pause-reaches-none': answered(well, (written) => { written.pause = { on: false, reaches: { computers: 6, hidden: 0 } }; }),
