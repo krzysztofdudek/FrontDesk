@@ -152,9 +152,9 @@ test('#computers-engine-before: an Engine Room that says none of the new fields 
   assert.deepEqual(lost('computers-without-state').length, 2);
   assert.deepEqual(lost('computers-without-expected'), []);
   assert.deepEqual(lost('computers-without-ceiling').length, 2);
-  says(reach('computers-without-processors'), '7 cores in use.');
-  says(reach('computers-without-cores-of-jobs'), '7 of 12 cores in use.');
-  assert.deepEqual(piecesOf(reach('computers-without-cores-of-jobs'))[0], ['all --n: 7', 'free --n: 5']);
+  says(reach('computers-without-processors'), '10 cores in use.');
+  says(reach('computers-without-cores-of-jobs'), '10 of 12 cores in use.');
+  assert.deepEqual(piecesOf(reach('computers-without-cores-of-jobs'))[0], ['all --n: 10', 'free --n: 2']);
   says(reach('computers-without-cores'), 'Working');
   assert.ok(!reach('computers-without-today').lines().includes('Today'));
   says(reach('computers-without-standing'), 'Waits for a computer');

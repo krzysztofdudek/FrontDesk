@@ -38,7 +38,7 @@ const ASKING = 'Asking the computers…';
 
 test('#computers: how each computer stands, what runs there, what waits and why, and which hour that was', () => {
   const page = reach('computers');
-  says(page, 'Studio and Attic', '10 of 14 cores in use.', 'Pause both', 'Attic, 12 of about 14 min', 'Studio, 31 min', 'And 1 more, without a name here', 'Porch has been silent since 9:50.', 'Since 9:41. It needs a Mac, and none is free. A Mac cannot be rented.', 'Since 10:08. 2 ahead of it. It can run only on Studio.', 'Work from Engine Room at 10:42.');
+  says(page, 'Studio and Attic', '10 of 14 cores in use.', 'Pause both', 'Attic, 12 of about 14 min', 'Studio, 31 min, longer than usual', 'And 1 more, without a name here', 'Porch has been silent since 9:50.', 'Since 9:41. It needs a Mac, and none is free. A Mac cannot be rented.', 'Since 10:08. 2 ahead of it. It can run only on Studio.', 'Work from Engine Room at 10:42.');
   assert.deepEqual(steers(page).map(({ act, value }) => [act, value]), [['pause', 'Studio'], ['pause', 'Cellar'], ['rent', 'off']]);
 });
 test('#computers-paused: a pause is under way until the desk answers, says so only then, and is taken back', () => {
@@ -110,7 +110,7 @@ test('where only one of two is out, the card says which, the other goes on, and 
   const hold = (by: string, on: string[] | null, more: object = {}) => ({ by, why: null, until: null, on, ...more });
   const pair = (held: Written['groups'][number]['held'], state = 'works') => opened(only(group(['Loft', 'Barn'], 'works', null, { held, computers: [{ name: 'Loft', state: 'works', since: null }, { name: 'Barn', state, since: null }] })));
   const one = pair([hold('person', ['Barn'])], 'free');
-  assert.deepEqual(one.lines().slice(2, 6), ['Loft and Barn', 'Working', 'Pause both', 'Barn is paused. What is running there will finish.']);
+  assert.deepEqual(one.lines().slice(3, 7), ['Loft and Barn', 'Working', 'Pause both', 'Barn is paused. What is running there will finish.']);
   says(pair([hold('program', ['Barn'], { why: 'a recording is being transcribed', until: clock('11:15') }), hold('program', ['Loft'])]), 'Barn gets no new work until 11:15. “a recording is being transcribed”', 'Loft gets no new work for now.', 'Working');
   says(pair([hold('person', [])]), 'A computer of another area is paused. What is running there will finish.', 'Pause both');
   for (const whole of [hold('person', null), { by: 'person', why: null, until: null }]) says(pair([whole]), 'Paused. What is running will finish. Nothing new starts.', 'Resume');
@@ -136,7 +136,7 @@ test('#computers-memory: since when a job waits stands first, for the reason may
 });
 test('#computers-rent-off, #computers-rent-stopped, #computers-money: what is rented, what it costs, and why no more are rented, said once', () => {
   const off = reach('computers-rent-off');
-  says(off, 'Rents nothing', '2 are finishing their work, then they go back.', 'Today $3.10 of $8, this month $41.20 of $60.');
+  says(off, 'Rents nothing', '2 are finishing their work, then they go back.', 'Today $3.10 of $8.', 'This month $41.20 of $60.');
   saysNot(off, 'At this rate');
   off.press('Rent computers');
   says(off, 'Rents when nothing here is free', 'At this rate the money lasts until 16:30.');
@@ -144,15 +144,15 @@ test('#computers-rent-off, #computers-rent-stopped, #computers-money: what is re
   const month = reach('computers-money').lines().filter((line) => line.includes('is used up'));
   assert.deepEqual(month, ['This month’s money for renting is used up. A higher limit is a question that will come here.']);
   const rented = (change: object) => opened((written) => { Object.assign(written.rented as object, change); });
-  says(rented({ limit_day: null, currency: null, works: 1 }), 'Today 3.10, this month 41.20 of 60.', '1 works now.');
-  says(rented({ limit_month: null }), 'Today $3.10 of $8, this month $41.20.');
-  says(rented({ limit_day: null, limit_month: null }), 'Today $3.10, this month $41.20.');
+  says(rented({ limit_day: null, currency: null, works: 1 }), 'Today 3.10.', 'This month 41.20 of 60.', '1 rented computer works now.');
+  says(rented({ limit_month: null }), 'Today $3.10 of $8.', 'This month $41.20.');
+  says(rented({ limit_day: null, limit_month: null }), 'Today $3.10.', 'This month $41.20.');
   const unsaid = rented({ on: null, why_not_more: 'most-at-once' });
-  says(unsaid, 'Engine Room does not say whether computers are rented.', '2 work now.');
+  says(unsaid, 'Engine Room does not say whether computers are rented.', '2 rented computers work now.');
   saysNot(unsaid, 'Rents', 'At this rate', 'No more');
   assert.ok(steers(unsaid).every(({ act }) => act !== 'rent'));
-  for (const on of [true, false]) saysNot(rented({ on, works: null }), 'work now', 'works now', 'finishing', 'Nothing is being spent.');
-  saysNot(rented({ spent_month: null, ends_at: clock('10:41') }), 'this month', 'At this rate');
+  for (const on of [true, false]) saysNot(rented({ on, works: null }), 'work now', 'works now', 'computers work', 'finishing', 'Nothing is being spent.');
+  saysNot(rented({ spent_month: null, ends_at: clock('10:41') }), 'This month', 'At this rate');
   says(rented({ why_not_more: 'of-a-new-kind' }), 'This page has no words for “of-a-new-kind”.');
 });
 test('#computers-unusual, #computers-passing: what needs a person goes to an agent, what passes does not, and nothing unknown is left out', () => {
@@ -278,7 +278,7 @@ test('two touches before the page is drawn anew ask for one pause', () => {
 test('where nobody says whether something holds a computer, the page says so, and offers no button that rests on it', () => {
   const unsaid = 'Engine Room does not say whether new work starts here.';
   const page = opened(only(group(['Loft'], 'free', null, { held: null }), group(['Barn'], 'works', null, { held: null }), group(['Shed'], 'free', null)));
-  assert.deepEqual(page.lines().slice(2, 9), ['Loft', unsaid, 'Barn', 'Working', unsaid, 'Shed', 'Free']);
+  assert.deepEqual(page.lines().slice(3, 10), ['Loft', unsaid, 'Barn', 'Working', unsaid, 'Shed', 'Free']);
   assert.deepEqual(steers(page).map(({ value }) => value), ['Shed']);
 });
 test('a computer whose name the command would read as an option stands there without a button', () => {
@@ -347,7 +347,9 @@ test('a pause that also stops a computer of another area says so before the touc
   const [one, two] = [{ jobs: 1, cores: 2, computers: 1 }, { jobs: 1, cores: 2, computers: 2 }];
   const page = opened(only(group(['Loft'], 'free', null, { hidden: one }), group(['Barn', 'Shed'], 'free', null, { hidden: two }), group([], 'free', null, { name: 'Gable', hidden: one })));
   says(page, 'It shares one processor with a computer of another area, so a pause stops that one too.', 'They share one processor with 2 computers of another area, so a pause stops them too.');
-  says(page, 'Gable', 'It works for another area, so this page does not see what it is doing.', 'A pause stops a computer of another area.');
+  /** Of one that only counts the card says already that it is of another area. */
+  says(page, 'Gable', 'It works for another area, so this page does not see what it is doing.');
+  saysNot(page, 'A pause stops');
   assert.deepEqual(steers(page).map(({ children, value }) => [children[0], value]), [['Pause both', 'Loft'], ['Pause all', 'Barn'], ['Pause', 'Gable']]);
 });
 test('what may not be seen is only counted, however often it stands there, and no row is known by its name', () => {
@@ -370,7 +372,7 @@ test('of computers that share a processor each says how it stands, when they do 
   const pair = (one: string, other: string, since: (string | null)[] = [null, null]) => opened(only(group(['Loft', 'Barn'], '', null, { computers: [{ name: 'Loft', state: one, since: since[0]! }, { name: 'Barn', state: other, since: since[1]! }] })));
   says(pair('works', 'silent'), 'Working', 'Barn is silent.');
   says(pair('silent', 'free'), 'Free', 'Loft is silent.');
-  assert.deepEqual(pair('free', 'works').lines().slice(2, 6), ['Loft and Barn', 'Working', 'Pause both', 'They share one processor, so pausing one pauses both.']);
+  assert.deepEqual(pair('free', 'works').lines().slice(3, 7), ['Loft and Barn', 'Working', 'Pause both', 'They share one processor, so pausing one pauses both.']);
   says(pair('works', null as never), 'Working', 'Engine Room does not say how Barn stands.');
   says(pair('silent', 'silent', [clock('9:00'), clock('9:30')]), 'Silent since 9:30. It may be asleep.');
   says(pair('silent', 'silent', [clock('9:00'), null]), 'Silent. It may be asleep.');
@@ -405,7 +407,7 @@ test('what a person took out and what does not answer is not there: no card, no 
 test('of a group that a person took out only the silent ones go, with the jobs on them, and the group goes with the last', () => {
   const both = (one: string, other: string, computers = 0) => opened(only(group(['Loft', 'Barn'], '', null, { held: byPerson(), hidden: { jobs: 0, cores: 0, computers }, runs: [run('Loft', 'A', 'b', 3, 9), run('Barn', 'A', 'c', 3, 9)], computers: [{ name: 'Loft', state: one, since: null }, { name: 'Barn', state: other, since: null }] })));
   const half = both('silent', 'works');
-  assert.deepEqual(half.lines().slice(2), ['Barn', 'Paused. What is running will finish. Nothing new starts.', 'Resume', 'A: c', '3 of about 9 min', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(half.lines().slice(3), ['Barn', 'Paused. What is running will finish. Nothing new starts.', 'Resume', 'A: c', '3 of about 9 min', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
   half.press('Resume');
   assert.deepEqual(asked(half), [{ do: 'resume', group: 'Loft' }]);
   for (const page of [both('silent', 'asleep'), both('silent', 'silent', 1)]) assert.deepEqual(page.lines().slice(-4), ['Computers', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
@@ -440,7 +442,7 @@ test('a word that this page does not know stands there as it came, and what was 
     only(group(['Loft'], 'works', null, { limits: ['on-the-moon', 'hot'], runs: [run('Loft', 'A', 'b', 3, null), run('Loft', 'A', 'c', 30, null, 'drags'), { ...run('Loft', 'A', 'd', 0, 9), since: null, state: 'starts' }] }))(written);
     written.waiting = [job('A', 'e', 'of-its-own-will', 0, { not_rented: 'never', starts_about: clock('10:41') }), job('A', 'f', 'one-computer-only', 0)];
   });
-  says(page, 'Working', 'This page has no words for “on-the-moon”.', 'Taking less work than usual: it is hot.', '3 min', '30 min', 'starting', 'This page has no words for “of-its-own-will”. This page has no words for “never”.', 'It can run only on one computer.');
+  says(page, 'Working', 'This page has no words for “on-the-moon”.', 'Taking less work than usual: it is hot.', '3 min', '30 min, longer than usual', 'starting', 'This page has no words for “of-its-own-will”. This page has no words for “never”.', 'It can run only on one computer.');
   saysNot(page, 'Probably starts');
 });
 test('what stood here a while ago stands under its hour until the desk answers, and without the desk its hour stands and no button works', () => {
@@ -516,7 +518,7 @@ test('where each of a group is out by a pause of its own, all of it is paused an
   const unseen = pair([hold('person', ['Loft', 'Barn'])], { hidden: { jobs: 0, cores: 0, computers: 1 } });
   says(unseen, 'Loft is paused. What is running there will finish.', 'Barn is paused. What is running there will finish.', 'Pause all');
   const mixed = pair([hold('person', ['Loft']), hold('program', ['Barn'])]);
-  assert.deepEqual(mixed.lines().slice(2, 7), ['Loft and Barn', 'No new work for now.', 'Pause both', 'Loft is paused. What is running there will finish.', 'Barn gets no new work for now.']);
+  assert.deepEqual(mixed.lines().slice(3, 8), ['Loft and Barn', 'No new work for now.', 'Pause both', 'Loft is paused. What is running there will finish.', 'Barn gets no new work for now.']);
   says(pair([hold('person', ['Loft'])]), 'Free', 'Loft is paused. What is running there will finish.');
 });
 test('what the queue says since then of a graphics card changes no line, a computer that left is in no line, and a word that is not said leaves no gap', () => {
@@ -573,9 +575,11 @@ function isWhole(raw: any, name: string): Page {
 }
 test('each answer that Engine Room really wrote is drawn whole, and every word of it is one that the page knows', () => {
   for (const [name, raw] of Object.entries(SAVED)) isWhole(raw, name);
-  says(drawing(drags), '12 min', 'starting');
+  says(drawing(drags), '12 min, longer than usual', 'starting');
   says(drawing(partOut), 'Heron and Mill', 'Heron is paused. What is running there will finish.', 'Pause both');
-  says(drawing(oneHidden), 'It shares one processor with a computer of another area, so a pause stops that one too.', 'And 1 more, without a name here');
+  /** Its reader may only look, and so reads nothing about what a pause does. */
+  says(drawing(oneHidden), 'And 1 more, without a name here');
+  saysNot(drawing(oneHidden), 'so a pause');
 });
 test('a queue that knows less than Engine Room writes null, and the page says nothing in its place', () => {
   const unknown = (one: any, ...fields: string[]) => { for (const field of fields) one[field] = null; };
@@ -600,10 +604,10 @@ test('a real answer of the queue of today reads well: a project by its address, 
   const page = drawing(todays);
   for (const line of page.everything()) assert.doesNotMatch(line, /Heron|Skiff|Resume/);
   assert.deepEqual(page.lines().slice(page.lines().indexOf('Anvil and Kettle')), ['Anvil and Kettle', 'Working', 'Pause all', 'They share one processor with a computer of another area, so a pause stops that one too.', 'Taking less work than usual: low on memory.', 'Taking one job at a time.', 'tidebook: Tides page', 'Kettle, 6 min', 'And 1 more, without a name here', 'Gable', 'Free', 'Pause',
-    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0, this month $12.35 of $50.', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
+    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0.', 'This month $12.35 of $50.', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
 });
 test('an answer of queue 0.4.0 says which computers a program holds, the whole group or one of it, and that one waits for the silent one beside it', () => {
-  assert.deepEqual(drawing(transcribes).lines().slice(2, -1), ['Heron and Mill', 'No new work until 17:56. \u201ctranscription\u201d', 'Pause both', 'They share one processor, so pausing one pauses both.', 'harbour: Timetable import', 'Mill, 16 min', 'And 3 more, without a name here', 'Anvil', 'No new work until 19:44. \u201ca trial\u201d', 'Pause',
+  assert.deepEqual(drawing(transcribes).lines().slice(3, -1), ['Heron and Mill', 'No new work until 17:56. \u201ctranscription\u201d', 'Pause both', 'They share one processor, so pausing one pauses both.', 'harbour: Timetable import', 'Mill, 16 min', 'And 3 more, without a name here', 'Anvil', 'No new work until 19:44. \u201ca trial\u201d', 'Pause',
     'Waits for a computer', 'booking: Prices', 'Since 17:47. 2 ahead of it. No computer can run it now.', 'Mill: paused. Anvil: paused. Heron: no Linux.', 'And 3 more, without a name here']);
   const one = structuredClone(transcribes) as any;
   one.groups[0].held[0].on = ['Mill'];
@@ -613,7 +617,7 @@ test('an answer of queue 0.4.0 says which computers a program holds, the whole g
 test('the queue of today is drawn whole: what a program holds and "Resume" leaves alone, a wait without a reason, and a computer it left out', () => {
   const page = opened((written) => { Object.assign(written, today()); });
   for (const line of page.everything()) assert.doesNotMatch(line, HOLES);
-  says(page, 'Paused. What is running will finish. Nothing new starts.', 'No new work until 11:15. “the pictures of the shop are being made”', 'Silent. It may be asleep.', '12 min', 'Studio: paused. Attic: another reason.', '1 ahead of it.', 'Today $3.10 of $8, this month $41.20 of $60.');
+  says(page, 'Paused. What is running will finish. Nothing new starts.', 'No new work until 11:15. “the pictures of the shop are being made”', 'Silent. It may be asleep.', '12 min', 'Studio: paused. Attic: another reason.', '1 ahead of it.', 'Today $3.10 of $8.', 'This month $41.20 of $60.');
   saysNot(page, 'Probably starts', 'At this rate');
   page.press('Resume');
   says(page, 'No new work until 11:15. “the pictures of the shop are being made”');
@@ -655,7 +659,7 @@ test('a card says in whole cores what is in use, with a bar of used and free, al
 test('a silent or sleeping computer has no line of cores and no bar, and one whose numbers are missing says only what is known', () => {
   const nothing = [loft([6, 8], 'silent'), loft([6, 8], 'asleep'), loft(null), loft(null, 'free'), loft(null, 'works', { processors: 8 })];
   for (const page of nothing) saysNot(page, 'cores in use', 'cores are in use');
-  const some: [object, string][] = [[{ used_cores: 6 }, '6 cores in use.'], [{ processors: null, used_cores: 6 }, '6 cores in use.'], [{ processors: 8, used_cores: null }, 'Nobody knows how many cores are in use.']];
+  const some: [object, string][] = [[{ used_cores: 6 }, '6 cores in use.'], [{ processors: null, used_cores: 6 }, '6 cores in use.'], [{ processors: 8, used_cores: null }, 'Cores in use: not known.']];
   const known = some.map(([more, line]) => { const page = loft(null, 'works', more); says(page, line); return page; });
   for (const page of [...nothing, ...known]) assert.deepEqual(bars(page), []);
 });

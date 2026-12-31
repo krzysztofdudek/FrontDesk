@@ -22,10 +22,7 @@ test('every button of every state does something', () => {
       if (same && !wants.length) dead.push(`${at}: ${act} ${value}`);
     }
   }
-  /** These two are drawn, and what they ask for is not sent yet. */
-  const [later, rest] = [dead.filter((one) => / (pause|resume)-all null$/.test(one)), dead.filter((one) => !/ (pause|resume)-all null$/.test(one))];
-  assert.deepEqual(rest, []);
-  assert.ok(later.length > 0, 'they do something now, so nothing here may let them through');
+  assert.deepEqual(dead, []);
 });
 
 test('every button has a name, every field one too, and no sentence misses its value', () => {

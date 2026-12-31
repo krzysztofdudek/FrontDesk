@@ -22,7 +22,10 @@ export const answered = (answer: Written, change: (written: Written) => void = (
   before(page);
   return toComputers(page);
 };
-const { well, slow, paused, broken, away, rentOn, rentOff, moneyUsedUp, older } = ANSWERS;
+const { well, paused, broken, away, rentOn, rentOff, moneyUsedUp, older } = ANSWERS;
+/** What its sentences say of the free cores of Anvil has to be what the card of Anvil shows. */
+const slow = structuredClone(ANSWERS.slow) as Written;
+Object.assign(slow.groups[0]!, { used_cores: 10.1, used_by_jobs: 6.2 });
 /** Somebody touches the button for all computers, and this becomes of it. */
 const pressed = (answer: Written, button: string, became: string, code?: string) => (around: Around) => { const page = answered(answer)(around); page.machines!.becomes = { became, ...code && { code } }; page.press(button); return page; };
 const without = (...names: (keyof Written)[]) => (written: Written) => { for (const name of names) delete written[name]; };
@@ -35,11 +38,11 @@ const LONG = 'fernway/the-catalogue-of-every-garden-plant-with-pictures';
 function much(written: Written) {
   const run = (on: string, project: string, title: string, minutes: number, expected: number | null) => ({ on, project, title, since: new Date(Date.parse(NOW) - minutes * 60_000).toISOString(), usual_seconds: 360, expected_seconds: expected, state: 'runs' });
   written.groups.push(
-    group(['The computer under the stairs', 'Its guest'], { processors: 32, used_cores: 31.7, used_by_jobs: 30.2, ceiling: 30, runs: [...[13, 9, 9, 4].map((minutes) => run('Its guest', 'brook/tidebook', 'Tides page', minutes, 420)), run('The computer under the stairs', LONG, 'comparison of all pictures with those of the last three years', 2, 2400)] }),
+    group(['The computer under the stairs', 'Its guest'], { processors: 32, used_cores: 22.1, used_by_jobs: 20.2, ceiling: 30, runs: [...[13, 9, 9, 4].map((minutes) => run('Its guest', 'brook/tidebook', 'Tides page', minutes, 420)), run('The computer under the stairs', LONG, 'comparison of all pictures with those of the last three years', 2, 2400)] }),
     group(['Attic'], { processors: 4, used_cores: 0.2, used_by_jobs: 0, computers: [{ name: 'Attic', state: 'free', since: null }] }),
   );
   written.standing = [
-    stands(LONG, 38, 'ceiling', { on: 'The computer under the stairs', needs_cores: 12, free_cores: 1, ceiling: 30 }), stands('brook/tidebook', 14, 'cores', { needs_cores: 4 }), stands('osprey/tidebook', 9, 'rent-not-named', { ends_by: 'project' }), stands('brook/harbour', 7, 'kept-off', { on: 'Attic' }),
+    stands(LONG, 38, 'ceiling', { on: 'The computer under the stairs', needs_cores: 12, free_cores: 10, ceiling: 30 }), stands('brook/tidebook', 14, 'cores', { needs_cores: 4 }), stands('osprey/tidebook', 9, 'rent-not-named', { ends_by: 'project' }), stands('brook/harbour', 7, 'kept-off', { on: 'Attic' }),
     stands('brook/letters', 5, 't3-late'), stands('brook/lantern', 3, 'short-memory', { on: 'Heron' }), stands('brook/lantern', 2, 'hot'), stands(null, 2, 'of-a-new-kind'), stands('brook/almanac', 1, 'lacks', { on: 'Anvil', since: null }),
   ];
   written.waiting = written.standing.flatMap(({ project, count, since }) => Array.from({ length: count as number }, (_, n) => ({ project, title: 'all tests', since, system: 'any', why: 'no-free-cores', on: null, ahead: n, not_rented: null, starts_about: null, reasons: [] })));

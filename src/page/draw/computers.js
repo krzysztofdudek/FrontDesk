@@ -195,7 +195,7 @@ function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting,
     isEmpty ? div('row', [div('gr', [el('small', '', [silent ? jobs.nothingWaited : n || unseenWaiting ? still.none : jobs.nothingWaits])])]) : null,
     n ? press('one-by-one', null, isOpen ? 'row each open' : 'row each', [div('gr', say(isOpen ? still.hide : still.each, { n })), icon('chevD', 's')], { expanded: isOpen }) : null,
     n && isOpen ? waiting.map((one, at) => waitingRow(one, keys[at], now)) : null,
-  ], 'queue', { key: 'waits' });
+  ], 'queue still', { key: 'waits' });
 }
 
 const counts = new Intl.NumberFormat('en-US');
@@ -210,9 +210,13 @@ function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, n
 
 /** Money as it is written, with nothing behind a whole sum. */
 const moneyIn = (currency) => { const isKnown = /^[A-Z]{3}$/.test(currency ?? ''); const format = new Intl.NumberFormat('en-US', { ...isKnown ? { style: 'currency', currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }, trailingZeroDisplay: 'stripIfInteger' }); return (n) => format.format(n); };
+/** The day and the month, each on a line of its own. */
 function spentOf({ today, ofDay, month, ofMonth, currency }) {
   const money = moneyIn(currency);
-  return say(rented[`spent${ofDay === null ? '' : 'OfDay'}${ofMonth === null ? 'NoLimit' : ''}`], { today: money(today), day: ofDay === null ? '' : money(ofDay), month: money(month), limit: ofMonth === null ? '' : money(ofMonth) });
+  return [
+    say(ofDay === null ? rented.today : rented.todayOf, { today: money(today), day: ofDay === null ? '' : money(ofDay) }),
+    say(ofMonth === null ? rented.thisMonth : rented.monthOf, { month: money(month), limit: ofMonth === null ? '' : money(ofMonth) }),
+  ].map((line) => el('small', '', line));
 }
 const switchedOf = ({ on, by, since }, now) => { const name = on ? 'on' : 'off'; return say(own(rented.sinceBy[name], by) ?? rented.since[name], { time: atOf(since, now) }); };
 function rentBlock(one, now) {
@@ -221,7 +225,7 @@ function rentBlock(one, now) {
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
     div('row high', [
-      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? el('small', '', spentOf(spent)) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', say(rented.price, { n: works ?? 2, price: moneyIn(price.currency)(price.hour) })) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
+      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? spentOf(spent) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', say(rented.price, { n: works ?? 2, price: moneyIn(price.currency)(price.hour) })) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
     order ? div('cg', [orderNote(order)]) : null, list,
