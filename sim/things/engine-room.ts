@@ -1,13 +1,14 @@
 import type { Act } from '../../src/computers/domain/standing.ts';
 
-type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; state: string };
+type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
 /** What Engine Room writes, as far as this one changes it. It hands on whatever else stands there. */
 export type Written = {
   form: number; at: string; may_steer: boolean;
-  groups: { name: string | null; held: { by: string; why: string | null; until: string | null; on?: string[] | null }[] | null; only_own_jobs?: boolean | null; limits: string[] | null; computers: { name: string; state: string; since: string | null }[]; processors?: number | null; used_cores?: number | null; runs: Run[]; hidden: { jobs: number; cores: number; computers: number } }[];
+  groups: { name: string | null; held: { by: string; why: string | null; until: string | null; on?: string[] | null }[] | null; only_own_jobs?: boolean | null; limits: string[] | null; computers: { name: string; state: string; since: string | null }[]; runs: Run[]; hidden: { jobs: number; cores: number; computers: number }; /** What the next version says as well. */ processors?: number; used_cores?: number | null; used_by_jobs?: number | null; ceiling?: number; used_at?: string | null }[];
   waiting: Record<string, unknown>[]; waiting_hidden: number;
   rented: null | ({ on: boolean; runs: Run[]; hidden: { jobs: number } } & Record<string, unknown>);
   unusual: Record<string, unknown>[];
+  standing?: Record<string, unknown>[]; standing_hidden?: number; state?: Record<string, unknown>; today?: Record<string, unknown>; pause?: Record<string, unknown>;
 };
 /** One Engine Room and the day it has. */
 export type InventedRoom = {

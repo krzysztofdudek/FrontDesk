@@ -1,5 +1,6 @@
-import type { Device, Page } from '../page.ts';
+import type { Device, Drawn, Page } from '../page.ts';
 import type { Answer, Given, Item, SentText } from '../things/given.ts';
+import { ANEW } from './computers-anew.ts';
 import { COMPUTERS } from './computers-states.ts';
 import { agentsOf, MARKS, TALKS, withAgents, type More, type Thread } from './hanna-agents.ts';
 import { clock as at } from './hanna-asks.ts';
@@ -9,7 +10,7 @@ import { go, open, opening, type Around, type Who } from './hanna-page.ts';
 
 export { MARKS };
 /** Every state of the six screens that docs/prototype.html shows, by its name there, and the moves that lead to it. */
-export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page };
+export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page; /** What the program cannot do yet, put into what it draws. */ sketch?: (drawn: Drawn) => Drawn };
 
 const hanna = ({ who }: Around) => who === 'hanna';
 const other = (around: Around) => hanna(around) ? 'Omar Lind' : 'Hanna Wilk';
@@ -269,7 +270,7 @@ export const STATES: Record<string, State> = {
   'area-took-consent': own((around) => says('mail', { begun: clock('10:33'), by_area: 'Halden' })(agreed(around)), H),
   'area-words': own((around) => { const page = open(around); page.write('say', 'Does Returns portal have to wait for Halden?'); return page; }, H),
   sent: sentOnes(SENT), 'sent-text': sentOnes(SENT, '144 sent'), 'sent-none': sentOnes(() => []),
-  ...COMPUTERS,
+  ...COMPUTERS, ...ANEW,
   ...AGENTS_STATES(),
 };
 /** The page in one of these states. */

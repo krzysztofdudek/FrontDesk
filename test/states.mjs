@@ -6,6 +6,7 @@
 // differ and no line below says so, and when such a line says something that is no longer so.
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ANEW } from '../sim/worlds/computers-anew.ts';
 import { STATES } from '../sim/worlds/hanna-states.ts';
 import { openPrototype, orderOf } from './prototype.mjs';
 
@@ -22,6 +23,7 @@ const LATER = [
 const OURS = [
   ['a second person sees the page too', 'board-for-other board-list-other board-merge board-idea put-off-by-other answered-by-other consent-for-nobody answer-too-late'],
   ['what this page cannot show', 'board-unknown board-print newer-form'],
+  ['what Engine Room says since its next version, which only the gallery shows', Object.keys(ANEW).filter((name) => !name.startsWith('sketch ')).join(' ')],
   ['the same rule once more, at another moment', 'question-settled steps-done file-part-missing words-unread words-beside irreversible-no-lead'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
@@ -120,7 +122,7 @@ if (only.length) {
     for (const one of who) for (const device of state.computerOnly ? ['computer'] : DEVICES) { seen += 1; wrong.push(...wordsWrong(name, one, device)); }
   }
   const ours = new Set(OURS.map((one) => one.name));
-  for (const name of new Set([...found.keys(), ...Object.keys(STATES), ...LATER.map((one) => one.name)])) if (!known.has(name) && !ours.has(name)) wrong.push(`the prototype has no #${name}`);
+  for (const name of new Set([...found.keys(), ...Object.keys(STATES).filter((one) => !one.startsWith('sketch ')), ...LATER.map((one) => one.name)])) if (!known.has(name) && !ours.has(name)) wrong.push(`the prototype has no #${name}`);
   for (const name of ours) if (known.has(name) || !STATES[name]) wrong.push(`#${name} is not one of ours any more`);
   console.log('\nWhat this page does beside it');
   for (const { name, why } of OURS) console.log(`  #${name}: ${why}`);
