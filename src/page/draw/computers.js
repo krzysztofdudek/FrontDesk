@@ -2,7 +2,7 @@ import { common } from '../../words/sentences/common.js';
 import { acts, away, because, brief, cause, computers, cores, jobs, limits, noMore, notRented, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
 import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, note, p, press, shape, span } from './parts.js';
-import { inLine, listed, plain, say } from './say.js';
+import { inLine, plain, say } from './say.js';
 import { atOf, isMidnight } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
@@ -65,13 +65,15 @@ const pauseOf = ({ do: what, of, isBesideAll }) => what === 'resume' ? [acts.res
 
 /** Each piece has a look that needs no colour, and its words beside the same look. Whoever listens hears the words. */
 const PIECES = ['jobs', 'other', 'all', 'free'];
+const LOOKS = { jobs: 'ours' };
+const lookOf = (name) => own(LOOKS, name) ?? name;
 function barOf({ of, used, jobs: byJobs, other, free, most }) {
   if (used === null || !of) return null;
   const parts = { jobs: byJobs, other, all: byJobs === null ? used : null, free };
   const known = PIECES.filter((name) => parts[name] !== null);
   return [
-    div('bar', known.filter((name) => parts[name] > 0).map((name) => el('i', name, [], { style: `--n: ${parts[name]}` }))),
-    p('small parts', known.map((name) => span('', [el('i', name), say(name === 'jobs' && most !== null ? cores.jobsMost : cores[name], { n: parts[name], most })]))),
+    div('bar', known.filter((name) => parts[name] > 0).map((name) => el('i', lookOf(name), [], { style: `--n: ${parts[name]}` }))),
+    p('small parts', known.map((name) => span('', [el('i', lookOf(name)), say(name === 'jobs' && most !== null ? cores.jobsMost : cores[name], { n: parts[name], most })]))),
   ];
 }
 
@@ -193,9 +195,9 @@ function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting,
 const counts = new Intl.NumberFormat('en-US');
 function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, now) {
   const all = n === 0 ? [today.none] : say(today.jobs, { n, count: counts.format(n) });
-  const parts = [...projects.map(({ project, jobs: of }) => el('span', 'pair', say(today.of, { project, count: counts.format(of) }))), others ? plain(today.others, { count: counts.format(others) }) : null, unseen ? plain(today.unseen, { count: counts.format(unseen) }) : null].filter(Boolean);
+  const parts = [...projects.map(({ project, jobs: of }) => plain(today.of, { project, count: counts.format(of) })), others ? plain(today.others, { count: counts.format(others) }) : null, unseen ? plain(today.unseen, { count: counts.format(unseen) }) : null].filter(Boolean);
   return block(today.title, [div('row', [div('gr', [
-    b(than === null || n === 0 ? all : say(today[than], { jobs: all })), usual === null ? null : el('small', '', say(today.usual, { count: counts.format(usual) })), parts.length ? el('small', '', [listed(parts), '.']) : null,
+    b(than === null || n === 0 ? all : say(today[than], { jobs: all })), usual === null ? null : el('small', '', say(today.usual, { count: counts.format(usual) })), parts.length ? el('small', '', [inLine(parts), '.']) : null,
     since === null || isMidnight(since, now) ? null : el('small', '', say(today.since, { time: atOf(since, now) })),
   ])])], '', { key: 'today' });
 }

@@ -88,7 +88,7 @@ export const still = {
 };
 export const today = {
   title: 'Today', jobs: { one: '1 job', many: '{count} jobs' }, none: 'No job yet', more: '{jobs}, more than usual', fewer: '{jobs}, fewer than usual', same: '{jobs}, about as many as usual', usual: 'By this hour it is usually about {count}.',
-  of: '{project} {count}', others: '{count} of other projects', unseen: '{count} without a name here', since: 'Counted since {time}.',
+  of: '{project}\u00a0{count}', others: '{count} of other projects', unseen: '{count} without a name here', since: 'Counted since {time}.',
 };
 export const jobs = {
   named: '{project}: {title}', on: '{computer}, ', ofAbout: '{minutes} of about {of} min', minutes: '{minutes} min', oldest: '{n} jobs, the oldest {minutes} min', count: '{n} jobs', starts: 'starting', certain: 'It can run only on {computer}.', justOne: 'It can run only on one computer.',

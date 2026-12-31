@@ -79,9 +79,9 @@ test('#computers-each-job: each job by itself is one touch away, and folded agai
 test('#computers-cores-unknown: cores are said in whole numbers that add up, in pieces that have words, and what nobody knows has no bar', () => {
   const page = reach('computers-well');
   says(page, '7 of 12 cores in use.', '8 of 14 cores in use.');
-  assert.deepEqual(piecesOf(page), [['jobs --n: 5', 'other --n: 2', 'free --n: 5'], ['jobs --n: 5', 'other --n: 3', 'free --n: 6']]);
+  assert.deepEqual(piecesOf(page), [['ours --n: 5', 'other --n: 2', 'free --n: 5'], ['ours --n: 5', 'other --n: 3', 'free --n: 6']]);
   const cores = (used: number | null, byJobs: number | null) => well((one) => { one.groups = [{ ...one.groups[0]!, processors: 10, used_cores: used, used_by_jobs: byJobs }]; });
-  for (const [used, byJobs, pieces] of [[10.4, 10.4, ['jobs --n: 10']], [0.4, 0.4, ['free --n: 10']], [2.4, 2.6, ['jobs --n: 2', 'free --n: 8']], [3.5, 1.5, ['jobs --n: 2', 'other --n: 2', 'free --n: 6']]] as [number, number, string[]][]) assert.deepEqual(piecesOf(cores(used, byJobs)), [pieces]);
+  for (const [used, byJobs, pieces] of [[10.4, 10.4, ['ours --n: 10']], [0.4, 0.4, ['free --n: 10']], [2.4, 2.6, ['ours --n: 2', 'free --n: 8']], [3.5, 1.5, ['ours --n: 2', 'other --n: 2', 'free --n: 6']]] as [number, number, string[]][]) assert.deepEqual(piecesOf(cores(used, byJobs)), [pieces]);
   const unknown = reach('computers-cores-unknown');
   says(unknown, 'Nobody knows how many cores are in use.');
   assert.deepEqual(piecesOf(unknown), []);
