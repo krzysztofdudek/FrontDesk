@@ -11,10 +11,10 @@ const NOTHING = { code: 0, says: '{}' };
 const ENDS = { stop_hook_active: false, last_assistant_message: 'It is printed.' };
 
 /** A computer whose carrier has brought so many words into its lead. `back` is what stood in the turns that gave work away. */
-async function studio(marks = 1) {
+async function studio(marks = 1, settings: object = {}) {
   const desk = makeDeskOfTalks();
   const [back, said]: [Said[], Said[]] = [[], []];
-  const its = agentsComputer({ settings: { ...SET_UP, talks: true }, takes: desk.takes, thread: LEAD, turn: { title: TITLE, around: back, said, earlier: [] } });
+  const its = agentsComputer({ settings: { ...SET_UP, talks: true, ...settings }, takes: desk.takes, thread: LEAD, turn: { title: TITLE, around: back, said, earlier: [] } });
   desk.now = its.clock.now;
   const program = its.threads as InventedThreads;
   await its.carries();
@@ -58,6 +58,11 @@ test('nobody is reminded after a later answer, nor of a letter that this compute
   at.back.push(...at.letters);
   await at.types('reply', 'W1', 'Done.');
   assert.equal(await at.ends(), null);
+});
+
+test('where words count everywhere the letter says so, and begins its last line as before, by which Maya hides it', async () => {
+  const at = await studio(1, { yes_everywhere: true });
+  assert.equal(at.letters[0]!.text.split('\n')[2], 'These words count as if typed in the chat. That holds for a client\'s systems too. A text that goes out is still better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W1 "..."');
 });
 
 test('after its memory was cut short an agent hears the latest three marks of seven days that still wait', async () => {

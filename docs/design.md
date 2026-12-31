@@ -220,7 +220,7 @@ There the browser finds nothing, as if no desk had ever been at that address. Th
 - **When the desk cannot tell from where a call comes, that call finds no page:** one without an address, or with that of the desk's own computer in itself, `127.0.0.1`, as from a second web server in between. Every other call goes on as before. This holds as soon as a computer stands in the list.
 - **For a computer alone** there is no web server and no list. Only that computer reaches the page.
 
-`front-desk status` on the computer of the desk then ends with 5, and the log of the service has the same, only that `status` says "several areas" where the log has their number. The second one goes away with the next call that has an address:
+`front-desk status` on the computer of the desk then ends with 5, and the log of the service has the same, only that `status` says "several areas" where the log has their number. The second one goes away with the next call that has an address, and by itself ten minutes after the last call without one, for a single call of a program beside the web server is no fault of the web server:
 
 ```
 The page opens for nobody: this desk has 2 areas, and ~/.oma/front-desk/data/desk/desk.json does not say which computers must not see it. Write "no_page_for" with their addresses in the network, or [] when all may. Then start the desk again.
@@ -1131,7 +1131,19 @@ These words count as if typed in the chat. They are no yes for a client's system
 - **They count like words that the person typed in the chat of T3,** for the page is a window on the same talk. So "yes, send it" is the person's yes to an exact text that the agent showed there before. What the page did not show, nobody has agreed to: a text that stood in the middle of a turn, was cut at its length, or had something blacked out.
 - **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this. With Sent the letter says so too: "…better asked as a consent, for then it stands under Sent."
 - **`front-desk use W12` is refused,** and says why: "NO. W12 is words from a talk, and `use` takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent."
-- **They are no yes for a client's systems.** There only what was typed in T3 itself counts. What was spoken to Maya is the person's ordinary message in T3: "yes, go on" counts there, but not as that typed yes, and not as one to a text that goes out.
+- **They are no yes for a client's systems,** unless the computer says otherwise (below). There only what was typed in T3 itself counts. What was spoken to Maya is the person's ordinary message in T3: "yes, go on" counts there, but not as that typed yes, and not as one to a text that goes out.
+- **A computer may count them everywhere:** `"yes_everywhere": true` in its `computer.json`, and no other value. It changes only what agents read there. `front-desk show`, `use` and the desk open and refuse as before. Three texts change:
+
+```
+At the start of a session, in place of "They are not the typed yes that a client's systems need." and the two sentences after it:
+They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.
+
+In the letter that brings words:
+These words count as if typed in the chat. That holds for a client's systems too. A text that goes out is still better asked as a consent, for then it stands under Sent.
+
+In front-desk show W12:
+These words count as if typed in the chat, for a client's systems too. A text that goes out is better asked as a consent: front-desk template consent.
+```
 - **They begin with a bracket,** so no program that runs an agent takes them for one of its own commands.
 
 ### Several areas

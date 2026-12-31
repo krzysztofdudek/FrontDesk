@@ -10,7 +10,7 @@ type Letter = { opening: string; item: string } & (
   | { kind: 'clear'; of: string; stands: boolean; question: { shown: { text: string } }; answer: Said & { why: string | null }; isFinal: boolean }
   | { kind: 'closed'; why: string | null; quotes: string | null; wentBack: { at: string; copy: string } | null; cites: { item: string; answer: Said & { person: string; why: string | null; wentBack: { copy: string } | null } } | null }
   | { kind: 'went-back'; at: string; copy: string; lost: Parameters<typeof lostIn>[3] }
-  | { kind: 'words'; words: Said & { person: string; at: string; why: string | null }; /** The page may talk with the threads of this computer, so a later answer shows there. */ isShown: boolean });
+  | { kind: 'words'; words: Said & { person: string; at: string; why: string | null }; /** The page may talk with the threads of this computer, so a later answer shows there. */ isShown: boolean; /** Its settings count these words as a yes everywhere. */ isYes: boolean });
 
 /** What the agent does next, which stands first in every letter. */
 const NEXT = { act: 'Act on it.', this: 'Act on this one.', words: 'Act on the words.', look: 'Look first.', anew: 'Ask anew.', wait: 'Wait.', answer: 'Answer.' } as const;
@@ -54,11 +54,11 @@ function stood(file: Files, one: Extract<Letter, { kind: 'clear' }>): string {
 }
 
 /** What a person wrote on the page. The carrier brings the last message of this turn back there. Maya hides the first line and the last, so all that closes stands on one. */
-function toCoordinator(file: Files, opening: string, mark: string, { words: { person, at, why, words, files }, isShown }: Extract<Letter, { kind: 'words' }>): string {
+function toCoordinator(file: Files, opening: string, mark: string, { words: { person, at, why, words, files }, isShown, isYes }: Extract<Letter, { kind: 'words' }>): string {
   if (why !== null) return lines(`${opening} ${NEXT.look} Something came as words to you.`, notTheirs(file, why), check(mark));
   return lines(
     `${opening} ${NEXT.answer} ${person} wrote to you on their page, ${when(at)}.`, words,
-    [`These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
+    [isYes ? "These words count as if typed in the chat. That holds for a client's systems too. A text that goes out is still better asked as a consent, for then it stands under Sent." : "These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent.", `The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
   );
 }
 

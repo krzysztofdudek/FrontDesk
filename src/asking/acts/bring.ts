@@ -17,7 +17,7 @@ import type { Free, Heard } from './call.ts';
 import { note, noteThread, threadsIn } from './remember.ts';
 
 /** What stands in a letter. `opening`: its first characters, by which it is found again. `isFinal`: what they were asked cannot be undone, or is a consent. `replaces`: when the answer was given whose place it takes. */
-export type Brought = { opening: string; item: string } & ({ kind: 'answer'; question: Asked; answer: Judged; isFinal: boolean; replaces: string | null } | { kind: 'back'; of: string } | { kind: 'clear'; of: string; /** The person has nothing more to say. Else a doubt about the page is over. */ stands: boolean; question: Asked; answer: Judged; isFinal: boolean } | { kind: 'later'; until: string | null } | { kind: 'closed'; why: string | null; quotes: string | null; /** The answer to an earlier question because of which it was closed. */ cites: { item: string; answer: Judged } | null; /** The return of the desk that closed it, or null. */ wentBack: WentBack | null } | { kind: 'words'; words: Judged; isShown: boolean } | { /** T3 gave words from the page to a question of this thread. */ kind: 'unanswered' } | ({ /** The desk went back to a copy, and has lost this of the thread. This computer says that by itself, so no letter of the desk stands behind it. */ kind: 'went-back'; lost: readonly Lost[] } & WentBack));
+export type Brought = { opening: string; item: string } & ({ kind: 'answer'; question: Asked; answer: Judged; isFinal: boolean; replaces: string | null } | { kind: 'back'; of: string } | { kind: 'clear'; of: string; /** The person has nothing more to say. Else a doubt about the page is over. */ stands: boolean; question: Asked; answer: Judged; isFinal: boolean } | { kind: 'later'; until: string | null } | { kind: 'closed'; why: string | null; quotes: string | null; /** The answer to an earlier question because of which it was closed. */ cites: { item: string; answer: Judged } | null; /** The return of the desk that closed it, or null. */ wentBack: WentBack | null } | { kind: 'words'; words: Judged; isShown: boolean; isYes: boolean } | { /** T3 gave words from the page to a question of this thread. */ kind: 'unanswered' } | ({ /** The desk went back to a copy, and has lost this of the thread. This computer says that by itself, so no letter of the desk stands behind it. */ kind: 'went-back'; lost: readonly Lost[] } & WentBack));
 /**
  * What became of a letter. `later`: it is looked at again with the next round. `another`: another program brings it. `no-asker`: this computer asked no such
  * question, so nothing of it goes into a thread. `closed-threads`: nobody can look into the threads. `not-taken`: the program that keeps them refused it. `other-lead`: words for another thread than the one that this
@@ -35,6 +35,8 @@ export type Bringing = {
   lasting: string | null;
   /** The whole title of the thread that takes words, out of `computer.json`. Without it none are brought. */
   coordinator: string | null;
+  /** What `computer.json` says of `yes_everywhere`. */
+  yesEverywhere: boolean;
   /** The hour of the desk, by which its letters are dated. */
   at: string;
   /** The hour of this computer, by which it writes down. */
@@ -61,9 +63,9 @@ export const UNSURE = 2 * MINUTE;
 /** This computer remembers no such question, so the letter goes into no thread. */
 const NOT_ASKED = 'no-asker';
 /** What stands in a letter, by its kind. `answer`: what this computer makes of the one that came with it, or that it cites. */
-function worded(letter: Exclude<Letter, { kind: 'news' }>, answer: Judged | null, its: { opening: string; item: string }, isShown: boolean): Brought {
+function worded(letter: Exclude<Letter, { kind: 'news' }>, answer: Judged | null, its: { opening: string; item: string }, isShown: boolean, isYes: boolean): Brought {
   switch (letter.kind) {
-    case 'words': return { ...its, kind: 'words', words: answer as Judged, isShown };
+    case 'words': return { ...its, kind: 'words', words: answer as Judged, isShown, isYes };
     case 'back': return { ...its, kind: 'back', of: letter.of };
     case 'later': return { ...its, kind: 'later', until: letter.until };
     case 'closed': { const { why, quotes, cites } = letter; return { ...its, kind: 'closed', why, quotes, wentBack: letter.went_back ?? null, cites: cites && { item: cites.question.item, answer: answer as Judged } }; }
@@ -83,7 +85,7 @@ function replacedIn({ signed }: { signed: Readonly<Record<string, unknown>> }): 
 const standsIn = ({ signed }: { signed: Readonly<Record<string, unknown>> }): boolean => typeof signed['stands'] === 'string';
 
 /** Brings one letter into its thread, once. The desk hears of it before and after, so whoever goes on after a cut looks into the thread first. */
-export async function bring({ by, threads, asked, brought, talks, own, lasting, coordinator, at, now, says, tells, letsGo }: Bringing, letter: Letter): Promise<Went> {
+export async function bring({ by, threads, asked, brought, talks, own, lasting, coordinator, yesEverywhere, at, now, says, tells, letsGo }: Bringing, letter: Letter): Promise<Went> {
   const { mark, way } = letter;
   if (letter.kind === 'news') return 'later';
   const isWords = letter.kind === 'words';
@@ -155,7 +157,7 @@ export async function bring({ by, threads, asked, brought, talks, own, lasting, 
     if (there) return ends(place);
   }
   /** Written down first, so that nobody can hand the same words in here twice, and nobody can call something else a letter of a person. */
-  const text = says(worded(letter, answer ?? cited, { opening: opening(mark), item }, talks !== null));
+  const text = says(worded(letter, answer ?? cited, { opening: opening(mark), item }, talks !== null, yesEverywhere));
   const sum = sumOf(text);
   if (isNoted) {
     const its = { at: now(), desk, mark, signed: answer.sum, letter: sum };

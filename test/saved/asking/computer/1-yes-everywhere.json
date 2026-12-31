@@ -1,0 +1,8 @@
+{
+  "form": 1,
+  "server": { "address": "https://desk.example.com", "key_file": "~/.config/front-desk/key" },
+  "name": "Studio",
+  "desk": "attic",
+  "area": "Home",
+  "yes_everywhere": true
+}

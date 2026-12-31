@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.21 (2026-12-31)
+
+### Before you upgrade
+- The way back from 0.1.21 leads only to 0.1.20. There `"yes_everywhere"` in `computer.json` does nothing, and `front-desk status` warns that it does not know the word.
+
+### For the agent that updates
+- **Why:** a computer can now tell its agents that your words from the page and from Maya are a yes.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.20 and no older version.
+- **Only when:** always for the update. Write `"yes_everywhere": true` into a `computer.json` only when its owner asks for it.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- `"yes_everywhere": true` in `computer.json` tells the agents of that computer that your words from the page and from Maya are a yes, for a client's systems and for a text that goes out. `front-desk use` and the desk allow and refuse what they did before. Without the word nothing changes.
+
+### Fixed
+- One call without the address of its device made `front-desk status` say "The page did not open" until a call with an address came. It now stops saying so ten minutes after the last such call.
+
 ## 0.1.20 (2026-12-29)
 
 ### Before you upgrade

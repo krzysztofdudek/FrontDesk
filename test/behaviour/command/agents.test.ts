@@ -56,3 +56,14 @@ test('the help names every command that there is, and nothing typed is help too'
   const named = [...says.matchAll(/^  front-desk ([a-z-]+)/gm)].map(([, name]) => name as string);
   for (const name of named) assert.doesNotMatch((await computer.types(name, '--nothing-like-this')).says, /There is no "front-desk/, name);
 });
+
+test('only `true` in "yes_everywhere" has the person\'s words from the page and Maya count as a yes, and without it the start says what it said before', async () => {
+  const hears = async (more: object) => (await agentsComputer({ settings: { ...SET_UP, ...more } }).types('help', 'agents')).says;
+  const before = await hears({});
+  assert.ok(before.includes('They are not the typed yes that a client\'s systems need. Words from the page are also a yes to an exact text that you showed there in that talk; before you act on that yes, front-desk show W12 says whether it is true. Words from Maya are no yes to a text that goes out.\n\nSettle'), before);
+  for (const value of [false, 'true', 1, null]) assert.equal(await hears({ yes_everywhere: value }), before, `${value}`);
+  const counts = await hears({ yes_everywhere: true });
+  assert.ok(counts.length <= 2000, `${counts.length} characters`);
+  assert.ok(counts.includes('They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.\n\nSettle'), counts);
+  assert.doesNotMatch(counts, /not the typed yes|no yes to a text/);
+});

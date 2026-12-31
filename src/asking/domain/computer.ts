@@ -18,6 +18,8 @@ export type Computer = {
   coordinator: string | null;
   /** Whether the page may talk with the threads of this computer. */
   talks: boolean;
+  /** Whether the person's words from the page and through Maya are a yes here, for a client's systems and a text that goes out. It changes only what agents read. */
+  yesEverywhere: boolean;
   /** The folder where this computer keeps copies of its desk. Null: it keeps none. */
   copies: string | null;
 };

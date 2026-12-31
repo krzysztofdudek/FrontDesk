@@ -80,7 +80,7 @@ export function letters(ports: LetterPorts) {
         const own = await ownOf({ asked }, { desk, area, coordinator });
         if (typeof own.memory === 'string') return ['no-memory' as const];
         const one = await bring({
-          by: NAME, threads, asked, brought, talks: isTalking ? talks : null, own, lasting, coordinator, at: came.value.at, now: clock.now, says,
+          by: NAME, threads, asked, brought, talks: isTalking ? talks : null, own, lasting, coordinator, yesEverywhere: to.computer.yesEverywhere, at: came.value.at, now: clock.now, says,
           tells: (said) => callDesk(to, 'letter', said), letsGo: (mark) => callDesk(to, 'release', { mark }, newId()),
         }, letter);
         went.push(one);

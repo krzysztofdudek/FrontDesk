@@ -1,6 +1,6 @@
 import { type Came, type Command, type Not, type Shown, type Status, type Used } from '../apps/command.ts';
 import type { WentBackTo, Wish } from '../apps/copier.ts';
-import { AGENTS, CHILD, openMarks, SILENT, stillWaits, TO_THE_PAGE } from '../words/typed/agents.ts';
+import { AGENTS, AGENTS_YES_EVERYWHERE, CHILD, openMarks, SILENT, stillWaits, TO_THE_PAGE } from '../words/typed/agents.ts';
 import * as answers from '../words/typed/answers.ts';
 import * as asks from '../words/typed/asking.ts';
 import * as closes from '../words/typed/closing.ts';
@@ -150,10 +150,10 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     const [item, one] = [numberIn(first), markIn(first)];
     return item !== null ? { item, mark: null } : one && one.item !== null ? { item: one.item, mark: one.closes ? null : one.mark } : null;
   }
-  /** Words to the coordinator are never a yes, whoever signed them. */
+  /** `use` never takes words to the coordinator, whoever signed them. */
   async function showsWords(mark: string, isProof: boolean): Promise<Reply> {
-    const came = await command.words(mark);
-    return noInWords(came, { gone: answers.noWordsHere(mark) }) ?? (came.ok ? { code: ENDS.no, says: isProof ? JSON.stringify(came.value.proof) : answers.talk(names.file, came.value) } : refusal(came.not, 'reads'));
+    const [came, where] = [await command.words(mark), await command.where()];
+    return noInWords(came, { gone: answers.noWordsHere(mark) }) ?? (came.ok ? { code: ENDS.no, says: isProof ? JSON.stringify(came.value.proof) : answers.talk(names.file, came.value, where.is === 'desk' && where.computer.yesEverywhere) } : refusal(came.not, 'reads'));
   }
   const withText = (file: string | undefined, does: (text: string | null) => Promise<Reply>): Promise<Reply> => file === undefined ? does(null) : textFrom(file, does);
   /** The text that somebody hands in, from a file or by itself. */
@@ -172,7 +172,7 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     const where = await command.where();
     if (where.is === 'no-file' || where.is === 'no-server') return yes('');
     if (isChild) return yes(CHILD);
-    if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : AGENTS);
+    if (where.is === 'desk') return yes(await command.isSilent() ? SILENT : where.computer.yesEverywhere ? AGENTS_YES_EVERYWHERE : AGENTS);
     return { code: ENDS.broken, says: placeIs(names, where) };
   }
   async function atTheEnd(last: ReturnType<typeof lastWords>): Promise<string> {

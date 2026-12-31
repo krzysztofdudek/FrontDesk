@@ -54,6 +54,20 @@ test('several areas and no list open the page for nobody, and a list and a call 
   assert.deepEqual([listed.own.shut.at(-1), at.own.shut.at(-1)], [null, 'no-list']);
 });
 
+test('a call without an address is told for ten minutes after the last such call, and then no more', async () => {
+  const at = await shut([LISTED]);
+  const told = async () => (await at.own.computer('Attic').call('status', {}))!.page;
+  await calls(at, 'look', from(''));
+  await at.pass(9 * 60_000);
+  await calls(at, 'look', from(''));
+  await at.pass(9 * 60_000);
+  assert.equal(await told(), 'no-address');
+  await at.pass(60_000);
+  assert.equal(await told(), undefined);
+  await calls(at, 'look', from(''));
+  assert.deepEqual(at.own.shut.slice(-3), ['no-address', null, 'no-address']);
+});
+
 test('the computer of the desk alone hears in `status` why the page stays shut and which computer of another area the list leaves out', async () => {
   const at = await shut([LISTED]);
   const status = async (name: string) => (await at.own.computer(name).call('status', {}))!;

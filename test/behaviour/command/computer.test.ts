@@ -4,6 +4,7 @@ import { agentsComputer, SET_UP } from '../../../sim/command.ts';
 import former from '../../saved/asking/computer/1.json' with { type: 'json' };
 import withCopies from '../../saved/asking/computer/1-copies.json' with { type: 'json' };
 import withLead from '../../saved/asking/computer/1-coordinator.json' with { type: 'json' };
+import yesEverywhere from '../../saved/asking/computer/1-yes-everywhere.json' with { type: 'json' };
 import letters from '../../saved/asking/letters/1.json' with { type: 'json' };
 
 const { server } = SET_UP;
@@ -147,6 +148,11 @@ test('the thread with which the page talks is told on its own computer, and nowh
     const came = await agentsComputer({ settings: { ...settings, desk: 'attic' } }).types('status');
     assert.deepEqual([came.code, came.says.includes('\nThe page talks with the thread "Returns portal • Lead" on this computer.')], [0, talks], came.says);
   }
+});
+
+test('the word that has words count everywhere is one that the file may hold', async () => {
+  const came = await agentsComputer({ settings: yesEverywhere }).types('status');
+  assert.deepEqual([came.code, came.says.includes('yes_everywhere')], [0, false], came.says);
 });
 
 test('the addresses of the page and its network are asked of nobody, and what else is missing is told', async () => {

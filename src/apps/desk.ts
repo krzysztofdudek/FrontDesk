@@ -44,7 +44,7 @@ export { tellDesk, type Asked };
 export type Ports = { clock: Clock; chance: Chance; people: Journal; questions: Journal; answers: Journal; talk: Journal; files: FileStore; /** The folder of the desk, with `calls.json`, `desk.json` and `copied.json`, in which the journals lie too. */ calls: FileStore };
 /** What stands behind the desk. */
 export type Behind = { /** What wakes the devices, with the public half of the key by which they know this desk. Without it nobody is called, and the page has no switch for it. */ calls: { push: Push; key: string; says: Sentences } | null; /** The queue for heavy jobs, which knows how the computers stand. Without it the page has no room for them. */ engineRoom?: EngineRoom | null; /** What the desk says of its own copy, and the name of the computer on which it runs. Without it nobody hears on the page that the copy is too old. */ copies?: { says: Readonly<Record<'name' | 'copyOld' | 'copyNone' | 'itsComputer', string>>; here: string | null } | null; /** Hears of a failure that no form of an answer foresees. */ failed(error: unknown): void; /** Hears at the start why nobody can read the talk. */ noTalk?(why: string): void; /** Hears at the start where in the settings an area stands whose next number was given out in another one. */ taken?(area: number): void; /** Hears how it stands with the disk, once at each change. */ room?(is: Room): void; /** Hears what came of calling a device, and not which device. */ called(is: Outcome): void; /** Hears once at each change why the page opens for nobody, or did not for a call without an address. */ pageIs?(why: PageShut | null): void };
-/** `no-list`: the settings say nothing of who must not see the page, and it has several areas. `no-address`: the last call for the page had none that counts. */
+/** `no-list`: the settings say nothing of who must not see the page, and it has several areas. `no-address`: the last call for the page had none that counts, less than ten minutes ago. */
 export type PageShut = 'no-list' | 'no-address';
 export type Settings = {
   /** The name of this desk, which every question and every answer carries, so that none of them fits another one. */
@@ -83,6 +83,8 @@ const CLICKED_MOST = 5 * PIECE;
 const COPY_ALARM = 'the copy';
 /** It looks at least once a minute. When that did not happen for so long, its computer slept. */
 const SLEPT_MS = 10 * MINUTE;
+/** One call of a program beside the web server has no address of a device, and must not stand as a fault for good. */
+const UNADDRESSED_MS = 10 * MINUTE;
 /** So much goes to a computer in one reply. */
 const LETTERS_MOST = { at_a_time: 20, bytes: 8_000_000 };
 
@@ -193,6 +195,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   let shut: PageShut | null = null;
   const tells = (why: PageShut | null) => { if (why !== shut) behind.pageIs(shut = why); };
   if (noPageFor === null && apart.length > 1) tells('no-list');
+  /** When the last call without an address came, by the time that runs. */
+  let unaddressed = 0;
+  const lapses = () => { if (shut === 'no-address' && clock.passed() - unaddressed >= UNADDRESSED_MS) tells(null); };
   /** Where each computer called from last, in memory alone. One whose address is unknown is not here. */
   const callsFrom = new Map<string, string>();
   function calledFrom(computer: string, forwarded: string | undefined) {
@@ -201,6 +206,7 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
   /** What `status` on the computer of the desk hears of the page, and no other computer. */
   function pageStands() {
+    lapses();
     const own = apart[0]?.name;
     const on = noPageFor === null || noPageFor.length === 0 ? [] : computers.flatMap(({ name: computer, area }) => { const from = callsFrom.get(computer); return area === own || from === undefined || noPageFor.includes(from) ? [] : [{ computer, area, from }]; });
     return { ...shut === null ? {} : { page: shut }, ...on.length === 0 ? {} : { opens_on: on } };
@@ -796,6 +802,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     /** Whether the page, a file of it or one of its doors is shown to this call. It is asked at the head, before anything is read. */
     opens(call: PageCall) {
       const why = opens(wall, call);
+      lapses();
+      if (why === 'no-address') unaddressed = clock.passed();
       if (why === 'no-list' || why === 'no-address') tells(why);
       else if (shut === 'no-address' && deviceOf(call.forwarded) !== null) tells(null);
       return opensFor(person(), wall, call);
