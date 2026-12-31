@@ -226,7 +226,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .bar { display: flex; gap: 2px; i { flex: var(--n) 1 0; min-width: 4px; height: 12px; } }
 .machine > .bar { margin-top: 10px; }
 .machine > .parts { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 6px; font-size: 12px; span { display: inline-flex; align-items: center; gap: 4px; } i { width: 10px; height: 10px; } }
-.jobs.lines li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); column-gap: 12px; align-items: baseline; small { text-align: right; line-height: inherit; } small + small, .nameless small { grid-column: 1 / -1; text-align: left; } }
+.jobs.lines li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); column-gap: 12px; align-items: baseline; small { text-align: right; line-height: inherit; } small + small, &.nameless small { grid-column: 1 / -1; text-align: left; } }
 .overall {
   .says { display: flex; align-items: flex-start; gap: 10px; .gr { flex: 1; } b { display: block; font-size: 17px; font-weight: 650; line-height: 1.35; } p { margin-top: 4px; } .sg { height: 23px; } }
   .does { display: flex; align-items: center; gap: 12px; .btn { flex: none; } p { flex: 1; } }
@@ -350,8 +350,8 @@ button.opt:active { transform: scale(.985); }
   .talk > .head { min-height: 64px; }
   /* Among the computers what stands still, the money and the day stand on the left, and the cards beside them. An Engine Room that says none of it keeps one column. */
   &:has(.overall) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); &:not([data-some]) { grid-template-columns: minmax(0, 1fr); .talk { --page: 1080px; } .talk > .room > * { max-width: 1080px; } } }
-  @container (min-width: 1360px) { .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .here { grid-area: 1 / 2 / 4 / 3; } } }
-  @container (min-width: 1000px) { &:not([data-some]) .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .here { grid-area: 1 / 2 / 4 / 3; } } }
+  @container (min-width: 1360px) { .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .here { grid-area: 1 / 2 / 4 / 3; margin-top: 0; } > .here:first-child + * { margin-top: 0; } } }
+  @container (min-width: 1000px) { &:not([data-some]) .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .here { grid-area: 1 / 2 / 4 / 3; margin-top: 0; } > .here:first-child + * { margin-top: 0; } } }
   .talk > .foot { padding-inline: 20px; }
   .alarm { width: calc(100% - 40px); margin-inline: 20px; }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 16px 20px max(16px, var(--safe)) 0; }
