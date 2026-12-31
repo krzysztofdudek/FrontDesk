@@ -13,7 +13,7 @@
 - **Check:** `front-desk status` ends with 0.
 
 ### Added
-- `"yes_everywhere": true` in `computer.json` tells the agents of that computer that your words from the page and from Maya are a yes, for a client's systems and for a text that goes out. `front-desk use` and the desk allow and refuse what they did before. Without the word nothing changes.
+- `"yes_everywhere": true` in `computer.json` tells the agents of that computer that your words from the page and from Maya are a yes, for a client's systems and for a text that goes out: only to one exact text shown just before, and never spoken words for deleting for good, for spending money, or for a password or a key. `front-desk use` and the desk allow and refuse what they did before. Without the word nothing changes.
 
 ### Fixed
 - One call without the address of its device made `front-desk status` say "The page did not open" until a call with an address came. It now stops saying so ten minutes after the last such call.

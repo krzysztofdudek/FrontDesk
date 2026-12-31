@@ -64,6 +64,6 @@ test('only `true` in "yes_everywhere" has the person\'s words from the page and 
   for (const value of [false, 'true', 1, null]) assert.equal(await hears({ yes_everywhere: value }), before, `${value}`);
   const counts = await hears({ yes_everywhere: true });
   assert.ok(counts.length <= 2000, `${counts.length} characters`);
-  assert.ok(counts.includes('They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.\n\nSettle'), counts);
+  assert.ok(counts.includes('They count as a typed yes, for outgoing texts and client systems too, but only to an exact text that your last message showed in full, the only one waiting, and plainly answered. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.\n\nSettle'), counts);
   assert.doesNotMatch(counts, /not the typed yes|no yes to a text/);
 });

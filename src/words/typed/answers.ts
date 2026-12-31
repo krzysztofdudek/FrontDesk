@@ -98,11 +98,11 @@ export function talk(file: Files, { mark, person, at, why, words, files }: Judge
   return lines(
     why !== null ? `${mark} came as words from the page.` : `${mark}, ${person} wrote on their page, ${when(at)}`,
     why === null && words !== null && `Their words:\n${indented(words)}`, why === null && fromThem(mark, files),
-    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && (isYes ? "These words count as if typed in the chat, for a client's systems too. A text that goes out is better asked as a consent: front-desk template consent." : "These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent."),
+    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && (isYes ? "These words count as if typed in the chat, for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is better asked as a consent: front-desk template consent." : "These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent."),
   );
 }
 export const noWordsHere = (mark: string) => `The desk has no words ${mark} for this computer: only the one whose thread got them hears of them. Do not take them for theirs.`;
-export const noUseOfWords = (mark: string) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.`;
+export const noUseOfWords = (mark: string, isYes: boolean) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. ${isYes ? `They count as if typed in the chat, and a yes to an exact text needs no use: front-desk show ${mark} says whether it is true.` : 'They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.'}`;
 export const talkOff = 'The talk is off on this computer, so nothing went to the page. They do not see these words there.';
 /** Of a later answer to words, what a refusal of the desk means. */
 export const NOT_REPLIED = (mark: string): Readonly<Record<string, string>> => ({ gone: `The desk has no words ${mark} for this computer.`, 'not-yours': `${mark} went to another thread, and only that one, or the one that took its place, answers it.` });

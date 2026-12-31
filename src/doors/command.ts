@@ -272,7 +272,10 @@ export function typed(command: Command, beside: Beside): (words: readonly string
     } },
     use: { given: 1, words: ['--words-read'], values: ['--for', '--text', '--pick', '--place', '--to'], many: ['--file'], async does(line) {
       const letter = markIn(line.given[0] ?? '');
-      if (letter?.talk) return { code: ENDS.no, says: answers.noUseOfWords(letter.mark) };
+      if (letter?.talk) {
+        const where = await command.where();
+        return { code: ENDS.no, says: answers.noUseOfWords(letter.mark, where.is === 'desk' && where.computer.yesEverywhere) };
+      }
       const [place, where = null, to = null, file] = [placeIn(line), line.values.get('--place'), line.values.get('--to'), line.values.get('--text')];
       /** Whoever says where it goes and to whom has said what is done with it. */
       const what = line.values.get('--for') ?? (to === null ? undefined : where ?? undefined);

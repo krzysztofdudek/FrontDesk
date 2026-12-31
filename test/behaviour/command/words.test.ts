@@ -62,7 +62,7 @@ test('nobody is reminded after a later answer, nor of a letter that this compute
 
 test('where words count everywhere the letter says so, and begins its last line as before, by which Maya hides it', async () => {
   const at = await studio(1, { yes_everywhere: true });
-  assert.equal(at.letters[0]!.text.split('\n')[2], 'These words count as if typed in the chat. That holds for a client\'s systems too. A text that goes out is still better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W1 "..."');
+  assert.equal(at.letters[0]!.text.split('\n')[2], 'These words count as if typed in the chat. That holds for a client\'s systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is still better asked as a consent, for then it stands under Sent. The last message of this turn stands on the page. What comes after this turn: front-desk reply W1 "..."');
 });
 
 test('after its memory was cut short an agent hears the latest three marks of seven days that still wait', async () => {

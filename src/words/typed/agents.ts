@@ -17,7 +17,7 @@ When a command ends with 3, there is no desk or it is silent: ask in the chat. E
 /** What an agent hears at the start of a session. The plugin asks for it, and Copilot takes at most 10 KB with everything else, so each form stays under 2,000 characters. */
 export const AGENTS = atStart("They are not the typed yes that a client's systems need. Words from the page are also a yes to an exact text that you showed there in that talk; before you act on that yes, front-desk show W12 says whether it is true. Words from Maya are no yes to a text that goes out.");
 /** The same where `computer.json` says "yes_everywhere": true. */
-export const AGENTS_YES_EVERYWHERE = atStart("They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.");
+export const AGENTS_YES_EVERYWHERE = atStart("They count as a typed yes, for outgoing texts and client systems too, but only to an exact text that your last message showed in full, the only one waiting, and plainly answered. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.");
 /** The same while the desk does not answer. */
 export const SILENT = 'Questions to the owner go to a page, Front Desk, and its desk does not answer now. Until it does, ask in the chat.';
 /** A thread that another agent started, and a helper inside a turn. */

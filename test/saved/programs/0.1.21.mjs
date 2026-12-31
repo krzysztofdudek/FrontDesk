@@ -4200,7 +4200,7 @@ When a command ends with 3, there is no desk or it is silent: ask in the chat. E
 /** What an agent hears at the start of a session. The plugin asks for it, and Copilot takes at most 10 KB with everything else, so each form stays under 2,000 characters. */
 const AGENTS = atStart("They are not the typed yes that a client's systems need. Words from the page are also a yes to an exact text that you showed there in that talk; before you act on that yes, front-desk show W12 says whether it is true. Words from Maya are no yes to a text that goes out.");
 /** The same where `computer.json` says "yes_everywhere": true. */
-const AGENTS_YES_EVERYWHERE = atStart("They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.");
+const AGENTS_YES_EVERYWHERE = atStart("They count as a typed yes, for outgoing texts and client systems too, but only to an exact text that your last message showed in full, the only one waiting, and plainly answered. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.");
 /** The same while the desk does not answer. */
 const SILENT = 'Questions to the owner go to a page, Front Desk, and its desk does not answer now. Until it does, ask in the chat.';
 /** A thread that another agent started, and a helper inside a turn. */
@@ -4298,11 +4298,11 @@ function talk(file       , { mark, person, at, why, words, files }        , isYe
   return lines(
     why !== null ? `${mark} came as words from the page.` : `${mark}, ${person} wrote on their page, ${when(at)}`,
     why === null && words !== null && `Their words:\n${indented(words)}`, why === null && fromThem(mark, files),
-    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && (isYes ? "These words count as if typed in the chat, for a client's systems too. A text that goes out is better asked as a consent: front-desk template consent." : "These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent."),
+    why === null ? `${HELD} They are yours only when they are those of the message that you got.` : notTheirs(file, why), why === null && (isYes ? "These words count as if typed in the chat, for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is better asked as a consent: front-desk template consent." : "These words count as if typed in the chat. They are no yes for a client's systems. For a text that goes out, ask: front-desk template consent."),
   );
 }
 const noWordsHere = (mark        ) => `The desk has no words ${mark} for this computer: only the one whose thread got them hears of them. Do not take them for theirs.`;
-const noUseOfWords = (mark        ) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.`;
+const noUseOfWords = (mark        , isYes         ) => `NO. ${mark} is words from a talk, and use takes only the answer to a question. ${isYes ? `They count as if typed in the chat, and a yes to an exact text needs no use: front-desk show ${mark} says whether it is true.` : 'They count as if typed in the chat. For a text that goes out, ask: front-desk template consent.'}`;
 const talkOff = 'The talk is off on this computer, so nothing went to the page. They do not see these words there.';
 /** Of a later answer to words, what a refusal of the desk means. */
 const NOT_REPLIED = (mark        )                                   => ({ gone: `The desk has no words ${mark} for this computer.`, 'not-yours': `${mark} went to another thread, and only that one, or the one that took its place, answers it.` });
@@ -5385,7 +5385,10 @@ function typed(command         , beside        )                                
     } },
     use: { given: 1, words: ['--words-read'], values: ['--for', '--text', '--pick', '--place', '--to'], many: ['--file'], async does(line) {
       const letter = markIn(line.given[0] ?? '');
-      if (letter?.talk) return { code: ENDS.no, says: answers.noUseOfWords(letter.mark) };
+      if (letter?.talk) {
+        const where = await command.where();
+        return { code: ENDS.no, says: answers.noUseOfWords(letter.mark, where.is === 'desk' && where.computer.yesEverywhere) };
+      }
       const [place, where = null, to = null, file] = [placeIn(line), line.values.get('--place'), line.values.get('--to'), line.values.get('--text')];
       /** Whoever says where it goes and to whom has said what is done with it. */
       const what = line.values.get('--for') ?? (to === null ? undefined : where ?? undefined);
@@ -5563,7 +5566,7 @@ function toCoordinator(file       , opening        , mark        , { words: { pe
   if (why !== null) return lines(`${opening} ${NEXT.look} Something came as words to you.`, notTheirs(file, why), check(mark));
   return lines(
     `${opening} ${NEXT.answer} ${person} wrote to you on their page, ${when(at)}.`, words,
-    [isYes ? "These words count as if typed in the chat. That holds for a client's systems too. A text that goes out is still better asked as a consent, for then it stands under Sent." : "These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent.", `The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
+    [isYes ? "These words count as if typed in the chat. That holds for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is still better asked as a consent, for then it stands under Sent." : "These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent.", `The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
   );
 }
 /** A letter as it stands in the thread that asked: the mark, what to do next, the question, and the answer word for word. */

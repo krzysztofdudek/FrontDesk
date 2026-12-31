@@ -1132,17 +1132,20 @@ These words count as if typed in the chat. They are no yes for a client's system
 - **A consent is the better way for a text that goes out.** It is tied to that text, counts once, and stands under Sent. A yes in a talk has none of this. With Sent the letter says so too: "…better asked as a consent, for then it stands under Sent."
 - **`front-desk use W12` is refused,** and says why: "NO. W12 is words from a talk, and `use` takes only the answer to a question. They count as if typed in the chat. For a text that goes out, ask: front-desk template consent."
 - **They are no yes for a client's systems,** unless the computer says otherwise (below). There only what was typed in T3 itself counts. What was spoken to Maya is the person's ordinary message in T3: "yes, go on" counts there, but not as that typed yes, and not as one to a text that goes out.
-- **A computer may count them everywhere:** `"yes_everywhere": true` in its `computer.json`, and no other value. It changes only what agents read there. `front-desk show`, `use` and the desk open and refuse as before. Three texts change:
+- **A computer may count them everywhere:** `"yes_everywhere": true` in its `computer.json`, and no other value. It changes only what agents read there. `front-desk show`, `use` and the desk open and refuse as before. Four texts change:
 
 ```
 At the start of a session, in place of "They are not the typed yes that a client's systems need." and the two sentences after it:
-They count as a typed yes, for outgoing texts and client systems too, but only to an exact text you showed there just before, when no other waits and they plainly answer it. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.
+They count as a typed yes, for outgoing texts and client systems too, but only to an exact text that your last message showed in full, the only one waiting, and plainly answered. Else ask again. Spoken words are not enough to delete for good, spend money, or for a password or key. Before acting on a page yes, front-desk show W12 says if it is true.
 
 In the letter that brings words:
-These words count as if typed in the chat. That holds for a client's systems too. A text that goes out is still better asked as a consent, for then it stands under Sent.
+These words count as if typed in the chat. That holds for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is still better asked as a consent, for then it stands under Sent.
 
 In front-desk show W12:
-These words count as if typed in the chat, for a client's systems too. A text that goes out is better asked as a consent: front-desk template consent.
+These words count as if typed in the chat, for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is better asked as a consent: front-desk template consent.
+
+In front-desk use W12, which refuses as before:
+NO. W12 is words from a talk, and use takes only the answer to a question. They count as if typed in the chat, and a yes to an exact text needs no use: front-desk show W12 says whether it is true.
 ```
 - **They begin with a bracket,** so no program that runs an agent takes them for one of its own commands.
 

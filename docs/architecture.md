@@ -265,7 +265,7 @@ An area is work kept apart. **It comes from the computer that asks:** the settin
   "desk": "attic", "area": "Home", "name": "Studio", "lasting": " lead", "coordinator": "All projects lead" }
 ```
 
-No file, or no `server`: this computer has no desk, and questions stay in the chat. A bad file is never taken for a missing one. An unknown field is a warning in `front-desk status`. **Desk and area come from this file alone,** so an answer of another desk counts nowhere here. So does `coordinator`, on its computer the title of the thread that coordinates the area: a desk names no thread whose talk it wants to read. `"yes_everywhere": true`, and no other value, has agents read that the person's words from the page and through Maya are a yes there (design, "What the words count for"). Only the texts at the start of a session, in the letter that brings words and in `show` of words read it; no act, no door and not the desk does. `network` and `pages`, from before, are known fields that nobody reads, and `setup` leaves them where they stand.
+No file, or no `server`: this computer has no desk, and questions stay in the chat. A bad file is never taken for a missing one. An unknown field is a warning in `front-desk status`. **Desk and area come from this file alone,** so an answer of another desk counts nowhere here. So does `coordinator`, on its computer the title of the thread that coordinates the area: a desk names no thread whose talk it wants to read. `"yes_everywhere": true`, and no other value, has agents read that the person's words from the page and through Maya are a yes there (design, "What the words count for"). Only the texts at the start of a session, in the letter that brings words, in `show` of words and in the refusal of `use` for words read it; no act, no door and not the desk does. `network` and `pages`, from before, are known fields that nobody reads, and `setup` leaves them where they stand.
 
 `copies` is the folder for the copies, as a whole path or from `~/` on, such as `"copies": "/srv/copies/front-desk"`. A service that runs the desk itself fetches none, for the copy would lie beside what it is a copy of.
 
@@ -1083,7 +1083,7 @@ The words behind `[maya] ` change with the way, for the person may also type or 
 
 She takes them out of what she shows, and the page hides them too: only as the last lines of an answer to words from Maya, and only when they read as exactly this form. Anything else stays as text. The page makes no buttons of them.
 
-**What the person says through Maya is their ordinary message in T3:** "yes, go on" counts there as if typed. It is no yes to a text that goes out in their name, and not the typed yes that a client's systems ask for, except where `computer.json` says `"yes_everywhere": true`. The line that Maya adds is hers and does not change with it.
+**What the person says through Maya is their ordinary message in T3:** "yes, go on" counts there as if typed. It is no yes to a text that goes out in their name, and not the typed yes that a client's systems ask for, except where `computer.json` says `"yes_everywhere": true`. The line that Maya adds is hers.
 
 **A result that comes after a spoken talk has ended** comes as a question on Front Desk, so it is in `/waiting` too. The agent knows that from the skill `front-desk`.
 

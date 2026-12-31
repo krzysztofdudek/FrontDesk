@@ -58,7 +58,7 @@ function toCoordinator(file: Files, opening: string, mark: string, { words: { pe
   if (why !== null) return lines(`${opening} ${NEXT.look} Something came as words to you.`, notTheirs(file, why), check(mark));
   return lines(
     `${opening} ${NEXT.answer} ${person} wrote to you on their page, ${when(at)}.`, words,
-    [isYes ? "These words count as if typed in the chat. That holds for a client's systems too. A text that goes out is still better asked as a consent, for then it stands under Sent." : "These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent.", `The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
+    [isYes ? "These words count as if typed in the chat. That holds for a client's systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is still better asked as a consent, for then it stands under Sent." : "These words count as if typed in the chat. They are no yes for a client's systems, and a text that goes out is better asked as a consent, for then it stands under Sent.", `The last message of this turn stands on the page.`, isShown && `What comes after this turn: front-desk reply ${mark} "..."`, fromThem(mark, files)].filter(Boolean).join(' '),
   );
 }
 

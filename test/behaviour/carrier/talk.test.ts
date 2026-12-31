@@ -454,11 +454,13 @@ test('whoever reads the words once more where the coordinator works hears whose 
   assert.deepEqual([await types('files', 'W1', 'theirs'), String(studio.disk.files.get('~/work/theirs/Prices.txt'))], [{ code: 0, says: 'theirs/Prices.txt' }, 'one, two']);
   for (const words of [['show', 'W2'], ['files', 'W2', 'theirs']]) { const none = await types(...words); assert.ok(none.code === 1 && /^The desk has no words W2 for this computer/.test(none.says), none.says); }
   assert.deepEqual([(await types('use', 'W1', '--for', 'the mail')).code, (await types('done', 'W1')).code], [1, 2]);
+  assert.match((await types('use', 'W1')).says, /They count as if typed in the chat\. For a text that goes out, ask: front-desk template consent\.$/);
   assert.match(says, /They are no yes for a client's systems\. For a text that goes out, ask: front-desk template consent\./);
   const settings = '~/.config/front-desk/computer.json';
   studio.disk.files.set(settings, JSON.stringify({ ...JSON.parse(String(studio.disk.files.get(settings))), yes_everywhere: true }));
   const counts = await types('show', 'W1');
   assert.equal(counts.code, 1);
-  assert.ok(counts.says.endsWith('\nThese words count as if typed in the chat, for a client\'s systems too. A text that goes out is better asked as a consent: front-desk template consent.'), counts.says);
-  assert.deepEqual([(await types('use', 'W1', '--for', 'the mail')).code, (await types('done', 'W1')).code], [1, 2]);
+  assert.ok(counts.says.endsWith('\nThese words count as if typed in the chat, for a client\'s systems too, as a yes only to an exact text that your last message showed in full, the only one waiting. A text that goes out is better asked as a consent: front-desk template consent.'), counts.says);
+  assert.deepEqual(await types('use', 'W1', '--for', 'the mail'), { code: 1, says: 'NO. W1 is words from a talk, and use takes only the answer to a question. They count as if typed in the chat, and a yes to an exact text needs no use: front-desk show W1 says whether it is true.' });
+  assert.equal((await types('done', 'W1')).code, 2);
 });
