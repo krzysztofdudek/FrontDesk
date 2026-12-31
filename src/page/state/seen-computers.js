@@ -15,10 +15,35 @@ const isOld = (state) => isAlive(state) && state.at - state.computers.heard > MI
 const rests = (state) => state.computers.silent === true || isOld(state);
 const hasName = ({ project, title }) => project !== null || title !== null;
 
+/** A project is called without what stands before its last "/", unless two of them would then be called the same. */
+function shortNames({ groups, waiting, rented, still, today }) {
+  const all = new Set([...groups.flatMap(({ runs }) => runs), ...waiting, ...rented?.runs ?? [], ...still ?? [], ...today?.byProject ?? []].flatMap(({ project }) => project ?? []));
+  const shortOf = (name) => name.slice(name.lastIndexOf('/') + 1).trim() || name;
+  const times = Map.groupBy(all, shortOf);
+  return (name) => name === null || times.get(shortOf(name))?.length !== 1 ? name : shortOf(name);
+}
+function withShortNames(standing) {
+  const short = shortNames(standing);
+  const named = (list) => list.map((one) => ({ ...one, project: short(one.project) }));
+  const { groups, waiting, rented, still, today } = standing;
+  return { ...standing, groups: groups.map((one) => ({ ...one, runs: named(one.runs) })), waiting: named(waiting), rented: rented && { ...rented, runs: named(rented.runs) }, still: still ? named(still) : null, today: today ? { ...today, byProject: named(today.byProject) } : null };
+}
+
+/** How long a run has taken, and how long it probably takes as long as it is not over that. What is said of this very run counts before what is usual. */
+function timeOf({ since, usual, expected }, at) {
+  const minutes = minutesTo(since, at);
+  const probably = expected === undefined ? usual : expected;
+  return { minutes, of: probably === null || minutes === null || minutes * 60 > probably ? null : Math.max(1, Math.round(probably / 60)) };
+}
+/** Jobs that would read the same are one line, with how long the oldest of them has run. */
+function together(runs, isOneOfMany) {
+  const alike = Map.groupBy(runs, ({ project, title, on, starts, odd }) => JSON.stringify([project, title, isOneOfMany ? on : null, starts, odd]));
+  return [...alike.values()].map((all) => ({ ...all.reduce((oldest, one) => (one.minutes ?? -1) > (oldest.minutes ?? -1) ? one : oldest), late: all.some(({ late }) => late), n: all.length }));
+}
 /** Jobs with the minutes that they had run at the hour of the answer. One without any name is only counted. */
-function jobsSeen(all, at, unseen) {
-  const runs = all.filter(hasName).map(({ project, title, on, since, usual, state }) => ({ project, title, on, starts: state === 'starts', minutes: minutesTo(since, at), usual: usual === null ? null : Math.max(1, Math.round(usual / 60)), late: state === 'drags', odd: state === null || JOB_STATES.includes(state) ? null : state }));
-  return { runs, unseen: unseen + all.length - runs.length };
+function jobsSeen(all, at, unseen, isOneOfMany = false) {
+  const runs = all.filter(hasName).map(({ project, title, on, since, usual, expected, state }) => ({ project, title, on, starts: state === 'starts', ...timeOf({ since, usual, expected }, at), late: state === 'drags', odd: state === null || JOB_STATES.includes(state) ? null : state }));
+  return { runs: together(runs, isOneOfMany), unseen: unseen + all.length - runs.length };
 }
 
 /** How several computers stand that share one processor: as those of them that do something. The others are named apart, but not a free one: beside one that works that would sound like room for more. */
@@ -43,13 +68,21 @@ const isPerson = ({ by }) => by === 'person';
 const isWhole = ({ on }) => (on ?? null) === null;
 /** What holds only some that share a processor, one line for each. Those that may not be named are one of another area. */
 const partsOf = (held) => held.filter((one) => !isWhole(one)).flatMap((one) => (one.on.length ? one.on : [null]).map((name) => ({ name, paused: isPerson(one), why: one.why, until: one.until })));
-/** Nothing where either number was not said, for a state that was saved before may not have them. */
-function coresSeen({ processors, usedCores }) {
-  if (!Number.isFinite(usedCores) || !(processors > 0)) return null;
-  return { used: Math.min(processors, Math.round(usedCores)), all: processors, part: Math.min(100, Math.round(usedCores / processors * 100)) };
+/** In whole cores, and so that the parts are never more or fewer than the whole. Without how many there are nobody knows how many are free. */
+function coresSeen(usage) {
+  if (!usage) return null;
+  const { cores, used, byJobs, ceiling } = usage;
+  if (used === null) return { of: cores, used: null, jobs: null, other: null, free: null, most: null };
+  const [of, all] = [cores === null ? null : Math.round(cores), Math.min(Math.round(used), cores === null ? Infinity : Math.round(cores))];
+  const jobs = byJobs === null ? null : Math.min(all, Math.round(byJobs));
+  /** Without it nobody would know why jobs wait while cores are free. */
+  const most = Number.isFinite(ceiling) && of !== null && ceiling < of ? Math.round(ceiling) : null;
+  return { of, most, used: all, jobs, other: jobs === null ? null : all - jobs, free: of === null ? null : of - all };
 }
-function cardSeen(state, { name, held, limits, ownJobs, processors, usedCores, machines, runs, unseen }) {
-  const { computers: { standing } } = state;
+function cardSeen(state, standing, { name, held: heldBy, limits, ownJobs, machines, runs, unseen, usage = null }) {
+  const isAllPaused = standing.pause?.on === true;
+  /** A pause of everything holds each of them, stands above them all and ends there. */
+  const held = isAllPaused ? heldBy?.filter((one) => !isPerson(one)) ?? null : heldBy;
   /** Nobody said whether something holds it, so no button can say what it would do. */
   const isUnsaid = held === null && name !== null;
   const [stands, paused, order] = [standsOf(machines, unseen.machines), held?.some((one) => isPerson(one) && isWhole(one)) === true, name === null ? null : orderSeen(state, name)];
@@ -59,12 +92,14 @@ function cardSeen(state, { name, held, limits, ownJobs, processors, usedCores, m
   /** Each of them is held by a word of its own, so new work starts on none. */
   const isFull = parts.length > 0 && unseen.machines === 0 && machines.every((one) => parts.some(({ name: of }) => of !== null && of === one.name));
   return {
-    names: machines.length ? machines.map((one) => one.name) : [name], ...stands, paused, holds: (held ?? []).filter((one) => !isPerson(one) && isWhole(one)), parts, isFull, isUnsaid, limits, ownJobs: ownJobs === true, cores: isAway ? null : coresSeen({ processors, usedCores }), shares: machines.length, others: unseen.machines,
+    names: machines.length ? machines.map((one) => one.name) : [name], ...stands, paused, holds: (held ?? []).filter((one) => !isPerson(one) && isWhole(one)), parts, isFull, isUnsaid, isAllPaused, cores: coresSeen(usage), limits, ownJobs: ownJobs === true, shares: machines.length, others: unseen.machines,
     /** Without an exact yes nobody may steer. */
-    act: standing.maySteer === true && name !== null && !isUnsaid && !isOption(name) && !isAway ? { do: paused ? 'resume' : 'pause', group: name, of: all, off: rests(state) || order?.is === 'under-way' } : null,
-    order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true }, ...jobsSeen(runs, standing.at, unseen.jobs),
+    act: standing.maySteer === true && !isAllPaused && name !== null && !isUnsaid && !isOption(name) && !isAway ? { do: paused ? 'resume' : 'pause', group: name, of: all, isBesideAll: Boolean(standing.pause), off: rests(state) || order?.is === 'under-way' } : null,
+    order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true }, ...jobsSeen(runs, standing.at, unseen.jobs, machines.length > 1),
   };
 }
+/** One that is away and of which nothing else is to be said is one quiet line. An Engine Room that says nothing of its cores has a card for it, as before. */
+const isQuiet = ({ is, cores, order, runs, unseen, holds, parts, apart }) => [SILENT, ASLEEP].includes(is) && cores !== null && !order && !runs.length && !unseen && !holds.length && !parts.length && !apart.length;
 
 /** What can pass by itself stands first, each in the order in which it came. */
 const PASSES = ['out', SILENT, 'docker', 'old-version', 'on-battery', 'hot', 'short-disk', 'group-waits', 'short-memory', 'others-can', 'cores', 'gpu-busy', 'just-back', 'only-own-jobs', 'went-silent', 'busy-beside', 'no-tools', 'one-at-a-time', 'enough-of-others', 'enough-copies', 'only-landings', 'needs-quiet', 'kept-for-another', 'looks-for-program', 'looks-for-card', 'code-on-its-way', 'not-heard-yet', 'with-its-pair'];
@@ -80,14 +115,13 @@ function roomSeen({ why, reasons }) {
   const [least] = reasons.filter(({ why: code, needs, free }) => ['cores', 'busy-beside'].includes(code) && Number.isFinite(needs) && Number.isFinite(free) && free < needs).toSorted((one, other) => one.needs - one.free - (other.needs - other.free));
   return least ? { on: least.on, needs: least.needs, free: least.free } : null;
 }
-function rentSeen(state, now) {
-  const { computers: { standing: { rented, at, maySteer } } } = state;
+function rentSeen(state, { rented, at, maySteer }, now) {
   if (rented === null) return null;
-  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, whyNotMore, runs, unseen } = rented;
+  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, whyNotMore, runs, unseen, priceHour = null, switched = null } = rented;
   const [isOn, order] = [on === true, orderSeen(state, null)];
   const isMonth = whyNotMore === 'money-of-the-month';
   return {
-    on, works, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency }, isMonth: isOn && isMonth, noMore: isOn && !isMonth ? whyNotMore : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    on, works, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency }, isMonth: isOn && isMonth, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }
@@ -103,15 +137,48 @@ function insteadOf(state) {
   if (['newer', 'strange'].includes(computers.said)) return { is: computers.said };
   return computers.standing === null ? { is: 'never' } : null;
 }
+/** The first of what waits, as far as this page may see it. */
+const firstOf = (all) => all.flatMap(({ since }) => since ?? []).toSorted((one, other) => Date.parse(one) - Date.parse(other))[0] ?? null;
+const later = (moment, now) => moment !== null && Date.parse(moment) > now ? moment : null;
+const WHOLES = ['well', 'slow', 'paused', 'broken'];
+/** The first line of the page, and the pause of everything beside it. Null where Engine Room says neither. */
+function wholeSeen(state, { whole = null, pause = null, waiting, unseenWaiting, still, maySteer, unusual }, now) {
+  const is = WHOLES.includes(whole?.is) ? whole.is : pause?.on === true ? 'paused' : null;
+  if (is === null && pause === null) return null;
+  const isOld_ = rests(state);
+  return {
+    is, old: isOld_, why: whole?.why ?? null, since: is === 'paused' ? pause?.since ?? whole?.since ?? null : whole?.since ?? null, ends: whole?.ends ?? null, doneAbout: later(whole?.doneAbout ?? null, now),
+    waits: { n: waiting.length + unseenWaiting, first: firstOf([...waiting, ...still ?? []]), hasUnseen: unseenWaiting > 0 },
+    /** The note about it stands right below, and has the words for an agent. */
+    isTold: unusual.some(({ what, ends }) => what === whole?.why || ends === 'needs-a-person'),
+    paused: pause?.on === true ? { by: pause.by, since: pause.since, until: later(pause.until, now), running: pause.running } : null,
+    act: maySteer === true && pause !== null ? { do: pause.on === true ? 'resume-all' : 'pause-all', stops: pause.on === true ? 0 : pause.stops, off: isOld_ } : null,
+  };
+}
+const PROJECTS_MOST = 5;
+/** Within a tenth of the usual number is as many as usual. */
+const NEAR = 0.1;
+function todaySeen(today) {
+  if (!today) return null;
+  const { since, jobs, byProject, unseen, usual } = today;
+  const named = byProject.filter(({ project, jobs: n }) => project !== null && n > 0).toSorted((one, other) => other.jobs - one.jobs);
+  const rest = named.slice(PROJECTS_MOST);
+  return {
+    since, jobs, projects: named.slice(0, PROJECTS_MOST), others: sum(rest, ({ jobs: n }) => n), unseen: unseen + sum(byProject.filter(({ project }) => project === null), ({ jobs: n }) => n),
+    usual: usual === null ? null : Math.round(usual), than: usual === null ? null : Math.abs(jobs - usual) <= usual * NEAR ? 'same' : jobs > usual ? 'more' : 'fewer',
+  };
+}
 export function computersSeen(state) {
   const instead = insteadOf(state);
   if (instead) return { instead };
-  const { computers: { standing, silent, orders } } = state;
-  const { at, groups, waiting, unseenWaiting, unusual } = standing;
-  const [now, cards, named] = [deskHour(state), groups.filter(isSeen).map((one) => cardSeen(state, one)), waiting.filter(hasName)];
-  const rent = rentSeen(state, now);
+  const { computers: { silent, orders } } = state;
+  const standing = withShortNames(state.computers.standing);
+  const { at, groups, waiting, unseenWaiting, unusual, still, unseenStill } = standing;
+  const [now, cards, named] = [deskHour(state), groups.filter(isSeen).map((one) => cardSeen(state, standing, one)), waiting.filter(hasName)];
+  const rent = rentSeen(state, standing, now);
   return {
-    instead: null, at, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), cards, unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
+    instead: null, at, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole: wholeSeen(state, standing, now), today: todaySeen(standing.today), still: still && { groups: still, unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
+    cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since }) => ({ names, is, since })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
     lost: orders.filter(({ group }) => group === null ? rent === null : !groups.some(({ name }) => name === group)).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group, off: true })),
     waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), startsAbout: one.startsAbout !== null && Date.parse(one.startsAbout) > now ? one.startsAbout : null })), unseenWaiting: unseenWaiting + waiting.length - named.length,

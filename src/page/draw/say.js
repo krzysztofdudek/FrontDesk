@@ -28,3 +28,5 @@ export const plain = (sentence, values = {}) => knit(partsOf(sentence, values).f
 const lists = new Intl.ListFormat('en-GB');
 /** Each of them, with what stands between them. */
 export const inLine = (parts) => lists.formatToParts(parts).map(({ value }) => value);
+/** The same where the parts may be elements. */
+export const listed = (parts) => lists.formatToParts(parts.map((_, n) => String(n))).map(({ type, value }) => type === 'element' ? parts[Number(value)] : value);

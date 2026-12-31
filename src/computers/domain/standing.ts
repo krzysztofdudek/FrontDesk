@@ -1,17 +1,29 @@
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
 export type Machine = { name: string | null; state: string | null; since: string | null };
-export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; state: string | null };
+export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
 /** `since` is when the job was handed in, and not when what it waits for began. */
 export type Waiting = { project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
 /** `on`: only these of a group, none where they may not be named, and null for all of it. */
 export type Held = { by: string | null; why: string | null; until: string | null; on: readonly string[] | null };
+/** How many cores there are and what uses them. `used` is null when nobody knows it, and then no part of it is known either. */
+export type Usage = { cores: number | null; used: number | null; byJobs: number | null; /** So many of them jobs may have there at most. */ ceiling: number | null };
 /** Computers that share one processor, and stand still together. What may not be seen comes as a count. Without a word about what holds them `held` is null. */
-export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; /** Cores of the shared processor, and how many of them everything on it uses. */ processors: number | null; usedCores: number | null; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number } };
-export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number } };
+export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number }; /** Null where Engine Room does not say it yet. */ usage: Usage | null };
+/** By whom and since when renting was switched as it is now. */
+export type Switched = { on: boolean; by: string | null; since: string | null };
+export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number }; priceHour: number | null; switched: Switched | null };
 export type Unusual = { what: string | null; computer: string | null; since: string | null; ends: string | null; why: string | null };
-export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[] };
+/** Jobs that wait for the same reason. `on` is null when it is no single computer. */
+export type Still = { project: string | null; count: number; why: string | null; since: string | null; ends: string | null; on: string | null; needs: number | null; free: number | null; ceiling: number | null };
+/** How all of it stands, in one word, and why. */
+export type Whole = { is: string; why: string | null; since: string | null; doneAbout: string | null; ends: string | null };
+export type Today = { since: string | null; jobs: number; byProject: readonly { project: string | null; jobs: number }[]; unseen: number; usual: number | null };
+/** The pause of everything. `stops`: how many computers it stops that may not be named here. */
+export type Pause = { on: boolean; by: string | null; since: string | null; until: string | null; running: number | null; stops: number };
+/** The last four are null where Engine Room does not say them yet. */
+export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[]; whole: Whole | null; still: readonly Still[] | null; unseenStill: number; today: Today | null; pause: Pause | null };
 
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };

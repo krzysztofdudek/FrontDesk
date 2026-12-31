@@ -212,13 +212,26 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 /* As high as one job with its reason and the hour at which it probably starts, so nothing below moves when it comes or goes. */
 .queue > .row:only-child { min-height: 104px; }
 .machine {
-  > .meter { margin-top: 7px; }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; > div { flex: 1; } b { display: block; font-size: 16px; font-weight: 650; line-height: 1.35; } p { margin-top: 4px; } .btn { flex: none; margin-top: 0; } }
   .share { margin-top: 8px; }
   > .note { margin-top: 10px; }
 }
 .jobs { margin-top: 10px; border-top: 1px solid var(--border); li { padding: 8px 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; + li { border-top: 1px solid var(--border); } } small { display: block; color: var(--gray); font-size: 13px; } .am { color: var(--amber); } &.bare { margin: 0; padding: 4px 14px; } }
 .row.high { align-items: flex-start; }
+/* What the jobs take is full, other work is striped and what is free is empty, so the three can be told apart without a colour. */
+:is(.bar, .parts) i { border: 1px solid var(--gold-dim); border-radius: 3px; background: none; &.jobs { background: var(--gold-dim); } &.other { border-color: var(--gray); background: repeating-linear-gradient(135deg, var(--gray) 0 2px, transparent 2px 5px); } &.all { border-color: var(--gray); background: var(--gray); } &.free { border-color: var(--lit); } }
+.bar { display: flex; gap: 2px; i { flex: var(--n) 1 0; min-width: 4px; height: 12px; } }
+.machine > .bar { margin-top: 10px; }
+.machine > .parts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; span { display: inline-flex; align-items: center; gap: 6px; } i { width: 10px; height: 10px; } }
+.jobs.lines li { display: flex; flex-wrap: wrap; column-gap: 12px; justify-content: space-between; small { margin-left: auto; line-height: inherit; } small:only-child { margin-left: 0; } }
+.overall {
+  .says { display: flex; align-items: flex-start; gap: 10px; .gr { flex: 1; } b { display: block; font-size: 17px; font-weight: 650; line-height: 1.35; } p { margin-top: 4px; } .sg { height: 23px; } }
+  .does { display: flex; align-items: center; gap: 12px; .btn { flex: none; } p { flex: 1; } }
+  > .says + .does { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+}
+.beside > * + * { margin-top: 18px; }
+.queue > .each { min-height: 48px; color: var(--gray); font-size: 14px; &.open .ic { transform: rotate(180deg); } }
+.row small .pair { white-space: nowrap; }
 
 /* The question and the list */
 .ask { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--ink); overflow: hidden; overflow-wrap: anywhere; h1 { margin: 8px 0 12px; font-size: 24px; font-weight: 700; letter-spacing: -.025em; line-height: 1.18; text-wrap: balance; } }
@@ -333,6 +346,10 @@ button.opt:active { transform: scale(.985); }
   .talk > .band { margin-inline: 20px; }
   &:not([data-some]) { grid-template-columns: minmax(0, 1fr); .col { display: none; } .talk { --page: 760px; } :is(.in, .talk > .foot > *, .talk > .room > *, .pin, .band, .alarm) { width: 100%; max-width: 760px; margin-inline: auto; } }
   .talk > .head { min-height: 64px; }
+  /* Among the computers what stands still, the money and the day stand on the left, and the cards beside them. An Engine Room that says none of it keeps one column. */
+  &:has(.overall) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); &:not([data-some]) { grid-template-columns: minmax(0, 1fr); .talk { --page: 1080px; } .talk > .room > * { max-width: 1080px; } } }
+  @container (min-width: 1360px) { .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .cards { grid-area: 1 / 2 / 4 / 3; margin-top: 0; } } }
+  @container (min-width: 1000px) { &:not([data-some]) .beside { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; > * { grid-column: 1; } > .cards { grid-area: 1 / 2 / 4 / 3; margin-top: 0; } } }
   .talk > .foot { padding-inline: 20px; }
   .alarm { width: calc(100% - 40px); margin-inline: 20px; }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 16px 20px max(16px, var(--safe)) 0; }

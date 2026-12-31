@@ -35,7 +35,7 @@ test('the refusals that Engine Room wrote are told by their codes, and what came
 });
 test('it reads who may steer, what is held and by whom, what waits and why', () => {
   const [mine, others, stopped, none] = [minute, reader, held, nobody].map((one) => standingOf(JSON.stringify(one))) as [Standing, Standing, Standing, Standing];
-  assert.deepEqual([mine.at, mine.maySteer, others.maySteer, others.groups.at(-1)], ['2027-04-14T12:10:00.000Z', true, false, { name: null, held: null, limits: [], ownJobs: false, processors: null, usedCores: null, machines: [], runs: [], unseen: { jobs: 1, machines: 1 } }]);
+  assert.deepEqual([mine.at, mine.maySteer, others.maySteer, others.groups.at(-1)], ['2027-04-14T12:10:00.000Z', true, false, { name: null, held: null, limits: [], ownJobs: false, machines: [], runs: [], unseen: { jobs: 1, machines: 1 }, usage: null }]);
   assert.deepEqual(mine.groups[0]?.runs, [{ project: 'brook/tidebook', title: 'Tides page', on: 'Anvil', since: '2027-04-14T12:06:05.000Z', usual: 360, state: 'runs' }]);
   assert.deepEqual(stopped.groups.map(({ held: by }) => by), [[{ by: 'person', why: 'Needed for a call', until: null, on: null }], [{ by: 'program', why: 'Recording a film', until: '2027-04-14T12:40:00.000Z', on: null }], []]);
   assert.equal(none.waiting[0]?.since, new Date(nobody.waiting[0]!.since).toISOString());

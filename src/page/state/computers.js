@@ -4,13 +4,22 @@ import { put, toast, want } from './step.js';
 
 /** What the desk says of the computers has a way of its own, for it is asked only while somebody looks at them. */
 const isCount = (value) => Number.isInteger(value) && value >= 0;
-const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMoment), listOf(has({ project: may(isText), title: may(isText), on: may(isText), since: may(isMoment), usual: may(Number.isFinite), state: may(isText) }))];
+const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMoment), listOf(has({ project: may(isText), title: may(isText), on: may(isText), since: may(isMoment), usual: may(Number.isFinite), expected: may(Number.isFinite), state: may(isText) }))];
 const IS = may((value) => typeof value === 'boolean');
+/** What a desk of a version before this one does not say. */
+const LATER = {
+  whole: may(has({ is: isText, why: TEXT, since: AT, doneAbout: AT, ends: TEXT })), unseenStill: may(isCount),
+  still: may(listOf(has({ project: TEXT, count: isCount, why: TEXT, since: AT, ends: TEXT, on: TEXT, needs: NUMBER, free: NUMBER, ceiling: NUMBER }))),
+  today: may(has({ since: AT, jobs: isCount, byProject: listOf(has({ project: TEXT, jobs: isCount })), unseen: isCount, usual: NUMBER })),
+  pause: may(has({ on: IS, by: TEXT, since: AT, until: AT, running: NUMBER, stops: isCount })),
+};
+const USAGE = may(has({ cores: NUMBER, used: NUMBER, byJobs: NUMBER, ceiling: NUMBER }));
 const STANDING = has({
+  ...LATER,
   at: isMoment, unseenWaiting: isCount,
-  groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, processors: NUMBER, usedCores: NUMBER, machines: listOf(has({ name: TEXT, state: TEXT, since: AT })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }) })),
+  groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }), usage: USAGE })),
   waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER })) })),
-  rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }) })),
+  rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
 });
 const SAID = has({ said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, became: isText, code: TEXT })) });
@@ -29,6 +38,7 @@ const order = (state, what, group = null) => own(state.steering, aboutOf(group))
 export const acts = {
   pause: (state, group) => order(state, 'pause', group), resume: (state, group) => order(state, 'resume', group),
   rent: (state, to) => ['on', 'off'].includes(to) ? order(state, `rent-${to}`) : state,
+  'one-by-one': (state) => ({ ...state, oneByOne: state.oneByOne !== true }),
   'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
 };
 /** Nothing here knows how the computers stand, so nothing of the page speaks of them. */

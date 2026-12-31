@@ -1,9 +1,9 @@
 import { common } from '../../words/sentences/common.js';
-import { acts, brief, cause, computers, jobs, limits, noMore, notRented, refusals, rented, room, shared, stands, unusual, why } from '../../words/sentences/computers.js';
+import { acts, away, because, brief, cause, computers, cores, jobs, limits, noMore, notRented, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
 import { own } from '../../shared/both/own.js';
-import { block, button, b, div, el, icon, meter, note, p, press, shape, span } from './parts.js';
-import { inLine, plain, say } from './say.js';
-import { atOf } from './when.js';
+import { block, button, b, div, el, icon, note, p, press, shape, span } from './parts.js';
+import { inLine, listed, plain, say } from './say.js';
+import { atOf, isMidnight } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
 const rowOf = (what, n) => ({ key: `computers ${what} ${n}` });
@@ -16,8 +16,14 @@ const LIMITS = new Map([...Object.entries(limits), ['only-landings', stands.land
 
 const copies = (text) => button('copy-for-agent', text, [icon('copy', 's'), common.copyForAgent], 'sm');
 const more = (n) => n > 0 ? el('li', '', [el('small', '', say(computers.unseenJobs, { n }))]) : null;
-function jobLine({ project, title, on, starts, minutes, usual, late, odd }, isOneOfMany) {
-  const took = starts ? [jobs.starts] : minutes === null ? null : late ? [span('am', say(usual === null ? jobs.minutes : jobs.late, { minutes, usual }))] : say(usual === null ? jobs.minutes : jobs.ofAbout, { minutes, usual });
+function tookOf({ starts, minutes, of, late, n }) {
+  if (n > 1) { const all = say(starts || minutes === null ? jobs.count : jobs.oldest, { n, minutes }); return late ? [span('am', all)] : starts ? [...all, ', ', jobs.starts] : all; }
+  if (starts || minutes === null) return starts ? [jobs.starts] : null;
+  return late ? [span('am', say(jobs.minutes, { minutes }))] : say(of === null ? jobs.minutes : jobs.ofAbout, { minutes, of });
+}
+function jobLine(one, isOneOfMany) {
+  const { project, title, on, odd } = one;
+  const took = tookOf(one);
   const where = isOneOfMany && on !== null ? say(jobs.on, { computer: on }) : null;
   return el('li', '', [titleOf({ project, title }), took || where ? el('small', '', [where, took]) : null, odd === null ? null : el('small', '', say(computers.noWords, { code: odd }))]);
 }
@@ -34,14 +40,20 @@ function orderNote({ is, code, do: what, group, off }, before = null) {
 
 const SINCE = { silent: [stands.silent, stands.silentNow], asleep: [stands.asleep, stands.asleepNow] };
 const holdOf = ({ why: says, until }, now) => spaced([until === null ? [stands.held] : say(stands.heldUntil, { time: atOf(until, now) }), says === null ? null : say(stands.why, { why: says })]);
-function linesOf({ is, since, paused, holds, isUnsaid, isFull }, now) {
+/** Whole cores. Without how many there are it says how many are in use, and no more. */
+const usedOf = ({ of, used }) => used === null ? [cores.unknown] : of === null ? say(cores.used, { n: used }) : say(cores.ofAll, { used, n: of });
+function linesOf({ is, since, cores: count, paused, holds, isUnsaid, isFull, isAllPaused }, now) {
   const own_ = own(SINCE, is) ? [since === null ? SINCE[is][1] : say(SINCE[is][0], { time: atOf(since, now) })] : null;
   const pause = paused ? [stands.paused] : null;
   const unsaid = isUnsaid ? [stands.heldUnsaid] : null;
   /** "Free" would say that new work starts there. */
+  const use = count && !own_ ? usedOf(count) : null;
+  /** The cores say more than one word about them. */
+  const free = isAllPaused ? stands.nothing : isFull ? stands.held : stands.free;
+  if (use && ['works', 'free'].includes(is)) return [pause ?? use, pause && use, ...holds.map((one) => holdOf(one, now)), isFull && is === 'free' ? [stands.held] : null, unsaid].filter(Boolean);
   if (own_ || pause || holds.length || (unsaid && is === 'free')) return [own_, pause, ...holds.map((one) => holdOf(one, now)), unsaid].filter(Boolean);
   if (is === 'works') return [[stands.works], unsaid].filter(Boolean);
-  return [is === 'free' ? [isFull ? stands.held : stands.free] : ['unseen', 'unsaid'].includes(is) ? [stands[is]] : say(computers.noWords, { code: is }), unsaid].filter(Boolean);
+  return [is === 'free' ? [free] : ['unseen', 'unsaid'].includes(is) ? [stands[is]] : say(computers.noWords, { code: is }), unsaid].filter(Boolean);
 }
 /** One line for each of a group that something holds alone. */
 const partLine = ({ name, paused, why: says, until }, now) => p('small', paused ? say(stands.outOne, { computer: nameOf(name) }) : spaced([until === null ? say(stands.heldOne, { computer: nameOf(name) }) : say(stands.heldOneUntil, { computer: nameOf(name), time: atOf(until, now) }), says === null ? null : say(stands.why, { why: says })]));
@@ -49,18 +61,64 @@ const APART = { silent: stands.silentOne, asleep: stands.asleepOne };
 const apartLine = ({ name, is }) => p('small', is === null || own(APART, is) ? say(is === null ? stands.unsaidOne : APART[is], { computer: nameOf(name) }) : say(computers.noWords, { code: is }));
 /** What else a pause stops stands there before anybody touches the button. */
 const shareOf = ({ shares, others }) => others > 0 ? say(shares === 0 ? shared.only : shares === 1 ? shared.other : shared.others, { n: others }) : shares === 2 ? [shared.two] : shares > 2 ? [shared.more] : null;
-const pauseOf = ({ do: what, of }) => what === 'resume' ? acts.resume : of === 2 ? acts.both : of > 2 ? acts.all : acts.pause;
+const pauseOf = ({ do: what, of, isBesideAll }) => what === 'resume' ? [acts.resume] : of === 2 ? [acts.both] : of > 2 ? isBesideAll ? say(acts.these, { n: of }) : [acts.all] : [acts.pause];
+
+/** Each piece has a look that needs no colour, and its words beside the same look. Whoever listens hears the words. */
+const PIECES = ['jobs', 'other', 'all', 'free'];
+function barOf({ of, used, jobs: byJobs, other, free, most }) {
+  if (used === null || !of) return null;
+  const parts = { jobs: byJobs, other, all: byJobs === null ? used : null, free };
+  const known = PIECES.filter((name) => parts[name] !== null);
+  return [
+    div('bar', known.filter((name) => parts[name] > 0).map((name) => el('i', name, [], { style: `--n: ${parts[name]}` }))),
+    p('small parts', known.map((name) => span('', [el('i', name), say(name === 'jobs' && most !== null ? cores.jobsMost : cores[name], { n: parts[name], most })]))),
+  ];
+}
 
 function card(one, n, now) {
-  const { names, is, cores, act, order, shares, limits: codes, ownJobs } = one;
+  const { names, is, cores: count, act, order, shares, limits: codes, ownJobs } = one;
   const [first, ...rest] = linesOf(one, now);
-  const share = shareOf(one);
+  /** While everything is paused no button here could stop another one. */
+  const share = one.isAllPaused ? null : shareOf(one);
   return div('panel cg machine', [
-    div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, [pauseOf(act)], 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
-    rest.map((line) => p('small', line)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), cores ? [p('small', say(stands.inUse, { used: cores.used, all: cores.all })), meter(cores.part)] : null,
+    div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, pauseOf(act), 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
+    rest.map((line) => p('small', line)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
     share ? p('small share', share) : null, codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
-    order ? orderNote(order) : null, jobList(one, shares > 1),
+    order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'),
   ], rowOf('card', n));
+}
+
+const QUIET = { silent: [away.silent, away.silentNow], asleep: [away.asleep, away.asleepNow] };
+const quietLine = ({ names, is, since }, now) => p('small', say(QUIET[is][since === null ? 1 : 0], { n: names.length, computers: inLine(names.map(nameOf)), time: since === null ? '' : atOf(since, now) }));
+
+const wayOfPause = (by) => [own(whole.pausedBySince, by) ?? whole.pausedSince, own(whole.pausedBy, by) ?? whole.paused];
+const pausedLine = ({ by, since }, now) => { const [then, bare] = wayOfPause(by); return since === null ? [bare] : say(then, { time: atOf(since, now) }); };
+function waitsOf({ n, first, hasUnseen }, now) {
+  if (n === 0) return [whole.nothing];
+  if (first === null || (hasUnseen && n === 1)) return say(whole.waits, { n });
+  return say(hasUnseen ? whole.waitsSome : whole.waitsSince, { n, time: atOf(first, now) });
+}
+const endsOf = ({ ends, isTold }) => ends === null ? null : ends === 'person' && isTold ? [whole.told] : own(whole.ends, ends) ? [own(whole.ends, ends)] : null;
+/** For each state its sign, its title and what stands under it. */
+const WHOLE = {
+  well: () => ['ok', [whole.well], []],
+  slow: (one) => [one.ends === 'person' ? 'wait' : 'way', own(because, one.why) ? say(whole.slow, { because: own(because, one.why) }) : [whole.slowOther], [endsOf(one)]],
+  broken: (one, now) => ['bad', one.since === null ? [whole.broken] : say(whole.brokenSince, { time: atOf(one.since, now) }), [one.isTold ? null : [whole.brokenOther], endsOf(one)]],
+  paused: (one, now) => ['bars', pausedLine({ by: one.paused?.by ?? null, since: one.since }, now), []],
+};
+function pausedMore({ until, running }, now) {
+  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until === null ? [whole.untilYou] : say(whole.until, { time: atOf(until, now) })];
+}
+function wholePanel(one, at, now) {
+  const { is, old, waits, doneAbout, paused, act } = one;
+  const [sign, title, more_] = is === null ? [null, null, []] : old ? ['way', say(whole.then[is], { time: atOf(at, now) }), []] : WHOLE[is](one, now);
+  const lines = is === null || old ? [] : [...more_, paused && is !== 'paused' ? pausedLine(paused, now) : null, ...paused ? pausedMore(paused, now) : [], waitsOf(waits, now), doneAbout === null ? null : say(whole.done, { time: atOf(doneAbout, now) })];
+  const says = act?.do === 'pause-all' ? spaced([[whole.does], act.stops > 0 ? say(whole.stops, { n: act.stops }) : null]) : null;
+  const isResume = act?.do === 'resume-all';
+  return div('panel cg overall', [
+    title ? div('says', [shape(sign), div('gr', [b(title), lines.some(Boolean) ? p('small', spaced(lines)) : null])]) : null,
+    act ? div('does', [button(act.do, null, [isResume ? whole.resumeAll : whole.pauseAll], isResume ? 'go' : 'sm', { off: act.off }), says ? p('small', says) : null]) : null,
+  ], { key: 'whole' });
 }
 
 const CAUSES = new Map([...Object.entries(cause.passes), ...Object.entries(cause.stays), ['only-own-jobs', cause.ownJobs], ['one-at-a-time', cause.single], ['only-landings', cause.landings]]);
@@ -97,19 +155,65 @@ function queue({ waiting, unseenWaiting, silent }, now) {
   ], 'queue', { key: 'waits' });
 }
 
+/** What Engine Room says of one reason, by the numbers that came with it. */
+const roomFor = ({ on, needs, free, count: n }) => on !== null && needs !== null && free !== null ? free === 0 ? say(still.noneFree, { computer: on }) : say(still.room, { n, computer: on, free: plain(still.free, { n: free }), needs }) : needs !== null && on === null ? say(still.needs, { n, needs }) : null;
+const STILL = {
+  ceiling: ({ on, needs, ceiling, count: n }) => on === null ? [still.ceiling] : needs === null || ceiling === null ? say(still.ceilingOn, { computer: on }) : say(still.ceilingAll, { n, computer: on, ceiling, needs }),
+  cores: (one) => roomFor(one) ?? [still.cores], 'busy-beside': roomFor, paused: () => [still.paused], 'kept-off': ({ on }) => on === null ? [still.keptOff] : say(still.keptOffOn, { computer: on }),
+  't3-late': () => [still.t3], 'rent-not-named': () => [still.rentNotNamed], 'money-used-up': () => [still.moneyUsedUp], silent: ({ on }) => on === null ? null : say(still.silentOn, { computer: on }),
+};
+/** Without a word for which program or which system it is, for these did not come. */
+const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
+function stillWhy(one) {
+  const says = own(STILL, one.why)?.(one);
+  if (says) return says;
+  const known = own(NAMELESS, one.why) ?? CAUSES.get(one.why);
+  if (!known) return [still.other];
+  return one.on === null ? say(still.several, { cause: known }) : say(cause.one, { computer: one.on, cause: known });
+}
+const CHANGES = { person: still.person, project: still.project };
+function stillRow(one, now) {
+  const { project, count: n, since, ends, why: code } = one;
+  /** What ends a pause stands above. */
+  const change = code === 'paused' ? undefined : own(CHANGES, ends);
+  return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one), change ? [change] : null]))])]);
+}
+/** What stands still in groups, and under them each job by itself for whoever asks. */
+function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent }, now) {
+  const [keys, n] = [keysOf(waiting), waiting.length];
+  const isEmpty = groups.length === 0 && unseen === 0;
+  return block(still.title, [
+    groups.map((one) => stillRow(one, now)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
+    isEmpty ? div('row', [div('gr', [el('small', '', [silent ? jobs.nothingWaited : n || unseenWaiting ? still.none : jobs.nothingWaits])])]) : null,
+    n ? press('one-by-one', null, isOpen ? 'row each open' : 'row each', [div('gr', say(still.each, { n })), icon('chevD', 's')], { expanded: isOpen }) : null,
+    n && isOpen ? waiting.map((one, at) => waitingRow(one, keys[at], now)) : null,
+  ], 'queue', { key: 'waits' });
+}
+
+const counts = new Intl.NumberFormat('en-US');
+function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, now) {
+  const all = n === 0 ? [today.none] : say(today.jobs, { n, count: counts.format(n) });
+  const parts = [...projects.map(({ project, jobs: of }) => el('span', 'pair', say(today.of, { project, count: counts.format(of) }))), others ? plain(today.others, { count: counts.format(others) }) : null, unseen ? plain(today.unseen, { count: counts.format(unseen) }) : null].filter(Boolean);
+  return block(today.title, [div('row', [div('gr', [
+    b(than === null || n === 0 ? all : say(today[than], { jobs: all })), usual === null ? null : el('small', '', say(today.usual, { count: counts.format(usual) })), parts.length ? el('small', '', [listed(parts), '.']) : null,
+    since === null || isMidnight(since, now) ? null : el('small', '', say(today.since, { time: atOf(since, now) })),
+  ])])], '', { key: 'today' });
+}
+
 /** Money as it is written, with nothing behind a whole sum. */
 const moneyIn = (currency) => { const isKnown = /^[A-Z]{3}$/.test(currency ?? ''); const format = new Intl.NumberFormat('en-US', { ...isKnown ? { style: 'currency', currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }, trailingZeroDisplay: 'stripIfInteger' }); return (n) => format.format(n); };
 function spentOf({ today, ofDay, month, ofMonth, currency }) {
   const money = moneyIn(currency);
   return say(rented[`spent${ofDay === null ? '' : 'OfDay'}${ofMonth === null ? 'NoLimit' : ''}`], { today: money(today), day: ofDay === null ? '' : money(ofDay), month: money(month), limit: ofMonth === null ? '' : money(ofMonth) });
 }
+const switchedOf = ({ on, by, since }, now) => { const name = on ? 'on' : 'off'; return say(own(rented.sinceBy[name], by) ?? rented.since[name], { time: atOf(since, now) }); };
 function rentBlock(one, now) {
-  const { on, works, spent, noMore: code, lasts, control, order, runs, unseen } = one;
+  const { on, works, spent, noMore: code, price, switched, lasts, control, order, runs, unseen } = one;
   const work = works === null ? null : on === false ? works > 0 ? say(rented.ends, { n: works }) : [rented.nothing] : works > 0 ? say(rented.work, { n: works }) : [rented.none];
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
     div('row high', [
-      div('gr', [b([on === null ? rented.unsaid : on ? rented.on : rented.off]), work ? el('small', '', work) : null, spent ? el('small', '', spentOf(spent)) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null]),
+      div('gr', [b([on === null ? rented.unsaid : on ? rented.on : rented.off]), work ? el('small', '', work) : null, spent ? el('small', '', spentOf(spent)) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', say(rented.price, { n: works ?? 2, price: moneyIn(price.currency)(price.hour) })) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
     order ? div('cg', [orderNote(order)]) : null, list,
@@ -136,15 +240,20 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, silent, old, unusual: odd, cards, unseen, lost, waiting, unseenWaiting, rent }, now) {
+export function computersRoom({ instead, at, silent, old, whole: all, unusual: odd, cards, quiet, unseen, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
   if (instead) return INSTEAD[instead.is](instead);
+  const parts = [
+    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old }, now) : null,
+    cards.length || quiet.length || unseen ? div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null], { key: 'cards' }) : null,
+    standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
+    rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,
+  ];
   return [
     silent ? note('am', 'dunno', say(computers.silent, { time: atOf(at, now) })) : old ? note('', 'way', say(computers.askingAnew, { time: atOf(at, now) })) : null,
+    all ? wholePanel(all, at, now) : null,
     rent?.isMonth ? note('am', 'wait', [rented.month]) : null, odd.map((one) => unusualNote(one, now)),
     lost.map((one) => orderNote(one, one.group === null ? null : say(acts.about, { group: one.group }))),
-    cards.length || unseen ? div('cards', [cards.map((one, n) => card(one, n, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null], { key: 'cards' }) : null,
-    queue({ waiting, unseenWaiting, silent: silent || old }, now),
-    rent ? rentBlock(rent, now) : null,
+    all ? div('beside', parts, { key: 'beside' }) : parts,
     silent || old ? null : p('small', say(computers.from, { time: atOf(at, now) })),
   ];
 }

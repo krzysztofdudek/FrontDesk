@@ -42,6 +42,7 @@ export function atOf(moment, now) {
 export const untilOf = (until, now) => until === 'computer' ? when.atComputer : atOf(until, now);
 /** The same, and today is named too. */
 export const fullOf = (moment, now) => daysTo(moment, now) === 0 ? plain(when.today, { time: hourOf(moment, now) }) : atOf(moment, now);
+export const isMidnight = (moment, now) => hourOf(moment, now) === '0:00';
 export const isToday = (moment, now) => daysTo(moment, now) === 0;
 export function stampOf(moment, now) {
   const days = daysTo(moment, now);

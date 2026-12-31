@@ -552,7 +552,7 @@ const UNUSUAL = {
 };
 const unusual = (what, ...a) => () => { const [k, s, t] = UNUSUAL[what](...a); return note(k, s, t, k !== 'am' ? '' : btn('copyodd', null, ic('copy', 's') + _('Copy for an agent'), 'sm')); };
 const LIMIT = { memory: () => _('Taking less work than usual: low on memory.'), disk: () => _('Taking less work than usual: the disk is full.'), battery: () => _('Taking less work than usual: running on battery.'), hot: () => _('Taking less work than usual: it is hot.'), landing: () => _('Taking only the last check of finished work.'), single: () => _('Taking one job at a time.') };
-const jobRow = (r, on) => `<li>${r.p}: ${r.t}<small>${on ? `${r.on}, ` : ''}${r.slow ? `<span style="color:var(--amber)">${_('{minutes} min, usually {usual}', { minutes: r.min, usual: r.usual })}</span>` : _('{minutes} of about {usual} min', { minutes: r.min, usual: r.usual })}</small></li>`;
+const jobRow = (r, on) => `<li>${r.p}: ${r.t}<small>${on ? `${r.on}, ` : ''}${r.slow ? `<span style="color:var(--amber)">${_('{minutes} min', { minutes: r.min })}</span>` : _('{minutes} of about {usual} min', { minutes: r.min, usual: r.usual })}</small></li>`;
 // `apart` are those that are silent beside one that works. `other` is a computer of another area on the same processor.
 function group(g) {
   const names = namesOf(g), two = names.length > 1, name = two ? inLine(names) : names[0], act = S.act[g.id], off = S.eng.old || act === 'way' ? 'disabled' : '', byMe = g.held === 'person';

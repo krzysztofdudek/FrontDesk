@@ -26,7 +26,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
   /** Of what was on its way when the page closed nobody knows whether it arrived. */
   sending: sending.map((one) => one.state === 'sending' ? { ...one, state: 'unknown' } : one),
-  computers: null, steering: {}, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
+  computers: null, steering: {}, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
