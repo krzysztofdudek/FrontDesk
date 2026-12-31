@@ -356,7 +356,7 @@ The rest is written by hand, and until then:
 
 ## 8. Computers
 
-The page begins with the answer: is all well, and if not, why. It comes from Engine Room, the queue for heavy work. In this order, on a phone in one column; on a computer the cards of 3 stand beside the rest:
+The page begins with the answer: is all well, and if not, why. It comes from Engine Room, the queue for heavy work. In this order, on a phone in one column; on a computer the cards of 3 stand beside the rest, also when no question waits `#computers-without-questions`:
 
 1. **The first line,** with its sign, how many jobs wait and since when.
    - All is well. `#computers-well` `#computers-nothing`

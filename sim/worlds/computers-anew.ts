@@ -54,6 +54,7 @@ export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page;
   ...Object.fromEntries(Object.entries<(around: Around) => Page>({
     'computers-well': answered(well),
     'computers-slow': answered(slow),
+    'computers-without-questions': (around) => toComputers(open(around, (given) => { given.waits = []; }, { written: today(slow, NOW) })),
     'computers-each-job': (around) => { const page = answered(slow)(around); page.press('one-by-one'); return page; },
     'computers-all-paused': answered(paused),
     'computers-all-paused-by-program': answered(paused, (written) => { Object.assign(written.pause!, { by: 'program', until: null, running: 0 }); for (const one of written.groups) { one.runs = []; one.hidden.jobs = 0; if (one.used_cores !== null) Object.assign(one, { used_cores: 0.8, used_by_jobs: 0 }); for (const machine of one.computers) machine.state = 'free'; } }),
