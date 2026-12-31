@@ -540,7 +540,7 @@ const STAYS = { system: w => w.system === 'macos' ? _('not a Mac') : _('no Linux
 const namesOf = g => g.held !== 'person' ? g.names : g.state === 'silent' ? [] : g.names.filter(c => !g.apart?.includes(c));
 const isThere = c => S.eng.groups.every(g => !g.names.includes(c) || namesOf(g).includes(c));
 const causes = l => { l = l.filter(w => isThere(w.on)); const all = [...l.filter(w => PASSES[w.why]), ...l.filter(w => !PASSES[w.why])]; return !all.length ? '' : `<small>${all.slice(0, 3).map(w => _('{computer}: {cause}.', { computer: w.on, cause: (PASSES[w.why] || STAYS[w.why] || (() => _('another reason')))(w) })).join(' ')}${all.length > 3 ? ' ' + _('And {n} more.', { n: all.length - 3 }) : ''}</small>`; };
-const UNRENTED = { mac: () => _('A Mac cannot be rented.'), project: () => _('This project does not use rented computers.'), cores: () => _('It needs a larger computer than the rented ones.') };
+const UNRENTED = { mac: () => _('A Mac cannot be rented.'), project: () => _('This work cannot run on a rented computer.'), cores: () => _('It needs a larger computer than the rented ones.') };
 const NOMORE = { starts: () => _('No more are rented today: the number of starts for one day is used up.'), aside: () => _('No more are rented now: the rest of the money is set aside for work that is already running.'), day: () => _('No more are rented today: the money for one day is used up.'), most: () => _('No more are rented now: as many are working as may work at once.') };
 const UNUSUAL = {
   // Only one that no card names is told of here.
