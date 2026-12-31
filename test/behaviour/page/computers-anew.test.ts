@@ -55,7 +55,7 @@ test('#computers-pause-reaches-none, #computers-pause-reaches-one: a pause says 
 });
 test('#computers-slow: what stands still is told in groups with one reason each, and a code without words is another reason', () => {
   const page = reach('computers-slow');
-  assert.equal(after(page, '6 jobs of harbour'), 'The first since 10:01. Cores are free on Heron, but jobs may have only 6 there, and each of these needs 5.');
+  assert.equal(after(page, '6 jobs of harbour'), 'The first since 10:01. Cores are free on Heron, but all jobs together may have only 6 there, and each of these needs 5.');
   assert.equal(after(page, '3 jobs of tidebook'), 'The first since 10:30. A rented computer could do it, but the project’s settings do not allow that. The project can change that.');
   assert.equal(after(page, '1 job without a project'), 'Since 10:24. Anvil can give 2 more cores to jobs, and this one needs 6.');
   const line = (why: string, more: Record<string, unknown> = {}) => after(slow((one) => { one.standing = [{ project: 'x', count: 2, why, since: null, ends_by: 'by-itself', on: null, needs_cores: null, free_cores: null, ceiling: null, ...more }]; }), '2 jobs of x');
