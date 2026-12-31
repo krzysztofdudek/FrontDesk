@@ -80,7 +80,7 @@ test('simulated engine-room: the command gets each act as words of its own, afte
   const heard: (readonly string[])[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
   await room.ask();
-  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all' }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
+  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all', since: null }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
   /** A name that the command would read as an option never gets there. */
   for (const what of ['pause', 'resume'] as const) assert.equal(await room.act({ do: what, group: '--all' }), 'could not ask');
   assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
@@ -118,7 +118,7 @@ const played = (day: All) => async (): Promise<EngineRoom> => {
 for (const [side, make] of [['simulated', heardBy], ['real', played]] as const) {
   test(`${side} engine-room: a pause of everything and its end are done, and the question after each says how it stands`, async () => {
     const room = await make('ordinary')();
-    for (const act of [{ do: 'pause-all' }, { do: 'resume-all' }] as const) {
+    for (const act of [{ do: 'pause-all' }, { do: 'resume-all', since: null }] as const) {
       assert.equal(await room.act(act), 'done');
       assert.equal(isShown(standingIn(await room.ask()), act), true, act.do);
     }
@@ -128,3 +128,9 @@ for (const [side, make] of [['simulated', heardBy], ['real', played]] as const) 
     assert.equal(await (await make('silent')()).act({ do: 'pause-all' }), 'could not ask');
   });
 }
+test('simulated engine-room: one more pause says another end of the same pause, as the real queue does', async () => {
+  const room = makeRoom(await offering(true)());
+  Object.assign(room.written.pause!, { since: '2027-04-14T08:00:00Z', until: '2027-04-14T18:00:00Z' });
+  assert.equal(await invented(room).act({ do: 'pause-all' }), 'done');
+  assert.deepEqual([room.written.pause!['since'], room.written.pause!['until']], ['2027-04-14T08:00:00Z', null]);
+});

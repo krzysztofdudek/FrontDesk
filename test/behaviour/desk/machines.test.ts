@@ -497,7 +497,9 @@ test('a computer that Engine Room lost since stands on the page with its hour, a
 });
 
 const ALL = { do: 'pause-all' };
-const EVERYTHING = { do: 'resume-all' };
+const EVERYTHING = { do: 'resume-all', since: '2027-04-14T08:00:00.000Z' };
+/** A pause that somebody else began. */
+const held2 = (since: string, until: string | null) => ({ on: true, by: 'person', since, until, running: 0, reaches: { computers: 4, hidden: 0 } });
 /** An Engine Room that says it can pause everything. */
 const offers = (written: Written) => { written.pause = { on: false, reaches: { computers: 4, hidden: 0 } }; };
 
@@ -506,9 +508,9 @@ test('a pause of everything is sent as one order and ended as one, and ends no p
   await says();
   const paused = await later(SOON, ALL);
   assert.deepEqual([paused.standing.pause.on, became(paused), held(paused)], [true, [], ['person']]);
-  const again = await later(SOON, EVERYTHING);
+  const again = await later(SOON, { ...EVERYTHING, since: paused.standing.pause.since });
   assert.deepEqual([again.standing.pause.on, held(again), held(again, 'Cellar')], [false, [], ['person']]);
-  assert.deepEqual(acts(), [ALL, EVERYTHING]);
+  assert.deepEqual(acts(), [ALL, { ...EVERYTHING, since: paused.standing.pause.since }]);
 });
 test('while everything is paused no pause and no resume of one group is sent, also not one that waited behind the pause', async () => {
   const { at, room, says, later, acts, asks } = await open(offers);
@@ -565,4 +567,18 @@ test('the desk shows the middle of what the answers of the last minute said of t
   assert.deepEqual(await seen(), [10, 8]);
   set(2, 2);
   assert.deepEqual(await seen(MINUTE), [2, 2]);
+});
+test('"Pause all" sends nothing when a pause holds already, and "Resume all" ends only the pause that the person saw, at the second try too', async () => {
+  const { room, says, later, acts } = await open(offers);
+  await says();
+  room.written.pause = held2('2027-04-14T08:00:00Z', '2027-04-14T18:00:00Z');
+  const paused = await later(SOON, ALL);
+  assert.deepEqual([paused.standing.pause.until, became(paused), acts()], ['2027-04-14T18:00:00.000Z', [], []]);
+  const other = await later(SOON, { ...EVERYTHING, since: '2027-04-14T07:00:00.000Z' });
+  assert.deepEqual([other.standing.pause.on, became(other), acts()], [true, [], []]);
+  room.deaf = true;
+  assert.deepEqual(became(await later(SOON, EVERYTHING)), [['resume-all', null, 'nobody-knows', null]]);
+  [room.deaf, room.written.pause] = [false, held2('2027-04-14T09:00:00Z', null)];
+  assert.deepEqual(became(await later()), []);
+  assert.deepEqual(acts(), [EVERYTHING]);
 });

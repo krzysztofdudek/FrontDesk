@@ -150,7 +150,7 @@ function wholeSeen(state, { whole = null, pause = null, waiting, unseenWaiting, 
   if (is === null && pause === null) return null;
   const [isOld_, order] = [rests(state), orderSeen(state, 'everything')];
   return {
-    order: order && { ...order, group: null, off: isOld_ || maySteer !== true },
+    order: order && { ...order, group: null, off: isOld_ || maySteer !== true, since: pause?.since ?? null },
     is, old: isOld_, why: whole?.why ?? null, since: is === 'paused' ? pause?.since ?? whole?.since ?? null : whole?.since ?? null, ends: whole?.ends ?? null, doneAbout: later(whole?.doneAbout ?? null, now),
     /** The hour of the oldest of all says it for those without a name here too. */
     waits: { n: waiting.length + unseenWaiting, first: whole?.waitingSince ?? firstOf([...waiting, ...still ?? []]), hasUnseen: unseenWaiting > 0 && !whole?.waitingSince },
@@ -161,7 +161,7 @@ function wholeSeen(state, { whole = null, pause = null, waiting, unseenWaiting, 
     /** The note about it stands right below, and has the words for an agent. */
     isTold: unusual.some(({ what, ends }) => what === whole?.why || ends === 'needs-a-person'),
     paused: pause?.on === true ? { by: pause.by, since: pause.since, until: later(pause.until, now), running: pause.running } : null,
-    act: maySteer === true && pause !== null ? { do: pause.on === true ? 'resume-all' : 'pause-all', stops: pause.on === true ? 0 : pause.stops, off: isOld_ || order?.is === 'under-way' } : null,
+    act: maySteer === true && pause !== null ? { do: pause.on === true ? 'resume-all' : 'pause-all', since: pause.on === true ? pause.since : null, stops: pause.on === true ? 0 : pause.stops, off: isOld_ || order?.is === 'under-way' } : null,
   };
 }
 const PROJECTS_MOST = 5;

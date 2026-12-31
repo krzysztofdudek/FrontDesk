@@ -12,7 +12,7 @@ const slow = (change: (written: Written) => void) => answered(ANSWERS.slow, chan
 const well = (change: (written: Written) => void) => answered(ANSWERS.well, change)(HANNA);
 const says = (page: Page, ...lines: string[]) => { for (const line of lines) assert.ok(page.lines().includes(line), `${line}\n--\n${page.lines().join('\n')}`); };
 const saysNot = (page: Page, ...words: string[]) => { for (const one of words) assert.ok(!page.says(one), one); };
-const steers = (page: Page) => page.buttons().filter(({ act }) => /^(pause|resume|rent)/.test(act ?? '')).map(({ act, value }) => value ? `${act} ${value}` : act);
+const steers = (page: Page) => page.buttons().filter(({ act }) => /^(pause|resume|rent)/.test(act ?? '')).map(({ act, value }) => value && act !== 'resume-all' ? `${act} ${value}` : act);
 /** The line right after this one. */
 const after = (page: Page, line: string) => page.lines()[page.lines().indexOf(line) + 1];
 const piecesOf = (page: Page) => page.all().filter(({ look }) => look === 'bar').map((bar) => bar.children.map((one) => `${(one as Drawn).look} ${(one as Drawn)['style']}`));

@@ -419,9 +419,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
 
   /** What a person can ask of the computers. Whatever else came only looks. */
-  const ASKS_OF_THEM: Record<string, (group: unknown) => Act | null> = {
+  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown) => Act | null> = {
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
-    'pause-all': () => ({ do: 'pause-all' }), 'resume-all': () => ({ do: 'resume-all' }),
+    'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
   };
 
@@ -793,8 +793,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async machines(asked: Asked) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group) ?? null;
+      const { do: what, group, since } = handedIn(asked) ?? {};
+      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since) ?? null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);

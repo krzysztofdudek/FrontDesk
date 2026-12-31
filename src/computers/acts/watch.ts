@@ -63,11 +63,13 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     orders.set(about, order);
     /** Everything may have been paused while it waited. */
     if ('group' in order.act && standing?.pause?.on === true) { orders.delete(about); return; }
-    /** A program may have taken it since somebody looked. */
-    if (order.act.do === 'resume') {
+    /** A program may have taken it since somebody looked, and somebody may have paused everything: a second pause would take away the hour at which the first one ends. */
+    if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all') {
       const before = await reads();
       if (orders.get(about) !== order) return;
       if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
+      /** Another pause began since the person saw theirs, and the page shows that one. */
+      if (order.act.do === 'resume-all' && standing.pause !== null && standing.pause.since !== order.act.since) { orders.delete(about); return; }
       if (whyNotNow(standing, order.act) === PROGRAM_HOLDS) { change(order, { isOut: false, became: 'turned-down', code: PROGRAM_HOLDS }); return; }
     }
     const came = await engineRoom.act(order.act);

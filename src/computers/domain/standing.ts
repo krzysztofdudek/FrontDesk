@@ -28,7 +28,7 @@ export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
 
-export type Act = { do: 'pause' | 'resume'; group: string } | { do: 'pause-all' | 'resume-all' } | { do: 'rent-on' | 'rent-off' };
+export type Act = { do: 'pause' | 'resume'; group: string } | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const aboutOf = (act: Act) => ('group' in act ? `group ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
 

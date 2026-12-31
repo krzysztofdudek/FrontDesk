@@ -32,8 +32,8 @@ const jobList = ({ runs, unseen }, isOneOfMany, look = 'jobs') => runs.length ||
 
 const WHERE = { 'under-way': computers.asking, 'nobody-knows': acts.unknown, lapsed: acts.lapsed, taken: acts.taken, 'still-held': acts.stillHeld };
 /** What became of a pause, in words that promise nothing. */
-function orderNote({ is, code, do: what, group, off }, before = null) {
-  const [act, value] = what.startsWith('rent-') ? ['rent', what.slice(5)] : [what, group];
+function orderNote({ is, code, do: what, group, off, since = null }, before = null) {
+  const [act, value] = what.startsWith('rent-') ? ['rent', what.slice(5)] : [what, what === 'resume-all' ? since : group];
   const ofAll = own(everything, what);
   const says = (ofAll ? own(ofAll, is) && [ofAll[is]] : own(WHERE, is)) ?? (is === 'turned-down' && code !== null ? act === 'rent' && code === 'may-not-steer' ? [acts.noRenting] : own(refusals, code) ?? say(ofAll?.refused ?? acts.refused, { code }) : say(computers.noWords, { code: is }));
   return note(is === 'under-way' ? '' : 'am', is === 'under-way' ? 'way' : 'dunno', spaced([before, says]), is === 'lapsed' && off !== true ? [button(act, value, [acts.again], 'sm')] : []);
@@ -121,7 +121,7 @@ function wholePanel(one, at, now) {
   const isResume = act?.do === 'resume-all';
   return div('panel cg overall', [
     title ? div('says', [shape(sign), div('gr', [b(title), lines.some(Boolean) ? p('small', spaced(lines)) : null])]) : null,
-    act ? div('does', [button(act.do, null, [isResume ? whole.resumeAll : whole.pauseAll], isResume ? 'go' : 'sm', { off: act.off }), says ? p('small', says) : null]) : null,
+    act ? div('does', [button(act.do, act.since, [isResume ? whole.resumeAll : whole.pauseAll], isResume ? 'go' : 'sm', { off: act.off }), says ? p('small', says) : null]) : null,
     order ? orderNote(order) : null,
   ], { key: 'whole' });
 }

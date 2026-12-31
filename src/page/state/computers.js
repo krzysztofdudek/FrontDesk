@@ -34,10 +34,10 @@ export const isThere = ({ given }, place) => place !== 'computers' || given?.com
 
 /** Asks the desk now, and not only in its next round. */
 export const asks = (state) => isWatched(state) ? want(state, { want: 'computers', what: {} }) : state;
-const order = (state, what, group = null) => own(state.steering, aboutOf(what, group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(what, group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group } } });
+const order = (state, what, group = null, more = {}) => own(state.steering, aboutOf(what, group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(what, group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group }, ...more } });
 export const acts = {
   pause: (state, group) => order(state, 'pause', group), resume: (state, group) => order(state, 'resume', group),
-  'pause-all': (state) => order(state, 'pause-all'), 'resume-all': (state) => order(state, 'resume-all'),
+  'pause-all': (state) => order(state, 'pause-all'), 'resume-all': (state, since) => order(state, 'resume-all', null, isText(since) ? { since } : {}),
   rent: (state, to) => ['on', 'off'].includes(to) ? order(state, `rent-${to}`) : state,
   'one-by-one': (state) => ({ ...state, oneByOne: state.oneByOne !== true }),
   'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
