@@ -356,13 +356,31 @@ The rest is written by hand, and until then:
 
 ## 8. Computers
 
-One card for each computer, or for two that share a processor: working, free, silent or paused, and what runs there. `#computers` `#computers-first` It comes from Engine Room, the queue for heavy work.
+The page begins with the answer: is all well, and if not, why. It comes from Engine Room, the queue for heavy work. In this order, on a phone in one column; on a computer the cards of 3 stand beside the rest:
 
-**The bar says how many cores are in use.** Below a line such as "10 of 14 cores in use." stands a bar, filled by what everything on the processor uses, the jobs of Engine Room and whatever else. A free computer has them too, for it may be busy with other work. The line says whole cores, never more than there are. A screen reader meets the line and passes over the bar. A silent or sleeping computer has neither, and so has one for which Engine Room does not say how many cores there are or how many are used: nothing is guessed. The share of the processor that goes on beside the jobs, which Engine Room also tells, stands nowhere.
+1. **The first line,** with its sign, how many jobs wait and since when.
+   - All is well. `#computers-well` `#computers-nothing`
+   - Work waits longer than usual, because jobs already have all the cores that they may have. `#computers-slow` `#computers-money-used-up`
+   - Paused by you since 9:50, with how many jobs still run and when new work starts again. `#computers-all-paused` `#computers-all-paused-by-program`
+   - Something has been broken since 10:19, and who sees to it: you, or its project. `#computers-broken` `#computers-broken-otherwise` A pause beside it is said there too. `#computers-broken-paused`
 
-With one of the two at work it says "Working", and a silent one is named. `#computers-one-works` When a pause also stops a computer of another area, the card says so first. `#computers-other-area`
+   "Probably done about 11:17" stands there only when Engine Room reckons it. While Engine Room is silent, the line speaks of then: "All was well at 10:14." `#computers-anew-silent`
+2. **What stands still,** in groups: how many jobs of which project, the first since when, and one reason. A person can change some of these and a project others, and then it says so. What may not be seen is a count. "Show the 9 jobs one by one" opens each job. `#computers-each-job` `#computers-much`
+3. **Each processor,** alone or with the computers that share it: "8 of 14 cores in use.", a bar, the jobs that run there, one line each, and its pause. In the bar jobs are full, other work is striped and free cores are empty, with the words and numbers below. "Jobs 5, at most 8" says why jobs wait while cores are free. When nobody knows how many are in use, it says so and draws no bar. `#computers-cores-unknown` One that is silent or asleep is one quiet line, never an alarm. `#computers-away`
+4. **Rented computers:** what works, the money, what they cost an hour, until when it lasts, the switch, and by whom and since when it was switched. `#computers-rented-on` `#computers-rented-off`
+5. **Today:** how many jobs, of which projects, and whether that is more than usual by this hour. Within a tenth it is "about as many as usual".
 
-- **Pause** one computer, or both on one card. Running work finishes, and nothing new starts until "Resume". A paused computer that falls silent leaves the page until it answers. `#computers-paused`
+**Pause all** stands beside the first line, with what it does: running work finishes, and nothing new starts. When it stops computers of another area too, it says so before the touch. `#computers-pause-reaches-one` `#computers-pause-reaches-none` There is no second question, for a pause ends nothing. **Resume all** takes its place, in gold. Until then no card has a button of its own or repeats the pause, for Engine Room holds each of them and nobody can tell which was paused alone before. (Sending both: not built yet.)
+
+**Names and times.** A project is called without what stands before its last "/", unless two would then be called the same. Jobs that would read the same are one line: "4 jobs, the oldest 13 min". "4 of about 6 min" stands there until the job has run so long; then only how long it has run. A job that drags has its time in amber.
+
+**Each part stands alone.** When Engine Room does not say something yet, only its words are missing. When it says nothing of all this, the page is a card for each computer, what waits job by job, and renting. `#computers` `#computers-first` `#computers-engine-before` A code without words is "another reason". How busy a computer is beside the jobs (`load_percent`) is said nowhere, for people read it as all of its work.
+
+The states without a drawing in `prototype.html` stand in the gallery (`node test/gallery.mjs <folder>`).
+
+With one of two at work the card says "Working", and a silent one is named. `#computers-one-works` When a pause also stops a computer of another area, the card says so first. `#computers-other-area`
+
+- **Pause** one computer, or all on one card. Running work finishes, and nothing new starts until "Resume". A paused computer that falls silent leaves the page until it answers. `#computers-paused`
 - **Rent on or off,** where computers can be rented. The card gives today's and this month's cost, both limits, how long the money lasts, and what runs there. `#computers-rent-off`
 - **See what waits** for a computer, why, and since when. Work without a name: "And 1 more, without a name here". `#computers-full` This part always stands in its place: when nothing waits it says "Nothing waits.", as high as with one job. `#computers-first` While Engine Room is silent it says "Nothing waited then." Whoever has scrolled down keeps before them what they read, whatever comes or goes above.
 

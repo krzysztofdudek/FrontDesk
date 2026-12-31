@@ -403,6 +403,10 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
 
 **What Engine Room says** are facts and codes, and the page writes the sentences. Of each group it reads `processors`, the cores of the processor, and `used_cores`, what everything on it uses; either may be missing or `null`, also in a state that was saved before, and then nothing is drawn of them. `used_by_jobs`, `ceiling`, `used_at` and the `load_percent` of each computer are passed over. The form stays 1. Without Engine Room there is nothing about computers, without `may_steer` no button. Only whoever runs the page sees it.
 
+**What came to its form since,** still under the number 1: `state`, `standing`, `today`, `pause`, the cores of each group, `expected_seconds` of a run, and `price_hour` and `switched` of the rented ones. `src/computers/forms/status.ts` reads each by itself. One that is missing or strange is null and takes nothing else with it, where a strange field of before makes the whole answer none. `used_cores` that is missing (nothing is said of cores) and `used_cores` that is `null` (nobody knows) are two things. The page takes all of them as fields that may be missing, for the desk may be older than the page.
+
+While `pause.on` is true each group is held by a person, so `present.ts` leaves nobody out: it cannot tell who took what out. The groups, the short names and the sums are made in `src/page/state/seen-computers.js`, and no name that Engine Room withheld can come back there.
+
 An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
 
 **An alarm** is a message and no question: a name, who says it, since when, what happened. The same name from there calls once, until `--over` ends it. It calls at any hour, as urgent, so that a phone that saves power rings too. `front-desk alarm` still takes `--night` and the call still has `night`, by which only a desk before 0.1.18 waits.
@@ -768,6 +772,8 @@ With a server the address is one name. Another one is a new page for every devic
 **What needs a real browser,** at most twelve tests, in Chromium and in WebKit: the `Origin` that each sends, for the page itself, for another page and for a name turned to the desk; the locked frame, the worker, the policy, no network and back.
 
 **What only a real iPhone shows** is one list for one sitting. `sim/main.ts`, given the address of a page, opens an invented world behind the real doors for it, and never ships.
+
+**The gallery** draws every state of `sim/worlds/` with the views that ship, in one browser, whole and in each size and look: `node test/gallery.mjs <folder>`. With `--from <commit>` it draws that commit too, out of its own files, and lays the pairs side by side, those that differ first. Look at a new look there, never in a mock-up. A state named `sketch …` shows what the program cannot do yet, and moves replace it before it ships. `test/glass.mjs` puts the page on the glass, for the gallery and for `test/pictures.mjs`, which lays it beside the prototype.
 
 **Every contract** (`test/contracts/`) runs on the invented and on the real side, or on saved examples of a program that cannot be started.
 
