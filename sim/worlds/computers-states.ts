@@ -32,7 +32,7 @@ const NOBODY = [['Attic', 'system'], ['Cellar', 'system'], ['Loft', 'lacks'], ['
 function full(written: Written) {
   first(written).runs.push(run('Attic', 'Carrier rates', 'comparison of all price tables from the last three years', 2, 40), run('Attic', 'Till reports', 'all tests', 1, 6));
   const build = (on: string) => [run(on, 'Garden planner', 'full build', 4, 11)];
-  written.groups.push(group(['Loft'], 'works', 40, { limits: ['hot'], runs: build('Loft') }), group(['Shed'], 'free', 2, { limits: ['only-landings'] }), group(['Barn'], 'works', 80, { limits: ['one-at-a-time'], runs: build('Barn') }), group(['Garage'], 'free', 1, { held: byProgram('the disk is being checked', null) }));
+  written.groups.push(group(['Loft'], 'works', [6, 8], { limits: ['hot'], runs: build('Loft') }), group(['Shed'], 'free', null, { limits: ['only-landings'] }), group(['Barn'], 'works', [14, 14], { limits: ['one-at-a-time'], runs: build('Barn') }), group(['Garage'], 'free', [2.6, 6], { held: byProgram('the disk is being checked', null) }));
   const [large, mac] = [{ not_rented: 'too-large' }, { system: 'macos', not_rented: 'needs-a-mac' }];
   written.waiting = [job('Garden planner', 'all tests', 'starts-now', 0, { since: clock('9:39') }), ...written.waiting.map((one, n) => ({ ...one, ahead: n + 1 })),
     ...[job('Returns portal', 'all tests', 'after-other-work', 4, { starts_about: clock('11:05') }), job('Garden planner', 'how fast the pages open', 'needs-quiet', 5, { starts_about: clock('11:30') }), job('Till reports', 'all tests', 'nobody-takes-work', 6, { system: 'macos', reasons: NOBODY }),
@@ -48,7 +48,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-paused': (around) => { const page = room()(around); page.press('Pause both'); return page; },
   'computers-one-works': room((written) => {
     const pair = first(written);
-    Object.assign(pair.computers[1]!, { state: 'free', load_percent: null });
+    Object.assign(pair.computers[1]!, { state: 'free' });
     Object.assign(pair, { hidden: { jobs: 0, cores: 0, computers: 0 }, runs: pair.runs.filter(({ on }) => on === 'Studio') });
   }),
   'computers-other-area': room((written) => { first(written).hidden.computers = 1; written.unusual = [unusual('held-without-need')]; }),
@@ -70,6 +70,6 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-ended': said('refused', 'connection-ended'),
   'computers-newer': said('newer'),
   'computers-none': (around) => { const page = open(around, (given) => { given.computers = false; given.log.unshift(...EARLIER.map((one) => structuredClone(one))); }); page.press('More'); return page; },
-  'computers-first': room((written) => { written.groups = [group(['Cellar'], 'free', 3)]; written.waiting = []; written.waiting_hidden = 0; written.rented = null; }),
+  'computers-first': room((written) => { written.groups = [group(['Cellar'], 'free', [0.3, 4])]; written.waiting = []; written.waiting_hidden = 0; written.rented = null; }),
   'computers-full': room(full),
 }).map(([name, reach]) => [name, { who: HANNA, reach }]));

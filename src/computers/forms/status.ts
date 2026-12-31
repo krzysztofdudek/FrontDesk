@@ -20,7 +20,7 @@ const number = (one: unknown) => (typeof one === 'number' && Number.isFinite(one
 const moment = (one: unknown) => (isMoment(one) ? new Date(one as string).toISOString() : null);
 const all = <T>(read: (one: Said) => T) => (list: unknown): T[] => (Array.isArray(list) ? list.filter(anObject).map((one) => read(one as Said)) : []);
 
-const machines = all((one): Machine => ({ name: text(one['name']), state: text(one['state']), since: moment(one['since']), load: number(one['load_percent']) }));
+const machines = all((one): Machine => ({ name: text(one['name']), state: text(one['state']), since: moment(one['since']) }));
 const jobs = all((one): Job => ({ project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), state: text(one['state']) }));
 const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']) }));
 const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
@@ -29,7 +29,7 @@ const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text
 const groups = all((one) => {
   const { jobs: unseenJobs, computers } = one['hidden'] as { jobs: number; computers: number };
   const those = machines(one['computers']);
-  return { name: text(one['name']), held: one['held'] === null ? null : together(held(one['held']), those, computers), limits: (one['limits'] ?? []) as string[], ownJobs: one['only_own_jobs'] === true, machines: those, runs: jobs(one['runs']), unseen: { jobs: unseenJobs, machines: computers } };
+  return { name: text(one['name']), held: one['held'] === null ? null : together(held(one['held']), those, computers), limits: (one['limits'] ?? []) as string[], ownJobs: one['only_own_jobs'] === true, processors: number(one['processors']), usedCores: number(one['used_cores']), machines: those, runs: jobs(one['runs']), unseen: { jobs: unseenJobs, machines: computers } };
 });
 const rented = (one: Said): Rented => ({
   on: typeof one['on'] === 'boolean' ? one['on'] : null, works: number(one['works']), today: number(one['spent_today']), ofDay: number(one['limit_day']), month: number(one['spent_month']), ofMonth: number(one['limit_month']),

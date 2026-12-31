@@ -401,7 +401,7 @@ Only `src/shared/adapters/computer-key/` and `src/calls/adapters/push/` make or 
   A program that does not know the field passes over it, reads all others as before, and may take such an answer for one that still holds. One that knows it does three things when `went_back.at` beside `answers` is new to it. It asks once more from its very first moment, for an old answer does not come again by itself. It keeps what it had after `copy` and does not find now, for the desk has lost that. And it lets no act begin on an answer with the field.
 - **The command writes nothing down.** A program passes over a field that it does not know.
 
-**What Engine Room says** are facts and codes, and the page writes the sentences. Without Engine Room there is nothing about computers, without `may_steer` no button. Only whoever runs the page sees it.
+**What Engine Room says** are facts and codes, and the page writes the sentences. Of each group it reads `processors`, the cores of the processor, and `used_cores`, what everything on it uses; either may be missing or `null`, also in a state that was saved before, and then nothing is drawn of them. `used_by_jobs`, `ceiling`, `used_at` and the `load_percent` of each computer are passed over. The form stays 1. Without Engine Room there is nothing about computers, without `may_steer` no button. Only whoever runs the page sees it.
 
 An unknown word is shown, never left out. Every call has a limit: time, size, no redirect.
 

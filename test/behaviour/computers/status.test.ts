@@ -35,7 +35,7 @@ test('the refusals that Engine Room wrote are told by their codes, and what came
 });
 test('it reads who may steer, what is held and by whom, what waits and why', () => {
   const [mine, others, stopped, none] = [minute, reader, held, nobody].map((one) => standingOf(JSON.stringify(one))) as [Standing, Standing, Standing, Standing];
-  assert.deepEqual([mine.at, mine.maySteer, others.maySteer, others.groups.at(-1)], ['2027-04-14T12:10:00.000Z', true, false, { name: null, held: null, limits: [], ownJobs: false, machines: [], runs: [], unseen: { jobs: 1, machines: 1 } }]);
+  assert.deepEqual([mine.at, mine.maySteer, others.maySteer, others.groups.at(-1)], ['2027-04-14T12:10:00.000Z', true, false, { name: null, held: null, limits: [], ownJobs: false, processors: null, usedCores: null, machines: [], runs: [], unseen: { jobs: 1, machines: 1 } }]);
   assert.deepEqual(mine.groups[0]?.runs, [{ project: 'brook/tidebook', title: 'Tides page', on: 'Anvil', since: '2027-04-14T12:06:05.000Z', usual: 360, state: 'runs' }]);
   assert.deepEqual(stopped.groups.map(({ held: by }) => by), [[{ by: 'person', why: 'Needed for a call', until: null, on: null }], [{ by: 'program', why: 'Recording a film', until: '2027-04-14T12:40:00.000Z', on: null }], []]);
   assert.equal(none.waiting[0]?.since, new Date(nobody.waiting[0]!.since).toISOString());
@@ -71,7 +71,7 @@ test('one that is only unclear in a part stands with that part unsaid, and nothi
   Object.assign(one.groups[2].runs[0], { title: 'a'.repeat(301), usual_seconds: '9', since: null });
   Object.assign(one.waiting[0], { reasons: 'none', starts_about: 'later', since: 'a while', ahead: null });
   const { maySteer, groups, waiting } = standingOf(JSON.stringify(one));
-  assert.deepEqual([maySteer, groups[0]?.machines, groups[2]?.runs[0]?.title, groups[2]?.runs[0]?.usual, waiting[0]?.reasons, waiting[0]?.startsAbout, waiting[0]?.since, waiting[0]?.ahead], [false, [{ name: null, state: null, since: null, load: null }], null, null, [], null, null, null]);
+  assert.deepEqual([maySteer, groups[0]?.machines, groups[2]?.runs[0]?.title, groups[2]?.runs[0]?.usual, waiting[0]?.reasons, waiting[0]?.startsAbout, waiting[0]?.since, waiting[0]?.ahead], [false, [{ name: null, state: null, since: null }], null, null, [], null, null, null]);
   for (const yes of ['true', 1, {}]) assert.equal(standingOf(JSON.stringify({ ...one, may_steer: yes })).maySteer, false);
 });
 test('whether something is held or rented is said, or nobody knows it', () => {
@@ -90,4 +90,12 @@ test('a word that nobody here knows stays the word that came, and a later form i
   assert.deepEqual([groups[0]?.limits, waiting[0]?.why], [['on-the-moon'], 'of-its-own-will']);
   assert.deepEqual(readStatus(JSON.stringify({ form: 2, anything: [] })), { kind: 'newer' });
   assert.deepEqual(readStatus('{ "form": 1, "refused": "some-day" }'), { kind: 'refused', code: 'some-day' });
+});
+
+test('the cores of a group are read as other numbers are, the rest of the new words is passed over, and the form stays 1', () => {
+  const read = (more: object) => { const one = ordinary(); Object.assign(one.groups[0], more); const [group] = standingOf(JSON.stringify(one)).groups; return [group!.processors, group!.usedCores]; };
+  assert.deepEqual(read({ processors: 14, used_cores: 10.1, used_by_jobs: 9, ceiling: 14, used_at: '2027-04-14T12:10:00Z' }), [14, 10.1]);
+  assert.deepEqual(read({}), [null, null]);
+  assert.deepEqual(read({ processors: null, used_cores: null }), [null, null]);
+  assert.deepEqual(read({ processors: '14', used_cores: -1 }), [null, null]);
 });

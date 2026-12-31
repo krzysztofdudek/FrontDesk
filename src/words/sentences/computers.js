@@ -19,7 +19,7 @@ export const computers = {
 export const brief = { ended: 'Connection ended', newer: 'Newer version than this page', refused: 'They say nothing to this page', never: 'Engine Room does not answer' };
 
 export const stands = {
-  free: 'Free', works: 'Working', busy: 'Working, {load} busy', paused: 'Paused. What is running will finish. Nothing new starts.',
+  free: 'Free', works: 'Working', inUse: '{used} of {all} cores in use.', paused: 'Paused. What is running will finish. Nothing new starts.',
   heldUntil: 'No new work until {time}.', held: 'No new work for now.', why: '“{why}”',
   silent: 'Silent since {time}. It may be asleep.', silentNow: 'Silent. It may be asleep.', asleep: 'Asleep since {time}.', asleepNow: 'Asleep.', silentOne: '{computer} is silent.', asleepOne: '{computer} is asleep.', unsaidOne: 'Engine Room does not say how {computer} stands.',
   outOne: '{computer} is paused. What is running there will finish.', heldOne: '{computer} gets no new work for now.', heldOneUntil: '{computer} gets no new work until {time}.',

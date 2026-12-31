@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.22 (2026-12-31)
+
+### Before you upgrade
+- The way back from 0.1.22 leads only to 0.1.21. There the bar shows only the work beside the jobs of Engine Room again.
+
+### For the agent that updates
+- **Why:** the bar of a computer said little work where the computer was full.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.21 and no older version.
+- **Only when:** always.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Fixed
+- The bar of a computer showed only the work beside the jobs of Engine Room, so a full computer could say "2% busy". It now shows how many cores are really in use. Until your Engine Room tells that number, there is no bar.
+
 ## 0.1.21 (2026-12-31)
 
 ### Before you upgrade

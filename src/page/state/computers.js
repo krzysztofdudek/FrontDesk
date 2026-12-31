@@ -8,7 +8,7 @@ const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMomen
 const IS = may((value) => typeof value === 'boolean');
 const STANDING = has({
   at: isMoment, unseenWaiting: isCount,
-  groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT, load: NUMBER })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }) })),
+  groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, processors: NUMBER, usedCores: NUMBER, machines: listOf(has({ name: TEXT, state: TEXT, since: AT })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }) })),
   waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER })) })),
   rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),

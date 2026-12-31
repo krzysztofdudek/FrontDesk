@@ -34,13 +34,13 @@ function orderNote({ is, code, do: what, group, off }, before = null) {
 
 const SINCE = { silent: [stands.silent, stands.silentNow], asleep: [stands.asleep, stands.asleepNow] };
 const holdOf = ({ why: says, until }, now) => spaced([until === null ? [stands.held] : say(stands.heldUntil, { time: atOf(until, now) }), says === null ? null : say(stands.why, { why: says })]);
-function linesOf({ is, since, load, paused, holds, isUnsaid, isFull }, now) {
+function linesOf({ is, since, paused, holds, isUnsaid, isFull }, now) {
   const own_ = own(SINCE, is) ? [since === null ? SINCE[is][1] : say(SINCE[is][0], { time: atOf(since, now) })] : null;
   const pause = paused ? [stands.paused] : null;
   const unsaid = isUnsaid ? [stands.heldUnsaid] : null;
   /** "Free" would say that new work starts there. */
   if (own_ || pause || holds.length || (unsaid && is === 'free')) return [own_, pause, ...holds.map((one) => holdOf(one, now)), unsaid].filter(Boolean);
-  if (is === 'works') return [load === null ? [stands.works] : say(stands.busy, { load: `${load}%` }), unsaid].filter(Boolean);
+  if (is === 'works') return [[stands.works], unsaid].filter(Boolean);
   return [is === 'free' ? [isFull ? stands.held : stands.free] : ['unseen', 'unsaid'].includes(is) ? [stands[is]] : say(computers.noWords, { code: is }), unsaid].filter(Boolean);
 }
 /** One line for each of a group that something holds alone. */
@@ -52,12 +52,12 @@ const shareOf = ({ shares, others }) => others > 0 ? say(shares === 0 ? shared.o
 const pauseOf = ({ do: what, of }) => what === 'resume' ? acts.resume : of === 2 ? acts.both : of > 2 ? acts.all : acts.pause;
 
 function card(one, n, now) {
-  const { names, is, load, act, order, shares, limits: codes, ownJobs } = one;
+  const { names, is, cores, act, order, shares, limits: codes, ownJobs } = one;
   const [first, ...rest] = linesOf(one, now);
   const share = shareOf(one);
   return div('panel cg machine', [
     div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, [pauseOf(act)], 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
-    rest.map((line) => p('small', line)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), load === null ? null : meter(load),
+    rest.map((line) => p('small', line)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), cores ? [p('small', say(stands.inUse, { used: cores.used, all: cores.all })), meter(cores.part)] : null,
     share ? p('small share', share) : null, codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
     order ? orderNote(order) : null, jobList(one, shares > 1),
   ], rowOf('card', n));

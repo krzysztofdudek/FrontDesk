@@ -459,7 +459,7 @@ test('the page asks for the computers only while it shows them, and what a pause
   await at.pass(ROUND);
   assert.deepEqual(room.heard, []);
   await hanna.room('computers');
-  assert.ok(hanna.says('Working, 72% busy'));
+  assert.ok(hanna.says('10 of 14 cores in use.'));
   assert.equal(room.heard.length, 1);
   await at.pass(ROUND);
   assert.ok(room.heard.length > 1);

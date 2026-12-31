@@ -358,6 +358,8 @@ The rest is written by hand, and until then:
 
 One card for each computer, or for two that share a processor: working, free, silent or paused, and what runs there. `#computers` `#computers-first` It comes from Engine Room, the queue for heavy work.
 
+**The bar says how many cores are in use.** Below a line such as "10 of 14 cores in use." stands a bar, filled by what everything on the processor uses, the jobs of Engine Room and whatever else. A free computer has them too, for it may be busy with other work. The line says whole cores, never more than there are. A screen reader meets the line and passes over the bar. A silent or sleeping computer has neither, and so has one for which Engine Room does not say how many cores there are or how many are used: nothing is guessed. The share of the processor that goes on beside the jobs, which Engine Room also tells, stands nowhere.
+
 With one of the two at work it says "Working", and a silent one is named. `#computers-one-works` When a pause also stops a computer of another area, the card says so first. `#computers-other-area`
 
 - **Pause** one computer, or both on one card. Running work finishes, and nothing new starts until "Resume". A paused computer that falls silent leaves the page until it answers. `#computers-paused`

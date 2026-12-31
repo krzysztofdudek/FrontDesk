@@ -1,5 +1,5 @@
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
-export type Machine = { name: string | null; state: string | null; since: string | null; load: number | null };
+export type Machine = { name: string | null; state: string | null; since: string | null };
 export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; state: string | null };
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
@@ -8,7 +8,7 @@ export type Waiting = { project: string | null; title: string | null; since: str
 /** `on`: only these of a group, none where they may not be named, and null for all of it. */
 export type Held = { by: string | null; why: string | null; until: string | null; on: readonly string[] | null };
 /** Computers that share one processor, and stand still together. What may not be seen comes as a count. Without a word about what holds them `held` is null. */
-export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number } };
+export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; /** Cores of the shared processor, and how many of them everything on it uses. */ processors: number | null; usedCores: number | null; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number } };
 export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number } };
 export type Unusual = { what: string | null; computer: string | null; since: string | null; ends: string | null; why: string | null };
 export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[] };

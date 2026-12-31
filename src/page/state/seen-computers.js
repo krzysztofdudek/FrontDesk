@@ -23,13 +23,12 @@ function jobsSeen(all, at, unseen) {
 
 /** How several computers stand that share one processor: as those of them that do something. The others are named apart, but not a free one: beside one that works that would sound like room for more. */
 function standsOf(machines, unseen) {
-  if (machines.length === 0) return { is: unseen > 0 ? 'unseen' : 'unsaid', since: null, load: null, apart: [] };
+  if (machines.length === 0) return { is: unseen > 0 ? 'unseen' : 'unsaid', since: null, apart: [] };
   const states = machines.map(({ state }) => state);
   const is = states.every((one) => one === states[0]) ? states[0] : [WORKS, FREE, SILENT, ASLEEP].find((one) => states.includes(one)) ?? states[0];
   const mine = machines.filter(({ state }) => state === is);
   const hours = mine.map(({ since }) => since);
-  const loads = mine.flatMap(({ load }) => load ?? []);
-  return { is: is ?? 'unsaid', since: hours.includes(null) ? null : hours.toSorted().at(-1), load: is === WORKS && loads.length ? Math.min(100, Math.round(Math.max(...loads))) : null, apart: machines.filter(({ state }) => state !== is && state !== FREE).map(({ name, state }) => ({ name, is: state })) };
+  return { is: is ?? 'unsaid', since: hours.includes(null) ? null : hours.toSorted().at(-1), apart: machines.filter(({ state }) => state !== is && state !== FREE).map(({ name, state }) => ({ name, is: state })) };
 }
 /** What became of the last thing that somebody asked for here. What this page has just sent is on its way, whatever the desk said before. */
 function orderSeen({ steering, computers: { orders } }, group) {
@@ -44,7 +43,12 @@ const isPerson = ({ by }) => by === 'person';
 const isWhole = ({ on }) => (on ?? null) === null;
 /** What holds only some that share a processor, one line for each. Those that may not be named are one of another area. */
 const partsOf = (held) => held.filter((one) => !isWhole(one)).flatMap((one) => (one.on.length ? one.on : [null]).map((name) => ({ name, paused: isPerson(one), why: one.why, until: one.until })));
-function cardSeen(state, { name, held, limits, ownJobs, machines, runs, unseen }) {
+/** Nothing where either number was not said, for a state that was saved before may not have them. */
+function coresSeen({ processors, usedCores }) {
+  if (!Number.isFinite(usedCores) || !(processors > 0)) return null;
+  return { used: Math.min(processors, Math.round(usedCores)), all: processors, part: Math.min(100, Math.round(usedCores / processors * 100)) };
+}
+function cardSeen(state, { name, held, limits, ownJobs, processors, usedCores, machines, runs, unseen }) {
   const { computers: { standing } } = state;
   /** Nobody said whether something holds it, so no button can say what it would do. */
   const isUnsaid = held === null && name !== null;
@@ -55,7 +59,7 @@ function cardSeen(state, { name, held, limits, ownJobs, machines, runs, unseen }
   /** Each of them is held by a word of its own, so new work starts on none. */
   const isFull = parts.length > 0 && unseen.machines === 0 && machines.every((one) => parts.some(({ name: of }) => of !== null && of === one.name));
   return {
-    names: machines.length ? machines.map((one) => one.name) : [name], ...stands, paused, holds: (held ?? []).filter((one) => !isPerson(one) && isWhole(one)), parts, isFull, isUnsaid, limits, ownJobs: ownJobs === true, shares: machines.length, others: unseen.machines,
+    names: machines.length ? machines.map((one) => one.name) : [name], ...stands, paused, holds: (held ?? []).filter((one) => !isPerson(one) && isWhole(one)), parts, isFull, isUnsaid, limits, ownJobs: ownJobs === true, cores: isAway ? null : coresSeen({ processors, usedCores }), shares: machines.length, others: unseen.machines,
     /** Without an exact yes nobody may steer. */
     act: standing.maySteer === true && name !== null && !isUnsaid && !isOption(name) && !isAway ? { do: paused ? 'resume' : 'pause', group: name, of: all, off: rests(state) || order?.is === 'under-way' } : null,
     order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true }, ...jobsSeen(runs, standing.at, unseen.jobs),
