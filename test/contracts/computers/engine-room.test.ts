@@ -138,3 +138,33 @@ test('simulated engine-room: the refusal of a computer that does not keep the qu
   const aside = 'lease: only somebody at the computer that keeps the queue can say this. Type it there. Nothing changed\n';
   assert.deepEqual(await engineRoomBy(ENGINE, LIMITS, playing({ '--quiet pause': { text: '', aside, code: 1 } })).act({ do: 'pause-all' }), { refused: 'may-not-steer' });
 });
+
+/** The same for the mode of a computer. */
+const TO_FULL = { do: 'full', group: NAME, until: '2027-04-14T16:05:00.000Z', zone: 'UTC' } as const;
+const moded = async (is: 'full' | 'shared', by: 'person' | 'seen') => { const said = await written(); said.groups.find(({ name }) => name === NAME)!.mode = { is, by, since: null, until: by === 'seen' ? null : '2027-04-14T16:05:00Z', cores: { full: 11, shared: 8 } }; return said; };
+for (const [side, make] of [
+  ['simulated', async (): Promise<EngineRoom> => invented(makeRoom(await moded('shared', 'seen')))],
+  ['real', async (): Promise<EngineRoom> => {
+    const [before, full] = [JSON.stringify(await moded('shared', 'seen')), JSON.stringify(await moded('full', 'person'))];
+    let isFull = false;
+    return engineRoomBy(ENGINE, LIMITS, async (program, given) => {
+      const typed = given.join(' ');
+      if (typed !== '--quiet status --json') isFull = !typed.endsWith('--end');
+      return playing({ [`--quiet full ${NAME} --until 16:05`]: { text: 'done\n' }, [`--quiet full ${NAME} --end`]: { text: 'done\n' }, '--quiet status --json': { text: isFull ? full : before } })(program, given);
+    });
+  }],
+] as const) {
+  test(`${side} engine-room: a mode and its end are done, and the question after each says which holds`, async () => {
+    const room = await make();
+    for (const act of [TO_FULL, { do: 'full-end', group: NAME }] as const) {
+      assert.equal(await room.act(act), 'done');
+      assert.equal(isShown(standingIn(await room.ask()), act), true, act.do);
+    }
+  });
+}
+test('simulated engine-room: the command gets a mode with the hour of this computer, and a name that reads as an option never', async () => {
+  const heard: string[] = [];
+  const room = engineRoomBy(ENGINE, LIMITS, async (_, given) => { heard.push(given.join(' ')); throw new Error('silent'); });
+  for (const act of [TO_FULL, { do: 'shared', group: 'Gable', until: '2027-04-14T01:15:00.000Z', zone: 'Asia/Kathmandu' }, { do: 'full', group: 'Gable', until: '2027-04-14T01:15:00.000Z' }, { do: 'full-end', group: 'Gable' }, { do: 'shared-end', group: 'Gable' }, { do: 'full-end', group: '--all' }] as const) await room.act(act);
+  assert.deepEqual(heard, [`full ${NAME} --until 16:05`, 'shared Gable --until 7:00', 'full Gable --end', 'shared Gable --end'].map((words) => `--quiet ${words}`));
+});

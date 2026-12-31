@@ -16,6 +16,6 @@ fi
 
 # A helper asks whoever started it anyway, and a turn that ends is let go.
 [ "$moment" = start ] || exit 0
-text='This computer has a page for questions to the owner, Front Desk, but its command front-desk gave no answer: ask in the chat, and tell the owner there that front-desk status says what is wrong.'
+text='This computer has a page for questions to the owner, Front Desk, but its command front-desk did not answer in time. Before you ask the owner anything, type front-desk status: when it ends with 0, ask on the page, else ask in the chat.'
 if [ "$host" = copilot ]; then printf '{"additionalContext":"%s"}\n' "$text"
 else printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$text"; fi

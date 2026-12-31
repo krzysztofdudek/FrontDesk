@@ -54,6 +54,12 @@ function nothing(written: Written) {
   Object.assign(written.rented!, { works: 0, runs: [], ends_at: null, price_hour: 0, spent_today: 0, why_not_more: null });
 }
 
+/** The first card gets a mode, and the second the same processor's other word only when a test asks. */
+export const moded = (is: 'full' | 'shared', by = 'seen', more: Record<string, unknown> = {}) => (written: Written) => {
+  Object.assign(written.groups[0]!, { mode: { is, by, since: null, until: by === 'seen' ? null : clock('17:30'), cores: { full: 11, shared: 8 }, ...more }, ceiling: is === 'full' ? 11 : 8 });
+};
+const byMode = (answer: Written, button: string, became: string, code?: string) => (around: Around) => { const page = answered(answer, moded('shared'))(around); page.machines!.becomes = { became, ...code && { code } }; page.press('Give jobs more cores'); page.press(button); return page; };
+
 /** Every state of the page that the new fields bring, for the gallery. */
 export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page }> = Object.fromEntries(Object.entries<(around: Around) => Page>({
   'computers-well': answered(well),
@@ -100,5 +106,12 @@ export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page 
   'computers-without-ceiling': answered(slow, eachGroup((one) => { delete one.ceiling; })),
   'computers-without-expected': answered(slow, eachRun((one) => { delete one.expected_seconds; })),
   'computers-without-price': answered(slow, (written) => { delete written.rented!['price_hour']; }),
+  'computers-mode-more': answered(well, moded('shared')),
+  'computers-mode-fewer': answered(well, moded('full')),
+  'computers-mode-choice': (around) => { const page = answered(well, moded('shared'))(around); page.press('Give jobs more cores'); return page; },
+  'computers-mode-full': answered(well, moded('full', 'person')),
+  'computers-mode-shared': answered(well, moded('shared', 'person', { until: clock('5:30', 1) })),
+  'computers-mode-under-way': byMode(well, 'Tomorrow morning', 'under-way'),
+  'computers-mode-refused': byMode(well, 'In an hour', 'turned-down', 'may-not-steer'),
   'computers-without-switched': answered(slow, (written) => { delete written.rented!['switched']; }),
 }).map(([name, reach]) => [name, { who: HANNA, reach }]));

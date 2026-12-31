@@ -25,7 +25,7 @@ import type { Of } from '../shared/domain/closed.ts';
 import { fault } from '../shared/domain/fault.ts';
 import { isText, isWhole } from '../shared/domain/fits.ts';
 import { letGo, type Became } from '../shared/domain/letter.ts';
-import { between, DAY, HOUR, later, MINUTE, SECOND } from '../shared/domain/moment.ts';
+import { between, DAY, HOUR, isMoment, later, MINUTE, SECOND } from '../shared/domain/moment.ts';
 import type { Once } from '../shared/domain/once.ts';
 import { done, refuse, type Refusal, type Result } from '../shared/domain/result.ts';
 import { sumOf } from '../shared/domain/sum.ts';
@@ -419,7 +419,10 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
 
   /** What a person can ask of the computers. Whatever else came only looks. */
-  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown) => Act | null> = {
+  const modeFor = (mode: 'full' | 'shared', group: unknown, until: unknown): Act | null => isText(group) && isText(until) && isMoment(`${until}`) ? { do: mode, group: `${group}`, until: `${until}` } : null;
+  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown) => Act | null> = {
+    full: (group, _, until) => modeFor('full', group, until), shared: (group, _, until) => modeFor('shared', group, until),
+    'full-end': (group) => isText(group) ? { do: 'full-end', group: `${group}` } : null, 'shared-end': (group) => isText(group) ? { do: 'shared-end', group: `${group}` } : null,
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
     'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
@@ -793,8 +796,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async machines(asked: Asked) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group, since } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since) ?? null;
+      const { do: what, group, since, until } = handedIn(asked) ?? {};
+      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until) ?? null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);

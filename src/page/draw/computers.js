@@ -1,8 +1,9 @@
 import { common } from '../../words/sentences/common.js';
-import { acts, away, because, brief, cause, computers, cores, everything, jobs, limits, noMore, notRented, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
+import { acts, away, because, brief, cause, computers, cores, everything, jobs, limits, mode, noMore, notRented, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
 import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
+import { CHIPS } from './ask.js';
 import { atOf, isMidnight } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
@@ -82,6 +83,16 @@ function barOf({ of, used, jobs: byJobs, other, free, most }) {
   ];
 }
 
+function modeOf(one, now) {
+  if (!one) return null;
+  const { set, is, to, until, cores: may, then, group, offers, off, choices, order } = one;
+  const says = set ? p('small', say(mode[is], { n: may, time: atOf(until, now) })) : null;
+  const asks = set
+    ? offers ? button(`${is}-end`, group, [mode.end], 'sm', { off }) : null
+    : choices ? [p('hint', say(mode.then, { n: then, now: may })), div('acts', choices.map((name) => press('mode-until', name, 'chip', [CHIPS[name]], { off })))]
+      : offers ? button('mode-ask', group, [to === 'full' ? mode.more : mode.fewer], 'quiet', { off }) : null;
+  return [says, asks, order ? orderNote(order) : null];
+}
 function card(one, n, now) {
   const { names, is, cores: count, act, order, shares, limits: codes, ownJobs } = one;
   const [first, ...rest] = linesOf(one, now);
@@ -91,7 +102,7 @@ function card(one, n, now) {
   return div('panel cg machine', [
     div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, pauseOf(act), 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
     rest.map((line) => p('small', line)), one.noJobs.map((line) => noJobsLine(line, now)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
-    share ? p('small share', share) : null, codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
+    share ? p('small share', share) : null, modeOf(one.mode, now), codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
     order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'),
   ], rowOf('card', n));
 }
@@ -196,17 +207,17 @@ function stillWhy(one, only) {
 const CHANGES = { person: still.person };
 /** A sentence that says by itself what a person would be told to change, and one that stands above already. */
 const SAID_ALL = ['paused', 'money-used-up'];
-function stillRow(one, now, only) {
+function stillRow(one, now, only, maySteer) {
   const { project, count: n, since, ends, why: code } = one;
-  const change = SAID_ALL.includes(code) ? undefined : own(CHANGES, ends);
+  const change = !maySteer || SAID_ALL.includes(code) ? undefined : own(CHANGES, ends);
   return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one, only), change ? [change] : null]))])]);
 }
 /** What stands still in groups, and under them each job by itself for whoever asks. */
-function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent, only }, now) {
+function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent, only, maySteer }, now) {
   const [keys, n] = [keysOf(waiting), waiting.length];
   const isEmpty = groups.length === 0 && unseen === 0;
   return block(still.title, [
-    groups.map((one) => stillRow(one, now, only)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
+    groups.map((one) => stillRow(one, now, only, maySteer)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
     isEmpty ? div('row', [div('gr', [el('small', '', [silent ? jobs.nothingWaited : n || unseenWaiting ? still.none : jobs.nothingWaits])])]) : null,
     n ? press('one-by-one', null, isOpen ? 'row each open' : 'row each', [div('gr', say(isOpen ? still.hide : still.each, { n })), icon('chevD', 's')], { expanded: isOpen }) : null,
     n && isOpen ? waiting.map((one, at) => waitingRow(one, keys[at], now)) : null,
@@ -275,10 +286,10 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
+export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
-    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old, only }, now) : null,
+    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
     cards.length || quiet.length || unseen ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null])], { key: 'cards' }) : null,
     standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
     rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,

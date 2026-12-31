@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rootFile, rootText } from '../driver/root.ts';
+import { spawnSync } from 'node:child_process';
+import { chmod } from 'node:fs/promises';
+import { folderFor } from '../driver/folder.ts';
+import { rootFile, rootPath, rootText } from '../driver/root.ts';
 
 const HOSTS = { claude: 'hooks/hooks.json', codex: 'hooks/codex.json', copilot: 'hooks/copilot.json' };
 const MANIFESTS = { claude: '.claude-plugin/plugin.json', codex: '.codex-plugin/plugin.json', copilot: '.plugin/plugin.json' };
@@ -31,4 +34,13 @@ test('the plugin has one name and one version, that of the command, wherever the
   const { plugins } = await rootFile('.claude-plugin/marketplace.json') as { plugins: { name: string; source: string }[] };
   assert.deepEqual(plugins.map(({ name, source }) => [name, source]), [['front-desk', './plugin']]);
   assert.match(await rootText('plugin/skills/front-desk/SKILL.md'), /^---\nname: front-desk\ndescription: .{1,1024}\n---\n/);
+});
+
+test('a command that gives the hook nothing tells the agent to look before it asks in the chat', { skip: process.platform === 'win32' }, async (t) => {
+  const folder = await folderFor(t, { isRoomy: true });
+  await folder.put('.local/bin/front-desk', '#!/bin/sh\n');
+  await chmod(folder.path('.local/bin/front-desk'), 0o700);
+  const script = `${rootPath}plugin/hooks/front-desk.sh`;
+  const { stdout } = spawnSync('bash', [script, 'claude', 'start'], { env: { HOME: folder.path(''), PATH: '/usr/bin:/bin' }, encoding: 'utf8' });
+  assert.equal(JSON.parse(stdout).hookSpecificOutput.additionalContext, 'This computer has a page for questions to the owner, Front Desk, but its command front-desk did not answer in time. Before you ask the owner anything, type front-desk status: when it ends with 0, ask on the page, else ask in the chat.');
 });

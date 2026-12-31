@@ -1,3 +1,4 @@
+import { wallOf } from '../../../shared/both/hours.js';
 import { run, type Limits } from '../../../careful/programs.ts';
 import { isOption, type Act } from '../../domain/standing.ts';
 import { readRefusal } from '../../forms/refusal.ts';
@@ -7,7 +8,12 @@ import type { Acted, Answered, EngineRoom } from '../../ports/engine-room.ts';
 /** The command that the settings name, with what always stands before the rest. */
 export type Command = { program: string; given: readonly string[] };
 
+/** Engine Room takes an hour of its own clock, which is that of this computer, and means its next one. */
+const hourOf = (moment: string, zone: string) => { const { hour, minute } = wallOf(moment, zone); return `${hour}:${String(minute).padStart(2, '0')}`; };
 const wordsOf = (act: Act) => { switch (act.do) {
+  case 'full': case 'shared': return [act.do, act.group, '--until', hourOf(act.until, act.zone!)];
+  case 'full-end': return ['full', act.group, '--end'];
+  case 'shared-end': return ['shared', act.group, '--end'];
   case 'pause': return ['out', act.group];
   case 'resume': return ['in', act.group];
   case 'pause-all': return ['pause'];
@@ -29,7 +35,7 @@ export function engineRoomBy({ program, given }: Command, limits: Limits, starts
   }
   /** It takes no `--json` here and answers in words for people, so the way it ends says whether it was done. */
   async function act(one: Act): Promise<Acted> {
-    if ('group' in one && isOption(one.group)) return 'could not ask';
+    if (('group' in one && isOption(one.group)) || ('until' in one && !one.zone)) return 'could not ask';
     try {
       const { code, aside = new Uint8Array() } = await starts(program, [...given, ...wordsOf(one)], limits);
       if (code === 0) return 'done';

@@ -27,6 +27,13 @@ export const stands = {
   noJobs: 'No jobs run here until {time}.', noJobsNow: 'No jobs run here for now.', noJobsOn: 'No jobs run on {computer} until {time}.', noJobsOnNow: 'No jobs run on {computer} for now.',
   unseen: 'It works for another area, so this page does not see what it is doing.', unsaid: 'Engine Room does not say how it stands.',
 };
+/** How many cores jobs may take on a computer. `n` is the number that the sentence says first. */
+export const mode = {
+  more: 'Give jobs more cores', fewer: 'Give jobs fewer cores', end: 'End it',
+  then: { one: 'Jobs may then take up to {n} core, now up to {now}.', many: 'Jobs may then take up to {n} cores, now up to {now}.' },
+  full: { one: 'Jobs may take up to {n} core until {time}.', many: 'Jobs may take up to {n} cores until {time}.' },
+  shared: { one: 'Jobs may take only {n} core until {time}.', many: 'Jobs may take only {n} cores until {time}.' },
+};
 /** How many cores are in use. The last three stand beside their piece of the bar. */
 export const cores = {
   ofAll: '{used} of {n} cores in use.', used: { one: '1 core in use.', many: '{n} cores in use.' }, unknown: 'Cores in use: not known.',
@@ -150,7 +157,7 @@ export const notRented = {
 /** Why no more computers are rented. */
 export const noMore = {
   'starts-of-the-day': 'No more are rented today: the number of starts for one day is used up.', 'money-set-aside': 'No more are rented now: the rest of the money is set aside for work that is already running.',
-  'money-of-the-day': 'No more are rented today: the money for one day is used up.', 'most-at-once': 'No more are rented now: as many are working as may work at once.',
+  'money-of-the-day': 'No more are rented today: the money for one day is used up.', 'most-at-once': 'No more are rented now: as many are here as may be at once.',
 };
 export const unusual = {
   silent: '{computer} has been silent since {time}.', silentNow: '{computer} is silent.', passes: 'That usually passes by itself.', person: 'It needs a person.',

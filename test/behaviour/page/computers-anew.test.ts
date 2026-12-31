@@ -3,9 +3,12 @@ import test from 'node:test';
 import type { Drawn, Page } from '../../../sim/page.ts';
 import type { Written } from '../../../sim/things/engine-room.ts';
 import { ANSWERS } from '../../../sim/worlds/computers-answers.ts';
-import { answered } from '../../../sim/worlds/computers-anew.ts';
+import { answered, moded } from '../../../sim/worlds/computers-anew.ts';
 import { run } from '../../../sim/worlds/hanna-computers.ts';
 import { reach } from '../../../sim/worlds/hanna-states.ts';
+import { clock } from '../../../sim/worlds/hanna-asks.ts';
+import { toComputers } from '../../../sim/worlds/computers-states.ts';
+import { open } from '../../../sim/worlds/hanna-page.ts';
 
 const HANNA = { who: 'hanna', device: 'phone' } as const;
 const slow = (change: (written: Written) => void) => answered(ANSWERS.slow, change)(HANNA);
@@ -268,4 +271,79 @@ test('who may not pause hears of a pause of everything by its end alone', () => 
   assert.ok(told(null).says('Everything is paused.'));
   saysNot(told(null), 'until you resume', 'still run', 'New work starts again');
   assert.ok(told('2031-03-10T23:00:00Z').says('New work starts again at'));
+});
+
+const sent = (page: Page) => page.machines!.asked.filter((one) => one.do);
+const modeButtons = (page: Page) => page.buttons().filter(({ act }) => /^(mode-|full|shared)/.test(act ?? '')).map(({ act }) => act);
+test('#computers-mode-more, #computers-mode-fewer: while nobody has said a word one quiet button offers the other mode, and only where the two differ', () => {
+  const more = reach('computers-mode-more');
+  assert.equal(more.button('Give jobs more cores').look.includes('quiet'), true);
+  says(reach('computers-mode-fewer'), 'Give jobs fewer cores');
+  assert.equal(more.lines().filter((line) => line.startsWith('They share one processor')).length, 1);
+  for (const change of [moded('shared', 'seen', { cores: { full: 8, shared: 8 } }), moded('shared', 'seen', { cores: { full: null, shared: 8 } }), moded('shared', 'person', { cores: { full: 8, shared: 8 } }), (written: Written) => { written.groups[0]!.mode = null; }]) assert.deepEqual(modeButtons(well(change)), []);
+  assert.deepEqual(modeButtons(reach('computers-well')), []);
+});
+test('#computers-mode-choice: a touch opens the times of "Not now" with what will change, and nothing is sent before one is chosen', () => {
+  const page = reach('computers-mode-choice');
+  says(page, 'Jobs may then take up to 11 cores, now up to 8.', 'In an hour', 'This evening', 'Tomorrow morning');
+  assert.deepEqual(modeButtons(page), ['mode-until', 'mode-until', 'mode-until']);
+  assert.deepEqual(sent(page), []);
+  const fewer = well(moded('full'));
+  fewer.press('Give jobs fewer cores');
+  says(fewer, 'Jobs may then take up to 8 cores, now up to 11.');
+  page.press('In an hour');
+  assert.deepEqual(sent(page).map((one) => one.do), ['full']);
+  says(page, 'Jobs may take up to 11 cores until 11:42.', 'End it');
+});
+test('a time more than a day ahead is not offered, for Engine Room takes the next such hour', () => {
+  const written = structuredClone(ANSWERS.well) as Written;
+  moded('shared')(written);
+  const page = toComputers(open(HANNA, () => {}, { written, at: clock('2:00') }));
+  page.press('Give jobs more cores');
+  says(page, 'In an hour', 'This evening');
+  saysNot(page, 'Tomorrow morning');
+});
+test('#computers-mode-full, #computers-mode-shared: a word by hand says until when, and "End it" ends it; who may only look reads it and has no button', () => {
+  const full = reach('computers-mode-full');
+  says(full, 'Jobs may take up to 11 cores until 17:30.', 'End it');
+  says(reach('computers-mode-shared'), 'Jobs may take only 8 cores until tomorrow, 5:30.');
+  full.press('End it');
+  assert.deepEqual(sent(full), [{ do: 'full-end', group: 'Anvil' }]);
+  says(full, 'Give jobs more cores');
+  const looks = well((written) => { moded('full', 'person')(written); written.may_steer = false; delete written.pause; });
+  says(looks, 'Jobs may take up to 11 cores until 17:30.');
+  assert.deepEqual(modeButtons(looks), []);
+});
+test('during a pause of everything, for a silent computer and for a name that reads as an option there is no button', () => {
+  assert.deepEqual(modeButtons(answered(ANSWERS.paused, moded('shared'))(HANNA)), []);
+  assert.deepEqual(modeButtons(well((written) => { moded('shared')(written); for (const machine of written.groups[0]!.computers) machine.state = 'silent'; })), []);
+  assert.deepEqual(modeButtons(well((written) => { moded('shared')(written); written.groups[0]!.name = '--all'; })), []);
+});
+test('#computers-mode-under-way, #computers-mode-refused: what became of it stands on the card', () => {
+  const under = reach('computers-mode-under-way');
+  says(under, 'Asking the computers…');
+  assert.equal(under.button('Give jobs more cores').off, true);
+  says(reach('computers-mode-refused'), 'Engine Room refused it: this page may look and may not change anything.');
+});
+test('a lapsed request for a mode asks again for the same end', () => {
+  const page = well(moded('shared'));
+  page.machines!.becomes = { became: 'lapsed' };
+  page.press('Give jobs more cores');
+  page.press('In an hour');
+  says(page, 'Try again');
+  page.machines!.becomes = null;
+  page.press('Try again');
+  const [first, second] = sent(page);
+  assert.deepEqual(second, first);
+  says(page, 'Jobs may take up to 11 cores until 11:42.');
+});
+test('where jobs may have no cores and one still runs, the bar says only what they use', () => {
+  const none = well((written) => { Object.assign(written.groups[0]!, { ceiling: 0, used_by_jobs: 1, used_cores: 2 }); written.groups[0]!.runs.splice(1); });
+  assert.ok(none.says('Jobs 1Other work'), none.lines().join('\n'));
+  saysNot(none, 'at most 0');
+});
+test('whoever may only look does not read that they can change what waits', () => {
+  const stands = (maySteer: boolean) => slow((written) => { written.may_steer = maySteer; if (!maySteer) delete written.pause; written.standing = [{ project: 'x', count: 2, why: 'card-says-no', since: null, ends_by: 'person', on: null, needs_cores: null, free_cores: null, ceiling: null }]; });
+  says(stands(true), 'Rented computers may not take this work. You can change that.');
+  says(stands(false), 'Rented computers may not take this work.');
 });

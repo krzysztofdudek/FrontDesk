@@ -1,5 +1,5 @@
 import { anObject, isOf, isText, listOf, orNull, type Fits } from '../../shared/domain/fits.ts';
-import { together, type Held, type Job, type Machine, type Reason, type Pause, type Rented, type Standing, type Still, type Today, type Told, type Unusual, type Usage, type Waiting, type Whole } from '../domain/standing.ts';
+import { together, type Held, type Job, type Machine, type Mode, type Reason, type Pause, type Rented, type Standing, type Still, type Today, type Told, type Unusual, type Usage, type Waiting, type Whole } from '../domain/standing.ts';
 
 export const FORM = 1;
 
@@ -30,6 +30,15 @@ const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text
 const count = (one: unknown) => (isCount(one) ? one as number : null);
 /** Each of these came later, and an Engine Room that does not say it yet says none of it. */
 const usage = (one: Said): Usage | null => (one['used_cores'] === undefined ? null : { cores: number(one['processors']) || null, used: number(one['used_cores']), byJobs: number(one['used_by_jobs']), ceiling: number(one['ceiling']) });
+/** A word by hand always has its end. */
+function mode(one: unknown): Mode | null {
+  if (!anObject(one)) return null;
+  const said = one as Said;
+  const cores = anObject(said['cores']) ? said['cores'] as Said : {};
+  const [is, by, until, full, shared] = [said['is'], text(said['by']), moment(said['until']), number(cores['full']), number(cores['shared'])];
+  if ((is !== 'full' && is !== 'shared') || by === null || (by !== 'seen' && until === null) || full === null || shared === null) return null;
+  return { is, by, until, cores: { full, shared } };
+}
 const stands = all((one): Still => ({ project: text(one['project']), count: count(one['count']) ?? 0, why: text(one['why']), since: moment(one['since']), ends: text(one['ends_by']), on: text(one['on']), needs: number(one['needs_cores']), free: number(one['free_cores']), ceiling: number(one['ceiling']) }));
 const whole = (one: unknown): Whole | null => { const said = one as Said; const is = anObject(one) ? text(said['is']) : null; if (is === null) return null; const paused = untilOf(said['paused']); return { is, why: text(said['why']), since: moment(said['since']), doneAbout: moment(said['likely_done_at']), ends: text(said['ends_by']), waitingSince: moment(said['waiting_since']), ...paused && { paused } }; };
 const projects = all((one) => ({ project: text(one['project']), jobs: count(one['jobs']) ?? 0 }));
@@ -43,7 +52,7 @@ function pause(one: unknown): Pause | null {
 const groups = all((one) => {
   const { jobs: unseenJobs, computers } = one['hidden'] as { jobs: number; computers: number };
   const those = machines(one['computers']);
-  return { name: text(one['name']), held: one['held'] === null ? null : together(held(one['held']), those, computers), limits: (one['limits'] ?? []) as string[], ownJobs: one['only_own_jobs'] === true, machines: those, runs: jobs(one['runs']), unseen: { jobs: unseenJobs, machines: computers }, usage: usage(one) };
+  return { name: text(one['name']), held: one['held'] === null ? null : together(held(one['held']), those, computers), limits: (one['limits'] ?? []) as string[], ownJobs: one['only_own_jobs'] === true, machines: those, runs: jobs(one['runs']), unseen: { jobs: unseenJobs, machines: computers }, usage: usage(one), ...'mode' in one && { mode: mode(one['mode']) } };
 });
 const switched = (one: unknown) => { const said = one as Said; return anObject(one) && typeof said['on'] === 'boolean' ? { on: said['on'], by: text(said['by']), since: moment(said['since']) } : null; };
 const rented = (one: Said): Rented => ({

@@ -1,4 +1,4 @@
-import { between, earliest, MINUTE, SECOND } from '../../shared/domain/moment.ts';
+import { between, earliest, HOUR, MINUTE, SECOND } from '../../shared/domain/moment.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
 import { endOf, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
@@ -12,6 +12,8 @@ const ENDED = 'connection-ended';
 /** More orders than anybody has computers. */
 const MOST = 50;
 
+/** Sooner than this the hour would be over when it is typed, and later than a day it would be another day. */
+const isSayable = (until: string, now: string) => between(now, until) >= MINUTE && between(now, until) <= 24 * HOUR;
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' } as const;
 
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
@@ -74,7 +76,8 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
       if (order.act.do === 'resume-all' && standing.pause !== null && standing.pause.since !== order.act.since) { orders.delete(about); return; }
       if (whyNotNow(standing, order.act) === PROGRAM_HOLDS) { change(order, { isOut: false, became: 'turned-down', code: PROGRAM_HOLDS }); return; }
     }
-    const came = await engineRoom.act(order.act);
+    if ('until' in order.act && !isSayable(order.act.until, clock.now())) { change(order, { isOut: false, became: 'turned-down', code: 'not-offered' }); return; }
+    const came = await engineRoom.act('until' in order.act ? { ...order.act, zone: clock.zone() } : order.act);
     const after = came === 'could not ask' ? came : await reads();
     change(order, { isOut: false, ...becameOf(order.act, came, after) });
   }

@@ -1,10 +1,11 @@
-import type { Act } from '../../src/computers/domain/standing.ts';
+import type { Act, ModeAct } from '../../src/computers/domain/standing.ts';
 
 type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
+export type ModeSaid = { is: 'full' | 'shared'; by: string; since: string | null; until: string | null; cores: { full: number; shared: number } };
 /** What Engine Room writes, as far as this one changes it. It hands on whatever else stands there. */
 export type Written = {
   form: number; at: string; may_steer: boolean;
-  groups: { name: string | null; held: { by: string; why: string | null; until: string | null; on?: string[] | null }[] | null; only_own_jobs?: boolean | null; limits: string[] | null; computers: { name: string; state: string; since: string | null; no_cores?: { until: string | null } }[]; runs: Run[]; hidden: { jobs: number; cores: number; computers: number }; /** What the next version says as well. */ processors?: number | null; used_cores?: number | null; used_by_jobs?: number | null; ceiling?: number; used_at?: string | null }[];
+  groups: { name: string | null; held: { by: string; why: string | null; until: string | null; on?: string[] | null }[] | null; only_own_jobs?: boolean | null; limits: string[] | null; computers: { name: string; state: string; since: string | null; no_cores?: { until: string | null } }[]; runs: Run[]; hidden: { jobs: number; cores: number; computers: number }; /** What the next version says as well. */ processors?: number | null; used_cores?: number | null; used_by_jobs?: number | null; ceiling?: number; used_at?: string | null; mode?: ModeSaid | null }[];
   waiting: Record<string, unknown>[]; waiting_hidden: number;
   rented: null | ({ on: boolean; runs: Run[]; hidden: { jobs: number } } & Record<string, unknown>);
   unusual: Record<string, unknown>[];
@@ -47,8 +48,19 @@ export function happens(written: Written, act: Act): boolean {
   if (!('group' in act)) { if (written.rented) written.rented.on = act.do === 'rent-on'; return true; }
   const group = written.groups.find(({ name }) => name === act.group);
   if (!group) return false;
+  if (act.do !== 'pause' && act.do !== 'resume') return setsMode(written, group, act);
   /** It lets a group in for everybody, whoever held it. */
   group.held = act.do === 'pause' ? [{ by: 'person', why: null, until: null }, ...(group.held ?? []).filter(({ by }) => by !== 'person')] : [];
+  return true;
+}
+
+/** A word by hand, or its end, after which the settings say the other mode. */
+function setsMode(written: Written, group: Written['groups'][number], act: ModeAct): boolean {
+  const was = group.mode;
+  if (!was) return false;
+  const is = 'until' in act ? act.do : act.do === 'full-end' ? 'shared' : 'full';
+  group.mode = { is, by: 'until' in act ? 'person' : 'seen', since: 'until' in act ? written.at : null, until: 'until' in act ? `${act.until.slice(0, 19)}Z` : null, cores: was.cores };
+  if (group.ceiling !== undefined) group.ceiling = was.cores[is];
   return true;
 }
 

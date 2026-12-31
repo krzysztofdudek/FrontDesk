@@ -610,3 +610,28 @@ test('saved answers of Engine Room 0.11.0: what the page says of them adds up, f
     for (const line of [...mine, '3 jobs wait, the first since 10:41.', 'Since 10:41. Anvil can give no more cores to jobs now.', '4 of 4 cores in use.', '3 of 10 cores in use.', 'Fen has been silent since 10:38.', 'At this rate the money lasts until 14:00.', '8 jobs']) assert.ok(hanna.lines().includes(line), `${line}\n--\n${hanna.lines().join('\n')}`);
   }
 });
+
+const modedRoom = (change: (written: Written) => void = () => {}) => open((written) => { Object.assign(written.groups.find(({ name }) => name === 'Studio')!, { mode: { is: 'shared', by: 'seen', since: null, until: null, cores: { full: 11, shared: 8 } } }); change(written); });
+const HOUR = 60 * MINUTE;
+test('a mode is sent with its end, and only one that Engine Room can be told', async () => {
+  const { at, acts, later } = await modedRoom();
+  const ask = async (more: object) => became(await later(SOON, { do: 'full', group: 'Studio', ...more }));
+  const ahead = (ms: number) => new Date(Date.parse(at.clock.now()) + ms).toISOString();
+  for (const until of [ahead(0), ahead(30 * HOUR)]) assert.deepEqual(await ask({ until }), [['full', 'Studio', 'turned-down', 'not-offered']]);
+  for (const until of [undefined, 'saturday']) assert.deepEqual(await ask({ until }), [['full', 'Studio', 'turned-down', 'not-offered']]);
+  assert.deepEqual(acts(), []);
+  const until = ahead(2 * HOUR);
+  assert.deepEqual(await ask({ until }), []);
+  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, zone: at.clock.zone() }]);
+});
+test('a mode is not sent during a pause of everything, for a silent computer, or where both are the same', async () => {
+  for (const change of [
+    (written: Written) => { written.pause = { on: true, by: 'person' }; },
+    (written: Written) => { for (const machine of written.groups.find(({ name }) => name === 'Studio')!.computers) machine.state = 'silent'; },
+    (written: Written) => { written.groups.find(({ name }) => name === 'Studio')!.mode!.cores.full = 8; },
+  ]) {
+    const { at, acts, says } = await modedRoom(change);
+    const said = await says({ do: 'full', group: 'Studio', until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString() });
+    assert.deepEqual([became(said), acts()], [[['full', 'Studio', 'turned-down', 'not-offered']], []]);
+  }
+});
