@@ -9,6 +9,7 @@ const CODES: readonly (readonly [RegExp, string])[] = [
   [/^nobody here knows a computer of that name$/, 'unknown-group'],
   [/ decides only about itself\b/, 'may-not-steer'],
   [/ only on the computer that keeps the queue$/, 'may-not-steer'],
+  [/^only somebody at the computer that keeps the queue can say this\. Type it there$/, 'may-not-steer'],
 ];
 /** A longer text is no reason that somebody reads on a phone. */
 const LONGEST = 300;

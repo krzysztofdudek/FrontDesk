@@ -522,8 +522,9 @@ test('while everything is paused no pause and no resume of one group is sent, al
   gate.go();
   await Promise.all([all.answer, one.answer]);
   await at.pass(SOON);
-  assert.deepEqual(became(await later(SOON, PAUSE)), []);
-  assert.deepEqual(became(await later(SOON, RESUME)), []);
+  const refused = (what: string) => [[what, 'Studio', 'turned-down', 'not-offered']];
+  assert.deepEqual(became(await later(SOON, PAUSE)), refused('pause'));
+  assert.deepEqual(became(await later(SOON, RESUME)), refused('resume'));
   assert.deepEqual(acts(), [ALL]);
 });
 test('an Engine Room that says nothing of a pause, or lets nobody steer, gets no pause of everything', async () => {
@@ -581,4 +582,14 @@ test('"Pause all" sends nothing when a pause holds already, and "Resume all" end
   [room.deaf, room.written.pause] = [false, held2('2027-04-14T09:00:00Z', null)];
   assert.deepEqual(became(await later()), []);
   assert.deepEqual(acts(), [EVERYTHING]);
+});
+test('where no job runs, named or not, jobs use no core at once, whatever the last minute says', async () => {
+  const { room, says, later } = await open();
+  const group = () => room.written.groups[0]!;
+  Object.assign(group(), { used_cores: 8, used_by_jobs: 6 });
+  await says();
+  Object.assign(group(), { used_cores: 8, used_by_jobs: 2, runs: [], hidden: { jobs: 0, computers: 0, cores: 0 } });
+  assert.equal((await later()).standing.groups[0].usage.byJobs, 0);
+  Object.assign(group(), { used_by_jobs: 4, hidden: { jobs: 1, computers: 0, cores: 1 } });
+  assert.equal((await later()).standing.groups[0].usage.byJobs, 4);
 });

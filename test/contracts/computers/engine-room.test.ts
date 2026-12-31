@@ -134,3 +134,7 @@ test('simulated engine-room: one more pause says another end of the same pause, 
   assert.equal(await invented(room).act({ do: 'pause-all' }), 'done');
   assert.deepEqual([room.written.pause!['since'], room.written.pause!['until']], ['2027-04-14T08:00:00Z', null]);
 });
+test('simulated engine-room: the refusal of a computer that does not keep the queue is that of one that may not steer', async () => {
+  const aside = 'lease: only somebody at the computer that keeps the queue can say this. Type it there. Nothing changed\n';
+  assert.deepEqual(await engineRoomBy(ENGINE, LIMITS, playing({ '--quiet pause': { text: '', aside, code: 1 } })).act({ do: 'pause-all' }), { refused: 'may-not-steer' });
+});

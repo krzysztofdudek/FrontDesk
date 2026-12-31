@@ -12,6 +12,8 @@ const ENDED = 'connection-ended';
 /** More orders than anybody has computers. */
 const MOST = 50;
 
+const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' } as const;
+
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
 function becameOf(act: Act, came: Acted, after: Answered): Pick<Order, 'became' | 'code'> {
   if (came === 'could not ask') return { became: 'nobody-knows', code: null };
@@ -47,7 +49,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     [looks, standing] = [steady.looks, steady.standing];
     gone = whole.groups.map(({ name }) => name).filter((name) => !seen.groups.some((one) => one.name === name));
     /** What was asked of one group says nothing while everything is paused. */
-    for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (whole.pause?.on === true && 'group' in order.act) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
+    for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (whole.pause?.on === true && 'group' in order.act && order.code !== REFUSED_IN_PAUSE.code) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
   }
   async function reads(): Promise<Answered> {
     const [at, passed] = [clock.now(), clock.passed()];
@@ -62,7 +64,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     const order: Order = { ...first, sent: first.sent + 1, isOut: true, became: 'under-way' };
     orders.set(about, order);
     /** Everything may have been paused while it waited. */
-    if ('group' in order.act && standing?.pause?.on === true) { orders.delete(about); return; }
+    if ('group' in order.act && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
     /** A program may have taken it since somebody looked, and somebody may have paused everything: a second pause would take away the hour at which the first one ends. */
     if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all') {
       const before = await reads();
@@ -101,7 +103,9 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
       orders.delete(about);
       if (orders.size >= MOST) orders.delete([...orders.keys()][0] ?? about);
       if (standing === null) { orders.set(about, { ...order, became: 'lapsed' }); return; }
-      if (isGone(act) || ('group' in act && standing.pause?.on === true)) return;
+      if (isGone(act)) return;
+      /** The page offers no such button then, but one that was opened before the update does, and it is owed an answer. */
+      if ('group' in act && standing.pause?.on === true) { orders.set(about, { ...order, ...REFUSED_IN_PAUSE }); return; }
       const whyNot = whyNotNow(standing, act);
       /** Whether a program still holds it is asked anew before it is sent. */
       if (whyNot !== null && whyNot !== PROGRAM_HOLDS) { orders.set(about, { ...order, became: 'turned-down', code: whyNot }); return; }

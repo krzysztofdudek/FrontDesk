@@ -223,3 +223,12 @@ test('a reason without a computer is about several only where there are several'
   assert.equal(line(1), 'Anvil: silent.');
   assert.equal(line(3), 'On several computers: silent.');
 });
+test('an open order for all computers stands once, also where Engine Room says nothing of a pause', () => {
+  const page = answered(ANSWERS.slow)(HANNA);
+  page.machines!.becomes = { became: 'nobody-knows' };
+  page.press('Pause all');
+  delete page.machines!.written.pause;
+  page.watches();
+  assert.ok(!page.says('Running work finishes'), 'the answer without the field has come');
+  assert.equal(page.lines().filter((line) => line.startsWith('Cannot tell whether all computers paused')).length, 1);
+});
