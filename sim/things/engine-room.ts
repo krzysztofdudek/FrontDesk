@@ -1,4 +1,4 @@
-import type { Act, ModeAct } from '../../src/computers/domain/standing.ts';
+import { isModeAct, type Act, type ModeAct } from '../../src/computers/domain/standing.ts';
 
 type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
 export type ModeSaid = { is: 'full' | 'shared'; by: string; since: string | null; until: string | null; cores: { full: number; shared: number } };
@@ -48,7 +48,7 @@ export function happens(written: Written, act: Act): boolean {
   if (!('group' in act)) { if (written.rented) written.rented.on = act.do === 'rent-on'; return true; }
   const group = written.groups.find(({ name }) => name === act.group);
   if (!group) return false;
-  if (act.do !== 'pause' && act.do !== 'resume') return setsMode(written, group, act);
+  if (isModeAct(act)) return setsMode(written, group, act);
   /** It lets a group in for everybody, whoever held it. */
   group.held = act.do === 'pause' ? [{ by: 'person', why: null, until: null }, ...(group.held ?? []).filter(({ by }) => by !== 'person')] : [];
   return true;
