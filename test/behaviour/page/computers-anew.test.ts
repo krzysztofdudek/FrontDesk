@@ -243,3 +243,29 @@ test('a code that says something of a computer and of renting is told by who can
   assert.equal(line('project'), 'It needs a graphics card, and no rented computer has one.');
   assert.equal(line('person'), 'On several computers: no graphics card. You can change that.');
 });
+test('#computers-slow: a reason of renting names none of the computers here, also where the page knows of one alone', () => {
+  const alone = (why: string, ends: string) => answered(ANSWERS.slow, (one) => { one.groups.splice(1); one.groups[0]!.computers.splice(1); one.groups[0]!.hidden.computers = 0; one.standing = [{ project: 'x', count: 2, why, since: null, ends_by: ends, on: null, needs_cores: null, free_cores: null, ceiling: null }]; })(HANNA);
+  assert.equal(after(alone('lacks', 'by-itself'), '2 jobs of x'), 'Anvil: a program is missing or too old.');
+  assert.equal(after(alone('lacks', 'project'), '2 jobs of x'), 'The reason is not known.');
+  assert.equal(after(alone('client-file', 'project'), '2 jobs of x'), 'One of its files is also in a client\'s repository, so it may not run on a rented computer.');
+  assert.equal(after(alone('money-used-up', 'person'), '2 jobs of x'), 'The money for renting is used up.');
+});
+/** What one card says, from its name to the next one. */
+const cardOf = (page: Page, name: string) => { const lines = page.lines(); const from = lines.indexOf(name); return lines.slice(from, from + 8); };
+test('#computers-no-jobs: a computer whose settings give jobs no cores says until when, and nothing on its card reads as a fault', () => {
+  const page = reach('computers-no-jobs');
+  says(page, 'No jobs run here until 18:00.', 'No jobs run here for now.', 'No jobs run on Mill until 18:00.');
+  assert.ok(page.says('In use 1Free'), page.lines().join('\n'));
+  saysNot(page, 'at most 0', 'No jobs run on Weir', 'Jobs 0, at most');
+  assert.equal(cardOf(page, 'Attic').includes('No jobs run here for now.'), true, page.lines().join('\n'));
+  /** An hour that is over is no promise any more, and one that does not answer says only that. */
+  const late = answered(ANSWERS.well, (one) => { for (const machine of one.groups[0]!.computers) machine.no_cores = { until: one.at }; one.groups[0]!.ceiling = 0; })(HANNA);
+  says(late, 'No jobs run here for now.');
+  saysNot(answered(ANSWERS.well, (one) => { for (const machine of one.groups[0]!.computers) Object.assign(machine, { state: 'silent', since: null, no_cores: { until: null } }); })(HANNA), 'No jobs run');
+});
+test('#computers-anew-looks-only: who may not pause hears of a pause of everything by its end alone', () => {
+  const told = (until: string | null) => answered(ANSWERS.well, (one) => { one.may_steer = false; delete one.pause; Object.assign(one.state!, { is: 'broken', paused: { until } }); })(HANNA);
+  assert.ok(told(null).says('Everything is paused.'));
+  saysNot(told(null), 'until you resume', 'still run', 'New work starts again');
+  assert.ok(told('2031-03-10T23:00:00Z').says('New work starts again at'));
+});

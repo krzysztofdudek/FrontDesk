@@ -58,6 +58,10 @@ function linesOf({ is, since, cores: count, paused, holds, isUnsaid, isFull, isA
 }
 /** One line for each of a group that something holds alone. */
 const partLine = ({ name, paused, why: says, until }, now) => p('small', paused ? say(stands.outOne, { computer: nameOf(name) }) : spaced([until === null ? say(stands.heldOne, { computer: nameOf(name) }) : say(stands.heldOneUntil, { computer: nameOf(name), time: atOf(until, now) }), says === null ? null : say(stands.why, { why: says })]));
+/** The settings of a computer give jobs no cores there for now, which is no fault of it. */
+const noJobsLine = ({ name, until }, now) => p('small', name === null
+  ? until === null ? [stands.noJobsNow] : say(stands.noJobs, { time: atOf(until, now) })
+  : until === null ? say(stands.noJobsOnNow, { computer: name }) : say(stands.noJobsOn, { computer: name, time: atOf(until, now) }));
 const APART = { silent: stands.silentOne, asleep: stands.asleepOne };
 const apartLine = ({ name, is }) => p('small', is === null || own(APART, is) ? say(is === null ? stands.unsaidOne : APART[is], { computer: nameOf(name) }) : say(computers.noWords, { code: is }));
 /** What else a pause stops stands there before anybody touches the button. */
@@ -86,7 +90,7 @@ function card(one, n, now) {
   const share = one.isAllPaused || !one.isSteered || one.shares === 0 ? null : shareOf(one);
   return div('panel cg machine', [
     div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, pauseOf(act), 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
-    rest.map((line) => p('small', line)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
+    rest.map((line) => p('small', line)), one.noJobs.map((line) => noJobsLine(line, now)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
     share ? p('small share', share) : null, codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
     order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'),
   ], rowOf('card', n));
@@ -110,8 +114,8 @@ const WHOLE = {
   broken: (one, now) => ['bad', one.since === null ? [whole.broken] : say(whole.brokenSince, { time: atOf(one.since, now) }), [one.isUntold ? [whole.brokenOther] : null, endsOf(one)]],
   paused: (one, now) => ['bars', pausedLine({ by: one.paused?.by ?? null, since: one.since }, now), []],
 };
-function pausedMore({ until, ended, running }, now) {
-  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : [whole.untilYou]];
+function pausedMore({ until, ended, running, isToldByEnd }, now) {
+  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : isToldByEnd ? null : [whole.untilYou]];
 }
 function wholePanel(one, at, now) {
   const { is, old, waits, doneAbout, paused, act, order } = one;
@@ -179,7 +183,8 @@ function stillWhy(one, only) {
   if (one.why === 'paused') return null;
   /** Two of these codes say something of a computer too. Why no rented one takes a job, the project can change, or for the card a person. */
   const isOfRenting = one.ends === 'project' || one.why === 'card-says-no' || one.why === 'project-says-no';
-  if (isOfRenting && own(notRented, one.why)) return [notRented[one.why]];
+  /** A reason of renting is never one of the computers here, so it may not name one, even the only one. */
+  if (isOfRenting) return own(notRented, one.why) ? [notRented[one.why]] : [still.other];
   const says = own(STILL, one.why)?.(one);
   if (says) return says;
   const known = own(NAMELESS, one.why) ?? CAUSES.get(one.why);

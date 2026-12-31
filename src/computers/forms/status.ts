@@ -20,7 +20,8 @@ const number = (one: unknown) => (typeof one === 'number' && Number.isFinite(one
 const moment = (one: unknown) => (isMoment(one) ? new Date(one as string).toISOString() : null);
 const all = <T>(read: (one: Said) => T) => (list: unknown): T[] => (Array.isArray(list) ? list.filter(anObject).map((one) => read(one as Said)) : []);
 
-const machines = all((one): Machine => ({ name: text(one['name']), state: text(one['state']), since: moment(one['since']) }));
+const untilOf = (one: unknown) => (anObject(one) ? { until: moment((one as Said)['until']) } : null);
+const machines = all((one): Machine => { const noCores = untilOf(one['no_cores']); return { name: text(one['name']), state: text(one['state']), since: moment(one['since']), ...noCores && { noCores } }; });
 const jobs = all((one): Job => ({ project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), ...'expected_seconds' in one && { expected: number(one['expected_seconds']) }, state: text(one['state']) }));
 const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']) }));
 const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
@@ -30,7 +31,7 @@ const count = (one: unknown) => (isCount(one) ? one as number : null);
 /** Each of these came later, and an Engine Room that does not say it yet says none of it. */
 const usage = (one: Said): Usage | null => (one['used_cores'] === undefined ? null : { cores: number(one['processors']) || null, used: number(one['used_cores']), byJobs: number(one['used_by_jobs']), ceiling: number(one['ceiling']) });
 const stands = all((one): Still => ({ project: text(one['project']), count: count(one['count']) ?? 0, why: text(one['why']), since: moment(one['since']), ends: text(one['ends_by']), on: text(one['on']), needs: number(one['needs_cores']), free: number(one['free_cores']), ceiling: number(one['ceiling']) }));
-const whole = (one: unknown): Whole | null => { const said = one as Said; const is = anObject(one) ? text(said['is']) : null; return is === null ? null : { is, why: text(said['why']), since: moment(said['since']), doneAbout: moment(said['likely_done_at']), ends: text(said['ends_by']), waitingSince: moment(said['waiting_since']) }; };
+const whole = (one: unknown): Whole | null => { const said = one as Said; const is = anObject(one) ? text(said['is']) : null; if (is === null) return null; const paused = untilOf(said['paused']); return { is, why: text(said['why']), since: moment(said['since']), doneAbout: moment(said['likely_done_at']), ends: text(said['ends_by']), waitingSince: moment(said['waiting_since']), ...paused && { paused } }; };
 const projects = all((one) => ({ project: text(one['project']), jobs: count(one['jobs']) ?? 0 }));
 const today = (one: unknown): Today | null => { const said = one as Said; const jobs = anObject(one) ? count(said['jobs']) : null; return jobs === null ? null : { since: moment(said['since']), jobs, byProject: projects(said['by_project']), unseen: count(said['hidden']) ?? 0, usual: number(said['usual_by_now']) }; };
 function pause(one: unknown): Pause | null {

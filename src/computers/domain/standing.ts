@@ -1,5 +1,5 @@
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
-export type Machine = { name: string | null; state: string | null; since: string | null };
+export type Machine = { name: string | null; state: string | null; since: string | null; /** Its settings give jobs no cores there until then, or without a set end. */ noCores?: { until: string | null } };
 export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
@@ -18,7 +18,7 @@ export type Unusual = { what: string | null; computer: string | null; since: str
 /** Jobs that wait for the same reason. `on` is null when it is no single computer. */
 export type Still = { project: string | null; count: number; why: string | null; since: string | null; ends: string | null; on: string | null; needs: number | null; free: number | null; ceiling: number | null };
 /** How all of it stands, in one word, and why. */
-export type Whole = { is: string; why: string | null; since: string | null; doneAbout: string | null; ends: string | null; /** Since when the oldest of all that waits has waited, hidden ones too. */ waitingSince: string | null };
+export type Whole = { is: string; why: string | null; since: string | null; doneAbout: string | null; ends: string | null; /** Since when the oldest of all that waits has waited, hidden ones too. */ waitingSince: string | null; /** All work is paused until then, whatever else holds. */ paused?: { until: string | null } };
 export type Today = { since: string | null; jobs: number; byProject: readonly { project: string | null; jobs: number }[]; unseen: number; usual: number | null };
 /** The pause of everything. `stops`: how many computers it stops that may not be named here. */
 export type Pause = { on: boolean; by: string | null; since: string | null; until: string | null; running: number | null; stops: number };

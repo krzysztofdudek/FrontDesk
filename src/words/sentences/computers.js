@@ -24,6 +24,7 @@ export const stands = {
   silent: 'Silent since {time}. It may be asleep.', silentNow: 'Silent. It may be asleep.', asleep: 'Asleep since {time}.', asleepNow: 'Asleep.', silentOne: '{computer} is silent.', asleepOne: '{computer} is asleep.', unsaidOne: 'Engine Room does not say how {computer} stands.',
   outOne: '{computer} is paused. What is running there will finish.', heldOne: '{computer} gets no new work for now.', heldOneUntil: '{computer} gets no new work until {time}.',
   heldUnsaid: 'Engine Room does not say whether new work starts here.', landings: 'Taking only the last check of finished work.', single: 'Taking one job at a time.', ownJobs: 'Taking only its own work: its disk is getting full.', ownJobsShared: 'Taking only their own work: a disk is getting full.',
+  noJobs: 'No jobs run here until {time}.', noJobsNow: 'No jobs run here for now.', noJobsOn: 'No jobs run on {computer} until {time}.', noJobsOnNow: 'No jobs run on {computer} for now.',
   unseen: 'It works for another area, so this page does not see what it is doing.', unsaid: 'Engine Room does not say how it stands.',
 };
 /** How many cores are in use. The last three stand beside their piece of the bar. */
@@ -141,7 +142,7 @@ export const notRented = {
   'needs-a-mac': 'A Mac cannot be rented.', 'project-says-no': 'This work cannot run on a rented computer.', 'too-large': 'It needs a larger computer than the rented ones.',
   'card-says-no': 'Rented computers may not take this work.', 'queue-card-says-no': 'Rented computers may not take this work.',
   'own-folder': 'It runs in its own folder, so it cannot run on a rented computer.', gpu: 'It needs a graphics card, and no rented computer has one.', 'needs-quiet': 'It needs a computer to itself, so it cannot run on a rented computer.',
-  'brings-packages': 'It brings its own packages, so it cannot run on a rented computer.', 'client-file': 'A client has one of its files too, so it cannot run on a rented computer.', 'not-compared': 'Nobody could check whether a client has its files, so it cannot run on a rented computer.',
+  'brings-packages': 'It brings its own packages, so it cannot run on a rented computer.', 'client-file': "One of its files is also in a client's repository, so it may not run on a rented computer.", 'not-compared': 'Nobody could check whether one of its files belongs to a client, so it may not run on a rented computer.',
   'settings-unknown': 'Its settings cannot be read, so it cannot run on a rented computer.', 'older-version': 'An older Engine Room cannot send it to a rented computer.',
   'lacks-there': 'A rented computer lacks a program that it needs.', 'not-prepared-there': 'A rented computer could not get ready for it.', 'lost-there': 'Two runs on rented computers ended without a result.',
   'no-docker-there': 'Docker did not work on three rented computers.', 'came-in-vain': 'Two rented computers came for it and could not run it.',
