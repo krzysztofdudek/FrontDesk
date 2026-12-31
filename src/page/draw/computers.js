@@ -15,7 +15,7 @@ const spaced = (all) => all.filter((one) => one !== null).flatMap((one, n) => n 
 const LIMITS = new Map([...Object.entries(limits), ['only-landings', stands.landings], ['one-at-a-time', stands.single]]);
 
 const copies = (text) => button('copy-for-agent', text, [icon('copy', 's'), common.copyForAgent], 'sm');
-const more = (n) => n > 0 ? el('li', 'unseen', [el('small', '', say(computers.unseenJobs, { n }))]) : null;
+const more = (n) => n > 0 ? el('li', 'nameless', [el('small', '', say(computers.unseenJobs, { n }))]) : null;
 function tookOf({ starts, minutes, of, late, n }) {
   if (n > 1) { const all = say(starts || minutes === null ? jobs.count : jobs.oldest, { n, minutes }); return late ? [span('am', all)] : starts ? [...all, ', ', jobs.starts] : all; }
   if (starts || minutes === null) return starts ? [jobs.starts] : null;
