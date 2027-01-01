@@ -3215,6 +3215,11 @@ function wallOf(moment, zone) {
   const there = new Date(at + offsetOf(at, zone));
   return { year: there.getUTCFullYear(), month: there.getUTCMonth() + 1, day: there.getUTCDate(), hour: there.getUTCHours(), minute: there.getUTCMinutes() };
 }
+/** Where the clocks go back a time on the wall comes twice, and Engine Room takes it for the first of the two. */
+function isSecondTime(moment, zone) {
+  const [now, before] = [wallOf(moment, zone), wallOf(new Date(moment).getTime() - HOUR, zone)];
+  return now.hour === before.hour && now.minute === before.minute;
+}
 /** Days are counted from one beginning, so that two of them can be compared. */
 function dayOf(moment, zone) {
   const { year, month, day } = wallOf(moment, zone);
@@ -3235,7 +3240,7 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
  * @type {(moment: number | string, zone: string) => string}
  */
 const weekdayOf = (moment, zone) => `${WEEKDAYS[(dayOf(moment, zone) + 4) % 7]}`;
-return { HOUR, DAY, wallOf, dayOf, momentAt, WEEKDAYS, weekdayOf };
+return { HOUR, DAY, wallOf, isSecondTime, dayOf, momentAt, WEEKDAYS, weekdayOf };
 })();
 partsOfThisVersion['src/copies/domain/kept.ts'] = await (async () => {
 const { dayOf: dayOf } = partsOfThisVersion['src/shared/both/hours.js'];
@@ -6813,6 +6818,7 @@ const isWorthOneMore = (order       ) => order.became === 'nobody-knows' && orde
 return { isOpen, endOf, isWorthOneMore };
 })();
 partsOfThisVersion['src/computers/domain/standing.ts'] = await (async () => {
+const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 /** `since` is when the job was handed in, and not when what it waits for began. */
@@ -6826,6 +6832,7 @@ partsOfThisVersion['src/computers/domain/standing.ts'] = await (async () => {
 /** The pause of everything. `stops`: how many computers it stops that may not be named here. */
 /** The last four are null where Engine Room does not say them yet. */
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
+/** The word that the card showed as this was asked. Another one that holds now is neither ended nor replaced unseen. */
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 const isModeAct = (act     )                 => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
 const aboutOf = (act     ) => ('group' in act ? `${isModeAct(act) ? 'mode' : 'group'} ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
@@ -6843,12 +6850,21 @@ const isPaused = (held                 ) => held.some(({ by, on }) => by === PER
 /** Whether a person took this one of a group out, alone or with all of it. */
 const isOut = (held                 , name               ) => held.some(({ by, on }) => by === PERSON && (on === null || (name !== null && on.includes(name))));
 const named = ({ groups }          , name        ) => groups.filter((one) => one.name === name);
+/** Engine Room is told an hour and a minute, so the end that it says may lack the seconds of the one that was asked for. */
+function isEnd(said               , asked        )          {
+  const cut = said === null ? -1 : between(said, asked);
+  return cut >= 0 && cut < MINUTE;
+}
+function isSameWord(standing          , { group, saw }         )          {
+  const mine = named(standing, group);
+  return mine.length > 0 && mine.every(({ mode }) => mode != null && mode.is === saw.is && mode.since === saw.since && mode.until === saw.until);
+}
 /** Whether this answer shows that the act has happened. Renting that nobody speaks of is off. */
 function isShown(standing          , act     )          {
   if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause?.on === (act.do === 'pause-all');
   if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
   const mine = named(standing, act.group);
-  if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID : mode.by === NOBODY_SAID));
+  if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID && isEnd(mode.until, act.until) : mode.by === NOBODY_SAID));
   return mine.length > 0 && mine.every(({ held }) => held !== null && (act.do === 'pause' ? isPaused(held) : !held.some(({ by }) => by === PERSON)));
 }
 /** A name that begins like this would be read as an option of the command, and not as a name. */
@@ -6873,7 +6889,7 @@ function whyNotNow(standing          , act     )                                
   if (mine.some(({ held }) => held === null)) return 'not-offered';
   return act.do === 'resume' && mine.some(({ held }) => held?.some(({ by }) => by !== PERSON)) ? PROGRAM_HOLDS : null;
 }
-return { isModeAct, aboutOf, together, isPaused, isOut, isShown, isOption, PROGRAM_HOLDS, whyNotNow };
+return { isModeAct, aboutOf, together, isPaused, isOut, isSameWord, isShown, isOption, PROGRAM_HOLDS, whyNotNow };
 })();
 partsOfThisVersion['src/computers/domain/present.ts'] = await (async () => {
 const { isOut: isOut } = partsOfThisVersion['src/computers/domain/standing.ts'];
@@ -6930,11 +6946,11 @@ function steadied(looks       , standing          , at        )                 
 return { steadied };
 })();
 partsOfThisVersion['src/computers/acts/watch.ts'] = await (async () => {
-const { wallOf: wallOf, weekdayOf: weekdayOf } = partsOfThisVersion['src/shared/both/hours.js'];
+const { isSecondTime: isSecondTime, wallOf: wallOf, weekdayOf: weekdayOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { between: between, DAY: DAY, earliest: earliest, HOUR: HOUR, MINUTE: MINUTE, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
 const { endOf: endOf, isOpen: isOpen, isWorthOneMore: isWorthOneMore } = partsOfThisVersion['src/computers/domain/order.ts'];
 const { present: present } = partsOfThisVersion['src/computers/domain/present.ts'];
-const { aboutOf: aboutOf, isShown: isShown, PROGRAM_HOLDS: PROGRAM_HOLDS, whyNotNow: whyNotNow } = partsOfThisVersion['src/computers/domain/standing.ts'];
+const { aboutOf: aboutOf, isModeAct: isModeAct, isSameWord: isSameWord, isShown: isShown, PROGRAM_HOLDS: PROGRAM_HOLDS, whyNotNow: whyNotNow } = partsOfThisVersion['src/computers/domain/standing.ts'];
 const { steadied: steadied } = partsOfThisVersion['src/computers/domain/steady.ts'];
 /** So long an answer is young enough for everybody who looks. */
 const YOUNG_MS = 5 * SECOND;
@@ -6944,6 +6960,7 @@ const MOST = 50;
 /** Sooner than this the hour would be over when it is typed, and later than a day it would be another day. */
 const isSayable = ({ until, day }                                 , now        , zone        ) => {
   const ahead = between(now, until);
+  if (isSecondTime(until, zone)) return false;
   if (day === undefined) return ahead >= MINUTE && ahead <= 24 * HOUR;
   /** Engine Room means the beginning of that day by its own clock, at most seven days ahead. */
   const { hour, minute } = wallOf(until, zone);
@@ -7000,12 +7017,13 @@ function watchComputers({ engineRoom, clock }                                   
     /** Everything may have been paused while it waited. */
     if ('group' in order.act && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
     /** A program may have taken it since somebody looked, and somebody may have paused everything: a pause that holds is not said again, and "Resume all" ends no pause that nobody here saw. */
-    if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all') {
+    if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all' || isModeAct(order.act)) {
       const before = await reads();
       if (orders.get(about) !== order) return;
       if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
       /** Another pause began since the person saw theirs, and the page shows that one. */
       if (order.act.do === 'resume-all' && standing.pause !== null && standing.pause.since !== order.act.since) { orders.delete(about); return; }
+      if (isModeAct(order.act) && !isSameWord(standing, order.act)) { orders.delete(about); return; }
       if (whyNotNow(standing, order.act) === PROGRAM_HOLDS) { change(order, { isOut: false, became: 'turned-down', code: PROGRAM_HOLDS }); return; }
     }
     if ('until' in order.act && !isSayable(order.act, clock.now(), clock.zone())) { change(order, { isOut: false, became: 'turned-down', code: 'not-offered' }); return; }
@@ -7042,6 +7060,8 @@ function watchComputers({ engineRoom, clock }                                   
       /** The page offers no such button then, but one that was opened before the update does, and it is owed an answer. */
       if ('group' in act && standing.pause?.on === true) { orders.set(about, { ...order, ...REFUSED_IN_PAUSE }); return; }
       const whyNot = whyNotNow(standing, act);
+      /** Another word holds than the card showed, and the card shows that one now. */
+      if (isModeAct(act) && whyNot !== 'may-not-steer' && whyNot !== 'unknown-group' && !isSameWord(standing, act)) return;
       /** Whether a program still holds it is asked anew before it is sent. */
       if (whyNot !== null && whyNot !== PROGRAM_HOLDS) { orders.set(about, { ...order, became: 'turned-down', code: whyNot }); return; }
       orders.set(about, order);
@@ -8218,10 +8238,21 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     return answerNamed(answers.book, id)?.way.late === true ? { why: 'too-late' } : { until: null };
   }
   /** What a person can ask of the computers. Whatever else came only looks. */
-  const modeFor = (mode                   , group         , until         , day         )             => isText(group) && isText(until) && isMoment(`${until}`) && (day === undefined || isText(day)) ? { do: mode, group: `${group}`, until: `${until}`, ...day !== undefined && { day: `${day}` } } : null;
-  const ASKS_OF_THEM                                                                                               = {
-    full: (group, _, until, day) => modeFor('full', group, until, day), shared: (group, _, until, day) => modeFor('shared', group, until, day),
-    'full-end': (group) => isText(group) ? { do: 'full-end', group: `${group}` } : null, 'shared-end': (group) => isText(group) ? { do: 'shared-end', group: `${group}` } : null,
+  const sawOf = (saw         ) => {
+    const { is, since, until } = (saw ?? {})                           ;
+    return isText(is) && (since === null || isText(since)) && (until === null || isText(until)) ? { is: `${is}`, since: since === null ? null : `${since}`, until: until === null ? null : `${until}` } : null;
+  };
+  const modeFor = (mode                   , group         , until         , day         , saw         )             => {
+    const word = sawOf(saw);
+    return word && isText(group) && isText(until) && isMoment(`${until}`) && (day === undefined || isText(day)) ? { do: mode, group: `${group}`, until: `${until}`, ...day !== undefined && { day: `${day}` }, saw: word } : null;
+  };
+  const endFor = (what                           , group         , saw         )             => {
+    const word = sawOf(saw);
+    return word && isText(group) ? { do: what, group: `${group}`, saw: word } : null;
+  };
+  const ASKS_OF_THEM                                                                                                             = {
+    full: (group, _, until, day, saw) => modeFor('full', group, until, day, saw), shared: (group, _, until, day, saw) => modeFor('shared', group, until, day, saw),
+    'full-end': (group, _, __, ___, saw) => endFor('full-end', group, saw), 'shared-end': (group, _, __, ___, saw) => endFor('shared-end', group, saw),
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
     'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
@@ -8591,8 +8622,8 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
     async machines(asked       ) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group, since, until, day } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day) ?? null;
+      const { do: what, group, since, until, day, saw } = handedIn(asked) ?? {};
+      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day, saw) ?? null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);

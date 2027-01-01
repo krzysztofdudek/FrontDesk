@@ -21,7 +21,7 @@ import { atOf, dateOf, hourOf } from './when.js';
 const homeFirst = () => div('gate', [div('top', [span('mark', [icon('desk'), common.name])]), div('box', [el('h1', '', [gate.homeFirst]), p('', [gate.homeCalls]), block('', [['share', gate.tapShare], ['desk', gate.openThere]].map(([sign, says]) => div('row', [icon(sign), div('gr', [b([says])])]))), div('acts', [button('stay-here', null, [gate.goOnHere], 'quiet')])])], { key: 'home first', scrolls: 'door' });
 
 const TOASTS = {
-  copied: () => [common.copied], copiedForAgent: () => [common.copiedForAgent], copiedForArea: (values) => say(common.copiedForArea, values), notConfirmed: () => [common.notConfirmed], notSent: () => [common.notSent], cannotTell: () => [common.cannotTell], takenBack: () => [became.takenBack],
+  copied: () => [common.copied], copiedForAgent: () => [common.copiedForAgent], copiedForArea: (values) => say(common.copiedForArea, values), notConfirmed: () => [common.notConfirmed], notSent: () => [common.notSent], cannotTell: () => [common.cannotTell], timeOver: () => [common.timeOver], takenBack: () => [became.takenBack],
 };
 
 function viewerOf(shown, now) {

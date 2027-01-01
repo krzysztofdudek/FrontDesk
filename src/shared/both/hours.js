@@ -33,6 +33,12 @@ export function wallOf(moment, zone) {
   return { year: there.getUTCFullYear(), month: there.getUTCMonth() + 1, day: there.getUTCDate(), hour: there.getUTCHours(), minute: there.getUTCMinutes() };
 }
 
+/** Where the clocks go back a time on the wall comes twice, and Engine Room takes it for the first of the two. */
+export function isSecondTime(moment, zone) {
+  const [now, before] = [wallOf(moment, zone), wallOf(new Date(moment).getTime() - HOUR, zone)];
+  return now.hour === before.hour && now.minute === before.minute;
+}
+
 /** Days are counted from one beginning, so that two of them can be compared. */
 export function dayOf(moment, zone) {
   const { year, month, day } = wallOf(moment, zone);

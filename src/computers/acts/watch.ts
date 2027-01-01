@@ -1,9 +1,9 @@
-import { wallOf, weekdayOf } from '../../shared/both/hours.js';
+import { isSecondTime, wallOf, weekdayOf } from '../../shared/both/hours.js';
 import { between, DAY, earliest, HOUR, MINUTE, SECOND } from '../../shared/domain/moment.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
 import { endOf, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
-import { aboutOf, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type Standing } from '../domain/standing.ts';
+import { aboutOf, isModeAct, isSameWord, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type Standing } from '../domain/standing.ts';
 import { steadied, type Looks } from '../domain/steady.ts';
 import type { Acted, Answered, EngineRoom } from '../ports/engine-room.ts';
 
@@ -16,6 +16,7 @@ const MOST = 50;
 /** Sooner than this the hour would be over when it is typed, and later than a day it would be another day. */
 const isSayable = ({ until, day }: { until: string; day?: string }, now: string, zone: string) => {
   const ahead = between(now, until);
+  if (isSecondTime(until, zone)) return false;
   if (day === undefined) return ahead >= MINUTE && ahead <= 24 * HOUR;
   /** Engine Room means the beginning of that day by its own clock, at most seven days ahead. */
   const { hour, minute } = wallOf(until, zone);
@@ -75,12 +76,13 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     /** Everything may have been paused while it waited. */
     if ('group' in order.act && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
     /** A program may have taken it since somebody looked, and somebody may have paused everything: a pause that holds is not said again, and "Resume all" ends no pause that nobody here saw. */
-    if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all') {
+    if (order.act.do === 'resume' || order.act.do === 'pause-all' || order.act.do === 'resume-all' || isModeAct(order.act)) {
       const before = await reads();
       if (orders.get(about) !== order) return;
       if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
       /** Another pause began since the person saw theirs, and the page shows that one. */
       if (order.act.do === 'resume-all' && standing.pause !== null && standing.pause.since !== order.act.since) { orders.delete(about); return; }
+      if (isModeAct(order.act) && !isSameWord(standing, order.act)) { orders.delete(about); return; }
       if (whyNotNow(standing, order.act) === PROGRAM_HOLDS) { change(order, { isOut: false, became: 'turned-down', code: PROGRAM_HOLDS }); return; }
     }
     if ('until' in order.act && !isSayable(order.act, clock.now(), clock.zone())) { change(order, { isOut: false, became: 'turned-down', code: 'not-offered' }); return; }
@@ -117,6 +119,8 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
       /** The page offers no such button then, but one that was opened before the update does, and it is owed an answer. */
       if ('group' in act && standing.pause?.on === true) { orders.set(about, { ...order, ...REFUSED_IN_PAUSE }); return; }
       const whyNot = whyNotNow(standing, act);
+      /** Another word holds than the card showed, and the card shows that one now. */
+      if (isModeAct(act) && whyNot !== 'may-not-steer' && whyNot !== 'unknown-group' && !isSameWord(standing, act)) return;
       /** Whether a program still holds it is asked anew before it is sent. */
       if (whyNot !== null && whyNot !== PROGRAM_HOLDS) { orders.set(about, { ...order, became: 'turned-down', code: whyNot }); return; }
       orders.set(about, order);

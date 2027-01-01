@@ -419,10 +419,21 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
 
   /** What a person can ask of the computers. Whatever else came only looks. */
-  const modeFor = (mode: 'full' | 'shared', group: unknown, until: unknown, day: unknown): Act | null => isText(group) && isText(until) && isMoment(`${until}`) && (day === undefined || isText(day)) ? { do: mode, group: `${group}`, until: `${until}`, ...day !== undefined && { day: `${day}` } } : null;
-  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown, day: unknown) => Act | null> = {
-    full: (group, _, until, day) => modeFor('full', group, until, day), shared: (group, _, until, day) => modeFor('shared', group, until, day),
-    'full-end': (group) => isText(group) ? { do: 'full-end', group: `${group}` } : null, 'shared-end': (group) => isText(group) ? { do: 'shared-end', group: `${group}` } : null,
+  const sawOf = (saw: unknown) => {
+    const { is, since, until } = (saw ?? {}) as Record<string, unknown>;
+    return isText(is) && (since === null || isText(since)) && (until === null || isText(until)) ? { is: `${is}`, since: since === null ? null : `${since}`, until: until === null ? null : `${until}` } : null;
+  };
+  const modeFor = (mode: 'full' | 'shared', group: unknown, until: unknown, day: unknown, saw: unknown): Act | null => {
+    const word = sawOf(saw);
+    return word && isText(group) && isText(until) && isMoment(`${until}`) && (day === undefined || isText(day)) ? { do: mode, group: `${group}`, until: `${until}`, ...day !== undefined && { day: `${day}` }, saw: word } : null;
+  };
+  const endFor = (what: 'full-end' | 'shared-end', group: unknown, saw: unknown): Act | null => {
+    const word = sawOf(saw);
+    return word && isText(group) ? { do: what, group: `${group}`, saw: word } : null;
+  };
+  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown, day: unknown, saw: unknown) => Act | null> = {
+    full: (group, _, until, day, saw) => modeFor('full', group, until, day, saw), shared: (group, _, until, day, saw) => modeFor('shared', group, until, day, saw),
+    'full-end': (group, _, __, ___, saw) => endFor('full-end', group, saw), 'shared-end': (group, _, __, ___, saw) => endFor('shared-end', group, saw),
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
     'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
@@ -796,8 +807,8 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async machines(asked: Asked) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group, since, until, day } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day) ?? null;
+      const { do: what, group, since, until, day, saw } = handedIn(asked) ?? {};
+      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day, saw) ?? null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);

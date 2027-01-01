@@ -1,7 +1,6 @@
 import { own } from '../../shared/both/own.js';
-import { aboutOf, daysOf } from './computers.js';
+import { aboutOf, daysOf, timesOf } from './computers.js';
 import { deskHour, isAlive } from './step.js';
-import { hoursOf } from './waits.js';
 
 const MINUTE = 60_000;
 const ENDED = 'connection-ended';
@@ -107,7 +106,7 @@ const DAY = 24 * 60 * MINUTE;
 function choicesOf(state) {
   const days = daysOf(state);
   if (state.asksDays && days.length) return { times: [], days, other: false };
-  return { times: Object.entries(hoursOf(state)).filter(([, moment]) => Date.parse(moment) - state.at < DAY).map(([chip]) => chip), days: [], other: days.length > 0 };
+  return { times: Object.entries(timesOf(state)).filter(([, moment]) => Date.parse(moment) - state.at < DAY).map(([chip]) => chip), days: [], other: days.length > 0 };
 }
 /** How many cores jobs may take here, and what a person can change about it. Null where a word would change nothing. */
 function modeSeen(state, standing, now, name, mode) {

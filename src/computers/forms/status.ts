@@ -37,7 +37,7 @@ function mode(one: unknown): Mode | null {
   const cores = anObject(said['cores']) ? said['cores'] as Said : {};
   const [is, by, until, full, shared] = [said['is'], text(said['by']), moment(said['until']), number(cores['full']), number(cores['shared'])];
   if ((is !== 'full' && is !== 'shared') || by === null || (by !== 'seen' && until === null) || full === null || shared === null) return null;
-  return { is, by, until, cores: { full, shared } };
+  return { is, by, since: moment(said['since']), until, cores: { full, shared } };
 }
 const stands = all((one): Still => ({ project: text(one['project']), count: count(one['count']) ?? 0, why: text(one['why']), since: moment(one['since']), ends: text(one['ends_by']), on: text(one['on']), needs: number(one['needs_cores']), free: number(one['free_cores']), ceiling: number(one['ceiling']) }));
 const whole = (one: unknown): Whole | null => { const said = one as Said; const is = anObject(one) ? text(said['is']) : null; if (is === null) return null; const paused = untilOf(said['paused']); return { is, why: text(said['why']), since: moment(said['since']), doneAbout: moment(said['likely_done_at']), ends: text(said['ends_by']), waitingSince: moment(said['waiting_since']), ...paused && { paused } }; };

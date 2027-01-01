@@ -332,12 +332,31 @@ test('a time more than a day ahead is not offered, for Engine Room takes the nex
   says(page, 'For an hour', 'Until this evening');
   saysNot(page, 'Until tomorrow morning');
 });
+test('where the clocks go back, a time that comes for the second time is not offered', () => {
+  const written = structuredClone(ANSWERS.well) as Written;
+  moded('shared')(written);
+  const opened = open(HANNA, () => {}, { written, at: '2027-04-03T13:10:00.000Z' });
+  opened.machines!.zone = 'Pacific/Auckland';
+  const page = toComputers(opened);
+  page.press('Give jobs more cores');
+  says(page, 'Until tomorrow morning');
+  saysNot(page, 'For an hour');
+});
+test('"Until this evening" pressed in the last minute before it says that the time is over, and nothing is sent', () => {
+  const written = structuredClone(ANSWERS.well) as Written;
+  moded('shared')(written);
+  const page = toComputers(open(HANNA, () => {}, { written, at: '2026-12-23T12:14:30.000Z' }));
+  page.press('Give jobs more cores');
+  page.press('Until this evening');
+  says(page, 'Nothing has changed. That time is over.', 'Give jobs more cores');
+  assert.deepEqual(sent(page), []);
+});
 test('#computers-mode-full, #computers-mode-shared: a word by hand says until when, and "End it" ends it; who may only look reads it and has no button', () => {
   const full = reach('computers-mode-full');
   says(full, 'Jobs may take up to 11 cores until 17:30.', 'End it');
   says(reach('computers-mode-shared'), 'Jobs may take only 8 cores until tomorrow, 5:30.');
   full.press('End it');
-  assert.deepEqual(sent(full), [{ do: 'full-end', group: 'Anvil' }]);
+  assert.deepEqual(sent(full), [{ do: 'full-end', group: 'Anvil', saw: { is: 'full', since: null, until: '2026-12-23T11:45:00.000Z' } }]);
   says(full, 'Give jobs more cores');
   const looks = well((written) => { moded('full', 'person')(written); written.may_steer = false; delete written.pause; });
   says(looks, 'Jobs may take up to 11 cores until 17:30.');

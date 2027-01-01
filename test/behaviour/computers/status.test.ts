@@ -103,7 +103,7 @@ test('the cores of a group are read as other numbers are, its load is passed ove
 test('it reads the mode of a computer only when it is whole, and an older queue says none', () => {
   const full = { is: 'full', by: 'person', since: '2027-04-14T12:00:00Z', until: '2027-04-14T16:00:00Z', cores: { full: 13, shared: 10 } };
   const mode = (said: unknown) => { const one = ordinary(); if (said !== undefined) one.groups[0].mode = said; return standingOf(JSON.stringify(one)).groups[0]?.mode; };
-  assert.deepEqual(mode(full), { is: 'full', by: 'person', until: '2027-04-14T16:00:00.000Z', cores: { full: 13, shared: 10 } });
+  assert.deepEqual(mode(full), { is: 'full', by: 'person', since: '2027-04-14T12:00:00.000Z', until: '2027-04-14T16:00:00.000Z', cores: { full: 13, shared: 10 } });
   assert.deepEqual(mode({ ...full, is: 'shared', by: 'seen', until: null })?.until, null);
   assert.equal(mode(undefined), undefined);
   for (const said of [null, 7, { ...full, is: 'half' }, { ...full, by: null }, { ...full, until: null }, { ...full, cores: { full: 13, shared: null } }]) assert.equal(mode(said), null, JSON.stringify(said));

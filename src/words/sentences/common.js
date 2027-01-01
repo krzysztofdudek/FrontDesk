@@ -16,6 +16,7 @@ export const common = {
   neededBy: 'needed by {time}', wasNeededBy: 'was needed by {time}',
   steps: '{n} of {of}',
   notConfirmed: 'Not confirmed. Nothing happened.', notSent: 'This could not be sent now. Nothing happened.',
+  timeOver: 'Nothing has changed. That time is over.',
   cannotTell: 'Nobody answered, so this page cannot tell whether it arrived.',
 };
 

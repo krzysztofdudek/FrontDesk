@@ -1,7 +1,7 @@
 import { own } from '../../shared/both/own.js';
 import { has, isMoment, isText, listOf, may } from './shape.js';
 import { put, toast, want } from './step.js';
-import { momentAt, wallOf, weekdayOf } from '../../shared/both/hours.js';
+import { isSecondTime, momentAt, wallOf, weekdayOf } from '../../shared/both/hours.js';
 import { hoursOf } from './waits.js';
 
 /** What the desk says of the computers has a way of its own, for it is asked only while somebody looks at them. */
@@ -16,7 +16,7 @@ const LATER = {
   pause: may(has({ on: IS, by: TEXT, since: AT, until: AT, running: NUMBER, stops: isCount })),
 };
 const USAGE = may(has({ cores: NUMBER, used: NUMBER, byJobs: NUMBER, ceiling: NUMBER }));
-const MODE = may(has({ is: isText, by: isText, until: AT, cores: has({ full: Number.isFinite, shared: Number.isFinite }) }));
+const MODE = may(has({ is: isText, by: isText, since: AT, until: AT, cores: has({ full: Number.isFinite, shared: Number.isFinite }) }));
 const STANDING = has({
   ...LATER,
   at: isMoment, unseenWaiting: isCount,
@@ -27,6 +27,7 @@ const STANDING = has({
 });
 const SAID = has({ zone: may(isText), said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, until: may(isMoment), day: may(isText), became: isText, code: TEXT })) });
 
+const MINUTE = 60_000;
 const MODES = ['full', 'shared', 'full-end', 'shared-end'];
 export const aboutOf = (what, group = null) => group !== null ? `${MODES.includes(what) ? 'mode' : 'group'} ${group}` : what.endsWith('-all') ? 'everything' : 'renting';
 /** The rooms that show something of the computers. */
@@ -43,26 +44,41 @@ const order = (state, what, group = null, more = {}) => own(state.steering, abou
 export function daysOf({ at, zone, computers }) {
   const theirs = computers?.zone;
   if (!theirs) return [];
-  return [2, 3, 4, 5, 6].map((days) => momentAt(at, zone, days, 0)).filter((moment, n) => moment === momentAt(at, theirs, n + 2, 0) && wallOf(moment, zone).hour === 0);
+  return [2, 3, 4, 5, 6].map((days) => momentAt(at, zone, days, 0)).filter((moment, n) => moment === momentAt(at, theirs, n + 2, 0) && wallOf(moment, zone).hour === 0 && !isSecondTime(moment, theirs));
+}
+/** The three times, without one that the computer which keeps the queue would take for an earlier one. */
+export function timesOf(state) {
+  const theirs = state.computers?.zone;
+  return Object.fromEntries(Object.entries(hoursOf(state)).filter(([, moment]) => !theirs || !isSecondTime(moment, theirs)));
+}
+const modeOf = (state, group) => state.computers?.standing?.groups.find((one) => one.name === group)?.mode;
+/** With the word that the card shows, so that no other one is ended or replaced. */
+function steer(state, what, group, more = {}) {
+  const mode = modeOf(state, group);
+  return mode ? order(state, what, group, { ...more, saw: { is: mode.is, since: mode.since ?? null, until: mode.until ?? null } }) : state;
 }
 /** The other mode than the one that holds there, until the chosen time. */
 function asked(state, until, day = null) {
   const group = state.asksMode;
-  const is = state.computers?.standing?.groups.find((one) => one.name === group)?.mode?.is;
-  return is ? order(shut(state), is === 'full' ? 'shared' : 'full', group, { until, ...day && { day } }) : state;
+  const is = modeOf(state, group)?.is;
+  return is ? steer(shut(state), is === 'full' ? 'shared' : 'full', group, { until, ...day && { day } }) : state;
 }
 const shut = (state) => ({ ...state, asksMode: null, asksDays: false });
-const chosen = (state, name) => { const until = own(hoursOf(state), name); return until ? asked(state, until) : state; };
+function chosen(state, name) {
+  const until = own(timesOf(state), name);
+  if (name === 'evening' && !(Date.parse(until) - state.at >= MINUTE)) return toast(shut(state), 'timeOver');
+  return until ? asked(state, until) : state;
+}
 const chosenDay = (state, moment) => daysOf(state).includes(moment) ? asked(state, moment, weekdayOf(moment, state.zone)) : state;
 /** "Try again" asks for the same end as before. */
 function again(state, what, group) {
   const { until, day } = state.computers?.orders.find((one) => one.do === what && one.group === group) ?? {};
-  return until ? order(state, what, group, { until, ...day && { day } }) : state;
+  return until ? steer(state, what, group, { until, ...day && { day } }) : state;
 }
 export const acts = {
   'mode-ask': (state, group) => ({ ...state, asksMode: group, asksDays: false }), 'mode-until': chosen, 'mode-days': (state) => ({ ...state, asksDays: true }), 'mode-day': chosenDay, 'mode-not-now': shut,
   full: (state, group) => again(state, 'full', group), shared: (state, group) => again(state, 'shared', group),
-  'full-end': (state, group) => order(state, 'full-end', group), 'shared-end': (state, group) => order(state, 'shared-end', group),
+  'full-end': (state, group) => steer(state, 'full-end', group), 'shared-end': (state, group) => steer(state, 'shared-end', group),
   pause: (state, group) => order(state, 'pause', group), resume: (state, group) => order(state, 'resume', group),
   'pause-all': (state) => order(state, 'pause-all'), 'resume-all': (state, since) => order(state, 'resume-all', null, isText(since) ? { since } : {}),
   rent: (state, to) => ['on', 'off'].includes(to) ? order(state, `rent-${to}`) : state,

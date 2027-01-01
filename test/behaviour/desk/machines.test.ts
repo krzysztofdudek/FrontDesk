@@ -614,16 +614,50 @@ test('saved answers of Engine Room 0.11.0: what the page says of them adds up, f
 
 const modedRoom = (change: (written: Written) => void = () => {}) => open((written) => { Object.assign(written.groups.find(({ name }) => name === 'Studio')!, { mode: { is: 'shared', by: 'seen', since: null, until: null, cores: { full: 11, shared: 8 } } }); change(written); });
 const HOUR = 60 * MINUTE;
+/** The word on the card of Studio, which the page sends back with what it asks. */
+const wordOf = ({ standing }: any) => { const { is, since, until } = standing.groups.find(({ name }: { name: string }) => name === 'Studio').mode; return { is, since, until }; };
+const NOBODYS = { is: 'shared', since: null, until: null };
 test('a mode is sent with its end, and only one that Engine Room can be told', async () => {
   const { at, acts, later } = await modedRoom();
-  const ask = async (more: object) => became(await later(SOON, { do: 'full', group: 'Studio', ...more }));
+  const ask = async (more: object) => became(await later(SOON, { do: 'full', group: 'Studio', saw: NOBODYS, ...more }));
   const ahead = (ms: number) => new Date(Date.parse(at.clock.now()) + ms).toISOString();
   for (const until of [ahead(0), ahead(30 * HOUR)]) assert.deepEqual(await ask({ until }), [['full', 'Studio', 'turned-down', 'not-offered']]);
   for (const until of [undefined, 'saturday']) assert.deepEqual(await ask({ until }), [['full', 'Studio', 'turned-down', 'not-offered']]);
   assert.deepEqual(acts(), []);
   const until = ahead(2 * HOUR);
   assert.deepEqual(await ask({ until }), []);
-  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, zone: at.clock.zone() }]);
+  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, saw: NOBODYS, zone: at.clock.zone() }]);
+});
+test('a word by hand until another time is not the one that was asked for, so the refusal shows', async () => {
+  const { at, room, says } = await modedRoom((written) => { Object.assign(written.groups.find(({ name }) => name === 'Studio')!.mode!, { is: 'full', by: 'person', since: written.at, until: `${new Date(Date.parse(written.at) + 100 * HOUR).toISOString().slice(0, 19)}Z` }); });
+  const saw = wordOf(await says());
+  room.refusesActs = 'may-not-steer';
+  const said = await says({ do: 'full', group: 'Studio', until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString(), saw });
+  assert.deepEqual(became(said), [['full', 'Studio', 'turned-down', 'may-not-steer']]);
+});
+test('a word that was said since the card was drawn is neither ended nor replaced, and the card shows it', async () => {
+  const until = (at: { clock: { now: () => string } }, hours: number) => `${new Date(Date.parse(at.clock.now()) + hours * HOUR).toISOString().slice(0, 19)}Z`;
+  const byHand = (written: Written) => { Object.assign(written.groups.find(({ name }) => name === 'Studio')!.mode!, { is: 'full', by: 'person', since: written.at, until: `${new Date(Date.parse(written.at) + HOUR).toISOString().slice(0, 19)}Z` }); };
+  for (const [ask, change] of [['full', () => {}], ['full-end', byHand]] as const) {
+    const { at, room, acts, says } = await modedRoom(change);
+    const saw = wordOf(await says());
+    const another = until(at, 2);
+    Object.assign(room.written.groups.find(({ name }) => name === 'Studio')!.mode!, { is: 'full', by: 'person', since: until(at, 0), until: another });
+    const said = await says({ do: ask, group: 'Studio', until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString(), saw });
+    assert.deepEqual([became(said), acts(), Date.parse(wordOf(said).until)], [[], [], Date.parse(another)], ask);
+  }
+});
+test('where the clocks go back, a time that comes for the second time is not sent', async () => {
+  const { at, acts, says } = await modedRoom();
+  /** Ten minutes past two for the first time, and the clocks go back at three. */
+  at.clock.set('2027-04-03T13:10:00.000Z');
+  at.clock.zone = () => 'Pacific/Auckland';
+  /** The desk takes its clock as it starts. */
+  await at.start();
+  const ask = async (until: string) => became(await says({ do: 'full', group: 'Studio', until, saw: NOBODYS }));
+  assert.deepEqual([await ask('2027-04-03T14:10:00.000Z'), acts()], [[['full', 'Studio', 'turned-down', 'not-offered']], []]);
+  await ask('2027-04-03T13:50:00.000Z');
+  assert.equal(acts().length, 1);
 });
 test('a mode is not sent during a pause of everything, for a silent computer, or where both are the same', async () => {
   for (const change of [
@@ -632,7 +666,7 @@ test('a mode is not sent during a pause of everything, for a silent computer, or
     (written: Written) => { written.groups.find(({ name }) => name === 'Studio')!.mode!.cores.full = 8; },
   ]) {
     const { at, acts, says } = await modedRoom(change);
-    const said = await says({ do: 'full', group: 'Studio', until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString() });
+    const said = await says({ do: 'full', group: 'Studio', saw: NOBODYS, until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString() });
     assert.deepEqual([became(said), acts()], [[['full', 'Studio', 'turned-down', 'not-offered']], []]);
   }
 });
@@ -640,10 +674,10 @@ test('a day is sent only where it is the beginning of that very day by the clock
   const { at, acts, later } = await modedRoom();
   const zone = at.clock.zone();
   const midnight = (days: number) => momentAt(at.clock.now(), zone, days, 0);
-  const ask = async (until: string, day: string) => became(await later(SOON, { do: 'full', group: 'Studio', until, day }));
+  const ask = async (until: string, day: string) => became(await later(SOON, { do: 'full', group: 'Studio', saw: NOBODYS, until, day }));
   const [until, day] = [midnight(3), weekdayOf(midnight(3), zone)];
   for (const [when, name] of [[until, weekdayOf(midnight(4), zone)], [momentAt(at.clock.now(), zone, 3, 1), day], [midnight(9), weekdayOf(midnight(9), zone)]] as const) assert.deepEqual(await ask(when, name), [['full', 'Studio', 'turned-down', 'not-offered']]);
   assert.deepEqual(acts(), []);
   assert.deepEqual(await ask(until, day), []);
-  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, day, zone }]);
+  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, day, saw: NOBODYS, zone }]);
 });

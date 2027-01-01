@@ -1,3 +1,4 @@
+import { between, MINUTE } from '../../shared/domain/moment.ts';
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
 export type Machine = { name: string | null; state: string | null; since: string | null; /** Its settings give jobs no cores there until then, or without a set end. */ noCores?: { until: string | null } };
 export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
@@ -10,7 +11,7 @@ export type Held = { by: string | null; why: string | null; until: string | null
 /** How many cores there are and what uses them. `used` is null when nobody knows it, and then no part of it is known either. */
 export type Usage = { cores: number | null; used: number | null; byJobs: number | null; /** So many of them jobs may have there at most. */ ceiling: number | null };
 /** How many cores jobs may have on the processor, in each of two modes. `by`: `seen` when nobody has said a word, else who has, until `until`. */
-export type Mode = { is: 'full' | 'shared'; by: string; until: string | null; cores: { full: number; shared: number } };
+export type Mode = { is: 'full' | 'shared'; by: string; /** Since when somebody's word holds, and null where nobody has said one. */ since: string | null; until: string | null; cores: { full: number; shared: number } };
 /** Computers that share one processor, and stand still together. What may not be seen comes as a count. Without a word about what holds them `held` is null. */
 export type Group = { name: string | null; held: readonly Held[] | null; limits: readonly string[]; /** Its disk is getting full, so it takes no work from other computers. */ ownJobs: boolean; machines: readonly Machine[]; runs: readonly Job[]; unseen: { jobs: number; machines: number }; /** Null where Engine Room does not say it yet. */ usage: Usage | null; /** Missing or null where nobody knows it. */ mode?: Mode | null };
 /** By whom and since when renting was switched as it is now. */
@@ -30,7 +31,9 @@ export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
 
-export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The English name of the day at whose beginning it ends, where a day and no hour was chosen. */ day?: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string } | { do: 'full-end' | 'shared-end'; group: string };
+/** The word that the card showed as this was asked. Another one that holds now is neither ended nor replaced unseen. */
+export type Saw = { is: string; since: string | null; until: string | null };
+export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The English name of the day at whose beginning it ends, where a day and no hour was chosen. */ day?: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string; saw: Saw } | { do: 'full-end' | 'shared-end'; group: string; saw: Saw };
 export type Act = { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const isModeAct = (act: Act): act is ModeAct => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
@@ -50,12 +53,21 @@ export const isPaused = (held: readonly Held[]) => held.some(({ by, on }) => by 
 /** Whether a person took this one of a group out, alone or with all of it. */
 export const isOut = (held: readonly Held[], name: string | null) => held.some(({ by, on }) => by === PERSON && (on === null || (name !== null && on.includes(name))));
 const named = ({ groups }: Standing, name: string) => groups.filter((one) => one.name === name);
+/** Engine Room is told an hour and a minute, so the end that it says may lack the seconds of the one that was asked for. */
+function isEnd(said: string | null, asked: string): boolean {
+  const cut = said === null ? -1 : between(said, asked);
+  return cut >= 0 && cut < MINUTE;
+}
+export function isSameWord(standing: Standing, { group, saw }: ModeAct): boolean {
+  const mine = named(standing, group);
+  return mine.length > 0 && mine.every(({ mode }) => mode != null && mode.is === saw.is && mode.since === saw.since && mode.until === saw.until);
+}
 /** Whether this answer shows that the act has happened. Renting that nobody speaks of is off. */
 export function isShown(standing: Standing, act: Act): boolean {
   if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause?.on === (act.do === 'pause-all');
   if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
   const mine = named(standing, act.group);
-  if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID : mode.by === NOBODY_SAID));
+  if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID && isEnd(mode.until, act.until) : mode.by === NOBODY_SAID));
   return mine.length > 0 && mine.every(({ held }) => held !== null && (act.do === 'pause' ? isPaused(held) : !held.some(({ by }) => by === PERSON)));
 }
 /** A name that begins like this would be read as an option of the command, and not as a name. */
