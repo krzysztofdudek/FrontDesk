@@ -1,5 +1,5 @@
 import { own } from '../../shared/both/own.js';
-import { aboutOf } from './computers.js';
+import { aboutOf, daysOf } from './computers.js';
 import { deskHour, isAlive } from './step.js';
 import { hoursOf } from './waits.js';
 
@@ -103,6 +103,12 @@ function cardSeen(state, standing, now, { name, held: heldBy, limits, ownJobs, m
   };
 }
 const DAY = 24 * 60 * MINUTE;
+/** The three times, or the days once they were asked for. */
+function choicesOf(state) {
+  const days = daysOf(state);
+  if (state.asksDays && days.length) return { times: [], days, other: false };
+  return { times: Object.entries(hoursOf(state)).filter(([, moment]) => Date.parse(moment) - state.at < DAY).map(([chip]) => chip), days: [], other: days.length > 0 };
+}
 /** How many cores jobs may take here, and what a person can change about it. Null where a word would change nothing. */
 function modeSeen(state, standing, now, name, mode) {
   const [full, shared] = mode ? [Math.round(mode.cores.full), Math.round(mode.cores.shared)] : [0, 0];
@@ -116,7 +122,7 @@ function modeSeen(state, standing, now, name, mode) {
     set, is, to, until: set ? mode.until : null, cores: is === 'full' ? full : shared, then: to === 'full' ? full : shared, group: name,
     offers, off: rests(state) || order?.is === 'under-way' || orderSeen(state, 'everything')?.is === 'under-way',
     /** An hour that Engine Room could not be told is not offered. */
-    choices: offers && !set && state.asksMode === name ? Object.entries(hoursOf(state)).filter(([, moment]) => Date.parse(moment) - state.at < DAY).map(([chip]) => chip) : null,
+    choices: offers && !set && state.asksMode === name ? choicesOf(state) : null,
     order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true },
   };
 }

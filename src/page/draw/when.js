@@ -48,3 +48,9 @@ export function stampOf(moment, now) {
   const days = daysTo(moment, now);
   return days === 0 ? when.todayStamp : days === -1 ? when.yesterdayStamp : dateOf(moment, now);
 }
+/** The same, and a day of the week that is coming is called by its name. */
+export function byDayOf(moment, now) {
+  const days = daysTo(moment, now);
+  return days > 1 && days < 7 ? plain(when.dayAt, { day: formatted('weekday', moment, now), time: hourOf(moment, now) }) : atOf(moment, now);
+}
+export const weekdayName = (moment, now) => formatted('weekday', moment, now);

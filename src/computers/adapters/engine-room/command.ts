@@ -11,7 +11,7 @@ export type Command = { program: string; given: readonly string[] };
 /** Engine Room takes an hour of its own clock, which is that of this computer, and means its next one. */
 const hourOf = (moment: string, zone: string) => { const { hour, minute } = wallOf(moment, zone); return `${hour}:${String(minute).padStart(2, '0')}`; };
 const wordsOf = (act: Act) => { switch (act.do) {
-  case 'full': case 'shared': return [act.do, act.group, '--until', hourOf(act.until, act.zone!)];
+  case 'full': case 'shared': return [act.do, act.group, '--until', act.day ?? hourOf(act.until, act.zone!)];
   case 'full-end': return ['full', act.group, '--end'];
   case 'shared-end': return ['shared', act.group, '--end'];
   case 'pause': return ['out', act.group];

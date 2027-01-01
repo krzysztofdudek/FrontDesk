@@ -165,6 +165,6 @@ for (const [side, make] of [
 test('simulated engine-room: the command gets a mode with the hour of this computer, and a name that reads as an option never', async () => {
   const heard: string[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (_, given) => { heard.push(given.join(' ')); throw new Error('silent'); });
-  for (const act of [TO_FULL, { do: 'shared', group: 'Gable', until: '2027-04-14T01:15:00.000Z', zone: 'Asia/Kathmandu' }, { do: 'full', group: 'Gable', until: '2027-04-14T01:15:00.000Z' }, { do: 'full-end', group: 'Gable' }, { do: 'shared-end', group: 'Gable' }, { do: 'full-end', group: '--all' }] as const) await room.act(act);
-  assert.deepEqual(heard, [`full ${NAME} --until 16:05`, 'shared Gable --until 7:00', 'full Gable --end', 'shared Gable --end'].map((words) => `--quiet ${words}`));
+  for (const act of [TO_FULL, { do: 'shared', group: 'Gable', until: '2027-04-14T01:15:00.000Z', zone: 'Asia/Kathmandu' }, { do: 'full', group: 'Gable', until: '2027-04-14T01:15:00.000Z' }, { do: 'shared', group: 'Gable', until: '2027-04-16T22:00:00.000Z', day: 'saturday', zone: 'UTC' }, { do: 'full-end', group: 'Gable' }, { do: 'shared-end', group: 'Gable' }, { do: 'full-end', group: '--all' }] as const) await room.act(act);
+  assert.deepEqual(heard, [`full ${NAME} --until 16:05`, 'shared Gable --until 7:00', 'shared Gable --until saturday', 'full Gable --end', 'shared Gable --end'].map((words) => `--quiet ${words}`));
 });

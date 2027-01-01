@@ -47,3 +47,8 @@ export function momentAt(moment, zone, days, hour) {
   const once = wanted - (shown(wanted) - wanted);
   return new Date(Math.round((once + (wanted - shown(once))) / MINUTE) * MINUTE).toISOString();
 }
+
+/** The days by their English names, Sunday first, as Engine Room takes them. */
+export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** 1970 began on a Thursday. */
+export const weekdayOf = (moment, zone) => WEEKDAYS[(dayOf(moment, zone) + 4) % 7];

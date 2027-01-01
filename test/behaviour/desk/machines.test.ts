@@ -4,6 +4,7 @@ import type { InventedRoom, Written } from '../../../sim/things/engine-room.ts';
 import { byPerson, computers, today } from '../../../sim/worlds/hanna-computers.ts';
 import { HERE, house } from '../../../sim/worlds/hanna-house.ts';
 import { request } from '../../../sim/house.ts';
+import { momentAt, weekdayOf } from '../../../src/shared/both/hours.js';
 import { NOW } from '../../../sim/worlds/hanna-asks.ts';
 import several from '../../saved/computers/status/Several computers and one rented, of 0.11.0.json' with { type: 'json' };
 import severalLooks from '../../saved/computers/status/Several computers and one rented, of 0.11.0, for one who may not steer.json' with { type: 'json' };
@@ -634,4 +635,15 @@ test('a mode is not sent during a pause of everything, for a silent computer, or
     const said = await says({ do: 'full', group: 'Studio', until: new Date(Date.parse(at.clock.now()) + HOUR).toISOString() });
     assert.deepEqual([became(said), acts()], [[['full', 'Studio', 'turned-down', 'not-offered']], []]);
   }
+});
+test('a day is sent only where it is the beginning of that very day by the clock of the desk, at most seven days ahead', async () => {
+  const { at, acts, later } = await modedRoom();
+  const zone = at.clock.zone();
+  const midnight = (days: number) => momentAt(at.clock.now(), zone, days, 0);
+  const ask = async (until: string, day: string) => became(await later(SOON, { do: 'full', group: 'Studio', until, day }));
+  const [until, day] = [midnight(3), weekdayOf(midnight(3), zone)];
+  for (const [when, name] of [[until, weekdayOf(midnight(4), zone)], [momentAt(at.clock.now(), zone, 3, 1), day], [midnight(9), weekdayOf(midnight(9), zone)]] as const) assert.deepEqual(await ask(when, name), [['full', 'Studio', 'turned-down', 'not-offered']]);
+  assert.deepEqual(acts(), []);
+  assert.deepEqual(await ask(until, day), []);
+  assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, day, zone }]);
 });

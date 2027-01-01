@@ -30,7 +30,7 @@ export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
 
-export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string } | { do: 'full-end' | 'shared-end'; group: string };
+export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The English name of the day at whose beginning it ends, where a day and no hour was chosen. */ day?: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string } | { do: 'full-end' | 'shared-end'; group: string };
 export type Act = { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const isModeAct = (act: Act): act is ModeAct => 'group' in act && act.do !== 'pause' && act.do !== 'resume';

@@ -72,7 +72,7 @@ export function openPage({ device, zone, at, given, homeFirst = false, hadLead =
   let now = Date.parse(at);
   let state = begin({ device, zone, at: now, address: given.address, homeFirst, hadLead } as never) as any;
   const desk = makeAnsweringDesk(given, () => now);
-  const machines = written && makeMachines(written, () => new Date(now).toISOString());
+  const machines = written && makeMachines(written, () => new Date(now).toISOString(), zone);
   /** The way to the computers is slow, or cut. */
   let way: 'open' | 'slow' | 'cut' = 'open';
   const wanted: any[] = [];

@@ -3,8 +3,8 @@ import { acts, away, because, brief, cause, computers, cores, everything, jobs, 
 import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
-import { CHIPS } from './ask.js';
-import { atOf, isMidnight } from './when.js';
+import { question } from '../../words/sentences/question.js';
+import { atOf, byDayOf, isMidnight, weekdayName } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
 const rowOf = (what, n) => ({ key: `computers ${what} ${n}` });
@@ -83,14 +83,23 @@ function barOf({ of, used, jobs: byJobs, other, free, most }) {
   ];
 }
 
+/** Until when, as the choice of putting a question off is made, and a way out. */
+const choiceOf = ({ times, days, other }, then, off, now) => [
+  p('hint', then),
+  div('acts', [
+    times.map((name) => press('mode-until', name, 'chip', [mode[name]], { off })), days.map((moment) => press('mode-day', moment, 'chip', [weekdayName(moment, now)], { off })),
+    other ? press('mode-days', null, 'chip', [mode.another], { off }) : null,
+  ]),
+  button('mode-not-now', null, [question.notNow], 'quiet'),
+];
 function modeOf(one, now) {
   if (!one) return null;
   const { set, is, to, until, cores: may, then, group, offers, off, choices, order } = one;
-  const says = set ? p('small', say(mode[is], { n: may, time: atOf(until, now) })) : null;
+  const says = set ? p('small', say(mode[is], { n: may, time: byDayOf(until, now) })) : null;
   const asks = set
     ? offers ? button(`${is}-end`, group, [mode.end], 'sm', { off }) : null
-    : choices ? [p('hint', say(mode.then, { n: then, now: may })), div('acts', choices.map((name) => press('mode-until', name, 'chip', [CHIPS[name]], { off })))]
-      : offers ? button('mode-ask', group, [to === 'full' ? mode.more : mode.fewer], 'quiet', { off }) : null;
+    : choices ? choiceOf(choices, say(mode.then, { n: then, now: may }), off, now)
+      : offers ? button('mode-ask', group, [to === 'full' ? mode.more : mode.fewer], 'sm', { off }) : null;
   return [says, asks, order ? orderNote(order) : null];
 }
 function card(one, n, now) {

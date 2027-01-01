@@ -277,7 +277,7 @@ const sent = (page: Page) => page.machines!.asked.filter((one) => one.do);
 const modeButtons = (page: Page) => page.buttons().filter(({ act }) => /^(mode-|full|shared)/.test(act ?? '')).map(({ act }) => act);
 test('#computers-mode-more, #computers-mode-fewer: while nobody has said a word one quiet button offers the other mode, and only where the two differ', () => {
   const more = reach('computers-mode-more');
-  assert.equal(more.button('Give jobs more cores').look.includes('quiet'), true);
+  assert.equal(more.button('Give jobs more cores').look.includes('sm'), true);
   says(reach('computers-mode-fewer'), 'Give jobs fewer cores');
   assert.equal(more.lines().filter((line) => line.startsWith('They share one processor')).length, 1);
   for (const change of [moded('shared', 'seen', { cores: { full: 8, shared: 8 } }), moded('shared', 'seen', { cores: { full: null, shared: 8 } }), moded('shared', 'person', { cores: { full: 8, shared: 8 } }), (written: Written) => { written.groups[0]!.mode = null; }]) assert.deepEqual(modeButtons(well(change)), []);
@@ -285,23 +285,52 @@ test('#computers-mode-more, #computers-mode-fewer: while nobody has said a word 
 });
 test('#computers-mode-choice: a touch opens the times of "Not now" with what will change, and nothing is sent before one is chosen', () => {
   const page = reach('computers-mode-choice');
-  says(page, 'Jobs may then take up to 11 cores, now up to 8.', 'In an hour', 'This evening', 'Tomorrow morning');
-  assert.deepEqual(modeButtons(page), ['mode-until', 'mode-until', 'mode-until']);
+  says(page, 'Jobs may then take up to 11 cores, now up to 8.', 'For an hour', 'Until this evening', 'Until tomorrow morning', 'Until another day…', 'Not now');
+  assert.deepEqual(modeButtons(page), ['mode-until', 'mode-until', 'mode-until', 'mode-days', 'mode-not-now']);
   assert.deepEqual(sent(page), []);
   const fewer = well(moded('full'));
   fewer.press('Give jobs fewer cores');
   says(fewer, 'Jobs may then take up to 8 cores, now up to 11.');
-  page.press('In an hour');
+  page.press('For an hour');
   assert.deepEqual(sent(page).map((one) => one.do), ['full']);
   says(page, 'Jobs may take up to 11 cores until 11:42.', 'End it');
+});
+test('#computers-mode-not-now: "Not now" closes the choice, and nothing is sent', () => {
+  const page = reach('computers-mode-not-now');
+  assert.deepEqual([modeButtons(page), sent(page)], [['mode-ask'], []]);
+});
+test('#computers-mode-days, #computers-mode-day: another day is chosen by its name, is sent as that name, and the card says when it begins', () => {
+  const days = reach('computers-mode-days');
+  says(days, 'Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Not now');
+  saysNot(days, 'Wednesday', 'For an hour');
+  const page = reach('computers-mode-day');
+  assert.deepEqual(sent(page).map(({ do: what, day }) => [what, day]), [['full', 'saturday']]);
+  says(page, 'Jobs may take up to 11 cores until Saturday, 0:00.');
+});
+test('a day that begins at another moment for the desk than for the person is not offered', () => {
+  const page = answered(ANSWERS.well, moded('shared'), (before) => { before.machines!.zone = 'UTC'; })(HANNA);
+  page.press('Give jobs more cores');
+  says(page, 'For an hour');
+  saysNot(page, 'Until another day');
+});
+test('the days stand right before and right after midnight', () => {
+  for (const at of ['23:59', '0:01']) {
+    const written = structuredClone(ANSWERS.well) as Written;
+    moded('shared')(written);
+    const page = toComputers(open(HANNA, () => {}, { written, at: clock(at) }));
+    page.press('Give jobs more cores');
+    page.press('Until another day…');
+    assert.equal(page.buttons().filter(({ act }) => act === 'mode-day').length, 5);
+    assert.ok(page.lines().includes('Friday'), `${at}\n${page.lines().join('\n')}`);
+  }
 });
 test('a time more than a day ahead is not offered, for Engine Room takes the next such hour', () => {
   const written = structuredClone(ANSWERS.well) as Written;
   moded('shared')(written);
   const page = toComputers(open(HANNA, () => {}, { written, at: clock('2:00') }));
   page.press('Give jobs more cores');
-  says(page, 'In an hour', 'This evening');
-  saysNot(page, 'Tomorrow morning');
+  says(page, 'For an hour', 'Until this evening');
+  saysNot(page, 'Until tomorrow morning');
 });
 test('#computers-mode-full, #computers-mode-shared: a word by hand says until when, and "End it" ends it; who may only look reads it and has no button', () => {
   const full = reach('computers-mode-full');
@@ -329,7 +358,7 @@ test('a lapsed request for a mode asks again for the same end', () => {
   const page = well(moded('shared'));
   page.machines!.becomes = { became: 'lapsed' };
   page.press('Give jobs more cores');
-  page.press('In an hour');
+  page.press('For an hour');
   says(page, 'Try again');
   page.machines!.becomes = null;
   page.press('Try again');

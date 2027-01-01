@@ -144,7 +144,7 @@ const HINTS = {
   'holds-up': () => [question.aloneDecideNothing, br(), question.wordsHoldUp],
   'goes-as-written': (_hint, kind) => [kind === 'steps' ? question.goesWithoutDone : question.goesAsWritten], 'decides-nothing': () => [question.aloneDecideNothing],
 };
-export const CHIPS = { hour: question.inAnHour, evening: question.thisEvening, morning: question.tomorrowMorning };
+const CHIPS = { hour: question.inAnHour, evening: question.thisEvening, morning: question.tomorrowMorning };
 const moreScreens = (n) => say(question.moreScreens, { n });
 
 function agreeingOf({ read, to, toDiffers, files }, { device, alive, below }) {

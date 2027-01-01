@@ -13,7 +13,7 @@
 - **Check:** `front-desk status` ends with 0.
 
 ### Added
-- The card of a computer offers "Give jobs more cores" or "Give jobs fewer cores" until a time you choose, and "End it" ends it earlier.
+- The card of a computer offers "Give jobs more cores" or "Give jobs fewer cores" for an hour, until this evening, tomorrow morning or a day you choose, and "End it" ends it earlier.
 
 ### Changed
 - "You can change that." stands only for whoever may change something on the page.

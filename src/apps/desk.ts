@@ -419,9 +419,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   }
 
   /** What a person can ask of the computers. Whatever else came only looks. */
-  const modeFor = (mode: 'full' | 'shared', group: unknown, until: unknown): Act | null => isText(group) && isText(until) && isMoment(`${until}`) ? { do: mode, group: `${group}`, until: `${until}` } : null;
-  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown) => Act | null> = {
-    full: (group, _, until) => modeFor('full', group, until), shared: (group, _, until) => modeFor('shared', group, until),
+  const modeFor = (mode: 'full' | 'shared', group: unknown, until: unknown, day: unknown): Act | null => isText(group) && isText(until) && isMoment(`${until}`) && (day === undefined || isText(day)) ? { do: mode, group: `${group}`, until: `${until}`, ...day !== undefined && { day: `${day}` } } : null;
+  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown, day: unknown) => Act | null> = {
+    full: (group, _, until, day) => modeFor('full', group, until, day), shared: (group, _, until, day) => modeFor('shared', group, until, day),
     'full-end': (group) => isText(group) ? { do: 'full-end', group: `${group}` } : null, 'shared-end': (group) => isText(group) ? { do: 'shared-end', group: `${group}` } : null,
     pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
     'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
@@ -796,12 +796,12 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async machines(asked: Asked) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group, since, until } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until) ?? null;
+      const { do: what, group, since, until, day } = handedIn(asked) ?? {};
+      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day) ?? null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);
-      return computersFor(who, machines.now(), now());
+      return computersFor(who, machines.now(), now(), clock.zone());
     },
     /** Whether the page, a file of it or one of its doors is shown to this call. It is asked at the head, before anything is read. */
     opens(call: PageCall) {

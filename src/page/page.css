@@ -217,6 +217,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
   > .note { margin-top: 10px; }
   /* Its words begin where the other words of the card do. */
   > .quiet { margin-left: -11px; }
+  > .hint { margin-inline: 0; }
   /* The last row brings its own space below, and the card has its own. */
   > .jobs:last-child { margin-bottom: -8px; }
 }

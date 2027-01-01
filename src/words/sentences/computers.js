@@ -30,6 +30,7 @@ export const stands = {
 /** How many cores jobs may take on a computer. `n` is the number that the sentence says first. */
 export const mode = {
   more: 'Give jobs more cores', fewer: 'Give jobs fewer cores', end: 'End it',
+  hour: 'For an hour', evening: 'Until this evening', morning: 'Until tomorrow morning', another: 'Until another day…',
   then: { one: 'Jobs may then take up to {n} core, now up to {now}.', many: 'Jobs may then take up to {n} cores, now up to {now}.' },
   full: { one: 'Jobs may take up to {n} core until {time}.', many: 'Jobs may take up to {n} cores until {time}.' },
   shared: { one: 'Jobs may take only {n} core until {time}.', many: 'Jobs may take only {n} cores until {time}.' },
