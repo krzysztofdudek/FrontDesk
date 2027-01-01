@@ -2,7 +2,7 @@
 //   node test/run.mjs                 before every commit: nothing real
 //   node test/run.mjs <test file>…    while you build: these files, a contract on its real side too
 //   node test/run.mjs --all           once for a batch of finished changes: also the real side of every contract, the
-//                                     shipped program, the types, the law over every file, and every state of the prototype
+//                                     shipped program, the types, the law over every file, and the list of all states
 //   … --jobs <n>                      on fewer cores, when others need the machine
 // The tests in a browser alone: npm run test:browser
 import { spawn, spawnSync } from 'node:child_process';
@@ -120,7 +120,7 @@ async function judgedByTheLaw() {
   } finally { rmSync(beside, { recursive: true, force: true }); }
 }
 const LAW = ['check', '--full', '--strict'];
-const judges = all && !only.length ? [judgedByTheLaw(), judged('the types', process.execPath, ['node_modules/typescript/bin/tsc']), judged('the states of the prototype', process.execPath, ['test/states.mjs'])] : [];
+const judges = all && !only.length ? [judgedByTheLaw(), judged('the types', process.execPath, ['node_modules/typescript/bin/tsc']), judged('the list of states', process.execPath, ['test/states.mjs'])] : [];
 
 const began = performance.now();
 const waiting = groups.flatMap(shares).toSorted((a, b) => b.ms - a.ms);

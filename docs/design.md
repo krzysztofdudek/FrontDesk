@@ -4,7 +4,7 @@ Agents work on several projects. Sometimes one needs a person: to choose, to agr
 
 **It is for one person in a private network, and never for the open internet.** Whoever is in that network can open the page, read everything and answer. Nobody logs in, and nothing is signed (part 6).
 
-`prototype.html` shows all this on invented data. A word like `#question` is an address in it: `prototype.html#question/phone/dark` opens one state on one device, in one look.
+A word like `#question` is the name of a state on invented data. The gallery draws it with the views that ship, on each device and in each look: `node test/gallery.mjs <folder> question`. What the device draws itself, and what stands before the page has loaded, is in no gallery, and tests alone hold it: `#calls-notice` `#calls-cannot-read` `#area-notice` `#fault-call` `#not-loaded`
 
 **(not built yet)** marks what is still to come, a whole point or row when it stands first. In the tables bold words are buttons.
 
@@ -57,7 +57,7 @@ The rest is under **More**: Your answers, Messages, Computers, Notifications. `#
 | the gold button | `#F8D794` | `#F2CB79` with the edge `#A67C25` |
 | arrived, waits, broken | `#45D483` `#E6A15C` `#E5675C` | `#1C7443` `#8F520C` `#B0342A` |
 
-Type is Inter. Short labels, commands and digits are JetBrains Mono.
+Type is Inter. Short labels, commands and digits are JetBrains Mono. Every size, colour and distance stands in `src/page/page.css`.
 
 **One gold button on a screen:** what most people will press.
 
@@ -377,8 +377,6 @@ The page begins with the answer: is all well, and if not, why. It comes from Eng
 **Names and times.** A project is called without what stands before its last "/", unless two would then be called the same. Jobs that would read the same are one line: "4 jobs, the oldest 13 min". "4 of about 6 min" stands there until the job has run so long; then only how long it has run. A job that drags says "31 min, longer than usual", in amber.
 
 **Each part stands alone.** When Engine Room does not say something yet, only its words are missing. When it says nothing of all this, the page is a card for each computer, what waits job by job, and renting. `#computers` `#computers-first` `#computers-engine-before` An Engine Room that says only how many cores a processor has and how many are used gets that line and a bar of what is used and what is free. A code without words is told as one. How busy a computer is beside the jobs (`load_percent`) is said nowhere, for people read it as all of its work.
-
-The states without a drawing in `prototype.html` stand in the gallery (`node test/gallery.mjs <folder>`).
 
 With one of two at work the card says "Working", and a silent one is named. `#computers-one-works` When a pause also stops a computer of another area, the card says so first. `#computers-other-area`
 

@@ -9,7 +9,7 @@ import { answeredAt, BROKEN, EARLIER, OVER } from './hanna-behind.ts';
 import { go, open, opening, type Around, type Who } from './hanna-page.ts';
 
 export { MARKS };
-/** Every state of the six screens that docs/prototype.html shows, by its name there, and the moves that lead to it. */
+/** Every state of the page, by the name under which docs/design.md and the gallery know it, and the moves that lead to it. */
 export type State = { who: Who[]; computerOnly?: boolean; reach: (around: Around) => Page };
 
 const hanna = ({ who }: Around) => who === 'hanna';

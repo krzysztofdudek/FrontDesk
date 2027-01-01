@@ -42,7 +42,7 @@ function full(written: Written) {
 /** The same jobs had run as long at that earlier hour. */
 const asAt = (time: string) => (written: Written) => { for (const one of [...written.groups, written.rented].flatMap((of) => of?.runs ?? [])) one.since = one.since && new Date(Date.parse(one.since) - Date.parse(NOW) + Date.parse(clock(time))).toISOString(); };
 
-/** Every state of the computers that the prototype shows. */
+/** The states of the computers. */
 export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => Page }> = Object.fromEntries(Object.entries<(around: Around) => Page>({
   computers: room(),
   'computers-paused': (around) => { const page = room()(around); page.press('Pause both'); return page; },

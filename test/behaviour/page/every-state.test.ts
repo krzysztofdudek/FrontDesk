@@ -5,9 +5,9 @@ import type { Who } from '../../../sim/worlds/hanna-page.ts';
 import { STATES } from '../../../sim/worlds/hanna-states.ts';
 import { next } from '../../../src/page/state/page.js';
 
-/** Every state on a phone and on a computer, for everybody who sees it. */
+/** Every state on every device, for everybody who sees it. */
 const ALL: { at: string; page: Page }[] = Object.entries(STATES).flatMap(([name, { who, computerOnly, reach }]) =>
-  who.flatMap((one: Who) => (computerOnly ? ['computer'] as const : ['phone', 'computer'] as const).map((device: Device) => ({ at: `#${name} for ${one} on a ${device}`, page: reach({ who: one, device }) }))));
+  who.flatMap((one: Who) => (computerOnly ? ['computer'] as const : ['phone', 'tablet', 'computer'] as const).map((device: Device) => ({ at: `#${name} for ${one} on a ${device}`, page: reach({ who: one, device }) }))));
 
 test('every button of every state does something', () => {
   const dead: string[] = [];

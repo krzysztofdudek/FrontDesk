@@ -773,7 +773,7 @@ With a server the address is one name. Another one is a new page for every devic
 
 **What only a real iPhone shows** is one list for one sitting. `sim/main.ts`, given the address of a page, opens an invented world behind the real doors for it, and never ships.
 
-**The gallery** draws every state of `sim/worlds/` with the views that ship, in one browser, whole and in each size and look: `node test/gallery.mjs <folder>`. With `--from <commit>` it draws that commit too, out of its own files, and lays the pairs side by side, those that differ first. Look at a new look there, never in a mock-up. A state named `sketch …` shows what the program cannot do yet, and moves replace it before it ships. `test/glass.mjs` puts the page on the glass, for the gallery and for `test/pictures.mjs`, which lays it beside the prototype.
+**The gallery** draws every state of `sim/worlds/` with the views that ship, in one browser, whole and in each size and look: `node test/gallery.mjs <folder>`. With `--from <commit>` it draws that commit too, out of its own files, and lays the pairs side by side, those that differ first. Look at a new look there, never in a mock-up. A state named `sketch …` shows what the program cannot do yet, and moves replace it before it ships. `test/glass.mjs` puts the page on the glass for it. `node test/states.mjs` lists every state with the test in which it runs, and a run of everything asks it.
 
 **Every contract** (`test/contracts/`) runs on the invented and on the real side, or on saved examples of a program that cannot be started.
 

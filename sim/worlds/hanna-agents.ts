@@ -6,7 +6,7 @@ import { open, type Around } from './hanna-page.ts';
 /** The same words of an agent in the talk and beside an answer. */
 export const MARKS = '## Where it stands\n\nThe form is **finished**, as in [the plan](https://plan.example/returns).\nTwo things wait for you:\n\n- how long a customer can send things back\n- the text messages at the provider\n\n| Carrier | Price per parcel |\n|---|---|\n| North | 4.20 |\n| South | 3.90 |\n\n```\nnpm test\n```';
 
-/** The agents of docs/prototype.html, by the short names that it gives them. The area of Halden has no row. */
+/** The agents of the invented world, by short names. The area of Halden has no row. */
 const THREADS = {
   returns: ['Attic', 'Returns portal • Lead', 'Shop', true, clock('10:21')],
   rates: ['Studio', 'Carrier rates • Lead', 'Shop', true, clock('9:05')],

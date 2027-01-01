@@ -1,7 +1,7 @@
 import type { Answer, Given, Item } from '../things/given.ts';
 import { ask, clock, option, type Project } from './hanna-asks.ts';
 
-/** What Hanna has behind her: the answers she gave earlier, and what was broken. As docs/prototype.html has them. */
+/** What Hanna has behind her: the answers she gave earlier, and what was broken. */
 
 /** An answer that was given earlier, and what its computer has said of it since. */
 export const answeredAt = (question: Item, at: string, more: Partial<Answer>): Answer =>

@@ -34,7 +34,7 @@ export function ask(project: Project, item: string, kind: Kind, { since, for: pe
 }
 const step = (text: string, more: { open?: string; copy?: string } = {}) => ({ text, open: null, copy: null, ...more });
 
-/** The questions of docs/prototype.html, with the numbers that the desk has given them. The next one that somebody asks is 141. */
+/** The questions of the invented world, with the numbers that the desk has given them. The next one that somebody asks is 141. */
 export const ASKS = {
   returns: () => ask('returns', '121', 'decision', { since: clock('10:12'), weight: 3, stands: 'The returns form waits for this.', text: 'How long can a customer send things back?', context: 'The form tells a customer how many days are left. The contract with the warehouse allows up to 60.',
     details: '### Where the number is used\n\nIn the form, in the mail after the purchase and on the label.\n\n### What the law says\n\nAt least 14 days from the day the parcel came.',

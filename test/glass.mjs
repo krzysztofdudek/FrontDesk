@@ -1,12 +1,12 @@
 // The page on a real glass: the views, the words and the styles of one copy of this repository in a browser, with a state handed in and nothing behind it.
-// test/pictures.mjs and test/gallery.mjs draw with it.
+// test/gallery.mjs draws with it.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const HERE = fileURLToPath(new URL('../', import.meta.url));
 /** What is left of the glass below the bar of the phone or of the browser. */
-export const SIZES = { phone: { width: 393, height: 798, bar: 54, bottom: 26 }, tablet: { width: 820, height: 1154, bar: 26, bottom: 0 }, computer: { width: 1440, height: 858, bar: 42, bottom: 0 } };
+export const SIZES = { phone: { width: 393, height: 798, bottom: 26 }, tablet: { width: 820, height: 1154, bottom: 0 }, computer: { width: 1440, height: 858, bottom: 0 } };
 export const scaleOf = (device) => device === 'phone' ? 2 : 1;
 /** A page that goes on measuring itself longer than this never comes to rest. */
 const ROUNDS = 12;
@@ -47,9 +47,9 @@ export async function pictureIn(page) {
 }
 
 /** What moves is brought to its end first. */
-export const rests = (page) => page.evaluate(async () => { await document.fonts.ready; for (const one of document.getAnimations()) if (one.effect.getComputedTiming().iterations === 1) one.finish(); else one.cancel(); await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); });
+const rests = (page) => page.evaluate(async () => { await document.fonts.ready; for (const one of document.getAnimations()) if (one.effect.getComputedTiming().iterations === 1) one.finish(); else one.cancel(); await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); });
 
-export async function opened(browser, root, more, look, { width, height, bottom }, address, scale) {
+async function opened(browser, root, more, look, { width, height, bottom }, address, scale) {
   const served = servedFrom(root, more);
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: look, reducedMotion: 'reduce', deviceScaleFactor: scale });
   const page = await context.newPage();
