@@ -42,11 +42,12 @@ export const first = {
   holds: 'Jobs of {project} go first until {time}.', holdsNameless: 'Jobs of a project without a name here go first until {time}.',
 };
 export const avoid = {
-  until: 'Jobs of {project} keep off until {time}', untilOn: 'Jobs of {project} keep off {computer} until {time}', nameless: 'Jobs of a project without a name here keep off until {time}', namelessOn: 'Jobs of a project without a name here keep off {computer} until {time}',
+  until: 'Jobs of {project} keep off this computer until {time}', untilOn: 'Jobs of {project} keep off {computer} until {time}', nameless: 'Jobs of a project without a name here keep off this computer until {time}', namelessOn: 'Jobs of a project without a name here keep off {computer} until {time}',
+  finishes: 'What runs here finishes.',
   more: { one: 'And 1 more project keeps off a computer.', many: 'And {n} more projects keep off a computer.' },
 };
 export const parts = {
-  done: { one: '{done} of {n} part done', many: '{done} of {n} parts done' }, failed: '{n} failed', run: { one: '1 runs now', many: '{n} run now' }, wait: { one: '1 waits', many: '{n} wait' },
+  done: { one: '{done} of {n} part done', many: '{done} of {n} parts done' }, failed: '{n} failed', none: '{n} gave no result', run: { one: '1 runs now', many: '{n} run now' }, wait: { one: '1 waits', many: '{n} wait' },
   also: 'Parts also run on {computers}.',
 };
 /** How many cores are in use. The last three stand beside their piece of the bar. */
@@ -150,6 +151,7 @@ export const cause = {
     'rented-in-vain': 'the second one rented for this job, and it could not run it either', 'over-the-limit': 'renting it for this job would cost more than the limit allows',
   },
   ownJobs: 'takes only its own work, for its disk is getting full', single: 'does one job at a time', landings: 'takes only the last check of finished work',
+  keptOff: 'the project keeps off it for now', keptOffUntil: 'the project keeps off it until {time}',
   lacksSome: 'a program is missing or too old', system: 'the wrong system', notMac: 'not a Mac', noLinux: 'no Linux', other: 'another reason', one: '{computer}: {cause}.', more: 'And {n} more.',
 };
 export const rented = {

@@ -25,15 +25,15 @@ function tookOf({ starts, minutes, of, late, n }) {
 /** How far a job in parts is, each part of the sentence only where it says something. */
 function partsLines(one) {
   if (!one) return null;
-  const { of, done, red, waits, running, elsewhere } = one;
-  const said = [say(partWords.done, { done, n: of }), red > 0 ? say(partWords.failed, { n: red }) : null, running > 0 ? say(partWords.run, { n: running }) : waits > 0 ? say(partWords.wait, { n: waits }) : null].filter(Boolean);
+  const { of, done, red, didNotRun, waits, running, elsewhere } = one;
+  const said = [say(partWords.done, { done, n: of }), red > 0 ? say(partWords.failed, { n: red }) : null, didNotRun > 0 ? say(partWords.none, { n: didNotRun }) : null, running > 0 ? say(partWords.run, { n: running }) : waits > 0 ? say(partWords.wait, { n: waits }) : null].filter(Boolean);
   return [el('small', '', [said.flatMap((part, n) => n === 0 ? part : [', ', part].flat()), '.']), elsewhere.length ? el('small', '', say(partWords.also, { computers: inLine(elsewhere) })) : null];
 }
 function jobLine(one, isOneOfMany) {
   const { project, title, on, odd } = one;
   const took = tookOf(one);
   const where = isOneOfMany && on !== null ? say(jobs.on, { computer: on }) : null;
-  return el('li', '', [titleOf({ project, title }), took || where ? el('small', '', [where, took]) : null, odd === null ? null : el('small', '', say(computers.noWords, { code: odd })), partsLines(one.parts)]);
+  return el('li', '', [titleOf({ project, title }), took || where ? el('small', 'when', [where, took]) : null, odd === null ? null : el('small', '', say(computers.noWords, { code: odd })), partsLines(one.parts)]);
 }
 const titleOf = ({ project, title }) => project !== null && title !== null ? say(jobs.named, { project, title }) : [project ?? title];
 const jobList = ({ runs, unseen }, isOneOfMany, look = 'jobs') => runs.length || unseen ? el('ul', look, [runs.map((one) => jobLine(one, isOneOfMany)), more(unseen)]) : null;
@@ -109,12 +109,12 @@ function modeOf(one, now) {
       : offers ? button('mode-ask', group, [to === 'full' ? mode.more : mode.fewer], 'sm', { off }) : null;
   return [says, asks, order ? orderNote(order) : null];
 }
-function keptLines({ project, on, until, why: says, value, off, order }, now) {
+function keptLines({ project, on, until, why: says, runs, value, off, order }, now) {
   const time = byDayOf(until, now);
   const line = project === null
     ? say(on === null ? avoid.nameless : avoid.namelessOn, { time, computer: on })
     : say(on === null ? avoid.until : avoid.untilOn, { project, time, computer: on });
-  return [p('small', [line, says === null ? '.' : [': ', say(stands.why, { why: says })]].flat(2)), value === null ? null : button('avoid-end', value, [firstWords.end], 'sm kept', { off }), order ? orderNote(order) : null];
+  return [p('small', spaced([[line, says === null ? [] : [': ', say(stands.why, { why: says })], '.'].flat(2), runs ? [avoid.finishes] : null])), value === null ? null : button('avoid-end', value, [firstWords.end], 'sm kept', { off }), order ? orderNote(order) : null];
 }
 function card(one, n, now) {
   const { names, is, cores: count, act, order, shares, limits: codes, ownJobs } = one;
@@ -165,16 +165,16 @@ function wholePanel(one, at, now) {
 }
 
 const CAUSES = new Map([...Object.entries(cause.passes), ...Object.entries(cause.stays), ['only-own-jobs', cause.ownJobs], ['one-at-a-time', cause.single], ['only-landings', cause.landings]]);
-function causeOf({ why: code, on, program, system }) {
-  const says = code === 'system' ? system === 'macos' ? cause.notMac : cause.noLinux : code === 'lacks' && program === null ? cause.other : CAUSES.get(code) ?? cause.other;
+function causeOf({ why: code, on, program, system, until = null }, now) {
+  const ends = until !== null && Date.parse(until) > new Date(now.at).getTime() ? byDayOf(until, now) : null;
+  const says = code === 'kept-off' ? ends === null ? cause.keptOff : plain(cause.keptOffUntil, { time: ends }) : code === 'system' ? system === 'macos' ? cause.notMac : cause.noLinux : code === 'lacks' && program === null ? cause.other : CAUSES.get(code) ?? cause.other;
   return say(cause.one, { computer: nameOf(on), cause: plain(says, { program }) });
 }
 /** These may name the one computer they are about: without its name, and with it. */
 const ABOUT_ONE = { 'one-computer-only': [jobs.justOne, jobs.certain], 'no-free-memory': [jobs.memory, jobs.memoryOn] };
 const keptOffLine = ({ on, until, because: why }, now) => say(still.keptOffUntil, { computer: on, time: byDayOf(until, now), why });
-function whyOf({ why: code, on, keptOff }, now) {
+function whyOf({ why: code, on }) {
   if (code === null) return null;
-  if (code === 'kept-off') return keptOff ? keptOffLine(keptOff, now) : on === null ? [still.keptOff] : say(still.keptOffOn, { computer: on });
   const [nameless, named] = own(ABOUT_ONE, code) ?? [];
   return !nameless ? [wordsOf(why, code)].flat() : on === null ? [nameless] : say(named, { computer: on });
 }
@@ -186,10 +186,10 @@ function notRentedOf({ neverRented: never = null, notRented: code }) {
 }
 function waitingRow(one, key, now) {
   const { since, ahead, causes, room: missing, startsAbout } = one;
-  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one, now), missing && roomOf(missing), notRentedOf(one)]);
+  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
   return div('row', [div('gr', [
     b(titleOf(one)), small.length ? el('small', '', small) : null,
-    causes ? el('small', '', spaced([...causes.first.map(causeOf), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
+    causes ? el('small', '', spaced([...causes.first.map((one) => causeOf(one, now)), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
     startsAbout ? el('small', '', say(jobs.startsAbout, { time: atOf(startsAbout, now) })) : null, partsLines(one.parts),
   ])], { key });
 }
@@ -326,11 +326,11 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, avoidsHidden }, now) {
+export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, keptAway, avoidsHidden }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
     standing ? stillBlock({ first, still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
-    cards.length || quiet.length || unseen || avoidsHidden ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null, avoidsHidden > 0 ? p('small', say(avoid.more, { n: avoidsHidden })) : null])], { key: 'cards' }) : null,
+    cards.length || quiet.length || unseen || keptAway.length || avoidsHidden ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null, keptAway.map((one) => div('kept-away', keptLines(one, now))), avoidsHidden > 0 ? p('small', say(avoid.more, { n: avoidsHidden })) : null])], { key: 'cards' }) : null,
     standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
     rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,
   ];

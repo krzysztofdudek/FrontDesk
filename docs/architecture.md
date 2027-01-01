@@ -158,7 +158,7 @@ It holds no text and no rule. One script calls `front-desk hook <moment> <progra
 | a helper, or a thread that another agent started, begins | ask whoever started you |
 | a turn ends | when a lead's turn that nobody typed ends with a question to the person: ask it on the page. Once for each turn. A talk that the person began stays in the chat |
 
-After seven seconds the script lets go, before the ten that each program gives a hook. Without the command or `computer.json` there is silence. A command that says nothing in that time is told in one sentence, which says to type `front-desk status` and to ask on the page when it ends with 0. A broken hook lets the turn end.
+After seven seconds the script lets go, before the ten that each program gives a hook, and ends the command with all that it started: the command runs as a process group of its own and says its number first, which Bash 3.2 can do. A command that answered is not touched. Without the command or `computer.json` there is silence. A command that says nothing in that time is told in one sentence, which says to type `front-desk status` and to ask on the page when it ends with 0. A broken hook lets the turn end.
 
 Its skill `front-desk` says how to write a question that can be answered on a phone. Claude Code, Codex and Copilot come first, then Cursor and Antigravity (not built yet).
 

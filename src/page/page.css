@@ -229,7 +229,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .bar { display: flex; gap: 2px; i { flex: var(--n) 1 0; min-width: 4px; height: 12px; } }
 .machine > .bar { margin-top: 10px; }
 .machine > .parts { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 6px; font-size: 12px; span { display: inline-flex; align-items: center; gap: 4px; } i { width: 10px; height: 10px; } }
-.jobs.lines li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); column-gap: 12px; align-items: baseline; small { text-align: right; line-height: inherit; } small + small, &.nameless small { grid-column: 1 / -1; text-align: left; } }
+/* The time stands at the right of its title, and under it where the two do not fit on one line. */
+.jobs.lines li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 12px; small { flex-basis: 100%; } small.when { flex-basis: auto; line-height: inherit; } }
 .overall {
   .says { display: flex; align-items: flex-start; gap: 10px; .gr { flex: 1; } b { display: block; font-size: 17px; font-weight: 650; line-height: 1.35; } p { margin-top: 4px; } .sg { height: 23px; } }
   .does { display: flex; align-items: center; gap: 12px; .btn { flex: none; } p { flex: 1; } }
@@ -237,7 +238,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 }
 .beside > * + * { margin-top: 18px; }
 .queue .row .gr { > .btn { margin-top: 8px; } > .quiet { margin-left: -11px; } > .hint { margin-inline: 0; } }
-.machine > .btn.kept { margin-top: 6px; }
+.machine > .btn.kept, .kept-away > .btn { margin-top: 6px; }
 .queue > .each { min-height: 48px; color: var(--gray); font-size: 14px; &.open .ic { transform: rotate(180deg); } }
 
 /* The question and the list */

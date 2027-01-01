@@ -14,11 +14,12 @@
 
 ### Added
 - "I am waiting for this" on each group of a project in "What waits": its jobs go first for two hours, until this evening or until tomorrow morning. "End it" ends that.
-- The card of a computer says which project keeps off it, until when and why, and "End it" lets it back. A group that waits for this reason says the same.
-- A job that is cut into parts says how many are done, how many failed, how many run, and on which other computers.
+- The card of a computer says which project keeps off it, until when and why, and "End it" lets it back. A group and a job that wait for this reason say it too.
+- A job that is cut into parts says how many are done, how many failed or gave no result, how many run, and on which other computers.
 
 ### Fixed
-- On a busy computer a session could start without the text of Front Desk, because the command got two seconds to answer. It gets seven now.
+- On a busy computer a session could start without the text of Front Desk, because the command got two seconds to answer. It gets seven now, and a command that does not answer in that time is ended.
+- A long title of a job was squeezed beside its time. The time now goes under it.
 
 ## 0.1.25 (2027-01-01)
 

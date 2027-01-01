@@ -2,7 +2,7 @@ import { between, MINUTE } from '../../shared/domain/moment.ts';
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
 export type Machine = { name: string | null; state: string | null; since: string | null; /** Its settings give jobs no cores there until then, or without a set end. */ noCores?: { until: string | null } };
 /** A job that was cut into parts. `running` names the computer of each part that runs, and null where it may not be named. */
-export type Shares = { of: number; done: number; red: number; waits: number; running: readonly (string | null)[] };
+export type Shares = { of: number; done: number; red: number; /** So many of the done ones ended without a result. */ didNotRun: number; waits: number; running: readonly (string | null)[] };
 export type Job = { shares?: Shares; project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
 export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null; /** With `kept-off`: until when, and why. */ until?: string | null; because?: string | null };

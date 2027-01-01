@@ -113,7 +113,8 @@ test('it reads the mode of a computer only when it is whole, and an older queue 
 test('it reads which project goes first, which keeps off a computer and how far a job in parts is, and an older queue says none of it', () => {
   const { first: goes, avoids, avoidsHidden, groups, waiting } = standingOf(JSON.stringify(byHand));
   assert.deepEqual([goes, avoids, avoidsHidden], [{ project: 'brook/harbour', since: '2027-04-14T08:12:00.000Z', until: '2027-04-14T16:00:00.000Z' }, [{ project: 'brook/harbour', since: '2027-04-14T08:12:00.000Z', until: '2027-04-15T06:00:00.000Z', on: 'Anvil', why: 'harbour release' }], 0]);
-  assert.deepEqual(groups[0]?.runs[0]?.shares, { of: 8, done: 3, red: 1, waits: 3, running: ['Anvil', null] });
+  assert.deepEqual(groups[0]?.runs[0]?.shares, { of: 8, done: 3, red: 1, didNotRun: 0, waits: 3, running: ['Anvil', null] });
+  assert.equal(waiting[0]?.why, 'nobody-takes-work');
   assert.deepEqual(waiting[0]?.reasons, [{ on: 'Anvil', why: 'kept-off', program: null, needs: null, free: null, until: '2027-04-15T06:00:00.000Z', because: 'harbour release' }]);
   const older = standingOf(JSON.stringify(minute));
   assert.deepEqual(['first' in older, 'avoids' in older, 'avoidsHidden' in older, older.groups[0]?.runs[0]?.shares], [false, false, false, undefined]);
@@ -124,5 +125,6 @@ test('no project goes first only when Engine Room says null, and a word or a par
   for (const said of [7, 'brook/harbour', { project: 'x' }, { project: 'x', until: 'later' }]) assert.equal('first' in read((one) => { one.first = said; }), false, JSON.stringify(said));
   assert.equal(read((one) => { one.first.project = null; }).first?.project, null);
   assert.deepEqual(read((one) => { one.avoids[0].until = null; }).avoids, []);
+  for (const [said, counted] of [[2, 2], [undefined, 0]]) assert.equal(read((one) => { one.groups[0].runs[0].shares.did_not_run = said; }).groups[0]?.runs[0]?.shares?.didNotRun, counted);
   for (const change of [(its: any) => { its.of = 0; }, (its: any) => { delete its.red; }, (its: any) => { its.running = 2; }]) assert.equal(read((one) => { change(one.groups[0].runs[0].shares); }).groups[0]?.runs[0]?.shares, undefined);
 });

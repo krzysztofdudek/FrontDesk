@@ -71,9 +71,10 @@ const held = (written: Written) => {
   keeps(written);
   const on = written.avoids![0]!.on;
   written.standing = [stands('brook/harbour', 2, 'kept-off', { on })];
-  written.waiting = [0, 1].map((ahead) => ({ project: 'brook/harbour', title: 'all tests', since: clock('9:20'), system: 'any', why: 'kept-off', on: null, ahead, not_rented: null, starts_about: null, reasons: [{ on, why: 'kept-off', program: null, until: clock('6:00', 1), because: 'harbour release' }] }));
+  written.waiting = [0, 1].map((ahead) => ({ project: 'brook/harbour', title: 'all tests', since: clock('9:20'), system: 'any', why: 'nobody-takes-work', on: null, ahead, not_rented: null, starts_about: null, reasons: [{ on, why: 'kept-off', program: null, needs_cores: null, free_cores: null, until: clock('6:00', 1), because: 'harbour release' }] }));
 };
-const inParts = (of: number, done: number, red: number, waits: number, ...on: (string | null)[]) => ({ of, done, red, did_not_run: 0, waits, running: on.map((its, n) => ({ share: done + n + 1, on: its, cores: 2, since: clock('10:00'), run: `r${n}` })) });
+/** As Engine Room counts them: the done ones hold the failed ones and those without a result, and done, running and waiting are all. */
+const inParts = (of: number, done: number, red: number, noResult: number, ...on: (string | null)[]) => ({ of, done, red, did_not_run: noResult, waits: of - done - on.length, running: on.map((its, n) => ({ share: done + n + 1, on: its, cores: 2, since: clock('10:00'), run: `r${n}` })) });
 const shared = (parts: Record<string, unknown>) => (written: Written) => { written.groups[0]!.runs[0]!.shares = parts; };
 const asksFirst = (change: (written: Written) => void, ...presses: string[]) => (around: Around): Page => { const page = answered(ANSWERS.slow, change)(around); for (const one of presses) page.press(one); return page; };
 const refusedFirst = (around: Around): Page => { const page = asksFirst(words())(around); page.machines!.becomes = { became: 'turned-down', code: 'may-not-steer' }; page.press('I am waiting for this'); page.press('For two hours'); return page; };
@@ -143,8 +144,11 @@ export const ANEW: Record<string, { who: Who[]; reach: (around: Around) => Page 
   'computers-first-refused': refusedFirst,
   'computers-kept-off': answered(well, words(null, (written) => { keeps(written); written.avoids_hidden = 1; })),
   'computers-kept-off-group': answered(slow, words(null, held)),
-  'computers-shares': answered(well, shared(inParts(8, 3, 0, 3, 'Anvil', 'Anvil'))),
-  'computers-shares-failed': answered(well, shared(inParts(8, 3, 1, 4))),
-  'computers-shares-elsewhere': answered(well, shared(inParts(8, 3, 1, 1, 'Anvil', 'Heron', 'Mill'))),
-  'computers-first-much': answered(slow, (written) => { much(written); words(LONG, (one) => { one.avoids = [{ ...word(LONG, clock('6:00', 1)), on: 'The computer under the stairs', why: 'the yearly comparison of all pictures has to be finished first' }]; one.avoids_hidden = 3; one.groups.find(({ name }) => name === 'The computer under the stairs')!.runs.at(-1)!.shares = inParts(24, 11, 2, 9, 'Its guest', 'Anvil', 'Heron'); })(written); }),
+  'computers-shares-no-result': answered(well, shared(inParts(8, 8, 1, 1))),
+  'computers-kept-away': answered(well, words(null, (written) => { written.avoids = [{ ...word('brook/harbour', clock('6:00', 1)), on: 'Attic', why: 'harbour release' }]; })),
+  'computers-kept-off-jobs': (around) => { const page = answered(slow, words(null, held))(around); page.press('one-by-one'); return page; },
+  'computers-shares': answered(well, shared(inParts(8, 3, 0, 0, 'Anvil', 'Anvil'))),
+  'computers-shares-failed': answered(well, shared(inParts(8, 3, 1, 0))),
+  'computers-shares-elsewhere': answered(well, shared(inParts(8, 4, 1, 0, 'Anvil', 'Heron', 'Mill'))),
+  'computers-first-much': answered(slow, (written) => { much(written); words(LONG, (one) => { one.avoids = [{ ...word(LONG, clock('6:00', 1)), on: 'The computer under the stairs', why: 'the yearly comparison of all pictures has to be finished first' }]; one.avoids_hidden = 3; one.groups.find(({ name }) => name === 'The computer under the stairs')!.runs.at(-1)!.shares = inParts(24, 11, 2, 0, 'Its guest', 'Anvil', 'Heron'); })(written); }),
 }).map(([name, reach]) => [name, { who: HANNA, reach }]));

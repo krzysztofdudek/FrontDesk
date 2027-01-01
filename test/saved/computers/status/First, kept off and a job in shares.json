@@ -142,8 +142,8 @@
       "project": "brook/harbour",
       "title": "Timetable import",
       "since": "2027-04-14T12:08:00Z",
-      "why": "kept-off",
-      "on": "Anvil",
+      "why": "nobody-takes-work",
+      "on": null,
       "ahead": 0,
       "not_rented": null,
       "starts_about": null,
@@ -152,6 +152,8 @@
           "on": "Anvil",
           "why": "kept-off",
           "program": null,
+          "needs_cores": null,
+          "free_cores": null,
           "until": "2027-04-15T06:00:00Z",
           "because": "harbour release"
         }

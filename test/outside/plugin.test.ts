@@ -37,5 +37,8 @@ test('a command that gives the hook nothing tells the agent to look before it as
   const script = await rootText('plugin/hooks/front-desk.sh');
   assert.ok(script.includes("text='This computer has a page for questions to the owner, Front Desk, but its command front-desk did not answer in time. Before you ask the owner anything, type front-desk status: when it ends with 0, ask on the page, else ask in the chat.'"));
   assert.match(script, /read -r -t 7 answer/);
+  /** What it lets go it ends, as a whole process group. Running it costs a program of the tests, so this reads the words. */
+  assert.match(script, /set -m; sh -c 'echo "\$\$"; exec "\$0" "\$@"' "\$program" hook/);
+  assert.match(script, /kill -KILL -- "-\$pid"/);
   for (const host of hosts) for (const [, seconds] of (await rootText(`plugin/${HOSTS[host]}`)).matchAll(/"timeout(?:Sec)?": (\d+)/g)) assert.ok(Number(seconds) > 7, host);
 });

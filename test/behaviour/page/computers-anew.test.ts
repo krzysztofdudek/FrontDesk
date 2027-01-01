@@ -452,24 +452,41 @@ test('a lapsed request to go first asks again for the same end', () => {
 });
 test('#computers-kept-off: the card says until when and why a project keeps off, and "End it" lets it back', () => {
   const page = reach('computers-kept-off');
-  says(page, 'Jobs of harbour keep off until tomorrow, 6:00: “harbour release”', 'And 1 more project keeps off a computer.');
+  says(page, 'Jobs of harbour keep off this computer until tomorrow, 6:00: “harbour release”. What runs here finishes.', 'And 1 more project keeps off a computer.');
   page.press('End it');
   assert.deepEqual(pressed(page), [['avoid-end', 'Anvil', 'brook/harbour']]);
-  saysNot(page, 'keep off until');
+  saysNot(page, 'keep off this computer');
   const nameless = answered(ANSWERS.well, words(null, (written) => { written.avoids = [{ project: null, by: 'person', typed_on: null, since: written.at, until: clock('18:00'), on: 'Anvil', why: 'lunch' }]; }))(HANNA);
-  says(nameless, 'Jobs of a project without a name here keep off until 18:00: “lunch”');
+  says(nameless, 'Jobs of a project without a name here keep off this computer until 18:00: “lunch”.');
   assert.deepEqual(nameless.buttons().filter(({ act }) => act === 'avoid-end'), []);
 });
 test('#computers-kept-off-group: a group that a project keeps off says until when and why, job by job too', () => {
   const page = reach('computers-kept-off-group');
   assert.ok(page.says('The project keeps off Anvil until tomorrow, 6:00: “harbour release”.'));
   page.press('one-by-one');
-  assert.equal(page.lines().filter((line) => line.includes('The project keeps off Anvil until')).length, 3);
+  assert.equal(page.lines().filter((line) => line.includes('Anvil: the project keeps off it until tomorrow, 6:00.')).length, 2);
+  const endless = answered(ANSWERS.slow, words(null, (written) => { written.waiting = [{ project: 'brook/harbour', title: 'all tests', since: written.at, system: 'any', why: 'nobody-takes-work', on: null, ahead: 0, not_rented: null, starts_about: null, reasons: [{ on: 'Anvil', why: 'kept-off', program: null }] }]; written.standing = []; }))(HANNA);
+  endless.press('one-by-one');
+  assert.ok(endless.lines().some((line) => line.includes('Anvil: the project keeps off it for now.')));
+});
+test('a card of several computers names the one that a project keeps off, and says that what runs there finishes only while it does', () => {
+  const page = answered(ANSWERS.well, words(null, (written) => { Object.assign(written.groups[0]!, { computers: [{ name: 'Anvil', state: 'works', since: null }, { name: 'Weir', state: 'works', since: null }], runs: [] }); written.avoids = [{ project: 'brook/harbour', by: 'person', typed_on: null, since: written.at, until: clock('18:00'), on: 'Weir', why: 'lunch' }]; }))(HANNA);
+  says(page, 'Jobs of harbour keep off Weir until 18:00: “lunch”.');
+  saysNot(page, 'What runs here finishes.');
+});
+test('#computers-kept-away: a word on a computer that no card stands for is a line under the computers, and "End it" ends it', () => {
+  const page = reach('computers-kept-away');
+  says(page, 'Jobs of harbour keep off Attic until tomorrow, 6:00: “harbour release”.');
+  saysNot(page, 'What runs here finishes.');
+  page.press('End it');
+  assert.deepEqual(pressed(page), [['avoid-end', 'Attic', 'brook/harbour']]);
+  saysNot(page, 'keep off Attic');
 });
 test('#computers-shares, #computers-shares-failed, #computers-shares-elsewhere: a job in parts says how far it is and where else it runs', () => {
   says(reach('computers-shares'), '3 of 8 parts done, 2 run now.');
   saysNot(reach('computers-shares'), 'Parts also run', 'failed');
-  says(reach('computers-shares-failed'), '3 of 8 parts done, 1 failed, 4 wait.');
-  says(reach('computers-shares-elsewhere'), '3 of 8 parts done, 1 failed, 3 run now.', 'Parts also run on Heron and Mill.');
+  says(reach('computers-shares-failed'), '3 of 8 parts done, 1 failed, 5 wait.');
+  says(reach('computers-shares-no-result'), '8 of 8 parts done, 1 failed, 1 gave no result.');
+  says(reach('computers-shares-elsewhere'), '4 of 8 parts done, 1 failed, 3 run now.', 'Parts also run on Heron and Mill.');
   assert.equal(reach('computers-first-much').says('11 of 24 parts done, 2 failed, 3 run now.'), true);
 });

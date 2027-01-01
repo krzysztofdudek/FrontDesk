@@ -27,7 +27,7 @@ function shares(one: unknown): Shares | null {
   if (!anObject(one)) return null;
   const said = one as Said;
   const [of, done, red, waits] = [count(said['of']), count(said['done']), count(said['red']), count(said['waits'])];
-  return of === null || of === 0 || done === null || red === null || waits === null || !Array.isArray(said['running']) ? null : { of, done, red, waits, running: said['running'].filter(anObject).map((its) => text((its as Said)['on'])) };
+  return of === null || of === 0 || done === null || red === null || waits === null || !Array.isArray(said['running']) ? null : { of, done, red, didNotRun: count(said['did_not_run']) ?? 0, waits, running: said['running'].filter(anObject).map((its) => text((its as Said)['on'])) };
 }
 const inParts = (one: Said) => { const its = shares(one['shares']); return its ? { shares: its } : {}; };
 const jobs = all((one): Job => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), ...'expected_seconds' in one && { expected: number(one['expected_seconds']) }, state: text(one['state']) }));

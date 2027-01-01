@@ -45,8 +45,8 @@ function together(runs, isOneOfMany) {
 /** How far a job in parts is, and on which other computers than its card parts of it run. */
 function partsOfJob(shares, here) {
   if (!shares) return null;
-  const { of, done, red, waits, running } = shares;
-  return { of, done, red, waits, running: running.length, elsewhere: [...new Set(running.filter((on) => on !== null && !here.includes(on)))] };
+  const { of, done, red, didNotRun, waits, running } = shares;
+  return { of, done, red, didNotRun, waits, running: running.length, elsewhere: [...new Set(running.filter((on) => on !== null && !here.includes(on)))] };
 }
 /** Jobs with the minutes that they had run at the hour of the answer. One without any name is only counted. */
 function jobsSeen(all, at, unseen, isOneOfMany = false, here = []) {
@@ -106,7 +106,7 @@ function cardSeen(state, standing, now, { name, held: heldBy, limits, ownJobs, m
     names: machines.length ? machines.map((one) => one.name) : [name], ...stands, paused, holds: (held ?? []).filter((one) => !isPerson(one) && isWhole(one)), parts, isFull, isUnsaid, isAllPaused, isSteered: standing.maySteer === true, cores: coresSeen(usage, noJobs.isAll, runs.length + unseen.jobs > 0), mode: isAway ? null : modeSeen(state, standing, now, name, mode), noJobs: noJobs.lines, limits, ownJobs: ownJobs === true, shares: machines.length, others: unseen.machines,
     /** Without an exact yes nobody may steer. */
     act: standing.maySteer === true && !isAllPaused && name !== null && !isUnsaid && !isOption(name) && !isAway ? { do: paused ? 'resume' : 'pause', group: name, of: all, isBesideAll: Boolean(standing.pause), off: rests(state) || order?.is === 'under-way' || orderSeen(state, 'everything')?.is === 'under-way' } : null,
-    order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true }, ...jobsSeen(runs, standing.at, unseen.jobs, machines.length > 1, machines.map((one) => one.name)), kept: keptSeen(state, standing, now, machines),
+    order: order && { ...order, group: name, off: rests(state) || standing.maySteer !== true }, ...jobsSeen(runs, standing.at, unseen.jobs, machines.length > 1, machines.map((one) => one.name)), kept: keptSeen(state, standing, now, (on) => machines.some((one) => one.name === on), { isNamed: machines.length > 1, runs }),
   };
 }
 const DAY = 24 * 60 * MINUTE;
@@ -116,13 +116,13 @@ function choicesOf(state) {
   if (state.asksDays && days.length) return { times: [], days, other: false };
   return { times: Object.entries(timesOf(state)).filter(([, moment]) => Date.parse(moment) - state.at < DAY).map(([chip]) => chip), days: [], other: days.length > 0 };
 }
-/** Which projects keep off the computers of a card. Their word can be ended, and not set here. */
-function keptSeen(state, standing, now, machines) {
+/** Which projects keep off a computer. Their word can be ended, and not set here. */
+function keptSeen(state, standing, now, isHere, { isNamed, runs }) {
   const offers = standing.maySteer === true && standing.pause?.on !== true;
-  return (standing.avoids ?? []).filter((one) => machines.some(({ name }) => name === one.on) && later(one.until, now) !== null).map(({ project, full, on, until, why }) => {
+  return (standing.avoids ?? []).filter((one) => isHere(one.on) && later(one.until, now) !== null).map(({ project, full, on, until, why }) => {
     const order = full === null ? null : orderSeen(state, aboutOf('avoid-end', null, { computer: on, project: full }));
     return {
-      project, on: machines.length > 1 ? on : null, until, why, value: offers && full !== null && !isOption(full) && !isOption(on) ? JSON.stringify([on, full]) : null,
+      project, on: isNamed ? on : null, until, why, runs: full !== null && runs.some((one) => one.full === full), value: offers && full !== null && !isOption(full) && !isOption(on) ? JSON.stringify([on, full]) : null,
       off: rests(state) || order?.is === 'under-way' || orderSeen(state, 'everything')?.is === 'under-way', order: order && { ...order, group: JSON.stringify([on, full]), off: rests(state) || standing.maySteer !== true },
     };
   });
@@ -154,7 +154,7 @@ function noJobsSeen(machines, unseen, now) {
 const isQuiet = ({ is, cores, order, runs, unseen, holds, parts, apart, kept }) => [SILENT, ASLEEP].includes(is) && cores !== null && !order && !runs.length && !unseen && !holds.length && !parts.length && !apart.length && !kept.length;
 
 /** What can pass by itself stands first, each in the order in which it came. */
-const PASSES = ['out', SILENT, 'docker', 'old-version', 'on-battery', 'hot', 'short-disk', 'group-waits', 'short-memory', 'others-can', 'cores', 'gpu-busy', 'just-back', 'only-own-jobs', 'went-silent', 'busy-beside', 'no-tools', 'one-at-a-time', 'enough-of-others', 'enough-copies', 'only-landings', 'needs-quiet', 'kept-for-another', 'looks-for-program', 'looks-for-card', 'code-on-its-way', 'not-heard-yet', 'with-its-pair'];
+const PASSES = ['out', 'kept-off', SILENT, 'docker', 'old-version', 'on-battery', 'hot', 'short-disk', 'group-waits', 'short-memory', 'others-can', 'cores', 'gpu-busy', 'just-back', 'only-own-jobs', 'went-silent', 'busy-beside', 'no-tools', 'one-at-a-time', 'enough-of-others', 'enough-copies', 'only-landings', 'needs-quiet', 'kept-for-another', 'looks-for-program', 'looks-for-card', 'code-on-its-way', 'not-heard-yet', 'with-its-pair'];
 const CAUSES_MOST = 3;
 function causesOf({ why, reasons, system }) {
   if (why !== 'nobody-takes-work') return null;
@@ -265,11 +265,11 @@ function todaySeen(today) {
   };
 }
 /** Whether what an order was about still has its place, where what became of it stands. */
-function isOnThePage({ do: what, group, computer, project }, { groups, cards, still, first, whole, rent }) {
+function isOnThePage({ do: what, group, computer, project }, { groups, cards, keptAway, still, first, whole, rent }) {
   if (group !== null) return groups.some(({ name }) => name === group);
   const about = aboutOf(what, group, { computer, project });
   if (about === 'first') return first !== null && still !== null && still !== undefined;
-  if (what === 'avoid-end') return cards.some(({ kept }) => kept.some((one) => one.order?.do === what));
+  if (what === 'avoid-end') return [...cards.flatMap(({ kept }) => kept), ...keptAway].some((one) => one.order?.do === what);
   return about === 'everything' ? whole !== null : rent !== null;
 }
 export function computersSeen(state) {
@@ -286,12 +286,14 @@ export function computersSeen(state) {
   const [rent, whole] = [rentSeen(state, standing, now), wholeSeen(state, standing, now)];
   const machines = groups.flatMap((one) => one.machines);
   const only = machines.length === 1 && sum(groups, (one) => one.unseen.machines) === 0 ? machines[0].name : null;
+  /** A word on a computer that no card stands for can still be seen and ended. */
+  const keptAway = keptSeen(state, standing, now, (on) => machines.every((one) => one.name !== on), { isNamed: true, runs: [] });
   return {
-    instead: null, at, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one) => groupSeen(state, first, waiting, one, now)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
+    instead: null, at, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one) => groupSeen(state, first, waiting, one, now)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
     only, cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since }) => ({ names, is, since })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
-    lost: orders.filter((one) => !isOnThePage(one, { groups, cards, still, first, whole, rent })).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group ?? one.project ?? null, off: true })),
-    waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), keptOff: one.why === 'kept-off' ? keptOffOf(waiting, { full: one.full, on: one.on }, now) : null, parts: partsOfJob(one.shares, []), startsAbout: one.startsAbout !== null && Date.parse(one.startsAbout) > now ? one.startsAbout : null })), unseenWaiting: unseenWaiting + waiting.length - named.length,
+    lost: orders.filter((one) => !isOnThePage(one, { groups, cards, keptAway, still, first, whole, rent })).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group ?? one.project ?? null, off: true })),
+    waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), parts: partsOfJob(one.shares, []), startsAbout: one.startsAbout !== null && Date.parse(one.startsAbout) > now ? one.startsAbout : null })), unseenWaiting: unseenWaiting + waiting.length - named.length,
   };
 }
 /** What stands under Computers in the room behind More, or null when there are none. */
