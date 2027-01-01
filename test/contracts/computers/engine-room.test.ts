@@ -169,3 +169,37 @@ test('simulated engine-room: the command gets a mode with the hour of this compu
   for (const act of [TO_FULL, { saw: SAW, do: 'shared', group: 'Gable', until: '2027-04-14T01:15:00.000Z', zone: 'Asia/Kathmandu' }, { saw: SAW, do: 'full', group: 'Gable', until: '2027-04-14T01:15:00.000Z' }, { saw: SAW, do: 'shared', group: 'Gable', until: '2027-04-16T22:00:00.000Z', day: 'saturday', zone: 'UTC' }, { saw: SAW, do: 'full-end', group: 'Gable' }, { saw: SAW, do: 'shared-end', group: 'Gable' }, { saw: SAW, do: 'full-end', group: '--all' }] as const) await room.act(act);
   assert.deepEqual(heard, [`full ${NAME} --until 16:05`, 'shared Gable --until 7:00', 'shared Gable --until saturday', 'full Gable --end', 'shared Gable --end'].map((words) => `--quiet ${words}`));
 });
+
+/** The same for the project that goes first and the one that keeps off. */
+const WORD = { project: 'brook/harbour', since: '2027-04-14T08:12:00.000Z', until: '2027-04-14T16:05:00.000Z' };
+const TO_FIRST = { do: 'first', project: 'brook/harbour', until: '2027-04-14T16:05:00.000Z', zone: 'UTC', saw: null } as const;
+const AVOID_END = { do: 'avoid-end', computer: NAME, project: 'brook/harbour', saw: { since: WORD.since, until: WORD.until } } as const;
+const saidWord = { project: 'brook/harbour', by: 'person', typed_on: null, since: '2027-04-14T08:12:00Z', until: '2027-04-14T16:05:00Z' };
+const worded = async (goes: boolean, kept: boolean) => ({ ...await written(), first: goes ? saidWord : null, avoids: kept ? [{ ...saidWord, on: NAME, why: 'harbour release' }] : [], avoids_hidden: 0 });
+for (const [side, make] of [
+  ['simulated', async (): Promise<EngineRoom> => invented(makeRoom(await worded(false, true)))],
+  ['real', async (): Promise<EngineRoom> => {
+    let [goes, kept] = [false, true];
+    return engineRoomBy(ENGINE, LIMITS, async (program, given) => {
+      const typed = given.join(' ');
+      if (typed.startsWith('--quiet first')) goes = !typed.endsWith('--end');
+      if (typed.startsWith('--quiet avoid')) kept = false;
+      return playing({ '--quiet first --project brook/harbour --until 16:05': { text: 'done\n' }, '--quiet first --project brook/harbour --end': { text: 'done\n' }, [`--quiet avoid ${NAME} --project brook/harbour --end`]: { text: 'done\n' }, '--quiet status --json': { text: JSON.stringify(await worded(goes, kept)) } })(program, given);
+    });
+  }],
+] as const) {
+  test(`${side} engine-room: a project goes first and no longer, and one that keeps off is let back, and the question after each says how it stands`, async () => {
+    const room = await make();
+    for (const act of [TO_FIRST, { do: 'first-end', project: 'brook/harbour', saw: WORD }, AVOID_END] as const) {
+      assert.equal(await room.act(act), 'done');
+      assert.equal(isShown(standingIn(await room.ask()), act), true, act.do);
+    }
+  });
+}
+test('simulated engine-room: the command gets the whole name of a project, and a name that reads as an option never', async () => {
+  const heard: string[][] = [];
+  const room = engineRoomBy(ENGINE, LIMITS, async (_, given) => { heard.push([...given]); throw new Error('silent'); });
+  for (const act of [TO_FIRST, { do: 'first-end', project: 'brook/harbour', saw: WORD }, AVOID_END] as const) await room.act(act);
+  for (const act of [{ ...TO_FIRST, project: '--all' }, { ...AVOID_END, project: '-x' }, { ...AVOID_END, computer: '--all' }] as const) assert.equal(await room.act(act), 'could not ask');
+  assert.deepEqual(heard, [['first', '--project', 'brook/harbour', '--until', '16:05'], ['first', '--project', 'brook/harbour', '--end'], ['avoid', NAME, '--project', 'brook/harbour', '--end']].map((words) => ['--quiet', ...words]));
+});

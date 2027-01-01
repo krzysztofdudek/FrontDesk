@@ -1,6 +1,6 @@
 {
   "name": "front-desk",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "description": "Tells an agent when a question belongs on the owner's page and not in the chat, and how to ask it there with the command front-desk. It says nothing on a computer that has no desk.",
   "author": {
     "name": "Front Desk"

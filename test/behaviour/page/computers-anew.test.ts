@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { Drawn, Page } from '../../../sim/page.ts';
 import type { Written } from '../../../sim/things/engine-room.ts';
 import { ANSWERS } from '../../../sim/worlds/computers-answers.ts';
-import { answered, moded } from '../../../sim/worlds/computers-anew.ts';
+import { answered, moded, words } from '../../../sim/worlds/computers-anew.ts';
 import { run } from '../../../sim/worlds/hanna-computers.ts';
 import { reach } from '../../../sim/worlds/hanna-states.ts';
 import { clock } from '../../../sim/worlds/hanna-asks.ts';
@@ -394,4 +394,82 @@ test('whoever may only look does not read that they can change what waits', () =
   const stands = (maySteer: boolean) => slow((written) => { written.may_steer = maySteer; if (!maySteer) delete written.pause; written.standing = [{ project: 'x', count: 2, why: 'card-says-no', since: null, ends_by: 'person', on: null, needs_cores: null, free_cores: null, ceiling: null }]; });
   says(stands(true), 'Rented computers may not take this work. You can change that.');
   says(stands(false), 'Rented computers may not take this work.');
+});
+
+const pressed = (page: Page) => sent(page).map(({ do: what, project, computer, until }) => [what, computer, project, until].filter((one) => one !== undefined));
+test('#computers-first-button, #computers-first-choice, #computers-first-choice-instead: each group of a named project has the button, which opens the choice in its row and says what it replaces', () => {
+  const button = reach('computers-first-button');
+  assert.equal(button.buttons().filter(({ act }) => act === 'first-ask').length, 2);
+  const choice = reach('computers-first-choice');
+  says(choice, 'Jobs of harbour then go first.', 'For two hours', 'Until this evening', 'Until tomorrow morning', 'Not now');
+  choice.press('Not now');
+  saysNot(choice, 'then go first');
+  says(reach('computers-first-choice-instead'), 'Jobs of letters go first until 16:00.', 'Jobs of harbour then go first, in place of letters.');
+  const nameless = answered(ANSWERS.slow, words(''))(HANNA);
+  nameless.press('I am waiting for this');
+  says(nameless, 'Jobs of harbour then go first, in place of a project without a name here.');
+});
+test('"For two hours" is sent with the whole name of the project, and the card then says until when, with no button on that group', () => {
+  const page = answered(ANSWERS.slow, words())(HANNA);
+  page.press('I am waiting for this');
+  page.press('For two hours');
+  assert.deepEqual(pressed(page), [['first', 'brook/harbour', '2026-12-23T06:57:03.200Z']]);
+  says(page, 'Jobs of harbour go first until 12:42.', 'End it');
+  assert.equal(page.buttons().filter(({ act }) => act === 'first-ask').length, 1);
+});
+test('#computers-first-set, #computers-first-nameless: "End it" ends what the card showed, and a project without a name here has no button', () => {
+  const page = reach('computers-first-set');
+  says(page, 'Jobs of harbour go first until 16:00.');
+  page.press('End it');
+  assert.deepEqual(pressed(page), [['first-end', 'brook/harbour']]);
+  saysNot(page, 'go first until');
+  const nameless = reach('computers-first-nameless');
+  says(nameless, 'Jobs of a project without a name here go first until 16:00.');
+  assert.deepEqual(nameless.buttons().filter(({ act }) => act === 'first-end'), []);
+  /** It stands there also when nothing of it waits, and an hour that is over is gone. */
+  const empty = answered(ANSWERS.well, words('brook/lantern', (written) => { written.standing = []; written.waiting = []; written.waiting_hidden = 0; }))(HANNA);
+  says(empty, 'Jobs of lantern go first until 16:00.');
+  saysNot(answered(ANSWERS.well, words(null, (written) => { written.first = { project: 'brook/lantern', by: 'person', typed_on: null, since: written.at, until: clock('9:00') }; }))(HANNA), 'go first');
+});
+test('no button to go first where Engine Room says nothing of it, during a pause of everything, or for whoever may only look', () => {
+  for (const change of [() => {}, words(null, (written) => { written.pause = { on: true, by: 'person', since: written.at, reaches: { computers: 1, hidden: 0 } }; }), words(null, (written) => { written.may_steer = false; delete written.pause; })]) {
+    assert.deepEqual(answered(ANSWERS.slow, change)(HANNA).buttons().filter(({ act }) => act?.startsWith('first')), []);
+  }
+});
+test('#computers-first-refused: what became of it stands under the heading', () => {
+  says(reach('computers-first-refused'), 'Engine Room refused it: this page may look and may not change anything.');
+});
+test('a lapsed request to go first asks again for the same end', () => {
+  const page = answered(ANSWERS.slow, words())(HANNA);
+  page.machines!.becomes = { became: 'lapsed' };
+  page.press('I am waiting for this');
+  page.press('For two hours');
+  page.machines!.becomes = null;
+  page.press('Try again');
+  const [one, other] = sent(page);
+  assert.deepEqual(other, one);
+  says(page, 'Jobs of harbour go first until 12:42.');
+});
+test('#computers-kept-off: the card says until when and why a project keeps off, and "End it" lets it back', () => {
+  const page = reach('computers-kept-off');
+  says(page, 'Jobs of harbour keep off until tomorrow, 6:00: “harbour release”', 'And 1 more project keeps off a computer.');
+  page.press('End it');
+  assert.deepEqual(pressed(page), [['avoid-end', 'Anvil', 'brook/harbour']]);
+  saysNot(page, 'keep off until');
+  const nameless = answered(ANSWERS.well, words(null, (written) => { written.avoids = [{ project: null, by: 'person', typed_on: null, since: written.at, until: clock('18:00'), on: 'Anvil', why: 'lunch' }]; }))(HANNA);
+  says(nameless, 'Jobs of a project without a name here keep off until 18:00: “lunch”');
+  assert.deepEqual(nameless.buttons().filter(({ act }) => act === 'avoid-end'), []);
+});
+test('#computers-kept-off-group: a group that a project keeps off says until when and why, job by job too', () => {
+  const page = reach('computers-kept-off-group');
+  assert.ok(page.says('The project keeps off Anvil until tomorrow, 6:00: “harbour release”.'));
+  page.press('one-by-one');
+  assert.equal(page.lines().filter((line) => line.includes('The project keeps off Anvil until')).length, 3);
+});
+test('#computers-shares, #computers-shares-failed, #computers-shares-elsewhere: a job in parts says how far it is and where else it runs', () => {
+  says(reach('computers-shares'), '3 of 8 parts done, 2 run now.');
+  saysNot(reach('computers-shares'), 'Parts also run', 'failed');
+  says(reach('computers-shares-failed'), '3 of 8 parts done, 1 failed, 4 wait.');
+  says(reach('computers-shares-elsewhere'), '3 of 8 parts done, 1 failed, 3 run now.', 'Parts also run on Heron and Mill.');
+  assert.equal(reach('computers-first-much').says('11 of 24 parts done, 2 failed, 3 run now.'), true);
 });

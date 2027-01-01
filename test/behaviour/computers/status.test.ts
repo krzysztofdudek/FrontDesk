@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Standing } from '../../../src/computers/domain/standing.ts';
 import { readStatus } from '../../../src/computers/forms/status.ts';
+import byHand from '../../saved/computers/status/First, kept off and a job in shares.json' with { type: 'json' };
 import first from '../../saved/computers/status/1.json' with { type: 'json' };
 import minute from '../../saved/computers/status/An ordinary minute.json' with { type: 'json' };
 import newer from '../../saved/computers/status/An ordinary minute of 0.3.1.json' with { type: 'json' };
@@ -107,4 +108,21 @@ test('it reads the mode of a computer only when it is whole, and an older queue 
   assert.deepEqual(mode({ ...full, is: 'shared', by: 'seen', until: null })?.until, null);
   assert.equal(mode(undefined), undefined);
   for (const said of [null, 7, { ...full, is: 'half' }, { ...full, by: null }, { ...full, until: null }, { ...full, cores: { full: 13, shared: null } }]) assert.equal(mode(said), null, JSON.stringify(said));
+});
+
+test('it reads which project goes first, which keeps off a computer and how far a job in parts is, and an older queue says none of it', () => {
+  const { first: goes, avoids, avoidsHidden, groups, waiting } = standingOf(JSON.stringify(byHand));
+  assert.deepEqual([goes, avoids, avoidsHidden], [{ project: 'brook/harbour', since: '2027-04-14T08:12:00.000Z', until: '2027-04-14T16:00:00.000Z' }, [{ project: 'brook/harbour', since: '2027-04-14T08:12:00.000Z', until: '2027-04-15T06:00:00.000Z', on: 'Anvil', why: 'harbour release' }], 0]);
+  assert.deepEqual(groups[0]?.runs[0]?.shares, { of: 8, done: 3, red: 1, waits: 3, running: ['Anvil', null] });
+  assert.deepEqual(waiting[0]?.reasons, [{ on: 'Anvil', why: 'kept-off', program: null, needs: null, free: null, until: '2027-04-15T06:00:00.000Z', because: 'harbour release' }]);
+  const older = standingOf(JSON.stringify(minute));
+  assert.deepEqual(['first' in older, 'avoids' in older, 'avoidsHidden' in older, older.groups[0]?.runs[0]?.shares], [false, false, false, undefined]);
+});
+test('no project goes first only when Engine Room says null, and a word or a part of a job that is not whole is not said', () => {
+  const read = (change: (one: any) => void) => { const one = structuredClone(byHand) as any; change(one); return standingOf(JSON.stringify(one)); };
+  assert.equal(read((one) => { one.first = null; }).first, null);
+  for (const said of [7, 'brook/harbour', { project: 'x' }, { project: 'x', until: 'later' }]) assert.equal('first' in read((one) => { one.first = said; }), false, JSON.stringify(said));
+  assert.equal(read((one) => { one.first.project = null; }).first?.project, null);
+  assert.deepEqual(read((one) => { one.avoids[0].until = null; }).avoids, []);
+  for (const change of [(its: any) => { its.of = 0; }, (its: any) => { delete its.red; }, (its: any) => { its.running = 2; }]) assert.equal(read((one) => { change(one.groups[0].runs[0].shares); }).groups[0]?.runs[0]?.shares, undefined);
 });

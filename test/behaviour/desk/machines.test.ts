@@ -681,3 +681,47 @@ test('a day is sent only where it is the beginning of that very day by the clock
   assert.deepEqual(await ask(until, day), []);
   assert.deepEqual(acts(), [{ do: 'full', group: 'Studio', until, day, saw: NOBODYS, zone }]);
 });
+
+const HARBOUR = 'brook/harbour';
+const wordsRoom = (change: (written: Written) => void = () => {}) => open((written) => { Object.assign(written, { first: null, avoids: [], avoids_hidden: 0 }); change(written); });
+const goesUntil = (at: { clock: { now(): string } }, hours: number) => ({ project: HARBOUR, by: 'person', typed_on: null, since: '2027-04-14T08:00:00Z', until: `${new Date(Date.parse(at.clock.now()) + hours * HOUR).toISOString().slice(0, 19)}Z` });
+const inAnHour = (at: { clock: { now(): string } }) => new Date(Date.parse(at.clock.now()) + HOUR).toISOString();
+test('a project is sent to go first with its end, and only while the word that the page showed still holds', async () => {
+  const { at, room, says, acts } = await wordsRoom();
+  await says();
+  const said = await says({ do: 'first', project: HARBOUR, until: inAnHour(at), saw: null });
+  assert.deepEqual([acts().map((act) => (act as { do: string }).do), said.standing.first.project, said.orders], [['first'], HARBOUR, []]);
+  /** Since then another one was set, which is neither ended nor replaced unseen. */
+  room.written.first = { ...goesUntil(at, 3), project: 'brook/letters' };
+  const word = said.standing.first;
+  const after = await says({ do: 'first-end', project: HARBOUR, saw: { project: word.project, since: word.since, until: word.until } });
+  assert.deepEqual([acts().length, after.standing.first.project], [1, 'brook/letters']);
+  await at.pass(SOON);
+  assert.equal((await says({ do: 'first', project: HARBOUR, until: inAnHour(at), saw: null })).standing.first.project, 'brook/letters');
+  assert.equal(acts().length, 1);
+});
+test('a word is not sent during a pause of everything, or for a name that reads as an option', async () => {
+  for (const [change, project] of [[(written: Written) => { written.pause = { on: true, by: 'person', since: written.at, reaches: { computers: 1, hidden: 0 } }; }, HARBOUR], [() => {}, '--all']] as const) {
+    const { at, says, acts } = await wordsRoom(change);
+    await says();
+    assert.deepEqual(became(await says({ do: 'first', project, until: inAnHour(at), saw: null })).map(([what, , is, code]) => [what, is, code]), [['first', 'turned-down', 'not-offered']]);
+    assert.deepEqual(acts(), []);
+  }
+});
+test('the end of a word that keeps a project off carries that word, and one that was set since stays', async () => {
+  const { at, room, says, acts } = await wordsRoom((written) => { written.avoids = [{ project: HARBOUR, by: 'person', typed_on: null, since: '2027-04-14T08:00:00Z', until: '2027-04-15T06:00:00Z', on: 'Studio', why: 'harbour release' }]; });
+  const [shown] = (await says()).standing.avoids;
+  const end = { do: 'avoid-end', computer: 'Studio', project: HARBOUR, saw: { since: shown.since, until: shown.until } };
+  room.written.avoids![0]!.until = '2027-04-15T07:00:00Z';
+  await at.pass(SOON);
+  assert.deepEqual([(await says(end)).standing.avoids.length, acts()], [1, []]);
+  room.written.avoids![0]!.until = '2027-04-15T06:00:00Z';
+  await at.pass(SOON);
+  await says();
+  assert.deepEqual([(await says(end)).standing.avoids, acts().map((act) => (act as { do: string }).do)], [[], ['avoid-end']]);
+});
+test('where Engine Room knows no word that goes first, nothing is sent', async () => {
+  const { at, says, acts } = await wordsRoom((written) => { delete written.first; });
+  await says();
+  assert.deepEqual([(await says({ do: 'first', project: HARBOUR, until: inAnHour(at), saw: null })).standing.first, acts()], [undefined, []]);
+});

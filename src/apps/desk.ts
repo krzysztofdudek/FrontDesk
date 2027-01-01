@@ -6,7 +6,7 @@ import { notTaken, takenSaid, waitingSaid } from '../answers/views/maya.ts';
 import { filled, isDevice, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
-import { awaited, countsOn, heardFrom, silentSince, watchComputers, worksSince, type Act, type EngineRoom } from '../computers/offers.ts';
+import { awaited, countsOn, heardFrom, silentSince, watchComputers, worksSince, type Act, type EngineRoom, type Word } from '../computers/offers.ts';
 import { computersFor } from '../computers/views/computers.ts';
 import { askerOf, computerSeer, COPIED, copiedBy, deskSeer, deviceOf, opens, afterPeople, hasRight, isComputer, isEnded, isOwn, isOfArea, maySee, NO_PEOPLE, read, readAt, readCopied, readPeople, RIGHTS, stranger, tellDesk, whichComputer, whoAsks, writePeople, type Asked, type Call as PageCall, type People, type Person, type Right, type Seer } from '../people/offers.ts';
 import { opensFor } from '../people/views/opens.ts';
@@ -431,11 +431,28 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const word = sawOf(saw);
     return word && isText(group) ? { do: what, group: `${group}`, saw: word } : null;
   };
-  const ASKS_OF_THEM: Record<string, (group: unknown, since: unknown, until: unknown, day: unknown, saw: unknown) => Act | null> = {
-    full: (group, _, until, day, saw) => modeFor('full', group, until, day, saw), shared: (group, _, until, day, saw) => modeFor('shared', group, until, day, saw),
-    'full-end': (group, _, __, ___, saw) => endFor('full-end', group, saw), 'shared-end': (group, _, __, ___, saw) => endFor('shared-end', group, saw),
-    pause: (group) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: (group) => isText(group) ? { do: 'resume', group: `${group}` } : null,
-    'pause-all': () => ({ do: 'pause-all' }), 'resume-all': (_, since) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
+  /** Null for one that shows no word at all, which is what is shown while no project goes first. */
+  const firstSaw = (saw: unknown): { saw: Word | null } | null => {
+    if (saw === null) return { saw: null };
+    const { project, since, until } = (saw ?? {}) as Record<string, unknown>;
+    return (project === null || isText(project)) && (since === null || isText(since)) && isText(until) ? { saw: { project: project === null ? null : `${project}`, since: since === null ? null : `${since}`, until: `${until}` } } : null;
+  };
+  const firstFor = ({ do: what, project, until, saw }: Handed): Act | null => {
+    const shown = firstSaw(saw);
+    if (!shown || !isText(project)) return null;
+    if (what === 'first-end') return { do: 'first-end', project: `${project}`, ...shown };
+    return isText(until) && isMoment(`${until}`) ? { do: 'first', project: `${project}`, until: `${until}`, ...shown } : null;
+  };
+  const avoidEndFor = ({ computer, project, saw }: Handed): Act | null => {
+    const { since, until } = (saw ?? {}) as Record<string, unknown>;
+    return isText(computer) && isText(project) && (since === null || isText(since)) && isText(until) ? { do: 'avoid-end', computer: `${computer}`, project: `${project}`, saw: { since: since === null ? null : `${since}`, until: `${until}` } } : null;
+  };
+  const ASKS_OF_THEM: Record<string, (said: Handed) => Act | null> = {
+    full: ({ group, until, day, saw }) => modeFor('full', group, until, day, saw), shared: ({ group, until, day, saw }) => modeFor('shared', group, until, day, saw),
+    'full-end': ({ group, saw }) => endFor('full-end', group, saw), 'shared-end': ({ group, saw }) => endFor('shared-end', group, saw),
+    first: firstFor, 'first-end': firstFor, 'avoid-end': avoidEndFor,
+    pause: ({ group }) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: ({ group }) => isText(group) ? { do: 'resume', group: `${group}` } : null,
+    'pause-all': () => ({ do: 'pause-all' }), 'resume-all': ({ since }) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
     'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
   };
 
@@ -807,8 +824,9 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     async machines(asked: Asked) {
       const who = whoIs(asked);
       if (!who.runsThePage || machines?.isThere !== true) return nothingFor(who);
-      const { do: what, group, since, until, day, saw } = handedIn(asked) ?? {};
-      const act = Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](group, since, until, day, saw) ?? null;
+      const said = handedIn(asked);
+      const what = said?.['do'];
+      const act = said && Object.entries(ASKS_OF_THEM).find(([one]) => one === what)?.[1](said) || null;
       if (what === 'seen') machines.seen();
       await (act ? machines.order(act) : machines.look());
       if (!machines.isThere) return nothingFor(who);

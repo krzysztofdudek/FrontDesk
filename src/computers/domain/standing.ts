@@ -1,11 +1,13 @@
 import { between, MINUTE } from '../../shared/domain/moment.ts';
 /** What Engine Room said of the computers at one moment, and no more of it than the page draws. A word that this version does not know stays the word that came; null is what was not said. */
 export type Machine = { name: string | null; state: string | null; since: string | null; /** Its settings give jobs no cores there until then, or without a set end. */ noCores?: { until: string | null } };
-export type Job = { project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
+/** A job that was cut into parts. `running` names the computer of each part that runs, and null where it may not be named. */
+export type Shares = { of: number; done: number; red: number; waits: number; running: readonly (string | null)[] };
+export type Job = { shares?: Shares; project: string | null; title: string | null; on: string | null; since: string | null; usual: number | null; /** How long this very run will probably take: null when nobody can tell, and missing where Engine Room does not say it yet. */ expected?: number | null; state: string | null };
 /** `needs`, `free`: how many cores the job needs there and how many are free, where only they are missing. */
-export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null };
+export type Reason = { on: string | null; why: string | null; program: string | null; needs: number | null; free: number | null; /** With `kept-off`: until when, and why. */ until?: string | null; because?: string | null };
 /** `since` is when the job was handed in, and not when what it waits for began. */
-export type Waiting = { project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; /** Why it goes to no rented computer where `notRented` has no code for it. */ neverRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
+export type Waiting = { shares?: Shares; project: string | null; title: string | null; since: string | null; system: string | null; why: string | null; on: string | null; ahead: number | null; notRented: string | null; /** Why it goes to no rented computer where `notRented` has no code for it. */ neverRented: string | null; startsAbout: string | null; reasons: readonly Reason[] };
 /** `on`: only these of a group, none where they may not be named, and null for all of it. */
 export type Held = { by: string | null; why: string | null; until: string | null; on: readonly string[] | null };
 /** How many cores there are and what uses them. `used` is null when nobody knows it, and then no part of it is known either. */
@@ -19,6 +21,10 @@ export type Switched = { on: boolean; by: string | null; since: string | null };
 /** `renewsAt`: when the renting service begins to count its month anew. */
 export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; renewsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number }; /** How many rented computers are there, busy or not. Null where Engine Room does not say it. */ there: number | null; priceHour: number | null; switched: Switched | null };
 export type Unusual = { what: string | null; computer: string | null; since: string | null; ends: string | null; why: string | null };
+/** What a person has said of a project for a while. `project` is null for one that may not be named here. */
+export type Word = { project: string | null; since: string | null; until: string };
+/** A project that keeps off the computer `on`, and why. */
+export type Avoid = Word & { on: string; why: string | null };
 /** Jobs that wait for the same reason. `on` is null when it is no single computer. */
 export type Still = { project: string | null; count: number; why: string | null; since: string | null; ends: string | null; on: string | null; needs: number | null; free: number | null; ceiling: number | null };
 /** How all of it stands, in one word, and why. */
@@ -27,7 +33,7 @@ export type Today = { since: string | null; jobs: number; byProject: readonly { 
 /** The pause of everything. `stops`: how many computers it stops that may not be named here. */
 export type Pause = { on: boolean; by: string | null; since: string | null; until: string | null; running: number | null; stops: number };
 /** The last four are null where Engine Room does not say them yet. */
-export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[]; whole: Whole | null; still: readonly Still[] | null; unseenStill: number; today: Today | null; pause: Pause | null };
+export type Standing = { at: string; maySteer: boolean; groups: readonly Group[]; waiting: readonly Waiting[]; unseenWaiting: number; rented: Rented | null; unusual: readonly Unusual[]; whole: Whole | null; still: readonly Still[] | null; unseenStill: number; today: Today | null; pause: Pause | null; /** The project whose jobs go first. Null while none does, missing where Engine Room knows of no such thing. */ first?: Word | null; avoids?: readonly Avoid[]; /** So many more keep off, of which nothing may be said here. */ avoidsHidden?: number };
 
 /** What Engine Room answers to a question or an act: how the computers stand, a refusal by its code, or a form that this version cannot read. */
 export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused'; code: string } | { kind: 'newer' };
@@ -35,10 +41,17 @@ export type Told = { kind: 'standing'; standing: Standing } | { kind: 'refused';
 /** The word that the card showed as this was asked. Another one that holds now is neither ended nor replaced unseen. */
 export type Saw = { is: string; since: string | null; until: string | null };
 export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The English name of the day at whose beginning it ends, where a day and no hour was chosen. */ day?: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string; saw: Saw } | { do: 'full-end' | 'shared-end'; group: string; saw: Saw };
-export type Act = { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
+export type FirstAct = ({ do: 'first'; until: string; zone?: string; day?: undefined } | { do: 'first-end' }) & { project: string; saw: Word | null };
+export type AvoidEnd = { do: 'avoid-end'; computer: string; project: string; saw: { since: string | null; until: string } };
+export type Act = FirstAct | AvoidEnd | { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const isModeAct = (act: Act): act is ModeAct => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
-export const aboutOf = (act: Act) => ('group' in act ? `${isModeAct(act) ? 'mode' : 'group'} ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
+const isFirstAct = (act: Act): act is FirstAct => act.do === 'first' || act.do === 'first-end';
+/** These carry what the page showed, and no other word is ended or replaced. */
+export const isWordAct = (act: Act): act is ModeAct | FirstAct | AvoidEnd => isModeAct(act) || isFirstAct(act) || act.do === 'avoid-end';
+/** About one group or one project, and so nothing that is done during a pause of everything. */
+export const isAboutOne = (act: Act) => 'group' in act || 'project' in act;
+export const aboutOf = (act: Act) => (isFirstAct(act) ? 'first' : act.do === 'avoid-end' ? `avoid ${act.computer} ${act.project}` : 'group' in act ? `${isModeAct(act) ? 'mode' : 'group'} ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
 
 const PERSON = 'person';
 const NOBODY_SAID = 'seen';
@@ -59,13 +72,20 @@ function isEnd(said: string | null, asked: string): boolean {
   const cut = said === null ? -1 : between(said, asked);
   return cut >= 0 && cut < MINUTE;
 }
-export function isSameWord(standing: Standing, { group, saw }: ModeAct): boolean {
+const avoidOf = ({ avoids }: Standing, { computer, project }: { computer: string; project: string }) => avoids?.find((one) => one.on === computer && one.project === project);
+export function isSameWord(standing: Standing, act: ModeAct | FirstAct | AvoidEnd): boolean {
+  if (isFirstAct(act)) { const { first } = standing; return first === null ? act.saw === null : first !== undefined && act.saw !== null && first.project === act.saw.project && first.since === act.saw.since && first.until === act.saw.until; }
+  if (act.do === 'avoid-end') { const one = avoidOf(standing, act); return one !== undefined && one.since === act.saw.since && one.until === act.saw.until; }
+  const { group, saw } = act;
   const mine = named(standing, group);
   return mine.length > 0 && mine.every(({ mode }) => mode != null && mode.is === saw.is && mode.since === saw.since && mode.until === saw.until);
 }
 /** Whether this answer shows that the act has happened. Renting that nobody speaks of is off. */
 export function isShown(standing: Standing, act: Act): boolean {
   if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause?.on === (act.do === 'pause-all');
+  if (act.do === 'first') return standing.first?.project === act.project && isEnd(standing.first.until, act.until);
+  if (act.do === 'first-end') return standing.first !== undefined && standing.first?.project !== act.project;
+  if (act.do === 'avoid-end') return standing.avoids !== undefined && avoidOf(standing, act) === undefined;
   if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
   const mine = named(standing, act.group);
   if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID && isEnd(mode.until, act.until) : mode.by === NOBODY_SAID));
@@ -84,6 +104,11 @@ function isModeOffered({ mode, machines }: Group, act: ModeAct): boolean {
 export function whyNotNow(standing: Standing, act: Act): 'may-not-steer' | 'unknown-group' | 'not-offered' | typeof PROGRAM_HOLDS | null {
   if (standing.maySteer !== true) return 'may-not-steer';
   if (act.do === 'pause-all' || act.do === 'resume-all') return standing.pause === null ? 'not-offered' : null;
+  if (isFirstAct(act) || act.do === 'avoid-end') {
+    if (standing.pause?.on === true || isOption(act.project) || (act.do === 'avoid-end' && isOption(act.computer))) return 'not-offered';
+    if (act.do === 'first') return standing.first === undefined ? 'not-offered' : null;
+    return (act.do === 'first-end' ? standing.first?.project === act.project : avoidOf(standing, act) !== undefined) ? null : 'not-offered';
+  }
   if (!('group' in act)) return typeof standing.rented?.on === 'boolean' ? null : 'not-offered';
   const mine = named(standing, act.group);
   if (mine.length === 0) return 'unknown-group';

@@ -20,6 +20,9 @@ const wordsOf = (act: Act) => { switch (act.do) {
   case 'resume-all': return ['go', 'on'];
   case 'rent-on': return ['rent', 'on'];
   case 'rent-off': return ['rent', 'off'];
+  case 'first': return ['first', '--project', act.project, '--until', hourOf(act.until, act.zone!)];
+  case 'first-end': return ['first', '--project', act.project, '--end'];
+  case 'avoid-end': return ['avoid', act.computer, '--project', act.project, '--end'];
 } };
 
 /** `starts` is the way to a program of this computer. */
@@ -35,7 +38,7 @@ export function engineRoomBy({ program, given }: Command, limits: Limits, starts
   }
   /** It takes no `--json` here and answers in words for people, so the way it ends says whether it was done. */
   async function act(one: Act): Promise<Acted> {
-    if (('group' in one && isOption(one.group)) || ('until' in one && !one.zone)) return 'could not ask';
+    if (('group' in one && isOption(one.group)) || ('project' in one && isOption(one.project)) || (one.do === 'avoid-end' && isOption(one.computer)) || ('until' in one && !one.zone)) return 'could not ask';
     try {
       const { code, aside = new Uint8Array() } = await starts(program, [...given, ...wordsOf(one)], limits);
       if (code === 0) return 'done';

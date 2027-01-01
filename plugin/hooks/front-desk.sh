@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # front-desk.sh <claude|codex|copilot> <start|child|end>
-# Hands a moment of a session to the command front-desk, which has all the words. It never holds a session up: after two
-# seconds it lets go. Bash 3.2 of macOS has to run it, and macOS has no `timeout`.
+# Hands a moment of a session to the command front-desk, which has all the words. It never holds a session up: after seven
+# seconds it lets go, before the ten that the program gives a hook. Bash 3.2 of macOS has to run it, and macOS has no `timeout`.
 host=$1 moment=$2
 program=$(command -v front-desk) || program=$HOME/.local/bin/front-desk
 
 # One line of JSON. {} says that there is nothing to say, and anything else than JSON that the command gave no answer.
 answer=
 if [ -x "$program" ]; then
-  IFS= read -r -t 2 answer < <("$program" hook "$moment" "$host" 2>/dev/null)
+  IFS= read -r -t 7 answer < <("$program" hook "$moment" "$host" 2>/dev/null)
   case $answer in '{'*'}') printf '%s\n' "$answer"; exit 0 ;; esac
 elif [ ! -e "$HOME/.oma/front-desk/config/computer.json" ] && [ ! -e "$HOME/.config/front-desk/computer.json" ]; then
   exit 0

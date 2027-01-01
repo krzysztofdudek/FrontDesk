@@ -1,7 +1,8 @@
 import { isModeAct, type Act, type ModeAct } from '../../src/computers/domain/standing.ts';
 
-type Run = { on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
+type Run = { shares?: Record<string, unknown>; on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
 export type ModeSaid = { is: 'full' | 'shared'; by: string; since: string | null; until: string | null; cores: { full: number; shared: number } };
+export type WordSaid = { project: string | null; by: string; typed_on: string | null; since: string; until: string };
 /** What Engine Room writes, as far as this one changes it. It hands on whatever else stands there. */
 export type Written = {
   form: number; at: string; may_steer: boolean;
@@ -9,7 +10,7 @@ export type Written = {
   waiting: Record<string, unknown>[]; waiting_hidden: number;
   rented: null | ({ on: boolean; runs: Run[]; hidden: { jobs: number } } & Record<string, unknown>);
   unusual: Record<string, unknown>[];
-  standing?: Record<string, unknown>[]; standing_hidden?: number; state?: Record<string, unknown>; today?: Record<string, unknown>; pause?: Record<string, unknown>;
+  standing?: Record<string, unknown>[]; standing_hidden?: number; first?: WordSaid | null; avoids?: (WordSaid & { on: string; why: string })[]; avoids_hidden?: number; state?: Record<string, unknown>; today?: Record<string, unknown>; pause?: Record<string, unknown>;
 };
 /** One Engine Room and the day it has. */
 export type InventedRoom = {
@@ -45,6 +46,12 @@ export function makeRoom(written: Written): InventedRoom {
 /** What Engine Room does when somebody asks this of it. Says no to a group that it does not have. */
 export function happens(written: Written, act: Act): boolean {
   if (act.do === 'pause-all' || act.do === 'resume-all') return pausesAll(written, act.do === 'pause-all');
+  if (act.do === 'first' || act.do === 'first-end') {
+    if (written.first === undefined) return false;
+    written.first = act.do === 'first' ? { project: act.project, by: 'person', typed_on: null, since: written.at, until: `${act.until.slice(0, 19)}Z` } : null;
+    return true;
+  }
+  if (act.do === 'avoid-end') { written.avoids = (written.avoids ?? []).filter((one) => one.on !== act.computer || one.project !== act.project); return true; }
   if (!('group' in act)) { if (written.rented) written.rented.on = act.do === 'rent-on'; return true; }
   const group = written.groups.find(({ name }) => name === act.group);
   if (!group) return false;

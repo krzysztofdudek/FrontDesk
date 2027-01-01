@@ -1,5 +1,5 @@
 import { anObject, isOf, isText, listOf, orNull, type Fits } from '../../shared/domain/fits.ts';
-import { together, type Held, type Job, type Machine, type Mode, type Reason, type Pause, type Rented, type Standing, type Still, type Today, type Told, type Unusual, type Usage, type Waiting, type Whole } from '../domain/standing.ts';
+import { together, type Held, type Job, type Machine, type Mode, type Reason, type Pause, type Rented, type Standing, type Still, type Avoid, type Shares, type Word, type Today, type Told, type Unusual, type Usage, type Waiting, type Whole } from '../domain/standing.ts';
 
 export const FORM = 1;
 
@@ -20,14 +20,21 @@ const number = (one: unknown) => (typeof one === 'number' && Number.isFinite(one
 const moment = (one: unknown) => (isMoment(one) ? new Date(one as string).toISOString() : null);
 const all = <T>(read: (one: Said) => T) => (list: unknown): T[] => (Array.isArray(list) ? list.filter(anObject).map((one) => read(one as Said)) : []);
 
+const count = (one: unknown) => (isCount(one) ? one as number : null);
 const untilOf = (one: unknown) => (anObject(one) ? { until: moment((one as Said)['until']) } : null);
 const machines = all((one): Machine => { const noCores = untilOf(one['no_cores']); return { name: text(one['name']), state: text(one['state']), since: moment(one['since']), ...noCores && { noCores } }; });
-const jobs = all((one): Job => ({ project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), ...'expected_seconds' in one && { expected: number(one['expected_seconds']) }, state: text(one['state']) }));
-const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']) }));
+function shares(one: unknown): Shares | null {
+  if (!anObject(one)) return null;
+  const said = one as Said;
+  const [of, done, red, waits] = [count(said['of']), count(said['done']), count(said['red']), count(said['waits'])];
+  return of === null || of === 0 || done === null || red === null || waits === null || !Array.isArray(said['running']) ? null : { of, done, red, waits, running: said['running'].filter(anObject).map((its) => text((its as Said)['on'])) };
+}
+const inParts = (one: Said) => { const its = shares(one['shares']); return its ? { shares: its } : {}; };
+const jobs = all((one): Job => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), ...'expected_seconds' in one && { expected: number(one['expected_seconds']) }, state: text(one['state']) }));
+const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']), ...'until' in one && { until: moment(one['until']) }, ...'because' in one && { because: text(one['because']) } }));
 const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
-const waiting = all((one): Waiting => ({ project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), neverRented: text(one['never_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']) }));
+const waiting = all((one): Waiting => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), neverRented: text(one['never_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']) }));
 const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text(one['computer']), since: moment(one['since']), ends: text(one['ends']), why: text(one['why']) }));
-const count = (one: unknown) => (isCount(one) ? one as number : null);
 /** Each of these came later, and an Engine Room that does not say it yet says none of it. */
 const usage = (one: Said): Usage | null => (one['used_cores'] === undefined ? null : { cores: number(one['processors']) || null, used: number(one['used_cores']), byJobs: number(one['used_by_jobs']), ceiling: number(one['ceiling']) });
 /** A word by hand always has its end. */
@@ -60,10 +67,26 @@ const rented = (one: Said): Rented => ({
   currency: text(one['currency']), endsAt: moment(one['ends_at']), renewsAt: moment(one['renews_at']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
   there: count(one['computers']), priceHour: number(one['price_hour']), switched: switched(one['switched']),
 });
+/** A word always has its end. */
+function word(one: unknown): Word | null {
+  if (!anObject(one)) return null;
+  const said = one as Said;
+  const until = moment(said['until']);
+  return until === null ? null : { project: text(said['project']), since: moment(said['since']), until };
+}
+const avoids = (list: unknown): Avoid[] => all((one) => ({ word: word(one), on: text(one['on']), why: text(one['why']) }))(list).flatMap(({ word: its, on, why }) => (its && on !== null ? [{ ...its, on, why }] : []));
+/** One that says something else in its place than a word or null is one that does not say it. */
+function wordsByHand(one: Said) {
+  const first = one['first'] === null ? null : word(one['first']);
+  return {
+    ...(one['first'] === null || first !== null) && { first },
+    ...Array.isArray(one['avoids']) && { avoids: avoids(one['avoids']), avoidsHidden: count(one['avoids_hidden']) ?? 0 },
+  };
+}
 const standing = (one: Said): Standing => ({
   at: moment(one['at']) as string, maySteer: one['may_steer'] === true, groups: groups(one['groups']), waiting: waiting(one['waiting']), unseenWaiting: one['waiting_hidden'] as number,
   rented: one['rented'] === null ? null : rented(one['rented'] as Said), unusual: unusual(one['unusual']),
-  whole: whole(one['state']), still: Array.isArray(one['standing']) ? stands(one['standing']).filter((still) => still.count > 0) : null, unseenStill: count(one['standing_hidden']) ?? one['waiting_hidden'] as number, today: today(one['today']), pause: pause(one['pause']),
+  whole: whole(one['state']), still: Array.isArray(one['standing']) ? stands(one['standing']).filter((still) => still.count > 0) : null, unseenStill: count(one['standing_hidden']) ?? one['waiting_hidden'] as number, today: today(one['today']), pause: pause(one['pause']), ...wordsByHand(one),
 });
 
 /** What Engine Room wrote, or null for something that is no answer of it. Fields that this version does not know stay behind here. */

@@ -236,6 +236,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
   > .says + .does { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 }
 .beside > * + * { margin-top: 18px; }
+.queue .row .gr { > .btn { margin-top: 8px; } > .quiet { margin-left: -11px; } > .hint { margin-inline: 0; } }
+.machine > .btn.kept { margin-top: 6px; }
 .queue > .each { min-height: 48px; color: var(--gray); font-size: 14px; &.open .ic { transform: rotate(180deg); } }
 
 /* The question and the list */

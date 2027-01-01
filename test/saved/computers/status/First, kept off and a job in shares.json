@@ -1,0 +1,226 @@
+{
+  "form": 1,
+  "at": "2027-04-14T12:10:00Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 8,
+      "given": 6,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "works",
+          "since": null,
+          "load_percent": 71,
+          "disk_free_mb": 210000,
+          "memory_free_mb": 9200
+        }
+      ],
+      "runs": [
+        {
+          "number": 3,
+          "on": "Anvil",
+          "project": "brook/tidebook",
+          "title": "Tides page",
+          "since": "2027-04-14T12:06:05Z",
+          "usual_seconds": 360,
+          "state": "runs",
+          "cores": 6,
+          "given_at": "2027-04-14T12:06:00Z",
+          "began_at": "2027-04-14T12:06:05Z",
+          "typed_on": "Heron",
+          "typed_at": "2027-04-14T12:06:00Z",
+          "system": "linux",
+          "landing": false,
+          "stays": false,
+          "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+          "command_sum": null,
+          "shares": {
+            "of": 8,
+            "done": 3,
+            "red": 1,
+            "did_not_run": 0,
+            "waits": 3,
+            "running": [
+              {
+                "share": 4,
+                "on": "Anvil",
+                "cores": 2,
+                "since": "2027-04-14T12:06:05Z",
+                "run": "r418s4"
+              },
+              {
+                "share": 6,
+                "on": null,
+                "cores": 2,
+                "since": "2027-04-14T12:06:40Z",
+                "run": "r418s6"
+              }
+            ]
+          }
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Heron",
+      "cores": 6,
+      "given": 0,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Heron",
+          "state": "free",
+          "since": null,
+          "load_percent": 14,
+          "disk_free_mb": 96000,
+          "memory_free_mb": 7400
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    },
+    {
+      "name": "Gable",
+      "cores": 4,
+      "given": 3,
+      "held": [],
+      "limits": [],
+      "computers": [
+        {
+          "name": "Gable",
+          "state": "works",
+          "since": null,
+          "load_percent": 52,
+          "disk_free_mb": 58000,
+          "memory_free_mb": 5100
+        }
+      ],
+      "runs": [
+        {
+          "number": 2,
+          "on": "Gable",
+          "project": "osprey/booking",
+          "title": "Booking form",
+          "since": "2027-04-14T12:03:05Z",
+          "usual_seconds": null,
+          "state": "runs",
+          "cores": 3,
+          "given_at": "2027-04-14T12:03:00Z",
+          "began_at": "2027-04-14T12:03:05Z",
+          "typed_on": "Gable",
+          "typed_at": "2027-04-14T12:03:00Z",
+          "system": "any",
+          "landing": false,
+          "stays": false,
+          "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+          "command_sum": null
+        }
+      ],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0
+      }
+    }
+  ],
+  "waiting": [
+    {
+      "number": 4,
+      "project": "brook/harbour",
+      "title": "Timetable import",
+      "since": "2027-04-14T12:08:00Z",
+      "why": "kept-off",
+      "on": "Anvil",
+      "ahead": 0,
+      "not_rented": null,
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Anvil",
+          "why": "kept-off",
+          "program": null,
+          "until": "2027-04-15T06:00:00Z",
+          "because": "harbour release"
+        }
+      ],
+      "typed_on": "Anvil",
+      "typed_at": "2027-04-14T12:08:00Z",
+      "system": "linux",
+      "landing": false,
+      "stays": false,
+      "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+      "command_sum": null
+    },
+    {
+      "number": 5,
+      "project": "osprey/booking",
+      "title": "Prices",
+      "since": "2027-04-14T12:09:00Z",
+      "why": "one-computer-only",
+      "on": "Gable",
+      "ahead": 1,
+      "not_rented": null,
+      "starts_about": null,
+      "reasons": [
+        {
+          "on": "Anvil",
+          "why": "may-not-go",
+          "program": null
+        },
+        {
+          "on": "Heron",
+          "why": "may-not-go",
+          "program": null
+        },
+        {
+          "on": "Gable",
+          "why": "cores",
+          "program": null
+        }
+      ],
+      "typed_on": "Gable",
+      "typed_at": "2027-04-14T12:09:00Z",
+      "system": "any",
+      "landing": false,
+      "stays": false,
+      "tree": "5e0b7c415e0b7c415e0b7c415e0b7c415e0b7c41",
+      "command_sum": null
+    }
+  ],
+  "waiting_hidden": 0,
+  "rented": null,
+  "unusual": [],
+  "wrong_tuning": [],
+  "first": {
+    "project": "brook/harbour",
+    "by": "person",
+    "typed_on": "Heron",
+    "since": "2027-04-14T08:12:00Z",
+    "until": "2027-04-14T16:00:00Z"
+  },
+  "avoids": [
+    {
+      "project": "brook/harbour",
+      "by": "person",
+      "typed_on": "Heron",
+      "since": "2027-04-14T08:12:00Z",
+      "until": "2027-04-15T06:00:00Z",
+      "on": "Anvil",
+      "why": "harbour release"
+    }
+  ],
+  "avoids_hidden": 0
+}

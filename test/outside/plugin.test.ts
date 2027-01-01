@@ -36,5 +36,6 @@ test('the plugin has one name and one version, that of the command, wherever the
 test('a command that gives the hook nothing tells the agent to look before it asks in the chat', async () => {
   const script = await rootText('plugin/hooks/front-desk.sh');
   assert.ok(script.includes("text='This computer has a page for questions to the owner, Front Desk, but its command front-desk did not answer in time. Before you ask the owner anything, type front-desk status: when it ends with 0, ask on the page, else ask in the chat.'"));
-  assert.match(script, /read -r -t 2 answer/);
+  assert.match(script, /read -r -t 7 answer/);
+  for (const host of hosts) for (const [, seconds] of (await rootText(`plugin/${HOSTS[host]}`)).matchAll(/"timeout(?:Sec)?": (\d+)/g)) assert.ok(Number(seconds) > 7, host);
 });

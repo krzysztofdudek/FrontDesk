@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.26 (2027-01-01)
+
+### Before you upgrade
+- The way back from 0.1.26 leads only to 0.1.25. There the page "Computers" has no "I am waiting for this", says nothing of a project that keeps off a computer and nothing of the parts of a job.
+
+### For the agent that updates
+- **Why:** what changes from day to day about the computers can now be set on the phone, and an agent on a busy computer no longer misses the text at the start of a session.
+- **Do:** update the command, the service and the plugin together, in any order of the computers. To go back, install 0.1.25 and no older version.
+- **Only when:** always. "I am waiting for this" and a project that keeps off a computer need Engine Room 0.14.0. The parts of a job need 0.15.0.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- "I am waiting for this" on each group of a project in "What waits": its jobs go first for two hours, until this evening or until tomorrow morning. "End it" ends that.
+- The card of a computer says which project keeps off it, until when and why, and "End it" lets it back. A group that waits for this reason says the same.
+- A job that is cut into parts says how many are done, how many failed, how many run, and on which other computers.
+
+### Fixed
+- On a busy computer a session could start without the text of Front Desk, because the command got two seconds to answer. It gets seven now.
+
 ## 0.1.25 (2027-01-01)
 
 ### Before you upgrade

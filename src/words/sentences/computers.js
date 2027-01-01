@@ -35,6 +35,20 @@ export const mode = {
   full: { one: 'Jobs may take up to {n} core until {time}.', many: 'Jobs may take up to {n} cores until {time}.' },
   shared: { one: 'Jobs may take only {n} core until {time}.', many: 'Jobs may take only {n} cores until {time}.' },
 };
+/** Which project goes first, and which one keeps off a computer. */
+export const first = {
+  ask: 'I am waiting for this', two: 'For two hours', evening: 'Until this evening', morning: 'Until tomorrow morning', end: 'End it',
+  then: 'Jobs of {project} then go first.', instead: 'Jobs of {project} then go first, in place of {other}.', insteadNameless: 'Jobs of {project} then go first, in place of a project without a name here.',
+  holds: 'Jobs of {project} go first until {time}.', holdsNameless: 'Jobs of a project without a name here go first until {time}.',
+};
+export const avoid = {
+  until: 'Jobs of {project} keep off until {time}', untilOn: 'Jobs of {project} keep off {computer} until {time}', nameless: 'Jobs of a project without a name here keep off until {time}', namelessOn: 'Jobs of a project without a name here keep off {computer} until {time}',
+  more: { one: 'And 1 more project keeps off a computer.', many: 'And {n} more projects keep off a computer.' },
+};
+export const parts = {
+  done: { one: '{done} of {n} part done', many: '{done} of {n} parts done' }, failed: '{n} failed', run: { one: '1 runs now', many: '{n} run now' }, wait: { one: '1 waits', many: '{n} wait' },
+  also: 'Parts also run on {computers}.',
+};
 /** How many cores are in use. The last three stand beside their piece of the bar. */
 export const cores = {
   ofAll: '{used} of {n} cores in use.', used: { one: '1 core in use.', many: '{n} cores in use.' }, unknown: 'Cores in use: not known.',
@@ -106,7 +120,7 @@ export const still = {
   cores: 'No computer has room now.', needs: { one: 'It needs {needs} cores, and no computer can give it so many now.', many: 'Each needs {needs} cores, and no computer can give it so many now.' },
   room: { one: '{computer} can give {free} to jobs, and this one needs {needs}.', many: '{computer} can give {free} to jobs, and each of these needs {needs}.' }, free: { one: '1 more core', many: '{n} more cores' }, noneFree: '{computer} can give no more cores to jobs now.',
   paused: 'Everything is paused.', keptOff: 'The project keeps off a computer for now.', keptOffOn: 'The project keeps off {computer} for now.', t3: 'T3 answers late, and nothing new starts until it is quick again.', silentOn: 'Only {computer} can take it, and it does not answer now.',
-  moneyUsedUp: 'The money for renting is used up.',
+  moneyUsedUp: 'The money for renting is used up.', keptOffUntil: 'The project keeps off {computer} until {time}: “{why}”.',
 };
 export const today = {
   title: 'Today', jobs: { one: '1 job', many: '{count} jobs' }, none: 'No job yet', more: '{jobs}, more than usual', fewer: '{jobs}, fewer than usual', same: '{jobs}, about as many as usual', usual: 'By this hour it is usually about {count}.',

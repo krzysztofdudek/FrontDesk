@@ -6,14 +6,17 @@ import { hoursOf } from './waits.js';
 
 /** What the desk says of the computers has a way of its own, for it is asked only while somebody looks at them. */
 const isCount = (value) => Number.isInteger(value) && value >= 0;
-const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMoment), listOf(has({ project: may(isText), title: may(isText), on: may(isText), since: may(isMoment), usual: may(Number.isFinite), expected: may(Number.isFinite), state: may(isText) }))];
+const [TEXT, NUMBER, AT, RUNS] = [may(isText), may(Number.isFinite), may(isMoment), listOf(has({ project: may(isText), title: may(isText), on: may(isText), since: may(isMoment), usual: may(Number.isFinite), expected: may(Number.isFinite), state: may(isText), shares: may(has({ of: isCount, done: isCount, red: isCount, waits: isCount, running: listOf(may(isText)) })) }))];
 const IS = may((value) => typeof value === 'boolean');
+const WORD = { project: TEXT, since: AT, until: isMoment };
+const SAW = may(has(WORD));
 /** What a desk of a version before this one does not say. */
 const LATER = {
   whole: may(has({ is: isText, why: TEXT, since: AT, doneAbout: AT, ends: TEXT, waitingSince: may(isMoment), paused: may(has({ until: AT })) })), unseenStill: may(isCount),
   still: may(listOf(has({ project: TEXT, count: isCount, why: TEXT, since: AT, ends: TEXT, on: TEXT, needs: NUMBER, free: NUMBER, ceiling: NUMBER }))),
   today: may(has({ since: AT, jobs: isCount, byProject: listOf(has({ project: TEXT, jobs: isCount })), unseen: isCount, usual: NUMBER })),
   pause: may(has({ on: IS, by: TEXT, since: AT, until: AT, running: NUMBER, stops: isCount })),
+  first: SAW, avoids: may(listOf(has({ ...WORD, on: isText, why: TEXT }))), avoidsHidden: may(isCount),
 };
 const USAGE = may(has({ cores: NUMBER, used: NUMBER, byJobs: NUMBER, ceiling: NUMBER }));
 const MODE = may(has({ is: isText, by: isText, since: AT, until: AT, cores: has({ full: Number.isFinite, shared: Number.isFinite }) }));
@@ -21,15 +24,16 @@ const STANDING = has({
   ...LATER,
   at: isMoment, unseenWaiting: isCount,
   groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT, noCores: may(has({ until: AT })) })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }), usage: USAGE, mode: MODE })),
-  waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, neverRented: may(isText), startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER })) })),
+  waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, neverRented: may(isText), startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER, until: AT, because: TEXT })), shares: may(has({ of: isCount, done: isCount, red: isCount, waits: isCount, running: listOf(may(isText)) })) })),
   rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, renewsAt: AT, whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), there: NUMBER, priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
 });
-const SAID = has({ zone: may(isText), said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, until: may(isMoment), day: may(isText), became: isText, code: TEXT })) });
+const SAID = has({ zone: may(isText), said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, project: may(isText), computer: may(isText), until: may(isMoment), day: may(isText), became: isText, code: TEXT })) });
 
 const MINUTE = 60_000;
 const MODES = ['full', 'shared', 'full-end', 'shared-end'];
-export const aboutOf = (what, group = null) => group !== null ? `${MODES.includes(what) ? 'mode' : 'group'} ${group}` : what.endsWith('-all') ? 'everything' : 'renting';
+/** One project goes first at a time, and each word that keeps one off is about one computer and one project. */
+export const aboutOf = (what, group = null, { computer = null, project = null } = {}) => what.startsWith('first') ? 'first' : what === 'avoid-end' ? `avoid ${computer} ${project}` : group !== null ? `${MODES.includes(what) ? 'mode' : 'group'} ${group}` : what.endsWith('-all') ? 'everything' : 'renting';
 /** The rooms that show something of the computers. */
 const SHOWN_IN = ['more', 'computers'];
 export const isWatched = ({ place, given, homeFirst }) => !homeFirst && given?.computers === true && SHOWN_IN.includes(place);
@@ -39,7 +43,10 @@ export const isThere = ({ given }, place) => place !== 'computers' || given?.com
 
 /** Asks the desk now, and not only in its next round. */
 export const asks = (state) => isWatched(state) ? want(state, { want: 'computers', what: {} }) : state;
-const order = (state, what, group = null, more = {}) => own(state.steering, aboutOf(what, group)) ? state : want({ ...state, steering: { ...state.steering, [aboutOf(what, group)]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group }, ...more } });
+const order = (state, what, group = null, more = {}) => {
+  const about = aboutOf(what, group, more);
+  return own(state.steering, about) ? state : want({ ...state, steering: { ...state.steering, [about]: what } }, { want: 'computers', what: { do: what, ...group === null ? {} : { group }, ...more } });
+};
 /** The days that can be chosen beside the three times: from the day after tomorrow to the sixth one. Engine Room takes the name of a day as its beginning by the clock of the desk, so a day is offered only where that is the very moment at which it begins here. */
 export function daysOf({ at, zone, computers }) {
   const theirs = computers?.zone;
@@ -75,7 +82,36 @@ function again(state, what, group) {
   const { until, day } = state.computers?.orders.find((one) => one.do === what && one.group === group) ?? {};
   return until ? steer(state, what, group, { until, ...day && { day } }) : state;
 }
+/** How long a project goes first, without a time that the computer which keeps the queue would take for an earlier one. */
+export function firstTimesOf(state) {
+  const { hour: _, ...hours } = timesOf(state);
+  const two = new Date(state.at + 2 * 60 * MINUTE).toISOString();
+  const theirs = state.computers?.zone;
+  return { ...!theirs || !isSecondTime(two, theirs) ? { two } : {}, ...hours };
+}
+const firstSaw = (state) => { const first = state.computers?.standing?.first; return first ? { project: first.project ?? null, since: first.since ?? null, until: first.until } : first; };
+/** With what the card shows of it, so that no other word is ended or replaced. */
+function steerFirst(state, what, project, more = {}) {
+  const saw = firstSaw(state);
+  return saw === undefined ? state : order(state, what, null, { project, ...more, saw });
+}
+/** The name of a project as Engine Room gave it stands in the key of the row that asks. */
+export const rowOfFirst = (project, why, on) => JSON.stringify([project, why, on]);
+function chosenFirst(state, name) {
+  const until = own(firstTimesOf(state), name);
+  if (name === 'evening' && !(Date.parse(until) - state.at >= MINUTE)) return toast({ ...state, asksFirst: null }, 'timeOver');
+  return until && state.asksFirst !== null ? steerFirst({ ...state, asksFirst: null }, 'first', JSON.parse(state.asksFirst)[0], { until }) : state;
+}
+const keptOf = (state, computer, project) => state.computers?.standing?.avoids?.find((one) => one.on === computer && one.project === project);
+function endAvoid(state, value) {
+  const [computer, project] = JSON.parse(value);
+  const one = keptOf(state, computer, project);
+  return one ? order(state, 'avoid-end', null, { computer, project, saw: { since: one.since ?? null, until: one.until } }) : state;
+}
 export const acts = {
+  'first-ask': (state, row) => ({ ...state, asksFirst: row }), 'first-until': chosenFirst, 'first-not-now': (state) => ({ ...state, asksFirst: null }),
+  first: (state, project) => { const until = state.computers?.orders.find((one) => one.do === 'first' && one.project === project)?.until; return until ? steerFirst(state, 'first', project, { until }) : state; },
+  'first-end': (state, project) => steerFirst(state, 'first-end', project), 'avoid-end': endAvoid,
   'mode-ask': (state, group) => ({ ...state, asksMode: group, asksDays: false }), 'mode-until': chosen, 'mode-days': (state) => ({ ...state, asksDays: true }), 'mode-day': chosenDay, 'mode-not-now': shut,
   full: (state, group) => again(state, 'full', group), shared: (state, group) => again(state, 'shared', group),
   'full-end': (state, group) => steer(state, 'full-end', group), 'shared-end': (state, group) => steer(state, 'shared-end', group),
@@ -86,8 +122,8 @@ export const acts = {
   'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
 };
 /** Nothing here knows how the computers stand, so nothing of the page speaks of them. */
-export const gone = (state) => ({ ...state, computers: null, steering: {}, asksMode: null, asksDays: false, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
-const ended = (state, { do: what, group = null }) => what === undefined ? state : { ...state, steering: put(state.steering, aboutOf(what, group)) };
+export const gone = (state) => ({ ...state, computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
+const ended = (state, { do: what, group = null, computer, project }) => what === undefined ? state : { ...state, steering: put(state.steering, aboutOf(what, group, { computer, project })) };
 export const events = {
   /** The desk has answered. Whatever became of an order stands in what it says. */
   computers: (state, { given, of }) => given === null ? gone(state) : { ...ended(state, of), computers: { ...SAID(given) ? given : { said: 'strange', code: null, standing: null, orders: [], silent: false }, heard: state.at } },

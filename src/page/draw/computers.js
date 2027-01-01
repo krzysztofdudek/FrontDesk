@@ -1,5 +1,5 @@
 import { common } from '../../words/sentences/common.js';
-import { acts, away, because, brief, cause, computers, cores, everything, jobs, limits, mode, noMore, notRented, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
+import { acts, avoid, away, because, brief, cause, computers, cores, everything, first as firstWords, jobs, limits, mode, noMore, notRented, parts as partWords, refusals, rented, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
 import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
@@ -22,11 +22,18 @@ function tookOf({ starts, minutes, of, late, n }) {
   if (starts || minutes === null) return starts ? [jobs.starts] : null;
   return late ? [span('am', say(jobs.longer, { minutes }))] : say(of === null ? jobs.minutes : jobs.ofAbout, { minutes, of });
 }
+/** How far a job in parts is, each part of the sentence only where it says something. */
+function partsLines(one) {
+  if (!one) return null;
+  const { of, done, red, waits, running, elsewhere } = one;
+  const said = [say(partWords.done, { done, n: of }), red > 0 ? say(partWords.failed, { n: red }) : null, running > 0 ? say(partWords.run, { n: running }) : waits > 0 ? say(partWords.wait, { n: waits }) : null].filter(Boolean);
+  return [el('small', '', [said.flatMap((part, n) => n === 0 ? part : [', ', part].flat()), '.']), elsewhere.length ? el('small', '', say(partWords.also, { computers: inLine(elsewhere) })) : null];
+}
 function jobLine(one, isOneOfMany) {
   const { project, title, on, odd } = one;
   const took = tookOf(one);
   const where = isOneOfMany && on !== null ? say(jobs.on, { computer: on }) : null;
-  return el('li', '', [titleOf({ project, title }), took || where ? el('small', '', [where, took]) : null, odd === null ? null : el('small', '', say(computers.noWords, { code: odd }))]);
+  return el('li', '', [titleOf({ project, title }), took || where ? el('small', '', [where, took]) : null, odd === null ? null : el('small', '', say(computers.noWords, { code: odd })), partsLines(one.parts)]);
 }
 const titleOf = ({ project, title }) => project !== null && title !== null ? say(jobs.named, { project, title }) : [project ?? title];
 const jobList = ({ runs, unseen }, isOneOfMany, look = 'jobs') => runs.length || unseen ? el('ul', look, [runs.map((one) => jobLine(one, isOneOfMany)), more(unseen)]) : null;
@@ -102,6 +109,13 @@ function modeOf(one, now) {
       : offers ? button('mode-ask', group, [to === 'full' ? mode.more : mode.fewer], 'sm', { off }) : null;
   return [says, asks, order ? orderNote(order) : null];
 }
+function keptLines({ project, on, until, why: says, value, off, order }, now) {
+  const time = byDayOf(until, now);
+  const line = project === null
+    ? say(on === null ? avoid.nameless : avoid.namelessOn, { time, computer: on })
+    : say(on === null ? avoid.until : avoid.untilOn, { project, time, computer: on });
+  return [p('small', [line, says === null ? '.' : [': ', say(stands.why, { why: says })]].flat(2)), value === null ? null : button('avoid-end', value, [firstWords.end], 'sm kept', { off }), order ? orderNote(order) : null];
+}
 function card(one, n, now) {
   const { names, is, cores: count, act, order, shares, limits: codes, ownJobs } = one;
   const [first, ...rest] = linesOf(one, now);
@@ -111,7 +125,7 @@ function card(one, n, now) {
   return div('panel cg machine', [
     div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, pauseOf(act), 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
     rest.map((line) => p('small', line)), one.noJobs.map((line) => noJobsLine(line, now)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
-    share ? p('small share', share) : null, modeOf(one.mode, now), codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
+    share ? p('small share', share) : null, modeOf(one.mode, now), one.kept.map((its) => keptLines(its, now)), codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
     order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'),
   ], rowOf('card', n));
 }
@@ -157,8 +171,10 @@ function causeOf({ why: code, on, program, system }) {
 }
 /** These may name the one computer they are about: without its name, and with it. */
 const ABOUT_ONE = { 'one-computer-only': [jobs.justOne, jobs.certain], 'no-free-memory': [jobs.memory, jobs.memoryOn] };
-function whyOf({ why: code, on }) {
+const keptOffLine = ({ on, until, because: why }, now) => say(still.keptOffUntil, { computer: on, time: byDayOf(until, now), why });
+function whyOf({ why: code, on, keptOff }, now) {
   if (code === null) return null;
+  if (code === 'kept-off') return keptOff ? keptOffLine(keptOff, now) : on === null ? [still.keptOff] : say(still.keptOffOn, { computer: on });
   const [nameless, named] = own(ABOUT_ONE, code) ?? [];
   return !nameless ? [wordsOf(why, code)].flat() : on === null ? [nameless] : say(named, { computer: on });
 }
@@ -170,11 +186,11 @@ function notRentedOf({ neverRented: never = null, notRented: code }) {
 }
 function waitingRow(one, key, now) {
   const { since, ahead, causes, room: missing, startsAbout } = one;
-  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
+  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one, now), missing && roomOf(missing), notRentedOf(one)]);
   return div('row', [div('gr', [
     b(titleOf(one)), small.length ? el('small', '', small) : null,
     causes ? el('small', '', spaced([...causes.first.map(causeOf), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
-    startsAbout ? el('small', '', say(jobs.startsAbout, { time: atOf(startsAbout, now) })) : null,
+    startsAbout ? el('small', '', say(jobs.startsAbout, { time: atOf(startsAbout, now) })) : null, partsLines(one.parts),
   ])], { key });
 }
 /** A job keeps its row when the one before it begins. Two may have the same name and the same hour. */
@@ -198,9 +214,10 @@ const STILL = {
 };
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
-function stillWhy(one, only) {
+function stillWhy(one, only, now) {
   /** What ends a pause stands above, and so does that everything is paused. */
   if (one.why === 'paused') return null;
+  if (one.keptOff) return keptOffLine(one.keptOff, now);
   /** Two of these codes say something of a computer too. Why no rented one takes a job, the project can change, or for the card a person. */
   const isOfRenting = one.ends === 'project' || one.why === 'card-says-no' || one.why === 'project-says-no';
   /** A reason of renting is never one of the computers here, so it may not name one, even the only one. */
@@ -216,17 +233,31 @@ function stillWhy(one, only) {
 const CHANGES = { person: still.person };
 /** A sentence that says by itself what a person would be told to change, and one that stands above already. */
 const SAID_ALL = ['paused', 'money-used-up'];
+function firstOf({ row, off, choices, project, instead }) {
+  if (!choices) return button('first-ask', row, [firstWords.ask], 'sm', { off });
+  const then = !instead ? say(firstWords.then, { project }) : instead.project === null ? say(firstWords.insteadNameless, { project }) : say(firstWords.instead, { project, other: instead.project });
+  return [p('hint', then), div('acts', choices.map((name) => press('first-until', name, 'chip', [firstWords[name]], { off }))), button('first-not-now', null, [question.notNow], 'quiet')];
+}
+/** What goes first stands above all that waits, also when nothing of it waits. */
+function firstRows(first, now) {
+  if (!first) return null;
+  const { holds, off, order } = first;
+  return [
+    holds ? div('row first', [div('gr', [b(holds.project === null ? say(firstWords.holdsNameless, { time: byDayOf(holds.until, now) }) : say(firstWords.holds, { project: holds.project, time: byDayOf(holds.until, now) })), holds.end ? button('first-end', holds.full, [firstWords.end], 'sm', { off }) : null])], { key: 'first' }) : null,
+    order ? div('cg', [orderNote(order)], { key: 'first order' }) : null,
+  ];
+}
 function stillRow(one, now, only, maySteer) {
   const { project, count: n, since, ends, why: code } = one;
   const change = !maySteer || SAID_ALL.includes(code) ? undefined : own(CHANGES, ends);
-  return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one, only), change ? [change] : null]))])]);
+  return div('row', [div('gr', [b(project === null ? say(still.nameless, { n }) : say(still.jobs, { n, project })), el('small', '', spaced([since === null ? null : say(still.since, { n, time: atOf(since, now) }), stillWhy(one, only, now), change ? [change] : null])), one.first ? firstOf(one.first) : null])]);
 }
 /** What stands still in groups, and under them each job by itself for whoever asks. */
-function stillBlock({ still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent, only, maySteer }, now) {
+function stillBlock({ first, still: { groups, unseen, isOpen }, waiting, unseenWaiting, silent, only, maySteer }, now) {
   const [keys, n] = [keysOf(waiting), waiting.length];
   const isEmpty = groups.length === 0 && unseen === 0;
   return block(still.title, [
-    groups.map((one) => stillRow(one, now, only, maySteer)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
+    firstRows(first, now), groups.map((one) => stillRow(one, now, only, maySteer)), unseen ? div('row', [div('gr', [el('small', '', say(computers.unseenJobs, { n: unseen }))])]) : null,
     isEmpty ? div('row', [div('gr', [el('small', '', [silent ? jobs.nothingWaited : n || unseenWaiting ? still.none : jobs.nothingWaits])])]) : null,
     n ? press('one-by-one', null, isOpen ? 'row each open' : 'row each', [div('gr', say(isOpen ? still.hide : still.each, { n })), icon('chevD', 's')], { expanded: isOpen }) : null,
     n && isOpen ? waiting.map((one, at) => waitingRow(one, keys[at], now)) : null,
@@ -295,11 +326,11 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day }, now) {
+export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, avoidsHidden }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
-    standing ? stillBlock({ still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
-    cards.length || quiet.length || unseen ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null])], { key: 'cards' }) : null,
+    standing ? stillBlock({ first, still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
+    cards.length || quiet.length || unseen || avoidsHidden ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null, avoidsHidden > 0 ? p('small', say(avoid.more, { n: avoidsHidden })) : null])], { key: 'cards' }) : null,
     standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
     rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,
   ];
