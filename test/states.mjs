@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 /** What no state of sim/worlds reaches, and which tests hold it. */
 const ELSEWHERE = [
   ['a notification, which the device draws; test/behaviour/desk/calls.test.ts, test/behaviour/desk/alarms.test.ts and test/outside/worker.test.ts say what stands on it', 'calls-cannot-read calls-notice fault-call area-notice'],
-  ['a page whose program did not load; test/browser/page.test.ts', 'not-loaded'],
+  ['a page whose program did not load, which the document itself shows; test/browser/page.test.ts, and the gallery draws it', 'not-loaded'],
 ].flatMap(([why, names]) => names.split(' ').map((name) => ({ name, why })));
 
 /** States that need no test of their own. */
@@ -42,7 +42,7 @@ for (const [name, state] of Object.entries(STATES)) {
   console.log(`#${name}\n    ${tests.length ? tests.map((one) => `${one.file.split('/').at(-1)}: ${one.title}`).join('\n    ') : reason ? `no test of its own: ${reason.why}` : 'NO TEST'}`);
   if (!tests.length && !reason) wrong.push(`#${name} runs in no test of its own, and nothing says why`);
 }
-for (const { name, why } of ELSEWHERE) console.log(`#${name}\n    in no gallery: ${why}`);
+for (const { name, why } of ELSEWHERE) console.log(`#${name}\n    in no world: ${why}`);
 const elsewhere = new Set(ELSEWHERE.map((one) => one.name));
 const design = [...readFileSync(new URL('../docs/design.md', import.meta.url), 'utf8').matchAll(/`#([a-z][a-z\d-]*)`/g)].map(([, name]) => name);
 for (const name of new Set([...found.keys(), ...design, ...UNNAMED.map((one) => one.name)])) if (!STATES[name] && !elsewhere.has(name)) wrong.push(`there is no state #${name}`);

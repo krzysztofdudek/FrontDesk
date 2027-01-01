@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import * as playwright from 'playwright';
-import { copyIn, HERE, pictureIn, pictureOf, SIZES } from './glass.mjs';
+import { copyIn, HERE, pictureIn, pictureOf, pictureOfNotLoaded, SIZES } from './glass.mjs';
 
 const given = process.argv.slice(2);
 const option = (name, usual) => { const at = given.indexOf(`--${name}`); return at < 0 ? usual : given.splice(at, 2)[1]; };
@@ -36,7 +36,9 @@ function filesOf(commit) {
   return there;
 }
 const [before, now] = [from && await copyIn(filesOf(from)), await copyIn(to ? filesOf(to) : HERE)];
-const workOf = (copy) => Object.entries(copy?.STATES ?? {}).filter(([name]) => isAsked(name)).flatMap(([state, { who, computerOnly }]) => devices.filter((device) => !computerOnly || device === 'computer').flatMap((device) => looks.map((look) => ({ state, device, look, who: who[0] }))));
+const NOT_LOADED = 'not-loaded';
+const statesIn = (copy) => copy ? { ...copy.STATES, [NOT_LOADED]: { who: [null] } } : {};
+const workOf = (copy) => Object.entries(statesIn(copy)).filter(([name]) => isAsked(name)).flatMap(([state, { who, computerOnly }]) => devices.filter((device) => !computerOnly || device === 'computer').flatMap((device) => looks.map((look) => ({ state, device, look, who: who[0] }))));
 const nameOf = ({ state, device, look }) => `${state}, ${device}, ${look}.png`;
 const [was, is] = [new Map(workOf(before).map((one) => [nameOf(one), one])), new Map(workOf(now).map((one) => [nameOf(one), one]))];
 const names = [...new Set([...is.keys(), ...was.keys()])];
@@ -72,7 +74,7 @@ const left = [...names];
 async function worker() {
   for (let name = left.shift(); name; name = left.shift()) {
     const drawn = [];
-    for (const [copy, one] of [[before, was.get(name)], [now, is.get(name)]]) if (one) drawn.push(await pictureOf(browser, copy, PICTURE, { ...one, isWhole: true }));
+    for (const [copy, one] of [[before, was.get(name)], [now, is.get(name)]]) if (one) drawn.push(one.state === NOT_LOADED ? await pictureOfNotLoaded(browser, copy, one) : await pictureOf(browser, copy, PICTURE, { ...one, isWhole: true }));
     if (drawn.length === 1) { done.push({ name, in: 'alone', share: 0, only: is.has(name) ? 'to' : 'from' }); writeFileSync(join(folder, 'alone', name), drawn[0]); continue; }
     if (drawn[0].equals(drawn[1])) { done.push({ name, in: 'same', share: 0 }); writeFileSync(join(folder, 'same', name), drawn[1]); continue; }
     const { share, picture } = await beside(drawn);

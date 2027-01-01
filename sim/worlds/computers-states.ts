@@ -62,6 +62,8 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-off': (around) => { const page = room()(around); page.press('Rent computers'); return page; },
   'computers-rent-stopped': room(rent({ spent_today: 8, spent_month: 49.1, ends_at: null, why_not_more: 'money-of-the-day' })),
   'computers-money': room(rent({ works: 0, runs: [], spent_month: 60, ends_at: null, why_not_more: 'money-of-the-month' })),
+  'computers-money-renews': room((written) => { rent({ works: 0, runs: [], spent_month: 60, ends_at: null, why_not_more: 'money-of-the-month', renews_at: clock('0:00', 30) })(written); written.unusual = [unusual('money-ends')]; }),
+  'computers-rent-renews': room(rent({ renews_at: clock('0:00', 30) })),
   'computers-unusual': room((written) => { rent({ works: 0, runs: [], ends_at: null })(written); written.unusual = [unusual('renting-stopped', { since: clock('9:05'), ends: 'needs-a-person' }), unusual('of-a-new-kind', { computer: 'Attic', ends: 'needs-a-person' })]; }),
   'computers-passing': room((written) => { rent({ spent_month: 55.1 })(written); first(written).hidden.computers = 1; written.unusual = [unusual('computer-silent', { since: clock('9:50') }), unusual('held-without-need', { computer: 'Studio' }), unusual('money-ends')]; }),
   'computers-silent': room(asAt('10:14'), (page) => { machinesOf(page).since = clock('10:14'); }),

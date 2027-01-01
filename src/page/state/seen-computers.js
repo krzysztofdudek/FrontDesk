@@ -148,14 +148,16 @@ function roomSeen({ why, reasons }) {
   const [least] = reasons.filter(({ why: code, needs, free }) => ['cores', 'busy-beside'].includes(code) && Number.isFinite(needs) && Number.isFinite(free) && free < needs).toSorted((one, other) => one.needs - one.free - (other.needs - other.free));
   return least ? { on: least.on, needs: least.needs, free: least.free } : null;
 }
+const MONTH_USED_UP = 'money-of-the-month';
 function rentSeen(state, { rented, at, maySteer, unusual }, now) {
   if (rented === null) return null;
-  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null } = rented;
+  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, renewsAt = null, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null } = rented;
   const [isOn, order] = [on === true, orderSeen(state, 'renting')];
   const stopped = unusual.find(({ what }) => what === 'renting-stopped') ?? null;
-  const isMonth = whyNotMore === 'money-of-the-month';
+  const isMonth = whyNotMore === MONTH_USED_UP;
+  const renews = renewsAt !== null && Date.parse(renewsAt) > now ? renewsAt : null;
   return {
-    on, stopped: stopped && { since: stopped.since }, works, there, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency }, isMonth: isOn && isMonth, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    on, stopped: stopped && { since: stopped.since }, works, there, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency, renews: isOn && isMonth ? null : renews }, isMonth: isOn && isMonth ? { renews } : null, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }
@@ -216,7 +218,9 @@ export function computersSeen(state) {
   const instead = insteadOf(state);
   if (instead) return { instead };
   const { computers: { silent, orders } } = state;
-  const standing = withShortNames(state.computers.standing);
+  const told = withShortNames(state.computers.standing);
+  /** What is used up does not end soon. */
+  const standing = told.rented?.whyNotMore === MONTH_USED_UP ? { ...told, unusual: told.unusual.filter(({ what }) => what !== 'money-ends') } : told;
   const { at, groups, waiting, unseenWaiting, unusual, still, unseenStill } = standing;
   const now = deskHour(state);
   const [cards, named] = [groups.filter(isSeen).map((one) => cardSeen(state, standing, now, one)), waiting.filter(hasName)];

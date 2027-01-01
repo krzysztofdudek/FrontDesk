@@ -4,7 +4,7 @@ import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
 import { question } from '../../words/sentences/question.js';
-import { atOf, byDayOf, isMidnight, weekdayName } from './when.js';
+import { atOf, byDayOf, dateOf, isMidnight, weekdayName } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
 const rowOf = (what, n) => ({ key: `computers ${what} ${n}` });
@@ -245,12 +245,12 @@ function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, n
 
 /** Money as it is written, with nothing behind a whole sum. */
 const moneyIn = (currency) => { const isKnown = /^[A-Z]{3}$/.test(currency ?? ''); const format = new Intl.NumberFormat('en-US', { ...isKnown ? { style: 'currency', currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }, trailingZeroDisplay: 'stripIfInteger' }); return (n) => format.format(n); };
-/** The day and the month, each on a line of its own. */
-function spentOf({ today, ofDay, month, ofMonth, currency }) {
+/** The day and the month of the renting service, which is not the calendar's, each on a line of its own. */
+function spentOf({ today, ofDay, month, ofMonth, currency, renews }, now) {
   const money = moneyIn(currency);
   return [
     say(ofDay === null ? rented.today : rented.todayOf, { today: money(today), day: ofDay === null ? '' : money(ofDay) }),
-    say(ofMonth === null ? rented.thisMonth : rented.monthOf, { month: money(month), limit: ofMonth === null ? '' : money(ofMonth) }),
+    say(rented.used[ofMonth === null ? 'alone' : 'of'][renews === null ? 'now' : 'anew'], { month: money(month), limit: ofMonth === null ? '' : money(ofMonth), day: renews === null ? '' : dateOf(renews, now) }),
   ].map((line) => el('small', '', line));
 }
 const switchedOf = ({ on, by, since }, now) => { const name = on ? 'on' : 'off'; return say(own(rented.sinceBy[name], by) ?? rented.since[name], { time: atOf(since, now) }); };
@@ -268,7 +268,7 @@ function rentBlock(one, now) {
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
     div('row high', [
-      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? spentOf(spent) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
+      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), work ? el('small', '', work) : null, spent ? spentOf(spent, now) : null, code === null ? null : el('small', '', [wordsOf(noMore, code)].flat()), price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
     order ? div('cg', [orderNote(order)]) : null, list,
@@ -306,7 +306,7 @@ export function computersRoom({ instead, at, maySteer, silent, old, whole: all, 
   return [
     silent ? note('am', 'dunno', say(computers.silent, { time: atOf(at, now) })) : old ? note('', 'way', say(computers.askingAnew, { time: atOf(at, now) })) : null,
     all ? wholePanel(all, at, now) : null,
-    rent?.isMonth ? note('am', 'wait', [rented.month]) : null, odd.map((one) => unusualNote(one, now)),
+    rent?.isMonth ? note('am', 'wait', rent.isMonth.renews === null ? [rented.month] : say(rented.monthUntil, { day: dateOf(rent.isMonth.renews, now) })) : null, odd.map((one) => unusualNote(one, now)),
     lost.map((one) => orderNote(one, one.group === null ? null : say(acts.about, { group: one.group }))),
     all ? div('beside', parts, { key: 'beside' }) : parts,
     silent || old ? null : p('small', say(computers.from, { time: atOf(at, now) })),

@@ -1,4 +1,4 @@
-/* How the page looks. The values are those of docs/prototype.html; the first of two colours is the one on paper, the second the one in the dark. */
+/* How the page looks. The first of two colours is the one on paper, the second the one in the dark. */
 
 /* Both hold all weights. */
 @font-face { font-family: Inter; src: url(/fonts/inter.woff2) format("woff2"); font-weight: 100 900; font-display: block; }

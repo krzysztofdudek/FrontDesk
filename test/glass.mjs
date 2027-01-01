@@ -59,6 +59,18 @@ async function opened(browser, root, more, look, { width, height, bottom }, addr
   return { page, go: () => page.goto(`http://page.example${address}`), close: () => context.close() };
 }
 
+/** What the document shows when the program did not come: no state and no view draws it. */
+export async function pictureOfNotLoaded(browser, copy, { device, look }) {
+  /** The document alone: the script of the glass takes the sentence away, as the program does. */
+  const bare = readFileSync(join(copy.root, 'src/page/index.html')).toString().replace(/<script[^>]*><\/script>/g, '').replace('id="not-loaded"', 'id="not-loaded" data-now');
+  const { page, go, close } = await opened(browser, copy.root, { '/': { contentType: 'text/html', body: bare } }, look, SIZES[device], '/', scaleOf(device));
+  await go();
+  await rests(page);
+  const drawn = await page.screenshot();
+  await close();
+  return drawn;
+}
+
 /** The page of that copy in one state. `isWhole`: the glass is made as high as what it holds, so nothing lies below its edge. */
 export async function pictureOf(browser, copy, picture, { state: name, device, look, who, isWhole = false }) {
   const { reach, seen, titleOf, next, STATES } = copy;

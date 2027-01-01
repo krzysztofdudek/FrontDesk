@@ -136,24 +136,39 @@ test('#computers-memory: since when a job waits stands first, for the reason may
 });
 test('#computers-rent-off, #computers-rent-stopped, #computers-money: what is rented, what it costs, and why no more are rented, said once', () => {
   const off = reach('computers-rent-off');
-  says(off, 'Rents nothing', '2 are finishing their work, then they go back.', 'Today $3.10 of $8.', 'This month $41.20 of $60.');
+  says(off, 'Rents nothing', '2 are finishing their work, then they go back.', 'Today $3.10 of $8.', '$41.20 of $60 used.');
   saysNot(off, 'At this rate');
   off.press('Rent computers');
   says(off, 'Rents when nothing here is free', 'At this rate the money lasts until 16:30.');
   says(reach('computers-rent-stopped'), 'No more are rented today: the money for one day is used up.');
   const month = reach('computers-money').lines().filter((line) => line.includes('is used up'));
-  assert.deepEqual(month, ['This month’s money for renting is used up. A higher limit is a question that will come here.']);
+  assert.deepEqual(month, ['The money for renting is used up.']);
   const rented = (change: object) => opened((written) => { Object.assign(written.rented as object, change); });
-  says(rented({ limit_day: null, currency: null, works: 1 }), 'Today 3.10.', 'This month 41.20 of 60.', '1 rented computer works now.');
-  says(rented({ limit_month: null }), 'Today $3.10 of $8.', 'This month $41.20.');
-  says(rented({ limit_day: null, limit_month: null }), 'Today $3.10.', 'This month $41.20.');
+  says(rented({ limit_day: null, currency: null, works: 1 }), 'Today 3.10.', '41.20 of 60 used.', '1 rented computer works now.');
+  says(rented({ limit_month: null }), 'Today $3.10 of $8.', '$41.20 used.');
+  says(rented({ limit_day: null, limit_month: null }), 'Today $3.10.', '$41.20 used.');
   const unsaid = rented({ on: null, why_not_more: 'most-at-once' });
   says(unsaid, 'Engine Room does not say whether computers are rented.', '2 rented computers work now.');
   saysNot(unsaid, 'Rents', 'At this rate', 'No more');
   assert.ok(steers(unsaid).every(({ act }) => act !== 'rent'));
   for (const on of [true, false]) saysNot(rented({ on, works: null }), 'work now', 'works now', 'computers work', 'finishing', 'Nothing is being spent.');
-  saysNot(rented({ spent_month: null, ends_at: clock('10:41') }), 'This month', 'At this rate');
+  saysNot(rented({ spent_month: null, ends_at: clock('10:41') }), 'used', 'At this rate');
   says(rented({ why_not_more: 'of-a-new-kind' }), 'This page has no words for “of-a-new-kind”.');
+});
+test('#computers-money-renews: a used-up month names the day on which renting goes on, once, and no end that comes soon', () => {
+  const page = reach('computers-money-renews');
+  assert.deepEqual(page.lines().filter((line) => /used|22 /.test(line)), ['The money for renting is used up. Renting goes on from 22 January.', '$60 of $60 used.']);
+  saysNot(page, 'ends soon');
+  saysNot(opened((written) => { Object.assign(written.rented as object, { why_not_more: 'money-of-the-month' }); written.unusual = [{ what: 'money-ends', computer: null, since: null, ends: 'by-itself', who: null, why: null }]; }), 'ends soon', 'goes on from');
+  for (const renews_at of [null, clock('9:00'), 'soon']) {
+    const without = opened((written) => { Object.assign(written.rented as object, { why_not_more: 'money-of-the-month', spent_month: 60, renews_at }); });
+    says(without, 'The money for renting is used up.', '$60 of $60 used.');
+    saysNot(without, 'goes on from', 'starts anew');
+  }
+});
+test('#computers-rent-renews: the card says on which day the money of the renting service starts anew', () => {
+  says(reach('computers-rent-renews'), 'Today $3.10 of $8.', '$41.20 of $60 used. It starts anew on 22 January.');
+  says(opened((written) => { Object.assign(written.rented as object, { on: false, why_not_more: 'money-of-the-month', renews_at: clock('0:00', 30) }); }), '$41.20 of $60 used. It starts anew on 22 January.');
 });
 test('#computers-unusual, #computers-passing: what needs a person goes to an agent, what passes does not, and nothing unknown is left out', () => {
   const page = reach('computers-unusual');
@@ -604,7 +619,7 @@ test('a real answer of the queue of today reads well: a project by its address, 
   const page = drawing(todays);
   for (const line of page.everything()) assert.doesNotMatch(line, /Heron|Skiff|Resume/);
   assert.deepEqual(page.lines().slice(page.lines().indexOf('Anvil and Kettle')), ['Anvil and Kettle', 'Working', 'Pause all', 'They share one processor with a computer of another area, so a pause stops that one too.', 'Taking less work than usual: low on memory.', 'Taking one job at a time.', 'tidebook: Tides page', 'Kettle, 6 min', 'And 1 more, without a name here', 'Gable', 'Free', 'Pause',
-    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0.', 'This month $12.35 of $50.', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
+    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0.', '$12.35 of $50 used.', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
 });
 test('an answer of queue 0.4.0 says which computers a program holds, the whole group or one of it, and that one waits for the silent one beside it', () => {
   assert.deepEqual(drawing(transcribes).lines().slice(3, -1), ['Heron and Mill', 'No new work until 17:56. \u201ctranscription\u201d', 'Pause both', 'They share one processor, so pausing one pauses both.', 'harbour: Timetable import', 'Mill, 16 min', 'And 3 more, without a name here', 'Anvil', 'No new work until 19:44. \u201ca trial\u201d', 'Pause',
@@ -617,7 +632,7 @@ test('an answer of queue 0.4.0 says which computers a program holds, the whole g
 test('the queue of today is drawn whole: what a program holds and "Resume" leaves alone, a wait without a reason, and a computer it left out', () => {
   const page = opened((written) => { Object.assign(written, today()); });
   for (const line of page.everything()) assert.doesNotMatch(line, HOLES);
-  says(page, 'Paused. What is running will finish. Nothing new starts.', 'No new work until 11:15. “the pictures of the shop are being made”', 'Silent. It may be asleep.', '12 min', 'Studio: paused. Attic: another reason.', '1 ahead of it.', 'Today $3.10 of $8.', 'This month $41.20 of $60.');
+  says(page, 'Paused. What is running will finish. Nothing new starts.', 'No new work until 11:15. “the pictures of the shop are being made”', 'Silent. It may be asleep.', '12 min', 'Studio: paused. Attic: another reason.', '1 ahead of it.', 'Today $3.10 of $8.', '$41.20 of $60 used.');
   saysNot(page, 'Probably starts', 'At this rate');
   page.press('Resume');
   says(page, 'No new work until 11:15. “the pictures of the shop are being made”');

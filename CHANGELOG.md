@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.25 (2027-01-01)
+
+### Before you upgrade
+- The way back from 0.1.25 leads only to 0.1.24. There the card of rented computers says "This month" for the money of the renting service.
+
+### For the agent that updates
+- **Why:** the page "Computers" now says correctly what happens when the money for renting is used up.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.24 and no older version.
+- **Only when:** always. The day on which renting goes on needs an Engine Room that says `renews_at`. With an older one the page names no day.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Changed
+- The card of rented computers says "$41.20 of $60 used." in place of "This month $41.20 of $60.", for the renting service's month is not the calendar's.
+- The page names the day on which that money starts anew, when Engine Room says it.
+
+### Fixed
+- With the money used up, the page promised a question about a higher limit, which never came.
+- The page could say that the money for renting ends soon when it was already used up.
+
 ## 0.1.24 (2027-01-01)
 
 ### Before you upgrade
