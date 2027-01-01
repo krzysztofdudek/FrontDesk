@@ -35,15 +35,8 @@ export const KNOWN_IN = {
 /** Networks that may be named by their size, because they belong to nobody. */
 export const NETWORKS = [];
 
-/** What stays in another language, as 'path': its texts, each written out. The prototype shows one question in the words in which it was asked. */
-export const FOREIGN_TEXTS = {
-  'docs/prototype.html': [
-    'Zwei Rezepte derselben Woche brauchen weiße Bohnen. Die Liste kann sie einmal zeigen, mit der Summe, oder zweimal, bei jedem Rezept.',
-    'Eine kürzere Liste. Ein Tippen zeigt, wofür wie viel.',
-    'Eine längere Liste, gut bei Lebensmittelunverträglichkeiten.',
-    'Mengen zusammenzählen',
-  ],
-};
+/** What stays in another language, as 'path': its texts, each written out. */
+export const FOREIGN_TEXTS = {};
 
 /** The projects of the invented people. No other name may stand before "• Lead". */
 export const INVENTED_PROJECTS = ['Returns portal', 'Carrier rates', 'Depots', 'Orchard'];
