@@ -215,6 +215,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; > div { flex: 1; } b { display: block; font-size: 16px; font-weight: 650; line-height: 1.35; } p { margin-top: 4px; } .btn { flex: none; margin-top: 0; } }
   .share { margin-top: 8px; }
   > .note { margin-top: 10px; }
+  /* Its words begin where the other words of the card do. */
+  > .quiet { margin-left: -11px; }
   /* The last row brings its own space below, and the card has its own. */
   > .jobs:last-child { margin-bottom: -8px; }
 }
