@@ -16,15 +16,16 @@ import { fileURLToPath } from 'node:url';
 // No limit counts seconds, not even those of the processor: a busy computer stretches both. Every run prints them, so that everybody sees them grow.
 /** The tests in memory, the contracts, and those that need something real. */
 const FILES = { memory: 'test/behaviour/**/*.test.ts', contracts: 'test/contracts/**/*.test.ts', whole: 'test/{outside,browser}/**/*.test.ts' };
-/** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. The whole run has 41.
+/** How many programs the tests of a run may start. Processor time does not see what those do, and their number is the same on every machine. The whole run has 43.
  * 8 for the real side of the contracts, among them how Engine Room is asked, as its limit of time and of size, its end and its silence show only on a program that runs.
  * 5 of the shipped programs from outside: the service, the commands against it, and a service that cannot begin. Nothing else checks their doors and how they start.
+ * 2 of the hook at the start of a session, with a command that stays silent and one that answers: what it ends shows only when it runs.
  * 9 for the guide, whose lines are typed as they stand, for a server and for one computer alone.
  * 9 for the page that stays shut, and 3 for the copy of the desk: both show only between the shipped programs.
  * 3 browsers: Chromium and WebKit for the page, and a Chromium for the page of the shipped service, whose tests run in a process of their own.
  * 4 of the shipped programs behind that page: the service, once more after its end, and the two commands with which a question is asked and its answer read.
  */
-const PROGRAMS_MOST = { commit: 0, all: 41 };
+const PROGRAMS_MOST = { commit: 0, all: 43 };
 
 /** Far from UTC, so that a day or an hour taken from the zone of the machine shows, whatever that zone is. */
 const ZONE = 'Pacific/Auckland';

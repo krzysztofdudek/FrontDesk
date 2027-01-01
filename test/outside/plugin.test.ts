@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import type { Readable, Writable } from 'node:stream';
 import { rootFile, rootText } from '../driver/root.ts';
 
 const HOSTS = { claude: 'hooks/hooks.json', codex: 'hooks/codex.json', copilot: 'hooks/copilot.json' };
@@ -37,8 +43,33 @@ test('a command that gives the hook nothing tells the agent to look before it as
   const script = await rootText('plugin/hooks/front-desk.sh');
   assert.ok(script.includes("text='This computer has a page for questions to the owner, Front Desk, but its command front-desk did not answer in time. Before you ask the owner anything, type front-desk status: when it ends with 0, ask on the page, else ask in the chat.'"));
   assert.match(script, /read -r -t 7 answer/);
-  /** What it lets go it ends, as a whole process group. Running it costs a program of the tests, so this reads the words. */
-  assert.match(script, /set -m; sh -c 'echo "\$\$"; exec "\$0" "\$@"' "\$program" hook/);
-  assert.match(script, /kill -KILL -- "-\$pid"/);
   for (const host of hosts) for (const [, seconds] of (await rootText(`plugin/${HOSTS[host]}`)).matchAll(/"timeout(?:Sec)?": (\d+)/g)) assert.ok(Number(seconds) > 7, host);
+});
+
+/** The hook with a command of its own making. Every process that comes of it holds the third pipe, so its end says that none is left. */
+async function hooked(t: TestContext, command: string, seconds: number) {
+  const folder = await mkdtemp(join(tmpdir(), 'front-desk-hook-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  await writeFile(join(folder, 'front-desk'), `#!/bin/sh\n${command}\n`);
+  await chmod(join(folder, 'front-desk'), 0o755);
+  await writeFile(join(folder, 'hook.sh'), (await rootText('plugin/hooks/front-desk.sh')).replace('read -r -t 7 answer', `read -r -t ${seconds} answer`));
+  const hook = spawn('bash', [join(folder, 'hook.sh'), 'claude', 'start'], { env: { ...process.env, PATH: `${folder}${delimiter}${process.env['PATH']}`, HOME: folder }, stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'] });
+  const [out, held, go] = [hook.stdio[1] as Readable, hook.stdio[3] as Readable, hook.stdio[4] as Writable];
+  const [shown, left] = [out.toArray(), held.toArray()];
+  await once(hook, 'exit');
+  return { shown: async () => Buffer.concat(await shown).toString(), left: async () => Buffer.concat(await left).toString(), go };
+}
+const posix = { skip: process.platform === 'win32' };
+
+test('a command that the hook lets go is ended, with all that it started', posix, async (t) => {
+  const hook = await hooked(t, 'tail -f /dev/null &\ntail -f /dev/null', 1);
+  assert.match(await hook.shown(), /did not answer in time/);
+  assert.equal(await hook.left(), '');
+});
+
+test('a command that answers in time is not touched, and goes on as long as it likes', posix, async (t) => {
+  const hook = await hooked(t, `echo '{}'\nread -r word <&4\necho "still here" >&3`, 7);
+  assert.equal(await hook.shown(), '{}\n');
+  hook.go.end('go\n');
+  assert.equal(await hook.left(), 'still here\n');
 });
