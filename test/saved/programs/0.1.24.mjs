@@ -3230,8 +3230,11 @@ function momentAt(moment, zone, days, hour) {
 }
 /** The days by their English names, Sunday first, as Engine Room takes them. */
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-/** 1970 began on a Thursday. */
-const weekdayOf = (moment, zone) => WEEKDAYS[(dayOf(moment, zone) + 4) % 7];
+/**
+ * 1970 began on a Thursday.
+ * @type {(moment: number | string, zone: string) => string}
+ */
+const weekdayOf = (moment, zone) => `${WEEKDAYS[(dayOf(moment, zone) + 4) % 7]}`;
 return { HOUR, DAY, wallOf, dayOf, momentAt, WEEKDAYS, weekdayOf };
 })();
 partsOfThisVersion['src/copies/domain/kept.ts'] = await (async () => {

@@ -50,5 +50,8 @@ export function momentAt(moment, zone, days, hour) {
 
 /** The days by their English names, Sunday first, as Engine Room takes them. */
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-/** 1970 began on a Thursday. */
-export const weekdayOf = (moment, zone) => WEEKDAYS[(dayOf(moment, zone) + 4) % 7];
+/**
+ * 1970 began on a Thursday.
+ * @type {(moment: number | string, zone: string) => string}
+ */
+export const weekdayOf = (moment, zone) => `${WEEKDAYS[(dayOf(moment, zone) + 4) % 7]}`;

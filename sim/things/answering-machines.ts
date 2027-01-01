@@ -30,7 +30,9 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
       }
       const told = readStatus(JSON.stringify({ ...machines.written, at: `${(machines.since ?? now()).slice(0, 19)}Z` }));
       if (told?.kind !== 'standing') throw new Error('the invented Engine Room writes what nobody can read');
-      return { at: now(), zone: machines.zone, said: machines.said, code: machines.code, standing: machines.said === 'standing' ? present(told.standing) : null, silent: machines.since !== null, orders: machines.orders };
+      /** A desk of an earlier version says none. */
+      const where: { zone?: string } = { zone: machines.zone };
+      return { at: now(), ...where, said: machines.said, code: machines.code, standing: machines.said === 'standing' ? present(told.standing) : null, silent: machines.since !== null, orders: machines.orders };
     },
   };
   return machines;
