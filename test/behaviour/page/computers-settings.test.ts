@@ -110,3 +110,21 @@ test('#computers-rent-set, #computers-rent-too-old: what is set is said, and an 
   says(reach('computers-rent-set'), 'Set.', 'At most 3 computers.', 'Set on the page, 10:42.');
   says(reach('computers-rent-too-old'), 'Engine Room on the computer that keeps the queue is older than 0.18.0, so nothing can be set from this page.');
 });
+test('"Try again" holds against what the page shows at that touch', () => {
+  const page = reach('computers-rent-half');
+  page.machines!.room.settings!.find((one) => one.id === 'rent.day')!.value = 9;
+  page.event({ what: 'woke' });
+  says(page, 'It stands at $9 now.');
+  delete page.machines!.room.refusesSet['rent.day'];
+  page.press('Try again');
+  page.after(800);
+  assert.deepEqual(sent(page).at(-1), [{ id: 'rent.day', kind: 'rented', name: null, value: 6, was: 9 }]);
+});
+test('a money order that met silence ends with that nobody can tell', () => {
+  const page = reach('computers-rent-form');
+  page.write(fieldOf('rent.day'), '6');
+  Object.assign(page.machines!.room, { deaf: true, noList: true });
+  page.press('Save');
+  says(page, 'No answer came. Cannot tell whether it was set. What holds now stands above.');
+  assert.equal(sent(page).length, 1);
+});

@@ -63,7 +63,7 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     const report: Settled[] = [];
     for (const change of changes) {
       if (report.some(({ became }) => became !== 'set')) { report.push(notSent(change)); continue; }
-      const came = setBy(room, change, false);
+      const came = room.deaf ? null : setBy(room, change, false);
       const told = came && readSet(JSON.stringify(came));
       report.push(told?.kind === 'set' ? settledOf(change, 'set') : settledOf(change, { refused: told?.kind === 'refused' ? told.code : null }));
     }

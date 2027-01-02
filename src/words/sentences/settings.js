@@ -22,7 +22,7 @@ export const wrong = {
 /** What became of a change. */
 export const came = {
   sending: 'Telling Engine Room…', set: 'Set.', done: 'Set: {names}.', rest: 'Not set: {names}.', nothing: 'Nothing was set.',
-  stands: '{name} stands at {value} now.', cannotTell: 'Cannot tell whether it was set.', noAnswer: 'No answer came.',
+  stands: '{name} stands at {value} now.', cannotTell: 'Cannot tell whether it was set. What holds now stands above.', noAnswer: 'No answer came.',
 };
 /** Why Engine Room, or this page, did not set it. */
 export const refusals = {

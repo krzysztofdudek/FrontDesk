@@ -110,7 +110,7 @@ function reportNote({ all, read }, off) {
     why, ...stands,
   ].filter((part) => part && part.length);
   /** What stands as it was asked needs no second try. */
-  const again = rest.some((each) => each.code !== 'changed-meanwhile' && !(each.became === 'lost' && each.stands === each.value)) ? [button('setting-save', null, [words.again], 'sm', { off })] : [];
+  const again = rest.some((each) => each.code !== 'changed-meanwhile' && !(each.became === 'lost' && each.stands === each.value)) ? [button('setting-again', null, [words.again], 'sm', { off })] : [];
   return note('am', 'dunno', parts.flatMap((part, n) => n === 0 ? part : [' ', ...part]), again);
 }
 

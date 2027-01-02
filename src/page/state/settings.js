@@ -171,9 +171,17 @@ export function cut(state, of) {
 export const anew = (state) => state.settings && !state.settings.sending ? asksList({ ...state, settings: { ...state.settings, comes: 'on-way' } }) : state;
 export const drawnSince = (state, seenAt) => state.settings?.asking ? { ...state, settings: { ...state.settings, asking: { ...state.settings.asking, askedAt: seenAt(state.settings.asking.askedAt) } } } : state;
 
+/** "Try again" writes over what the page shows at this touch, and nothing that it has not shown. */
+function again(state) {
+  const form = state.settings;
+  if (!form?.list) return state;
+  const saw = Object.fromEntries(everyOf(form).map((one) => [keyOf(one), one.value]));
+  return save({ ...state, settings: { ...form, saw } }, false);
+}
+
 export const acts = {
   'settings-open': open, 'settings-again': retry, 'settings-more': (state) => state.settings ? { ...state, settings: { ...state.settings, more: !state.settings.more } } : state,
   'setting-less': (state, key) => step(state, key, -1), 'setting-more': (state, key) => step(state, key, 1), 'setting-pick': chosen,
-  'setting-not-now': closed, 'setting-save': (state) => save(state, false), 'setting-yes': yes,
+  'setting-not-now': closed, 'setting-save': (state) => save(state, false), 'setting-again': again, 'setting-yes': yes,
 };
 export const droppedFields = without;
