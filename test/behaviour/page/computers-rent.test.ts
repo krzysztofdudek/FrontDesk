@@ -76,9 +76,6 @@ test('#computers-rent-ask-month: a higher month asks once more with what it may 
   /** The $8 of a day would stop them before the rest of the month does. */
   saysNot(page, 'last about');
   assert.deepEqual(sent(page), []);
-  /** The yes comes up where "Save" stood. */
-  page.pressNow('Yes, up to $100 a month');
-  assert.deepEqual(sent(page), []);
   page.press('Yes, up to $100 a month');
   assert.deepEqual(sent(page), [{ do: 'rent-set', money: { day: 800, month: 10_000 }, saw: { size: 2, day: 800, month: 6000 } }]);
   const not = opened({ renews_at: null, price_hour: 0 });
@@ -108,6 +105,16 @@ test('#computers-rent-ask-day: a higher day asks the same way, and the first lim
   first.write('limit-month', '5');
   first.press('Save');
   says(first, 'Renting then starts.', 'Yes, up to $2 a day and $5 a month');
+});
+test('a second tap on "Save" agrees to nothing, for the yes comes up where it stood', () => {
+  const page = opened();
+  page.press('Change');
+  page.write('limit-month', '100');
+  page.press('Save');
+  page.pressNow('Yes, up to $100 a month');
+  assert.deepEqual(sent(page), []);
+  page.press('Yes, up to $100 a month');
+  assert.equal(sent(page).length, 1);
 });
 test('how long the rest lasts is counted to the cent, and left out where it would not be true', () => {
   const asks = (change: Record<string, unknown>, then: (page: Page) => void = () => {}) => {
