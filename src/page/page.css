@@ -243,7 +243,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .form .reset { text-align: left; }
 /* A quiet button is high enough for a finger, and its words stand as near to their neighbours as any row does. */
 :is(.form, .machine, .quiet-computer) > .quiet, .form .group > .quiet { margin-block: -10px; align-self: flex-start; }
-:is(.form, .form .group) > .quiet { margin-left: -11px; }
+:is(.form, .form .group) > .quiet { margin-block: -3px -15px; margin-left: -11px; }
+.note .acts > .quiet:first-child { margin-left: -11px; }
 .machine > .quiet, .areas > .quiet { margin-left: -13px; }
 .machine > * + .quiet { margin-top: -2px; }
 .form > .acts > .quiet:first-child { margin-left: -11px; }
