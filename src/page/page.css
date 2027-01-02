@@ -234,6 +234,14 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .setting.wrong .written { border-color: var(--amber); }
 .setting .why { color: var(--amber); }
 .setting.asks > * + * { margin-top: 6px; }
+.setting .small, .form > .small { overflow-wrap: anywhere; }
+.setting > b { display: block; overflow-wrap: anywhere; font-size: 17px; }
+.setting.flips .flip { display: flex; align-items: center; justify-content: space-between; gap: 12px; .name { margin: 0; overflow-wrap: anywhere; } }
+.setting .name, .form .label { overflow-wrap: anywhere; }
+.form .group > * + * { margin-top: 12px; }
+.chip.on { border-color: var(--gold); color: var(--bone); }
+.form .back { text-align: left; }
+.machine > .btn + .btn, .machine > .form, .quiet-computer > .form { margin-top: 10px; }
 /* What the jobs take is full, other work is striped and what is free is empty, so the three can be told apart without a colour. */
 :is(.bar, .parts) i { border: 1px solid var(--gold-dim); border-radius: 3px; background: none; &.ours { background: var(--gold-dim); } &.other { border-color: var(--gray); background: repeating-linear-gradient(135deg, var(--gray) 0 2px, transparent 2px 5px); } &.all { border-color: var(--gray); background: var(--gray); } &.free { border-color: var(--gray2); } }
 .bar { display: flex; gap: 2px; i { flex: var(--n) 1 0; min-width: 4px; height: 12px; } }

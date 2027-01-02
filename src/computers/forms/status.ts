@@ -34,6 +34,7 @@ const jobs = all((one): Job => ({ ...inParts(one), project: text(one['project'])
 const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']), ...'until' in one && { until: moment(one['until']) }, ...'because' in one && { because: text(one['because']) } }));
 const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
 const waiting = all((one): Waiting => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), neverRented: text(one['never_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']) }));
+const mends = all((one) => ({ id: text(one['id']) ?? '', why: text(one['why']), atLeast: number(one['at_least']) }));
 const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text(one['computer']), since: moment(one['since']), ends: text(one['ends']), why: text(one['why']) }));
 /** Each of these came later, and an Engine Room that does not say it yet says none of it. */
 const usage = (one: Said): Usage | null => (one['used_cores'] === undefined ? null : { cores: number(one['processors']) || null, used: number(one['used_cores']), byJobs: number(one['used_by_jobs']), ceiling: number(one['ceiling']) });
@@ -64,7 +65,7 @@ const groups = all((one) => {
 const switched = (one: unknown) => { const said = one as Said; return anObject(one) && typeof said['on'] === 'boolean' ? { on: said['on'], by: text(said['by']), since: moment(said['since']) } : null; };
 const rented = (one: Said): Rented => ({
   on: typeof one['on'] === 'boolean' ? one['on'] : null, works: number(one['works']), today: number(one['spent_today']), ofDay: number(one['limit_day']), month: number(one['spent_month']), ofMonth: number(one['limit_month']),
-  currency: text(one['currency']), endsAt: moment(one['ends_at']), renewsAt: moment(one['renews_at']), wanted: count(one['wanted']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
+  currency: text(one['currency']), endsAt: moment(one['ends_at']), renewsAt: moment(one['renews_at']), wanted: count(one['wanted']), mends: Array.isArray(one['mends']) ? mends(one['mends']) : null, whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
   there: count(one['computers']), priceHour: number(one['price_hour']), switched: switched(one['switched']),
 });
 /** A word always has its end. */

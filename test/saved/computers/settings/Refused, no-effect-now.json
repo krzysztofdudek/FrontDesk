@@ -1,0 +1,31 @@
+{
+  "form": 1,
+  "refused": "no-effect-now",
+  "setting": {
+    "id": "rent.month",
+    "of": {
+      "kind": "rented",
+      "name": null
+    },
+    "label": "Money for rented computers in a month",
+    "says": "No other computer is rented once this is used up, until the month of the bill ends.",
+    "value": null,
+    "default": null,
+    "kind": "number",
+    "min": 0,
+    "max": 1000,
+    "step": 0.5,
+    "unit": "money",
+    "currency": "USD",
+    "decimals": 2,
+    "used": null,
+    "spends": true,
+    "daily": true,
+    "can": false,
+    "why_not": "no-effect-now",
+    "why_says": "Nothing is rented before somebody types on the computer that keeps the queue: lease rent limit <day> <month>",
+    "set": null,
+    "until": null,
+    "then": null
+  }
+}

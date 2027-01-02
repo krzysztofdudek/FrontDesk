@@ -1,0 +1,36 @@
+{
+  "form": 1,
+  "refused": "may-not-steer",
+  "setting": {
+    "id": "rent.month",
+    "of": {
+      "kind": "rented",
+      "name": null
+    },
+    "label": "Money for rented computers in a month",
+    "says": "No other computer is rented once this is used up, until the month of the bill ends.",
+    "value": 60,
+    "default": null,
+    "kind": "number",
+    "min": 0,
+    "max": 1000,
+    "step": 0.5,
+    "unit": "money",
+    "currency": "USD",
+    "decimals": 2,
+    "used": 0,
+    "spends": true,
+    "daily": true,
+    "can": false,
+    "why_not": "may-not-steer",
+    "why_says": null,
+    "set": {
+      "by": "person",
+      "on": null,
+      "since": "2027-04-14T09:00:30Z",
+      "from": null
+    },
+    "until": "2027-04-16T18:00:00Z",
+    "then": 40
+  }
+}

@@ -67,18 +67,18 @@ test('#computers-nobody, #computers-full: why no computer takes a job, what can 
   says(reach('computers-full'), 'Since 10:22. 6 ahead of it. No computer can run it now.', 'Porch: silent. Garage: paused. Attic: not a Mac. And 4 more.');
   const because = (why: string, more: object = {}) => ({ on: 'Loft', why, program: null, ...more });
   const line = (reasons: object[], more: Record<string, unknown> = {}) => opened(waits(job('A', 'b', 'nobody-takes-work', 0, { reasons, ...more }))).lines();
-  assert.deepEqual(line([]).slice(-3), ['A: b', 'No computer can run it now.', 'Work from Engine Room at 10:42.']);
-  assert.deepEqual(line([because('system', { on: 'Shed' }), because('lacks', { program: 'swift' }), because('of-a-new-kind', { on: null })], { system: 'linux' }).at(-2), 'Shed: no Linux. Loft: swift is missing or too old. A computer of another area: another reason.');
-  assert.equal(line([because('lacks')]).at(-2), 'Loft: another reason.');
-  assert.equal(line([because('chip'), because('short-memory'), because('others-can', { on: 'Shed' }), because('cores', { on: 'Barn' })]).at(-2), 'Loft: low on memory. Shed: left free, because another one can do it. Barn: no room now. And 1 more.');
-  assert.equal(line([because('chip'), because('gpu-busy', { on: 'Shed' })]).at(-2), 'Shed: its graphics card is busy. Loft: another kind of processor.');
+  assert.deepEqual(line([]).slice(-4), ['A: b', 'No computer can run it now.', 'Areas', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(line([because('system', { on: 'Shed' }), because('lacks', { program: 'swift' }), because('of-a-new-kind', { on: null })], { system: 'linux' }).at(-3), 'Shed: no Linux. Loft: swift is missing or too old. A computer of another area: another reason.');
+  assert.equal(line([because('lacks')]).at(-3), 'Loft: another reason.');
+  assert.equal(line([because('chip'), because('short-memory'), because('others-can', { on: 'Shed' }), because('cores', { on: 'Barn' })]).at(-3), 'Loft: low on memory. Shed: left free, because another one can do it. Barn: no room now. And 1 more.');
+  assert.equal(line([because('chip'), because('gpu-busy', { on: 'Shed' })]).at(-3), 'Shed: its graphics card is busy. Loft: another kind of processor.');
   /** Every waiting job has reasons, and only here they are said. */
   saysNot(opened(waits(job('A', 'b', 'no-free-cores', 0, { reasons: [because('out')] }))), 'Loft');
 });
 test('every reason that Engine Room can give for a computer has words of its own, and what can pass stands before what stays', () => {
   const PASS = ['out', 'silent', 'just-back', 'docker', 'no-tools', 'old-version', 'on-battery', 'hot', 'short-disk', 'only-own-jobs', 'group-waits', 'cores', 'one-at-a-time', 'gpu-busy', 'short-memory', 'enough-of-others', 'enough-copies', 'only-landings', 'others-can', 'went-silent', 'needs-quiet', 'kept-for-another', 'busy-beside', 'looks-for-program', 'looks-for-card', 'code-on-its-way', 'with-its-pair', 'not-heard-yet'];
   const STAY = ['system', 'lacks', 'chip', 'memory', 'gpu', 'may-not-go', 'no-jobs', 'takes-no-others', 'lost-twice', 'rented-in-vain', 'over-the-limit', 'not-prepared'];
-  const line = (...codes: string[]) => opened(waits(job('A', 'b', 'nobody-takes-work', 0, { system: 'linux', reasons: codes.map((why) => ({ on: why === 'chip' ? 'Shed' : 'Loft', why, program: why === 'lacks' ? 'swift' : null })) }))).lines().at(-2)!;
+  const line = (...codes: string[]) => opened(waits(job('A', 'b', 'nobody-takes-work', 0, { system: 'linux', reasons: codes.map((why) => ({ on: why === 'chip' ? 'Shed' : 'Loft', why, program: why === 'lacks' ? 'swift' : null })) }))).lines().at(-3)!;
   const all = [...PASS, ...STAY].map((code) => line(code));
   assert.equal(new Set(all.map((one) => one.replace('Shed', 'Loft'))).size, all.length);
   for (const one of all) assert.ok(!one.includes('another reason'), one);
@@ -91,7 +91,7 @@ test('every reason that Engine Room can give for a computer has words of its own
 });
 test('a job that waits for free cores says where the least is missing, and nothing where nobody said how many', () => {
   const cores = (on: string, needs: unknown, free: unknown, why = 'cores') => ({ on, why, program: null, needs_cores: needs, free_cores: free });
-  const line = (reasons: object[], more: Record<string, unknown> = {}, why = 'no-free-cores') => opened(waits(job('A', 'b', why, 0, { reasons, ...more }))).lines().at(-2);
+  const line = (reasons: object[], more: Record<string, unknown> = {}, why = 'no-free-cores') => opened(waits(job('A', 'b', why, 0, { reasons, ...more }))).lines().at(-3);
   assert.equal(line([cores('Loft', 8, 2), cores('Shed', 5, 4), cores('Barn', 6, 3)]), 'No computer has room for it now. Shed can give 4 more cores to jobs, and this one needs 5.');
   assert.equal(line([cores('Loft', 4, 1, 'busy-beside')], { not_rented: 'too-large' }), 'No computer has room for it now. Loft can give 1 more core to jobs, and this one needs 4. It needs a larger computer than the rented ones.');
   assert.equal(line([cores('Loft', 2, 0)], { on: 'Loft' }, 'one-computer-only'), 'It can run only on Loft. Loft can give no more cores to jobs now, and this one needs 2.');
@@ -212,9 +212,9 @@ test('#computers-other-area: a computer of another area on the same processor st
   assert.ok(!page.has('Pause both'));
 });
 test('what concerns another area is told without a reason and without a name, in whole sentences', () => {
-  const line = (more: object) => opened(waits(job('A', 'b', 'x', 0, { why: null, ...more }))).lines().slice(-3);
-  assert.deepEqual(line({}).slice(1), ['A: b', 'Work from Engine Room at 10:42.']);
-  assert.deepEqual(line({ ahead: 2 }), ['A: b', '2 ahead of it.', 'Work from Engine Room at 10:42.']);
+  const line = (more: object) => opened(waits(job('A', 'b', 'x', 0, { why: null, ...more }))).lines().slice(-4);
+  assert.deepEqual(line({}).slice(1), ['A: b', 'Areas', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(line({ ahead: 2 }), ['A: b', '2 ahead of it.', 'Areas', 'Work from Engine Room at 10:42.']);
   const told = (what: string, since: string | null = null) => opened((written) => { written.unusual = [{ what, computer: null, since, ends: null, who: null, why: null }]; });
   says(told('held-without-need'), 'A job that could run elsewhere holds a computer of another area, and another that can run only there waits.');
   says(told('computer-silent'), 'A computer of another area is silent.');
@@ -259,7 +259,7 @@ test('#computers-ended, #computers-newer: without an answer that this page can r
 });
 test('#computers-none, #computers-first: without settings no word of computers, and with one computer no empty lists but the queue, which always stands there', () => {
   assert.ok(!reach('computers-none').lines().some((line) => /omputers$/.test(line)));
-  assert.deepEqual(reach('computers-first').lines().slice(-7), ['Cellar', '0 of 4 cores in use.', 'Pause', 'In use 0Free 4', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(reach('computers-first').lines().slice(-9), ['Cellar', '0 of 4 cores in use.', 'Pause', 'In use 0Free 4', 'Settings', 'Waits for a computer', 'Nothing waits.', 'Areas', 'Work from Engine Room at 10:42.']);
   const omar = open({ who: 'omar', device: 'phone' });
   omar.press('More');
   assert.ok(!omar.lines().includes('Computers'));
@@ -269,7 +269,7 @@ test('#computers-none, #computers-first: without settings no word of computers, 
 
 test('the queue stands in its place whether something waits or not, and while Engine Room is silent it says nothing of now', () => {
   const page = opened(waits());
-  const queue = () => { const lines = page.lines(); return lines.slice(lines.indexOf('Waits for a computer') + 1, -1); };
+  const queue = () => { const lines = page.lines(); return lines.slice(lines.indexOf('Waits for a computer') + 1, lines.indexOf('Areas')); };
   const turns = (change: (written: Written) => void) => { change(page.machines!.written); page.watches(); };
   assert.deepEqual(queue(), ['Nothing waits.']);
   turns((written) => { written.waiting = [job('A', 'b', 'no-free-cores', 0)]; });
@@ -294,7 +294,7 @@ test('two touches before the page is drawn anew ask for one pause', () => {
 test('where nobody says whether something holds a computer, the page says so, and offers no button that rests on it', () => {
   const unsaid = 'Engine Room does not say whether new work starts here.';
   const page = opened(only(group(['Loft'], 'free', null, { held: null }), group(['Barn'], 'works', null, { held: null }), group(['Shed'], 'free', null)));
-  assert.deepEqual(page.lines().slice(3, 10), ['Loft', unsaid, 'Barn', 'Working', unsaid, 'Shed', 'Free']);
+  assert.deepEqual(page.lines().slice(3, 12), ['Loft', unsaid, 'Settings', 'Barn', 'Working', unsaid, 'Settings', 'Shed', 'Free']);
   assert.deepEqual(steers(page).map(({ value }) => value), ['Shed']);
 });
 test('a computer whose name the command would read as an option stands there without a button', () => {
@@ -416,17 +416,17 @@ test('what a person took out and what does not answer is not there: no card, no 
   /** What a program holds, or nobody, stands there silent as ever. */
   for (const held of [byProgram('the disk is being checked', null), [], null]) says(opened(only(group(['Loft'], 'silent', null, { held }))), 'Loft', 'Silent. It may be asleep.');
   const none = opened(only(group(['Loft'], 'silent', null, { held: byPerson() })));
-  assert.deepEqual(none.lines().slice(-4), ['Computers', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(none.lines().slice(-4), ['Waits for a computer', 'Nothing waits.', 'Areas', 'Work from Engine Room at 10:42.']);
   none.press('More');
   assert.ok(none.lines().includes('Computers') && !none.says('0 more') && !none.says('Loft'));
 });
 test('of a group that a person took out only the silent ones go, with the jobs on them, and the group goes with the last', () => {
   const both = (one: string, other: string, computers = 0) => opened(only(group(['Loft', 'Barn'], '', null, { held: byPerson(), hidden: { jobs: 0, cores: 0, computers }, runs: [run('Loft', 'A', 'b', 3, 9), run('Barn', 'A', 'c', 3, 9)], computers: [{ name: 'Loft', state: one, since: null }, { name: 'Barn', state: other, since: null }] })));
   const half = both('silent', 'works');
-  assert.deepEqual(half.lines().slice(3), ['Barn', 'Paused. What is running will finish. Nothing new starts.', 'Resume', 'A: c', '3 of about 9 min', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(half.lines().slice(3), ['Barn', 'Paused. What is running will finish. Nothing new starts.', 'Resume', 'A: c', '3 of about 9 min', 'Settings', 'Waits for a computer', 'Nothing waits.', 'Areas', 'Work from Engine Room at 10:42.']);
   half.press('Resume');
   assert.deepEqual(asked(half), [{ do: 'resume', group: 'Loft' }]);
-  for (const page of [both('silent', 'asleep'), both('silent', 'silent', 1)]) assert.deepEqual(page.lines().slice(-4), ['Computers', 'Waits for a computer', 'Nothing waits.', 'Work from Engine Room at 10:42.']);
+  for (const page of [both('silent', 'asleep'), both('silent', 'silent', 1)]) assert.deepEqual(page.lines().slice(-4), ['Waits for a computer', 'Nothing waits.', 'Areas', 'Work from Engine Room at 10:42.']);
 });
 test('#computers-paused, #computers-one-works: switched off after a pause they leave the page, are not counted among the causes, and come back paused', () => {
   const page = reach('computers-paused');
@@ -450,7 +450,7 @@ test('#computers-paused, #computers-one-works: switched off after a pause they l
 });
 test('a job that could run only on a computer that is not there says that none can run it, and names nobody', () => {
   const page = opened((written) => { Object.assign(written, { groups: [group(['Loft'], 'silent', null, { held: byPerson() }), group(['Barn'], 'free', null)], rented: null, waiting_hidden: 0, waiting: [job('A', 'b', 'one-computer-only', 0, { on: 'Loft', reasons: [{ on: 'Loft', why: 'out', program: null }] }), job('A', 'c', 'one-computer-only', 1, { on: 'Barn' })] }); });
-  assert.deepEqual(page.lines().slice(-6), ['Waits for a computer', 'A: b', 'No computer can run it now.', 'A: c', '1 ahead of it. It can run only on Barn.', 'Work from Engine Room at 10:42.']);
+  assert.deepEqual(page.lines().slice(-7), ['Waits for a computer', 'A: b', 'No computer can run it now.', 'A: c', '1 ahead of it. It can run only on Barn.', 'Areas', 'Work from Engine Room at 10:42.']);
   assert.ok(!page.says('Loft'));
 });
 test('a word that this page does not know stands there as it came, and what was not said is not made up', () => {
@@ -620,11 +620,11 @@ test('a real answer of the queue of today reads well: a project by its address, 
   const page = drawing(todays);
   for (const line of page.everything()) assert.doesNotMatch(line, /Heron|Skiff|Resume/);
   assert.deepEqual(page.lines().slice(page.lines().indexOf('Anvil and Kettle')), ['Anvil and Kettle', 'Working', 'Pause all', 'They share one processor with a computer of another area, so a pause stops that one too.', 'Taking less work than usual: low on memory.', 'Taking one job at a time.', 'tidebook: Tides page', 'Kettle, 6 min', 'And 1 more, without a name here', 'Gable', 'Free', 'Pause',
-    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0.', '$12.35 of $50 a month used.', 'Change', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
+    'Waits for a computer', 'harbour', 'Since 17:50. No computer has room for it now.', 'lantern: Lantern pictures', 'Since 17:51. 1 ahead of it. No computer has room for it now.', 'Rented computers', 'Rents nothing', 'Nothing is being spent.', 'Today $0.', '$12.35 of $50 a month used.', 'Rent computers', `Work from Engine Room at ${page.lines().at(-1)!.split(' ').at(-1)}`]);
 });
 test('an answer of queue 0.4.0 says which computers a program holds, the whole group or one of it, and that one waits for the silent one beside it', () => {
-  assert.deepEqual(drawing(transcribes).lines().slice(3, -1), ['Heron and Mill', 'No new work until 17:56. \u201ctranscription\u201d', 'Pause both', 'They share one processor, so pausing one pauses both.', 'harbour: Timetable import', 'Mill, 16 min', 'And 3 more, without a name here', 'Anvil', 'No new work until 19:44. \u201ca trial\u201d', 'Pause',
-    'Waits for a computer', 'booking: Prices', 'Since 17:47. 2 ahead of it. No computer can run it now.', 'Mill: paused. Anvil: paused. Heron: no Linux.', 'And 3 more, without a name here']);
+  assert.deepEqual(drawing(transcribes).lines().slice(3, -1), ['Heron and Mill', 'No new work until 17:56. \u201ctranscription\u201d', 'Pause both', 'They share one processor, so pausing one pauses both.', 'harbour: Timetable import', 'Mill, 16 min', 'And 3 more, without a name here', 'Settings', 'Anvil', 'No new work until 19:44. \u201ca trial\u201d', 'Pause', 'Settings',
+    'Waits for a computer', 'booking: Prices', 'Since 17:47. 2 ahead of it. No computer can run it now.', 'Mill: paused. Anvil: paused. Heron: no Linux.', 'And 3 more, without a name here', 'Areas']);
   const one = structuredClone(transcribes) as any;
   one.groups[0].held[0].on = ['Mill'];
   one.waiting[0].reasons = [{ on: 'Heron', why: 'group-waits', program: null, needs_cores: null, free_cores: null }, { on: 'Mill', why: 'silent', program: null, needs_cores: null, free_cores: null }];

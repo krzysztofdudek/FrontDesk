@@ -122,7 +122,9 @@ export function openPage({ device, zone, at, given, homeFirst = false, hadLead =
 
   const watches = (what: object) => {
     if (way === 'slow') return;
-    event(way === 'cut' || !state.network || silent ? { what: 'computers-cut', of: what } : { what: 'computers', of: what, given: machines && desk.given.computers ? JSON.parse(JSON.stringify(machines.take(what))) : null });
+    if (way === 'cut' || !state.network || silent) return event({ what: 'computers-cut', of: what });
+    const given = machines && desk.given.computers ? machines.take(what) : null;
+    if (given !== 'no answer') event({ what: 'computers', of: what, given: given && JSON.parse(JSON.stringify(given)) });
   };
   const DOES: Record<string, (want: any) => void> = {
     send: ({ what }) => { desk.take(what); if (what.do === 'take-back' && !unheard) event({ what: 'took-back', id: what.id }); if (!unheard) give(); },

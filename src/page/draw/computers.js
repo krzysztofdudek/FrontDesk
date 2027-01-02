@@ -4,7 +4,8 @@ import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
 import { question } from '../../words/sentences/question.js';
-import { amountOf, askOf, stepperOf } from './setting.js';
+import { form as settingWords } from '../../words/sentences/settings.js';
+import { formOf, moneyIn, opens } from './settings.js';
 import { atOf, byDayOf, dateOf, isMidnight, weekdayName } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
@@ -41,11 +42,11 @@ const jobList = ({ runs, unseen }, isOneOfMany, look = 'jobs') => runs.length ||
 
 const WHERE = { 'under-way': computers.asking, 'nobody-knows': acts.unknown, lapsed: acts.lapsed, taken: acts.taken, 'still-held': acts.stillHeld };
 /** What became of a pause, in words that promise nothing. */
-function orderNote({ is, code, do: what, group, off, since = null, half = false }, before = null) {
-  const [act, value] = what === 'rent-set' ? ['setting-again', group] : what.startsWith('rent-') ? ['rent', what.slice(5)] : [what, what === 'resume-all' ? since : group];
+function orderNote({ is, code, do: what, group, off, since = null }, before = null) {
+  const [act, value] = what.startsWith('rent-') ? ['rent', what.slice(5)] : [what, what === 'resume-all' ? since : group];
   const ofAll = own(everything, what);
   const says = (ofAll ? own(ofAll, is) && [ofAll[is]] : own(WHERE, is)) ?? (is === 'turned-down' && code !== null ? act === 'rent' && code === 'may-not-steer' ? [acts.noRenting] : own(refusals, code) ?? say(ofAll?.refused ?? acts.refused, { code }) : say(computers.noWords, { code: is }));
-  return note(is === 'under-way' ? '' : 'am', is === 'under-way' ? 'way' : 'dunno', spaced([before, half ? [renting.half] : null, says]), is === 'lapsed' && off !== true ? [button(act, value, [acts.again], 'sm')] : []);
+  return note(is === 'under-way' ? '' : 'am', is === 'under-way' ? 'way' : 'dunno', spaced([before, says]), is === 'lapsed' && off !== true ? [button(act, value, [acts.again], 'sm')] : []);
 }
 
 const SINCE = { silent: [stands.silent, stands.silentNow], asleep: [stands.asleep, stands.asleepNow] };
@@ -127,12 +128,19 @@ function card(one, n, now) {
     div('top', [div('', [b(inLine(names.map(nameOf))), p('small', first)]), act ? button(act.do, act.group, pauseOf(act), 'sm', { off: act.off }) : ['silent', 'asleep'].includes(is) ? shape(is === 'silent' ? 'dunno' : 'way') : null]),
     rest.map((line) => p('small', line)), one.noJobs.map((line) => noJobsLine(line, now)), one.apart.map(apartLine), one.parts.map((part) => partLine(part, now)), count && !['silent', 'asleep'].includes(is) ? barOf(count) : null,
     share ? p('small share', share) : null, modeOf(one.mode, now), one.kept.map((its) => keptLines(its, now)), codes.map((code) => p('small', LIMITS.get(code) ?? say(computers.noWords, { code }))), ownJobs && !codes.includes('short-disk') ? p('small', [shares > 1 ? stands.ownJobsShared : stands.ownJobs]) : null,
-    order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'),
+    order ? orderNote(order) : null, jobList(one, shares > 1, count ? 'jobs lines' : 'jobs'), settingsUnder(one.settings, now),
   ], rowOf('card', n));
 }
 
 const QUIET = { silent: [away.silent, away.silentNow], asleep: [away.asleep, away.asleepNow] };
-const quietLine = ({ names, is, since }, now) => p('small', say(QUIET[is][since === null ? 1 : 0], { n: names.length, computers: inLine(names.map(nameOf)), time: since === null ? '' : atOf(since, now) }));
+const quietLine = ({ names, is, since, settings }, now) => {
+  const line = p('small', say(QUIET[is][since === null ? 1 : 0], { n: names.length, computers: inLine(names.map(nameOf)), time: since === null ? '' : atOf(since, now) }));
+  return settings ? div('quiet-computer', [line, settingsUnder(settings, now)]) : line;
+};
+/** The small button of a computer, and the form of its settings once it was touched. */
+const settingsUnder = (one, now) => !one ? null : one.form ? formOf(one.form, now, one.off) : opens(one.value, settingWords.open, one.off, 'sm quiet');
+const areasBlock = (areas, now) => !areas ? null : areas.form ? block(settingWords.areas, [div('cg', [formOf(areas.form, now, areas.off)])], 'areas', { key: 'areas' })
+  : div('areas', [opens('areas', settingWords.areas, areas.off, 'sm quiet')], { key: 'areas' });
 
 const wayOfPause = (by) => [own(whole.pausedBySince, by) ?? whole.pausedSince, own(whole.pausedBy, by) ?? whole.paused];
 const pausedLine = ({ by, since }, now) => { const [then, bare] = wayOfPause(by); return since === null ? [bare] : say(then, { time: atOf(since, now) }); };
@@ -275,8 +283,6 @@ function todayBlock({ jobs: n, since, projects, others, unseen, usual, than }, n
   ])])], '', { key: 'today' });
 }
 
-/** Money as it is written, with nothing behind a whole sum. */
-const moneyIn = (currency) => { const isKnown = /^[A-Z]{3}$/.test(currency ?? ''); const format = new Intl.NumberFormat('en-US', { ...isKnown ? { style: 'currency', currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }, trailingZeroDisplay: 'stripIfInteger' }); return (n) => format.format(n); };
 /** The day and the month of the renting service, which is not the calendar's, each on a line of its own. */
 function spentOf({ today, ofDay, month, ofMonth, currency, renews, everyMonth }, now) {
   const money = moneyIn(currency);
@@ -294,45 +300,14 @@ function workOf({ on, works, there, price }) {
   return works > 0 ? say(rented.work, { n: works }) : [rented.none];
 }
 const priceOf = ({ there, price }) => { const hour = moneyIn(price.currency)(price.hour); return there === null || there === 0 ? say(rented.priceOfAll, { price: hour }) : say(rented.price, { n: there, price: hour }); };
-/** The sign of a currency, as it stands before a sum. */
-const signOf = (currency) => /^[A-Z]{3}$/.test(currency ?? '') ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find(({ type }) => type === 'currency')?.value ?? '' : '';
-const changeButton = ({ at, off }) => button('setting-open', at, [renting.change], 'sm', { off });
+const changeButton = ({ off }) => opens('rented', renting.change, off);
 const haltSays = ({ is, code }) => is === 'code' ? code === 'money-of-the-month' ? [renting.noneMonth] : [wordsOf(noMore, code)].flat() : [renting[is]];
 /** "Change" has a line of its own: under the reason where a setting mends it, else under the last line of what holds. */
 const changeLine = (change) => div('change', [changeButton(change)]);
 const haltOf = ({ halt }) => halt ? el('small', 'halt', haltSays(halt)) : null;
 const mostOf = ({ wanted }) => wanted === null ? null : el('small', '', say(renting.most, { n: wanted }));
-const leavesOf = (leaves) => !leaves ? [] : [leaves.busy ? say(renting.busy, { n: leaves.busy }) : null, leaves.idle ? say(renting.idle, { n: leaves.idle }) : null].filter(Boolean);
-function belowOf(name, cents, money, renews, now) {
-  const spent = money(cents / 100);
-  if (name === 'day') return say(renting.belowDay, { spent });
-  return renews === null ? say(renting.belowMonth, { spent }) : say(renting.belowMonthUntil, { spent, day: dateOf(renews, now) });
-}
-function askedOf({ day, month, below, lasts, starts, leaves }, money, renews, off, now) {
-  const sum = (cents) => money(cents / 100);
-  const usedOfMonth = () => renews === null ? say(renting.used, { used: sum(month.used) }) : say(renting.usedAnew, { used: sum(month.used), day: dateOf(renews, now) });
-  const lines = [
-    day ? say(renting.upToDay, { limit: sum(day.to) }) : null, day && day.used !== null ? say(renting.usedToday, { used: sum(day.used) }) : null,
-    month ? say(renting.upToMonth, { limit: sum(month.to) }) : null, month && month.used !== null ? usedOfMonth() : null,
-    ...below.map(({ name, spent }) => belowOf(name, spent, money, renews, now)),
-    lasts ? say(lasts.hours < 1 ? renting.lastsLess : lasts.hours === 1 ? renting.lastsAbout : renting.lasts, { n: lasts.n, hours: lasts.hours }) : null,
-    starts ? [renting.starts] : null, ...leavesOf(leaves),
-  ].filter(Boolean);
-  const yes = day && month ? say(renting.yesBoth, { day: sum(day.to), month: sum(month.to) }) : month ? say(renting.yesMonth, { limit: sum(month.to) }) : say(renting.yesDay, { limit: sum(day.to) });
-  return askOf({ lines, yes: { act: 'setting-yes', says: yes }, no: { act: 'setting-not-now', says: [question.notNow] }, off });
-}
-function formOf({ size, fields, bounds, asking, renews, off }, currency, now) {
-  const money = moneyIn(currency);
-  if (asking) return askedOf(asking, money, renews, off, now);
-  const wrongOf = (code) => code === null ? null : code === 'high' ? say(renting.high, { max: money(bounds.max) }) : [renting[code]];
-  return div('form', [
-    size ? stepperOf({ label: renting.number, ...size, off, less: { act: 'setting-less', label: renting.fewer }, more: { act: 'setting-more', label: renting.more }, lines: leavesOf(size.leaves) }) : null,
-    fields.map(({ name, id, text, wrong, below }) => amountOf({ label: renting[name], sign: signOf(currency), field: id, text, wrong: wrongOf(wrong), note: below === null ? null : belowOf(name, below, money, renews, now) })),
-    div('acts', [button('setting-save', null, [renting.save], 'go', { off }), button('setting-not-now', null, [question.notNow], 'quiet')]),
-  ], { key: 'setting' });
-}
 function rentBlock(one, now) {
-  const { on, stopped, works, change, spent, form, set, currency, price, switched, lasts, control, order, runs, unseen } = one;
+  const { on, stopped, works, change, spent, form, currency, price, switched, lasts, control, order, runs, unseen } = one;
   const work = workOf(one);
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
@@ -340,7 +315,7 @@ function rentBlock(one, now) {
       div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), haltOf(one), change?.isMending ? changeLine(change) : null, work ? el('small', '', work) : null, mostOf(one), spent ? spentOf(spent, now) : null, price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null, change && !change.isMending ? changeLine(change) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
-    form ? div('cg', [formOf(form, currency, now)]) : null, order ? div('cg', [orderNote(order)]) : null, set ? div('cg', [orderNote(set)]) : null, list,
+    form ? div('cg', [formOf(form, now, form.off)]) : null, order ? div('cg', [orderNote(order)]) : null, list,
   ], '', { key: 'rent' });
 }
 
@@ -364,13 +339,13 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, keptAway, avoidsHidden }, now) {
+export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, areas, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, keptAway, avoidsHidden }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
     standing ? stillBlock({ first, still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
     cards.length || quiet.length || unseen || keptAway.length || avoidsHidden ? div('here', [label([stands.here]), div('cards', [cards.map((one, n) => card(one, n, now)), quiet.map((one) => quietLine(one, now)), unseen ? p('small', say(computers.unseenComputers, { n: unseen })) : null, keptAway.map((one) => div('kept-away', keptLines(one, now))), avoidsHidden > 0 ? p('small', say(avoid.more, { n: avoidsHidden })) : null])], { key: 'cards' }) : null,
     standing ? null : queue({ waiting, unseenWaiting, silent: silent || old }, now),
-    rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null,
+    rent ? rentBlock(rent, now) : null, day ? todayBlock(day, now) : null, areasBlock(areas, now),
   ];
   return [
     silent ? note('am', 'dunno', say(computers.silent, { time: atOf(at, now) })) : old ? note('', 'way', say(computers.askingAnew, { time: atOf(at, now) })) : null,

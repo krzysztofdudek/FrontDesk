@@ -1,0 +1,9 @@
+{
+  "form": 1,
+  "at": "2027-04-14T09:00:45Z",
+  "ends_at": "2027-04-14T09:33:55Z",
+  "costs_at_most": 14,
+  "until": "2027-04-27T09:00:00Z",
+  "currency": "USD",
+  "then": null
+}

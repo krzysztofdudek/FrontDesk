@@ -1,0 +1,34 @@
+{
+  "form": 1,
+  "refused": "may-still-hold",
+  "setting": {
+    "id": "rent.most",
+    "of": {
+      "kind": "rented",
+      "name": null
+    },
+    "label": "Rented computers at once",
+    "says": "No more than so many are there at the same time.",
+    "value": 1,
+    "default": 3,
+    "kind": "number",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "unit": "computers",
+    "used": 1,
+    "spends": false,
+    "daily": true,
+    "can": true,
+    "why_not": null,
+    "why_says": null,
+    "set": {
+      "by": "person",
+      "on": "Kettle",
+      "since": "2027-04-14T09:00:45Z",
+      "from": null
+    },
+    "until": null,
+    "then": null
+  }
+}

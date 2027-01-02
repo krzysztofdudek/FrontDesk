@@ -1,4 +1,6 @@
+import type { Setting } from '../things/engine-settings.ts';
 import type { Page } from '../page.ts';
+import { odd, settingsOfHanna } from './computers-settings.ts';
 import type { Written } from '../things/engine-room.ts';
 import { EARLIER } from './hanna-behind.ts';
 import { clock, NOW } from './hanna-asks.ts';
@@ -21,10 +23,20 @@ export const room = (change: (written: Written) => void = () => {}, before: (pag
   before(page);
   return toComputers(page);
 };
-/** Renting of an Engine Room that says how many it may have, with two of them there. */
-const settable = (change: Record<string, unknown> = {}) => (written: Written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2, price_hour: 0.4, renews_at: clock('0:00', 30), ...change.computers === 0 && { price_hour: 0 }, ...change }); };
-const setting = (then: (page: Page) => void = () => {}) => (around: Around): Page => { const page = room(settable())(around); page.press('Change'); then(page); return page; };
+/** Renting of an Engine Room that says how many it may have, with two of them there, and that has settings. */
+const settable = (change: Record<string, unknown> = {}) => (written: Written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2, price_hour: 0.4, renews_at: clock('0:00', 30), mends: [], ...change.computers === 0 && { price_hour: 0 }, ...change }); };
 const machinesOf = (page: Page) => { if (!page.machines) throw new Error('this page has no computers'); return page.machines; };
+/** The room with the settings of Hanna's computers behind it. */
+const listed = (change: (list: Setting[]) => Setting[] | null = (list) => list, card: Record<string, unknown> = {}) => (around: Around): Page => {
+  const page = room(settable(card))(around);
+  machinesOf(page).room.settings = change(settingsOfHanna());
+  return page;
+};
+const setting = (then: (page: Page) => void = () => {}, change?: (list: Setting[]) => Setting[], card: Record<string, unknown> = {}) => (around: Around): Page => { const page = listed(change, card)(around); page.press('Change'); then(page); return page; };
+const ask = (field: string, text: string) => (page: Page) => { page.write(field, text); page.press('Save'); page.after(800); };
+export const fieldOf = (id: string, name: string | null = null, kind = name === null ? 'rented' : 'computer') => `set ${JSON.stringify([kind, name, id])}`;
+const sayingNo = (code: string, then: (page: Page) => void = (page) => { page.press('One more'); page.press('Save'); }) => setting((page) => { machinesOf(page).room.refusesSet['rent.most'] = code; then(page); });
+const toComputer = (name: string, then: (page: Page) => void = () => {}) => (around: Around): Page => { const page = listed()(around); page.pressNow(page.buttons().find((one) => one.act === 'settings-open' && one.value?.includes(name))!); then(page); return page; };
 const rent = (change: Record<string, unknown>) => (written: Written) => { Object.assign(written.rented as object, change); };
 /** Somebody has touched "Pause both", and this became of it. */
 const asked = (became: string) => (around: Around) => { const page = room()(around); machinesOf(page).becomes = { became }; page.press('Pause both'); return page; };
@@ -62,30 +74,53 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
     written.waiting_hidden = 0;
   }),
   'computers-memory': room((written) => { written.waiting[2]!.why = 'no-free-memory'; }),
-  'computers-rent-limits': room(settable()),
+  'computers-rent-limits': listed(),
   'computers-rent-form': setting(),
-  'computers-rent-wrong': setting((page) => { page.write('limit-day', 'ten'); page.write('limit-month', '40'); page.press('One fewer'); }),
-  'computers-rent-ask-month': setting((page) => { page.write('limit-month', '100'); page.press('Save'); page.after(800); }),
-  'computers-rent-ask-day': setting((page) => { page.write('limit-day', '12,50'); page.press('Save'); page.after(800); }),
-  'computers-rent-under-way': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'under-way' }; page.press('One fewer'); page.press('Save'); return page; },
-  'computers-rent-refused': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'turned-down', code: 'needs-key' }; page.write('limit-day', '6'); page.press('Save'); return page; },
-  'computers-rent-half': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'turned-down', code: 'the order could not be kept' }; Object.assign(machinesOf(page).written.rented as object, { limit_day: 6 }); page.press('One fewer'); page.write('limit-day', '6'); page.press('Save'); return page; },
-  'computers-rent-changed': (around) => { const page = setting()(around); Object.assign(machinesOf(page).written.rented as object, { limit_month: 80 }); page.write('limit-day', '6'); page.press('Save'); return page; },
-  'computers-rent-none-wanted': room(settable({ wanted: 0, computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'most-at-once' })),
-  'computers-rent-no-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, limit_day: null, limit_month: null })),
+  'computers-rent-more': setting((page) => page.press('More settings')),
+  'computers-rent-wrong': setting((page) => { page.write(fieldOf('rent.day'), 'ten'); page.write(fieldOf('rent.month'), '40'); page.press('One fewer'); page.press('Save'); }),
+  'computers-rent-ask-month': setting(ask(fieldOf('rent.month'), '100'), (list) => list, {}),
+  'computers-rent-ask-day': setting(ask(fieldOf('rent.day'), '12,50')),
+  'computers-rent-ask-tried': setting((page) => { machinesOf(page).room.tried = { costs_at_most: 88.4, ends_at: clock('16:30') }; ask(fieldOf('rent.day'), '12')(page); }),
+  'computers-rent-under-way': setting((page) => { machinesOf(page).slow = true; page.press('One fewer'); page.press('Save'); }),
+  'computers-rent-set': setting((page) => { page.press('One more'); page.press('Save'); }),
+  'computers-rent-half': setting((page) => { machinesOf(page).room.refusesSet['rent.day'] = 'not-kept'; page.press('One fewer'); page.write(fieldOf('rent.day'), '6'); page.press('Save'); }),
+  'computers-rent-changed': setting((page) => { machinesOf(page).room.settings![3]!.value = 80; page.write(fieldOf('rent.month'), '50'); page.press('Save'); }),
+  'computers-rent-refused': sayingNo('out-of-bounds'),
+  'computers-rent-not-steering': sayingNo('may-not-steer'),
+  'computers-rent-card-says-no': sayingNo('card-says-no'),
+  'computers-rent-no-effect': sayingNo('no-effect-now'),
+  'computers-rent-unknown-setting': sayingNo('unknown-setting'),
+  'computers-rent-not-kept': sayingNo('not-kept'),
+  'computers-rent-may-hold': sayingNo('may-still-hold'),
+  'computers-rent-too-old': sayingNo('too-old'),
+  'computers-rent-connection-ended': sayingNo('connection-ended'),
+  'computers-rent-new-code': sayingNo('a-new-reason'),
+  'computers-rent-lost': sayingNo('lost'),
+  'computers-settings-odd': setting(() => {}, (list) => [...list, ...odd()]),
+  'computers-settings-hidden': setting((page) => { machinesOf(page).room.settingsHidden = 2; page.press('Close'); page.press('Change'); }),
+  'computers-settings-on-the-way': setting((page) => { machinesOf(page).slow = true; page.press('Close'); page.press('Change'); }),
+  'computers-settings-not-come': (around) => { const page = listed()(around); machinesOf(page).room.noList = true; page.press('Change'); return page; },
+  'computers-settings-old-queue': (around) => { const page = listed(() => null)(around); page.press('Change'); return page; },
+  'computers-settings-computer': toComputer('Studio'),
+  'computers-settings-computer-more': toComputer('Studio', (page) => page.press('More settings')),
+  'computers-settings-fixed': toComputer('Cellar'),
+  'computers-settings-areas': (around) => { const page = listed()(around); page.press('Areas'); return page; },
+  'computers-rent-mends': setting(() => {}, (list) => list, { works: 0, computers: 0, runs: [], ends_at: null, why_not_more: 'money-of-the-month', spent_month: 60, mends: [{ id: 'rent.month', why: 'money-of-the-month', at_least: 65.5 }, { id: 'rent.most', why: 'most-at-once', at_least: 3 }] }),
+  'computers-rent-none-wanted': room(settable({ wanted: 0, computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'most-at-once', mends: [{ id: 'rent.most', why: 'most-at-once', at_least: 1 }] })),
+  'computers-rent-no-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, limit_day: null, limit_month: null, mends: [{ id: 'rent.day', why: 'needs-a-limit', at_least: 0.5 }, { id: 'rent.month', why: 'needs-a-limit', at_least: 0.5 }] })),
   'computers-rent-none-yet': room((written) => { settable({ computers: 0, works: 0, runs: [], ends_at: null })(written); Object.assign(written, { waiting: [], waiting_hidden: 0 }); }),
   'computers-rent-unnamed': room(settable({ computers: 0, works: 0, runs: [], ends_at: null })),
-  'computers-rent-over-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'over-the-limit' })),
+  'computers-rent-over-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'over-the-limit', mends: [{ id: 'rent.day', why: 'over-the-limit', at_least: 9.5 }] })),
   'computers-rent-unknown-money': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'unknown-money' })),
   'computers-rent-pauses': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'service-pauses' })),
   'computers-rent-set-aside': room(settable({ why_not_more: 'money-set-aside' })),
   'computers-rent-most': room(settable({ why_not_more: 'most-at-once' })),
   'computers-rent-starts': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'starts-of-the-day' })),
-  /** An Engine Room that says no number of rented computers has none to change. */
-  'computers-rent-older': (around) => { const page = room()(around); page.press('Change'); return page; },
+  /** An Engine Room before 0.18.0 names nothing that would mend it, and has no settings. */
+  'computers-rent-older': room((written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2 }); }),
   'computers-rent-off': (around) => { const page = room()(around); page.press('Rent computers'); return page; },
-  'computers-rent-stopped': room(rent({ spent_today: 8, spent_month: 49.1, ends_at: null, why_not_more: 'money-of-the-day' })),
-  'computers-money': room(rent({ works: 0, runs: [], spent_month: 60, ends_at: null, why_not_more: 'money-of-the-month' })),
+  'computers-rent-stopped': room(rent({ spent_today: 8, spent_month: 49.1, ends_at: null, why_not_more: 'money-of-the-day', mends: [{ id: 'rent.day', why: 'money-of-the-day', at_least: 8.4 }] })),
+  'computers-money': room(rent({ works: 0, runs: [], spent_month: 60, ends_at: null, why_not_more: 'money-of-the-month', mends: [{ id: 'rent.month', why: 'money-of-the-month', at_least: 60.4 }] })),
   'computers-money-renews': room((written) => { rent({ works: 0, runs: [], spent_month: 60, ends_at: null, why_not_more: 'money-of-the-month', renews_at: clock('0:00', 30) })(written); written.unusual = [unusual('money-ends')]; }),
   'computers-rent-renews': room(rent({ renews_at: clock('0:00', 30) })),
   'computers-unusual': room((written) => { rent({ works: 0, runs: [], ends_at: null })(written); written.unusual = [unusual('renting-stopped', { since: clock('9:05'), ends: 'needs-a-person' }), unusual('of-a-new-kind', { computer: 'Attic', ends: 'needs-a-person' })]; }),

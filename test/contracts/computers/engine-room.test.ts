@@ -4,6 +4,8 @@ import { invented } from '../../../sim/ports/computers/engine-room.ts';
 import { makeRoom, type Written } from '../../../sim/things/engine-room.ts';
 import { engineRoomBy } from '../../../src/computers/adapters/engine-room/command.ts';
 import { isShown } from '../../../src/computers/domain/standing.ts';
+import type { Setting } from '../../../src/computers/domain/settings.ts';
+import { readList, readSet, type Listed } from '../../../src/computers/forms/settings.ts';
 import type { Answered, EngineRoom } from '../../../src/computers/ports/engine-room.ts';
 import { engineRoomFor, playing, type Says } from '../../driver/engine-room.ts';
 import { savedText } from '../../driver/folder.ts';
@@ -78,17 +80,17 @@ test('simulated engine-room: the command tells a refusal and a newer form apart'
 });
 test('simulated engine-room: a refusal for want of the key of the renting service is known, whatever that service is called', async () => {
   const aside = 'lease: renting needs the key of an account at ferry.example, and only a person at a terminal can give it. Type this there. Nothing changed\n';
-  const room = engineRoomBy(ENGINE, LIMITS, playing({ '--quiet rent limit 6.00 60.00': { text: '', aside, code: 1 } }));
-  assert.deepEqual(await room.act({ do: 'rent-limit', day: 600, month: 6000 }), { refused: 'needs-key' });
+  const room = engineRoomBy(ENGINE, LIMITS, playing({ '--quiet rent on': { text: '', aside, code: 1 } }));
+  assert.deepEqual(await room.act({ do: 'rent-on' }), { refused: 'needs-key' });
 });
 test('simulated engine-room: the command gets each act as words of its own, after what the settings put before them', async () => {
   const heard: (readonly string[])[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
   await room.ask();
-  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all', since: null }, { do: 'rent-on' }, { do: 'rent-off' }, { do: 'rent-size', size: 0 }, { do: 'rent-limit', day: 5, month: 99_999_999 }, { do: 'rent-limit', day: 1250, month: 500 }] as const) await room.act(act);
+  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all', since: null }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
   /** A name that the command would read as an option never gets there. */
   for (const what of ['pause', 'resume'] as const) assert.equal(await room.act({ do: what, group: '--all' }), 'could not ask');
-  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off'], ['rent', 'size', '0'], ['rent', 'limit', '0.05', '999999.99'], ['rent', 'limit', '12.50', '5.00']].map((words) => ['engine-room', '--quiet', ...words]));
+  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
 });
 test('simulated engine-room: whether an act was done is said by the way the real command ends, and why it was not by its own words', async () => {
   for (const { code, out = '', err = '', reads, typed: words } of await typed()) {
@@ -207,4 +209,92 @@ test('simulated engine-room: the command gets the whole name of a project, and a
   for (const act of [TO_FIRST, { do: 'first-end', project: 'brook/harbour', saw: WORD }, AVOID_END] as const) await room.act(act);
   for (const act of [{ ...TO_FIRST, project: '--all' }, { ...AVOID_END, project: '-x' }, { ...AVOID_END, computer: '--all' }] as const) assert.equal(await room.act(act), 'could not ask');
   assert.deepEqual(heard, [['first', '--project', 'brook/harbour', '--until', '16:05'], ['first', '--project', 'brook/harbour', '--end'], ['avoid', NAME, '--project', 'brook/harbour', '--end']].map((words) => ['--quiet', ...words]));
+});
+
+/** The same for the settings. The answers are those that Engine Room 0.18.0 wrote, with invented names. */
+const answer = (name: string) => savedText(`computers/settings/${name}.json`);
+const listOf = async () => (JSON.parse(await answer('1')) as { settings: Setting[] }).settings;
+const DAY = { id: 'rent.day', kind: 'rented', name: null, value: 8, was: 6 } as const;
+const valueOf = (came: Listed | 'could not ask', id: string) => came !== 'could not ask' && came.kind === 'listed' ? came.list.settings.find((one) => one.id === id)?.value : came;
+type Settles = 'ordinary' | 'silent' | 'older' | 'moved' | 'ended';
+const REFUSALS: Partial<Record<Settles, { code: string; file: string }>> = { moved: { code: 'changed-meanwhile', file: 'Refused, changed-meanwhile' }, older: { code: 'too-old', file: 'Refused, too-old' }, ended: { code: 'connection-ended', file: 'Refused, connection-ended' } };
+const settled: readonly [string, (day: Settles) => Promise<EngineRoom>][] = [
+  ['simulated', async (day) => {
+    const room = makeRoom(await written());
+    room.settings = day === 'older' ? null : await listOf();
+    room.silent = day === 'silent';
+    if (day === 'moved') room.settings!.find(({ id }) => id === 'rent.day')!.value = 7;
+    if (day === 'ended') room.refusesSet['rent.day'] = 'connection-ended';
+    return invented(room);
+  }],
+  ['real', async (day) => {
+    if (day === 'silent') return engineRoomBy(ENGINE, LIMITS, async () => { throw new Error('silent'); });
+    const no = REFUSALS[day];
+    const refused: Says | null = no ? { text: await answer(no.file), code: 1 } : null;
+    const [before, done, tried] = [await answer('1'), await answer('Set, rent.day'), await answer('Tried, rent.month')];
+    const after = JSON.stringify({ ...JSON.parse(before), settings: (await listOf()).map((one) => one.id === 'rent.day' ? { ...one, value: 8 } : one) });
+    let isSet = false;
+    return engineRoomBy(ENGINE, LIMITS, async (program, given) => {
+      const typed = given.join(' ');
+      if (typed.startsWith('--quiet set ') && !typed.includes('--try') && !refused) isSet = true;
+      return playing({ '--quiet settings --json': day === 'older' ? refused! : { text: isSet ? after : before }, '--quiet set rent.day 8 --was 6 --from page --json': refused ?? { text: done }, '--quiet set rent.day 8 --was 6 --try --from page --json': { text: tried } })(program, given);
+    });
+  }],
+];
+for (const [side, make] of settled) {
+  test(`${side} engine-room: a change of a setting comes back as it stands then, and the list after it says so`, async () => {
+    const room = await make('ordinary');
+    assert.equal(valueOf(await room.settings(), 'rent.day'), 6);
+    const came = await room.set(DAY, false);
+    assert.ok(came !== 'could not ask' && came.kind === 'set');
+    assert.deepEqual([came.setting.id, came.setting.value, came.setting.set?.from, came.setting.spends], ['rent.day', 8, 'page', true]);
+    assert.equal(valueOf(await room.settings(), 'rent.day'), 8);
+  });
+  test(`${side} engine-room: what would follow is told, and nothing changes`, async () => {
+    const room = await make('ordinary');
+    const came = await room.set(DAY, true);
+    assert.ok(came !== 'could not ask' && came.kind === 'tried', JSON.stringify(came));
+    assert.deepEqual(Object.keys(came.tried).toSorted(), ['costs_at_most', 'currency', 'ends_at', 'then', 'until']);
+    assert.equal(valueOf(await room.settings(), 'rent.day'), 6);
+  });
+  test(`${side} engine-room: a refused change is told with its code, and silence is silence`, async () => {
+    for (const day of ['moved', 'older', 'ended'] as const) {
+      const came = await (await make(day)).set(DAY, false);
+      assert.deepEqual(came !== 'could not ask' && came.kind === 'refused' && came.code, REFUSALS[day]!.code, day);
+    }
+    const silent = await make('silent');
+    assert.deepEqual([await silent.settings(), await silent.set(DAY, false)], ['could not ask', 'could not ask']);
+  });
+}
+test('simulated engine-room: the command gets a change as words that it reads, and never one that reads as an option', async () => {
+  const heard: string[][] = [];
+  const room = engineRoomBy(ENGINE, LIMITS, async (_, given) => { heard.push([...given]); throw new Error('silent'); });
+  await room.settings();
+  await room.set({ id: 'gives.shared', kind: 'computer', name: NAME, value: 55, was: 70 }, false);
+  await room.set({ id: 'rent.month', kind: 'rented', name: null, value: 12.5, was: null }, true);
+  await room.set({ id: 'rent.stays', kind: 'rented', name: null, value: true, was: false }, false);
+  await room.set({ id: '--all', kind: 'rented', name: null, value: 1, was: null }, false);
+  await room.set({ id: 'x', kind: 'rented', name: null, value: '--all', was: null }, false);
+  assert.deepEqual(heard, [['settings', '--json'], ['set', 'gives.shared', '55', '--of', NAME, '--was', '70', '--from', 'page', '--json'], ['set', 'rent.month', '12.5', '--try', '--from', 'page', '--json'], ['set', 'rent.stays', 'on', '--was', 'off', '--from', 'page', '--json']].map((words) => ['--quiet', ...words]));
+});
+test('simulated engine-room: every answer that 0.18.0 wrote about its settings can be read', async () => {
+  for (const name of ['1', 'All settings, for a reader who may not steer', 'One that may not be changed', 'A computer without a queue']) {
+    const came = readList(await answer(name));
+    assert.ok(came?.kind === 'listed', name);
+    assert.equal(came.list.settings.length, (JSON.parse(await answer(name)) as { settings: unknown[] }).settings.length, name);
+    assert.equal(came.list.unseen, (JSON.parse(await answer(name)) as { hidden: number }).hidden, name);
+  }
+  for (const name of ['card-says-no', 'changed-meanwhile', 'connection-ended', 'may-not-steer', 'may-still-hold', 'no-effect-now', 'not-kept', 'out-of-bounds', 'too-old', 'unknown-setting']) assert.deepEqual([readSet(await answer(`Refused, ${name}`))?.kind, (readSet(await answer(`Refused, ${name}`)) as { code: string }).code], ['refused', name], name);
+  for (const name of ['Set, rent.day', 'Set until an hour, rent.most', 'Set to what holds without a word, rent.most']) assert.equal(readSet(await answer(name))?.kind, 'set', name);
+  for (const name of ['Tried, one that has nothing to do with money', 'Tried, rent.month', 'Tried, rent.month, more than its days can cost', 'Tried, rent.month, until an hour', 'Tried, rent.month, with the moment when the money ends']) assert.equal(readSet(await answer(name))?.kind, 'tried', name);
+});
+test('simulated engine-room: the status of 0.18.0 says what would mend why nothing comes, and a label is one short line of text', async () => {
+  const standing = standingIn(await saying({ text: await saved('Status, with full mends') }));
+  assert.deepEqual(standing.rented?.mends, [{ id: 'rent.most', why: 'most-at-once', atLeast: 2 }, { id: 'rent.month', why: 'money-of-the-month', atLeast: 1.5 }]);
+  assert.equal(standingIn(await saying({ text: await saved('Status, with empty mends') })).rented?.mends?.length, 0);
+  assert.equal(standingIn(await saying({ text: await saved(BEFORE) })).rented?.mends ?? null, null);
+  const [first] = await listOf();
+  const came = readList(JSON.stringify({ form: 1, settings: [{ ...first, label: `a\n<b>${'x'.repeat(200)}` }, { ...first, id: '-x' }], hidden: 1 }));
+  assert.ok(came?.kind === 'listed');
+  assert.deepEqual([came.list.settings.length, came.list.unseen, came.list.settings[0]!.label.length, came.list.settings[0]!.label.startsWith('a <b>x')], [1, 2, 60, true]);
 });

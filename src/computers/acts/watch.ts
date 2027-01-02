@@ -1,9 +1,9 @@
 import { isSecondTime, wallOf, weekdayOf } from '../../shared/both/hours.js';
 import { between, DAY, earliest, HOUR, MINUTE, SECOND } from '../../shared/domain/moment.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
-import { endOf, isNeverAgain, isOpen, isWorthOneMore, UNTOLD, type Order, type Watched } from '../domain/order.ts';
+import { endOf, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
-import { aboutOf, isAboutOne, isSameWord, stepsOf, isWordAct, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type SetAct, type Standing } from '../domain/standing.ts';
+import { aboutOf, isAboutOne, isSameWord, isWordAct, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type Standing } from '../domain/standing.ts';
 import { steadied, type Looks } from '../domain/steady.ts';
 import type { Acted, Answered, EngineRoom } from '../ports/engine-room.ts';
 
@@ -22,9 +22,6 @@ const isSayable = ({ until, day }: { until: string; day?: string }, now: string,
   const { hour, minute } = wallOf(until, zone);
   return ahead > 0 && ahead <= 7 * DAY && hour === 0 && minute === 0 && weekdayOf(until, zone) === day;
 };
-const CHANGED = 'changed-meanwhile';
-/** The same once a command of this order has gone out, and it can no longer be said that nothing did. */
-const CHANGED_SINCE = 'changed-since';
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' } as const;
 
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
@@ -70,32 +67,12 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     take(came, at, passed);
     return came;
   }
-  /** Looks first, each time: a sum that somebody else changed is never written over, and after a lost answer only what does not hold yet goes out. */
-  async function sendSet(order: Order, act: SetAct): Promise<void> {
-    const before = await reads();
-    if (orders.get(aboutOf(act)) !== order) return;
-    if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
-    const whyNot = whyNotNow(standing, act);
-    const steps = stepsOf(standing, act);
-    if (whyNot !== null || steps === null) { change(order, { isOut: false, became: 'turned-down', code: whyNot ?? (order.wasSent ? CHANGED_SINCE : CHANGED) }); return; }
-    let came: Acted = 'done';
-    for (const step of steps) {
-      order.wasSent = true;
-      came = await engineRoom.act(step);
-      if (came !== 'done') break;
-    }
-    const isLost = came === 'could not ask';
-    const after = isLost && !isNeverAgain(order) ? 'could not ask' : await reads();
-    /** What holds as wanted has taken the order away by now. */
-    change(order, { isOut: false, ...isLost && isNeverAgain(order) && after !== 'could not ask' ? UNTOLD : becameOf(act, came, after) });
-  }
   async function send(first: Order): Promise<void> {
     const about = aboutOf(first.act);
     /** It may have waited long behind another one, and nobody may want it any more. */
     if (orders.get(about) !== first || !isOpen(first, clock.passed())) return;
     const order: Order = { ...first, sent: first.sent + 1, isOut: true, became: 'under-way' };
     orders.set(about, order);
-    if (order.act.do === 'rent-set') { await sendSet(order, order.act); return; }
     /** Everything may have been paused while it waited. */
     if (isAboutOne(order.act) && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
     /** A program may have taken it since somebody looked, and somebody may have paused everything: a pause that holds is not said again, and "Resume all" ends no pause that nobody here saw. */
@@ -117,10 +94,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     asked = clock.passed();
     const came = await reads();
     if (came === 'could not ask' || came.kind !== 'standing') return;
-    for (const order of [...orders.values()]) {
-      if (isNeverAgain(order) && order.became === 'nobody-knows') change(order, UNTOLD);
-      else if (isWorthOneMore(order)) await send(order);
-    }
+    for (const order of [...orders.values()]) if (isWorthOneMore(order)) await send(order);
   }
   /** Everybody who looks at the same time waits for the same answer. While an act is under way they see what was said before it. */
   async function look(): Promise<void> {
@@ -133,6 +107,8 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     /** Nothing is there any more once the person has read that Engine Room ended the connection. */
     get isThere() { return !isSeenOff; },
     look,
+    /** Asks how they stand, however young the last answer is, after something has changed that the answer shows. */
+    async again(): Promise<void> { if (acting === 0) await reads(); },
     /** Asks for this, and answers when Engine Room did or was silent. What became of it stands in `now`. */
     async order(act: Act): Promise<void> {
       if (standing === null) await look();

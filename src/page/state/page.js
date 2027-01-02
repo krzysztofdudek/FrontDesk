@@ -2,6 +2,7 @@ import * as alarms from './alarms.js';
 import * as answering from './answering.js';
 import * as talks from './agents.js';
 import * as computers from './computers.js';
+import * as settings from './settings.js';
 import * as sent from './sent.js';
 import * as talking from './talking.js';
 import { answerable, filled, isTooSoon, kept, openCalled, openOver, openId, openRow } from './opening.js';
@@ -26,7 +27,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
   /** Of what was on its way when the page closed nobody knows whether it arrived. */
   sending: sending.map((one) => one.state === 'sending' ? { ...one, state: 'unknown' } : one),
-  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, setting: null, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
+  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, settings: null, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
@@ -45,7 +46,7 @@ const ACTS = {
   list: (state) => ({ ...state, list: true }),
   unlist: (state) => ({ ...state, list: false }),
   step: (state, by) => step(state, Number(by)),
-  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...state, place, asksMode: null, asksDays: false, asksFirst: null, setting: null, drafts: ['find', ...Object.values(computers.FIELDS)].reduce((drafts, field) => put(drafts, field), state.drafts), open: state.device === 'phone' ? null : state.open }) : state,
+  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...state, place, asksMode: null, asksDays: false, asksFirst: null, settings: null, drafts: put(settings.droppedFields(state.drafts), 'find'), open: state.device === 'phone' ? null : state.open }) : state,
   sheet: (state) => ({ ...state, sheet: !state.sheet }),
   fold: (state, name) => { const { id } = state.open; const was = own(state.folds, id) ?? {}; return { ...state, folds: { ...state.folds, [id]: { ...was, [name]: own(was, name) !== true } } }; },
   'read-on': (state, what) => want(state, { want: 'read-on', what }),
@@ -102,7 +103,7 @@ function pressedKey(state, event) {
     if (key === 'Escape') return want(state, { want: 'blur' });
     if (key !== 'Enter' || shift) return state;
     if (field === 'find' || field === 'find-sent') return want(state, { want: 'blur' });
-    if (Object.values(computers.FIELDS).includes(field)) return press(state, { act: 'setting-save', value: null });
+    if (settings.isSettingField(field)) return press(state, { act: 'setting-save', value: null });
     return press(state, { act: 'send', value: field });
   }
   if (state.viewer) return key === 'Escape' ? { ...state, viewer: null } : state;
@@ -189,7 +190,7 @@ function refused(before, { id, code }) {
 const EVENTS = {
   ...computers.events, given, press,
   key: pressedKey,
-  write: (state, { field, text }) => ({ ...fill(state, field, text), mark: null }),
+  write: (state, { field, text }) => settings.typed({ ...fill(state, field, text), mark: null }, field),
   file: (state, { field, file }) => noRoomFor(state, file.bytes) ? { ...state, tooMuch: { ...state.tooMuch, [field]: file.bytes } } : { ...state, files: { ...state.files, [field]: [...own(state.files, field) ?? [], file] }, tooMuch: put(state.tooMuch, field) },
   tick: (state) => state,
   silent: (state) => ({ ...state, desk: 'silent', mark: null }),
@@ -219,7 +220,7 @@ const EVENTS = {
     return words ? focus(addTo({ ...state, unsaying: put(state.unsaying, id), sending: state.sending.filter((one) => one.id !== id) }, words.field, words.text, words.files), words.field) : state;
   },
   /** The page comes back into sight. What stands on it may be old, so nothing is given before the desk has spoken. */
-  woke: (state) => ({ ...state, woke: true }),
+  woke: (state) => settings.anew({ ...state, woke: true }),
   /** The window became narrow or wide, so everything stands elsewhere and is measured anew. */
   places: (state, { device, wide = device === 'computer', narrow = false }) => device === state.glass ? { ...state, wide, narrow } : { ...state, glass: device, wide, narrow, device, fits: {}, below: {}, sheet: false },
   /** On a computer there is room beside the text, so nothing is drawn closer together there. */
@@ -234,8 +235,7 @@ const EVENTS = {
   /** What came while the glass stood still is seen only now, so each half second in which no touch counts begins now. */
   drawn: (state, { waited }) => {
     const seenAt = (moment) => (moment >= state.at - waited - DRAWS_MS ? state.at : moment);
-    const setting = state.setting?.asking ? { ...state.setting, askedAt: seenAt(state.setting.askedAt) } : state.setting;
-    return { ...state, setting, shownAt: seenAt(state.shownAt), pickedAt: seenAt(state.pickedAt), endAt: seenAt(state.endAt) };
+    return { ...settings.drawnSince(state, seenAt), shownAt: seenAt(state.shownAt), pickedAt: seenAt(state.pickedAt), endAt: seenAt(state.endAt) };
   },
   part: (state, { file, part, parts, there }) => {
     if (!own(state.fetched, file)) return state;
@@ -254,8 +254,7 @@ function passed(state) {
 function wentBack(state, by) {
   const back = (moment) => moment === null ? null : moment - by;
   return {
-    ...state, ahead: state.ahead - by, heard: back(state.heard), shownAt: back(state.shownAt), pickedAt: back(state.pickedAt), endAt: back(state.endAt),
-    setting: state.setting?.asking ? { ...state.setting, askedAt: back(state.setting.askedAt) } : state.setting,
+    ...settings.drawnSince(state, back), ahead: state.ahead - by, heard: back(state.heard), shownAt: back(state.shownAt), pickedAt: back(state.pickedAt), endAt: back(state.endAt),
     toast: state.toast && { ...state.toast, until: back(state.toast.until) }, computers: state.computers && { ...state.computers, heard: back(state.computers.heard) },
   };
 }

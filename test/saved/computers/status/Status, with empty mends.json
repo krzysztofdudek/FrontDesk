@@ -1,0 +1,190 @@
+{
+  "form": 1,
+  "at": "2027-04-14T09:00:45Z",
+  "may_steer": true,
+  "groups": [
+    {
+      "name": "Anvil",
+      "cores": 6,
+      "given": 0,
+      "held": [
+        {
+          "by": "person",
+          "why": null,
+          "until": null,
+          "on": null
+        }
+      ],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 11,
+          "shared": 6
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 12,
+      "used_cores": null,
+      "used_by_jobs": null,
+      "ceiling": 6,
+      "used_at": null,
+      "computers": [
+        {
+          "name": "Anvil",
+          "state": "free",
+          "since": null,
+          "load_percent": null,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 20000,
+          "gpu": null
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    },
+    {
+      "name": "Kettle",
+      "cores": 8,
+      "given": 0,
+      "held": [
+        {
+          "by": "person",
+          "why": null,
+          "until": null,
+          "on": null
+        }
+      ],
+      "limits": [],
+      "mode": {
+        "is": "shared",
+        "by": "seen",
+        "since": null,
+        "until": null,
+        "cores": {
+          "full": 11,
+          "shared": 8
+        }
+      },
+      "only_own_jobs": false,
+      "processors": 12,
+      "used_cores": null,
+      "used_by_jobs": null,
+      "ceiling": 8,
+      "used_at": null,
+      "computers": [
+        {
+          "name": "Kettle",
+          "state": "free",
+          "since": null,
+          "load_percent": null,
+          "disk_free_mb": 200000,
+          "memory_free_mb": 20000,
+          "gpu": null
+        }
+      ],
+      "runs": [],
+      "hidden": {
+        "jobs": 0,
+        "cores": 0,
+        "computers": 0,
+        "gpu_jobs": 0
+      }
+    }
+  ],
+  "waiting": [],
+  "waiting_hidden": 0,
+  "unusual": [],
+  "wrong_tuning": [],
+  "standing": [],
+  "standing_hidden": 0,
+  "state": {
+    "is": "well",
+    "why": null,
+    "since": null,
+    "likely_done_at": null,
+    "ends_by": null,
+    "waiting_since": null
+  },
+  "today": {
+    "since": "2027-04-13T10:00:00Z",
+    "jobs": 1,
+    "by_project": [
+      {
+        "project": "brook/tidebook",
+        "jobs": 1
+      }
+    ],
+    "hidden": 0,
+    "usual_by_now": null
+  },
+  "pause": {
+    "on": false,
+    "reaches": {
+      "computers": 2,
+      "hidden": 0
+    }
+  },
+  "first": null,
+  "avoids": [],
+  "avoids_hidden": 0,
+  "rented": {
+    "on": true,
+    "works": 1,
+    "spent_today": 0.005,
+    "limit_day": 8,
+    "spent_month": 0.005,
+    "limit_month": 60,
+    "currency": "USD",
+    "ends_at": null,
+    "why_not_more": null,
+    "runs": [
+      {
+        "number": 1,
+        "on": "Rented 1",
+        "project": "brook/tidebook",
+        "title": "Tides page",
+        "since": "2027-04-14T09:00:45Z",
+        "usual_seconds": null,
+        "state": "runs",
+        "cores": 2,
+        "given_at": "2027-04-14T09:00:45Z",
+        "began_at": "2027-04-14T09:00:45Z",
+        "run": "e38d29ffc444cb99b84c1e1",
+        "expected_seconds": null,
+        "fewer_cores": false,
+        "typed_on": "Heron",
+        "typed_at": "2027-04-14T09:00:30Z",
+        "system": "any",
+        "gpu": false,
+        "landing": false,
+        "stays": false,
+        "tree": "5555555555555555555555555555555555555555",
+        "command_sum": null
+      }
+    ],
+    "hidden": {
+      "jobs": 0
+    },
+    "wanted": 3,
+    "computers": 1,
+    "hours_month": 0.01,
+    "renews_at": "2027-04-27T09:00:00Z",
+    "mends": [],
+    "price_hour": 1.8,
+    "switched": {
+      "on": true,
+      "by": "person",
+      "since": "2027-04-14T09:00:00Z"
+    }
+  },
+  "own": []
+}

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.28 (2027-01-02)
+
+### Before you upgrade
+- Changing settings needs Engine Room 0.18.1. With an Engine Room before 0.18.0 the card of rented computers says what holds and has no "Change".
+- A page of 0.1.27 that is still open cannot change the limits of renting any more. Load it again.
+- The way back from 0.1.28 leads only to 0.1.27. There the page "Computers" changes only the number of rented computers and the money for them.
+
+### For the agent that updates
+- **Why:** every setting of Engine Room can now be changed on the phone.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.27 and no older version.
+- **Only when:** always. Changing settings needs Engine Room 0.18.1.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- "Settings" on the card of each computer and "Areas" at the end of the page "Computers" show the settings that Engine Room lists for them. A setting that Engine Room adds later shows up without a new version of Front Desk.
+- "Change" on the card of rented computers shows the settings of renting, with who set each last, until when it holds and a way back to its default.
+
+### Changed
+- Any change that lets more be spent asks once more and says what it may cost, as Engine Room reckons it.
+- The reason why no computer comes opens the settings that would mend it, each with the lowest value that does.
+
 ## 0.1.27 (2027-01-02)
 
 ### Before you upgrade

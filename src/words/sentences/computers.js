@@ -57,11 +57,6 @@ export const cores = {
 };
 /** What became of a pause or a resume of all computers. */
 export const everything = {
-  'rent-set': {
-    'under-way': 'Telling Engine Room…', 'nobody-knows': 'Cannot tell whether it was set. The page asks again for a minute.',
-    lapsed: 'Engine Room did not answer within a minute, so the request to set it has ended. Nothing more will happen from it.',
-    taken: 'Engine Room says that it is set, though what stands above does not show it.', refused: 'Engine Room did not set it: “{code}”.',
-  },
   'pause-all': {
     'under-way': 'Asking all computers to pause…', 'nobody-knows': 'Cannot tell whether all computers paused. The page asks again for a minute.',
     lapsed: 'The computers did not answer within a minute, so the request to pause all of them has ended. Nothing more will happen from it.',
@@ -97,8 +92,6 @@ export const acts = {
 };
 /** Why Engine Room refused something. */
 export const refusals = {
-  'changed-meanwhile': 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.',
-  'changed-since': 'Somebody changed it since. What holds now stands above.', 'cannot-tell': 'Cannot tell whether it was set. What holds now stands above.',
   'needs-key': 'Nothing was set. Renting needs the key of an account first, and a person gives it at a terminal.',
   'program-holds': 'Not resumed: a program still holds it, and “Resume” would end that too. Press it again when the program is done.',
   'not-offered': 'Nothing has changed. Engine Room no longer offers this.', 'may-not-steer': 'Engine Room refused it: this page may look and may not change anything.', 'unknown-group': 'Engine Room refused it: it does not know this computer any more.', 'connection-ended': 'Engine Room refused it: it has ended the connection.' };
@@ -169,17 +162,15 @@ export const rented = {
   lasts: 'At this rate the money lasts until {time}.',
   unsaid: 'Engine Room does not say whether computers are rented.', month: 'The money for renting is used up.', monthUntil: 'The money for renting is used up. Renting goes on from {day}.',
 };
-/** What a person sets of renting, and why nothing comes of it. */
+/** What stands about setting renting, and why nothing comes of it. */
 export const renting = {
-  change: 'Change', save: 'Save', most: { one: 'At most 1 computer.', many: 'At most {n} computers.' },
+  change: 'Change', most: { one: 'At most 1 computer.', many: 'At most {n} computers.' },
   noneWanted: 'None comes: at most 0 computers may be here.', noLimit: 'None comes: no limit of money is set yet.', noneMonth: 'None comes: the money for the month is used up.', next: 'One comes when a job waits that may run there.', unnamed: 'None came yet, and Engine Room names no reason.',
-  number: 'Computers at most', fewer: 'One fewer', more: 'One more', day: 'Money for a day', month: 'Money for a month',
+  fewer: 'One fewer', more: 'One more',
   busy: { one: '1 finishes its job and then goes.', many: '{n} finish their jobs and then go.' }, idle: { one: '1 goes at once.', many: '{n} go at once.' },
-  empty: 'Write an amount.', form: 'Write an amount such as 5 or 5.50.', places: 'Write at most two digits after the point.', low: 'Write an amount such as 5 or 5.50.', high: 'Write at most {max}.',
   belowDay: 'That is not more than the {spent} already used, so none comes before tomorrow.', belowMonth: 'That is not more than the {spent} already used, so none comes until the month starts anew.', belowMonthUntil: 'That is not more than the {spent} already used, so none comes before {day}.',
   upToMonth: 'Renting may then cost up to {limit} a month.', upToDay: 'Renting may then cost up to {limit} a day.', used: '{used} of it is used.', usedAnew: '{used} of it is used, and it starts anew on {day}.', usedToday: '{used} of it is used today.',
-  lasts: { one: '1 computer lasts about {hours} hours on the rest.', many: '{n} computers last about {hours} hours on the rest.' }, lastsAbout: { one: '1 computer lasts about an hour on the rest.', many: '{n} computers last about an hour on the rest.' }, lastsLess: { one: '1 computer lasts less than an hour on the rest.', many: '{n} computers last less than an hour on the rest.' },
-  starts: 'Renting then starts.', yesMonth: 'Yes, up to {limit} a month', yesDay: 'Yes, up to {limit} a day', yesBoth: 'Yes, up to {day} a day and {month} a month', half: 'The limit of money is saved, the number of computers is not.',
+  yesMonth: 'Yes, up to {limit} a month', yesDay: 'Yes, up to {limit} a day', yesBoth: 'Yes, up to {day} a day and {month} a month',
 };
 /** Why a job does not go to a rented computer. */
 export const notRented = {

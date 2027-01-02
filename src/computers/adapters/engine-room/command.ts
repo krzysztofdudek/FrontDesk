@@ -2,7 +2,9 @@ import { wallOf } from '../../../shared/both/hours.js';
 import { run, type Limits } from '../../../careful/programs.ts';
 import { isOption, type Sent } from '../../domain/standing.ts';
 import { readRefusal } from '../../forms/refusal.ts';
+import { readList, readSet, type Came, type Listed } from '../../forms/settings.ts';
 import { readStatus } from '../../forms/status.ts';
+import type { Change, Value } from '../../domain/settings.ts';
 import type { Acted, Answered, EngineRoom } from '../../ports/engine-room.ts';
 
 /** The command that the settings name, with what always stands before the rest. */
@@ -10,8 +12,9 @@ export type Command = { program: string; given: readonly string[] };
 
 /** Engine Room takes an hour of its own clock, which is that of this computer, and means its next one. */
 const hourOf = (moment: string, zone: string) => { const { hour, minute } = wallOf(moment, zone); return `${hour}:${String(minute).padStart(2, '0')}`; };
-/** Whole cents as the command reads a sum of money: digits, a point and two digits. */
-const sumOf = (cents: number) => `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+/** A value as the command reads it: `on`, `off`, or digits with at most six after the point. */
+const wordOf = (value: Value) => typeof value === 'boolean' ? (value ? 'on' : 'off') : typeof value === 'number' ? value.toFixed(6).replace(/\.?0+$/, '') : value;
+const setWords = ({ id, name, value, was }: Change, tries: boolean) => ['set', id, wordOf(value), ...name === null ? [] : ['--of', name], ...was === null ? [] : ['--was', wordOf(was)], ...!tries ? [] : ['--try'], '--from', 'page', '--json'];
 const wordsOf = (act: Sent) => { switch (act.do) {
   case 'full': case 'shared': return [act.do, act.group, '--until', act.day ?? hourOf(act.until, act.zone!)];
   case 'full-end': return ['full', act.group, '--end'];
@@ -22,8 +25,6 @@ const wordsOf = (act: Sent) => { switch (act.do) {
   case 'resume-all': return ['go', 'on'];
   case 'rent-on': return ['rent', 'on'];
   case 'rent-off': return ['rent', 'off'];
-  case 'rent-size': return ['rent', 'size', String(act.size)];
-  case 'rent-limit': return ['rent', 'limit', sumOf(act.day), sumOf(act.month)];
   case 'first': return ['first', '--project', act.project, '--until', hourOf(act.until, act.zone!)];
   case 'first-end': return ['first', '--project', act.project, '--end'];
   case 'avoid-end': return ['avoid', act.computer, '--project', act.project, '--end'];
@@ -50,5 +51,22 @@ export function engineRoomBy({ program, given }: Command, limits: Limits, starts
       return refused === null ? 'could not ask' : { refused };
     } catch { return 'could not ask'; }
   }
-  return { ask, act };
+  /** A refusal ends badly and still says what stands there. */
+  async function settings(): Promise<Listed | 'could not ask'> {
+    try {
+      const { code, said } = await starts(program, [...given, 'settings', '--json'], limits);
+      const told = readList(textOf(said));
+      return told === null || (code !== 0 && told.kind !== 'refused') ? 'could not ask' : told;
+    } catch { return 'could not ask'; }
+  }
+  async function set(change: Change, tries: boolean): Promise<Came | 'could not ask'> {
+    /** What reads as an option never gets there. */
+    if (isOption(change.id) || [change.value, change.was].some((one) => typeof one === 'string' && isOption(one))) return 'could not ask';
+    try {
+      const { code, said } = await starts(program, [...given, ...setWords(change, tries)], limits);
+      const told = readSet(textOf(said));
+      return told === null || (code !== 0) !== (told.kind === 'refused') ? 'could not ask' : told;
+    } catch { return 'could not ask'; }
+  }
+  return { ask, act, settings, set };
 }

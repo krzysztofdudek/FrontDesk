@@ -1,0 +1,25 @@
+{
+  "form": 1,
+  "refused": "card-says-no",
+  "setting": {
+    "id": "rented",
+    "of": {
+      "kind": "area",
+      "name": "Osprey Ferries"
+    },
+    "label": "May use rented computers",
+    "says": "Whether work of this area may go to rented computers.",
+    "value": false,
+    "default": false,
+    "kind": "switch",
+    "used": null,
+    "spends": false,
+    "daily": false,
+    "can": false,
+    "why_not": "card-says-no",
+    "why_says": "The card of the area does not allow it, and only the card can change that.",
+    "set": null,
+    "until": null,
+    "then": null
+  }
+}
