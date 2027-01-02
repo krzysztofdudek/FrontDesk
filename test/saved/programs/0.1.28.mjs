@@ -7148,8 +7148,13 @@ function fits(setting, value) {
   const scaled = value * 10 ** placesOf(setting);
   return Number.isFinite(value) && value >= (setting.min ?? 0) && value <= (setting.max ?? Infinity) && Math.abs(scaled - Math.round(scaled)) < 1e-6;
 }
-/** More of it raises the most that can be spent. */
-const isRaise = ({ spends, value: holds }, value) => spends === true && typeof value === 'number' && (typeof holds !== 'number' || value > holds);
+/** Whether this may let more be spent: above what holds, or above what would hold after the end that saving drops. A switch that goes on and any choice may too. */
+function isRaise({ spends, kind, value: holds, then = null }, value) {
+  if (spends !== true) return false;
+  if (kind === 'choice') return value !== holds;
+  if (typeof value === 'boolean') return value && holds !== true;
+  return typeof value === 'number' && (typeof holds !== 'number' || value > holds || (typeof then === 'number' && value > then));
+}
 const keyOf = ({ id, of }) => JSON.stringify([of.kind, of.name, id]);
 return { placesOf, isChangeable, fits, isRaise, keyOf };
 })();
@@ -7168,16 +7173,21 @@ function settledOf(change        , how                                    )     
   return { ...named(change), became: how.refused === null || isUnsure(how.refused) ? 'lost' : 'refused', code: how.refused };
 }
 const notSent = (change        )          => ({ ...named(change), became: 'not-sent', code: null });
-/** Nothing of the order went out, for it no longer fits what is offered. */
-const notOffered = (changes                   )            => changes.map((change, n) => n === 0 ? settledOf(change, { refused: 'not-offered' }) : notSent(change));
+/** Nothing of the order went out, and the first says why. */
+const noneSent = (changes                   , code        , whose         = changes[0] )            => changes.map((change) => change === whose ? settledOf(change, { refused: code }) : notSent(change));
+/** It no longer fits what is offered. */
+const notOffered = (changes                   ) => noneSent(changes, 'not-offered');
+const notRead = (changes                   ) => noneSent(changes, 'not-read');
+/** Something stands where the person saw nothing. */
+const alreadySet = (changes                   , whose        ) => noneSent(changes, 'changed-meanwhile', whose);
 /** Of those that nobody knows of, what the list says now. */
 const stoodIn = (report                    , { settings }          )            => report.map((one) => { const holds = one.became === 'lost' ? settings.find((each) => isSame(each, one)) : undefined; return holds ? { ...one, stands: holds.value } : one; });
 /** The list as it was read last, how the last question went, and what became of the changes, or what would follow of them. */
-return { isSame, settledOf, notSent, notOffered, stoodIn };
+return { isSame, settledOf, notSent, notOffered, notRead, alreadySet, stoodIn };
 })();
 partsOfThisVersion['src/computers/acts/settings.ts'] = await (async () => {
 const { fits: fits } = partsOfThisVersion['src/shared/both/settings.js'];
-const { isSame: isSame, notOffered: notOffered, notSent: notSent, settledOf: settledOf, stoodIn: stoodIn } = partsOfThisVersion['src/computers/domain/settings.ts'];
+const { isSame: isSame, alreadySet: alreadySet, notOffered: notOffered, notRead: notRead, notSent: notSent, settledOf: settledOf, stoodIn: stoodIn } = partsOfThisVersion['src/computers/domain/settings.ts'];
 const named = ({ id, kind, name, value }        )                                                                  => ({ id, kind, name, value });
 /**
  * Reads and changes the settings. One order is under way at a time. It sends each change once and never a second time, whatever became of it,
@@ -7199,8 +7209,13 @@ function settingsOf(engineRoom            ) {
   /** Every change of an order is held against the list before any of them goes out. */
   const isTakable = (changes                   ) => changes.length > 0 && changes.every((change) => { const one = found(change); return one !== null && fits(one, change.value); });
   async function sends(changes                   )                        {
-    if (list === null) await reads();
+    /** A change of what was not set names no value that was seen, so Engine Room cannot hold it against anything. It is looked at here. */
+    const isBlind = changes.some(({ was }) => was === null);
+    const came = list === null || isBlind ? await reads() : null;
+    if (isBlind && came?.comes !== 'here') return { ...came , report: notRead(changes), read: false };
     if (!isTakable(changes)) return { ...await reads(), report: notOffered(changes), read: true };
+    const taken = changes.filter((change) => change.was === null && found(change)?.value !== null);
+    if (taken.length) return { ...came , report: alreadySet(changes, taken[0] ), read: true };
     const report            = [];
     let isOver = false;
     for (const change of changes) {
