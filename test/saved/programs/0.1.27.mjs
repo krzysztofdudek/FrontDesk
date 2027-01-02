@@ -6802,6 +6802,9 @@ partsOfThisVersion['src/computers/domain/order.ts'] = await (async () => {
 const { MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 /** What became of something that a person asked of the computers. Once the computers show it, it is gone from here. `taken`: Engine Room says that it did it, and the computers do not show it. `still-held`: it let them in, and something holds them all the same. */
 /** `from` and `sent` count by the time that runs whatever the clock on the wall was set to. `isOut` while Engine Room has it and has not answered. `code` is why it was turned down. */
+const isOfMoney = ({ act }       ) => act.do === 'rent-set' && act.money !== undefined;
+/** Money that may already be set is looked at, and never set a second time without a person. */
+const isNeverAgain = (order       ) => order.wasSent === true && isOfMoney(order);
 /** The last thing that Engine Room said. `standing` comes with the hour for which it held, and stays when nobody answers any more. */
 /** So long the desk goes on about an order, and so long it says how it ended. */
 const [GOES_ON_MS, SAID_FOR_MS] = [MINUTE, 11 * MINUTE];
@@ -6814,8 +6817,8 @@ function endOf(order       , passed        )               {
   return !OPEN.includes(order.became) || isOpen(order, passed) ? order : { ...order, became: 'lapsed' };
 }
 /** An answer that was lost is worth one more try, once it is read that nothing came of the first. */
-const isWorthOneMore = (order       ) => order.became === 'nobody-knows' && order.sent === 1;
-return { isOpen, endOf, isWorthOneMore };
+const isWorthOneMore = (order       ) => order.became === 'nobody-knows' && order.sent === 1 && !isNeverAgain(order);
+return { isNeverAgain, isOpen, endOf, isWorthOneMore };
 })();
 partsOfThisVersion['src/computers/domain/standing.ts'] = await (async () => {
 const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
@@ -6856,8 +6859,6 @@ function stepsOf(standing          , act        )                    {
   const owes = (of        ) => parts.some((one) => one.of === of && one.holds !== one.want);
   return [...owes('money') ? [{ do: 'rent-limit'         , ...act.money  }] : [], ...owes('size') ? [{ do: 'rent-size'         , size: act.size  }] : []];
 }
-/** The money went through and the number is still to go. */
-const isHalf = (standing          , act        ) => act.money !== undefined && act.size !== undefined && partsOf(standing, act).every(({ of, want, holds }) => (of === 'money') === (holds === want));
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 const isModeAct = (act     )                 => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
 const isFirstAct = (act     )                  => act.do === 'first' || act.do === 'first-end';
@@ -6933,7 +6934,7 @@ function whyNotNow(standing          , act     )                                
   if (mine.some(({ held }) => held === null)) return 'not-offered';
   return act.do === 'resume' && mine.some(({ held }) => held?.some(({ by }) => by !== PERSON)) ? PROGRAM_HOLDS : null;
 }
-return { stepsOf, isHalf, isModeAct, isWordAct, isAboutOne, aboutOf, together, isPaused, isOut, isSameWord, isShown, isOption, PROGRAM_HOLDS, whyNotNow };
+return { stepsOf, isModeAct, isWordAct, isAboutOne, aboutOf, together, isPaused, isOut, isSameWord, isShown, isOption, PROGRAM_HOLDS, whyNotNow };
 })();
 partsOfThisVersion['src/computers/domain/present.ts'] = await (async () => {
 const { isOut: isOut } = partsOfThisVersion['src/computers/domain/standing.ts'];
@@ -6992,9 +6993,9 @@ return { steadied };
 partsOfThisVersion['src/computers/acts/watch.ts'] = await (async () => {
 const { isSecondTime: isSecondTime, wallOf: wallOf, weekdayOf: weekdayOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { between: between, DAY: DAY, earliest: earliest, HOUR: HOUR, MINUTE: MINUTE, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
-const { endOf: endOf, isOpen: isOpen, isWorthOneMore: isWorthOneMore } = partsOfThisVersion['src/computers/domain/order.ts'];
+const { endOf: endOf, isNeverAgain: isNeverAgain, isOpen: isOpen, isWorthOneMore: isWorthOneMore } = partsOfThisVersion['src/computers/domain/order.ts'];
 const { present: present } = partsOfThisVersion['src/computers/domain/present.ts'];
-const { aboutOf: aboutOf, isAboutOne: isAboutOne, isHalf: isHalf, isSameWord: isSameWord, stepsOf: stepsOf, isWordAct: isWordAct, isShown: isShown, PROGRAM_HOLDS: PROGRAM_HOLDS, whyNotNow: whyNotNow } = partsOfThisVersion['src/computers/domain/standing.ts'];
+const { aboutOf: aboutOf, isAboutOne: isAboutOne, isSameWord: isSameWord, stepsOf: stepsOf, isWordAct: isWordAct, isShown: isShown, PROGRAM_HOLDS: PROGRAM_HOLDS, whyNotNow: whyNotNow } = partsOfThisVersion['src/computers/domain/standing.ts'];
 const { steadied: steadied } = partsOfThisVersion['src/computers/domain/steady.ts'];
 /** So long an answer is young enough for everybody who looks. */
 const YOUNG_MS = 5 * SECOND;
@@ -7011,6 +7012,9 @@ const isSayable = ({ until, day }                                 , now        ,
   return ahead > 0 && ahead <= 7 * DAY && hour === 0 && minute === 0 && weekdayOf(until, zone) === day;
 };
 const CHANGED = 'changed-meanwhile';
+/** The same once a command of this order has gone out, and it can no longer be said that nothing did. */
+const CHANGED_SINCE = 'changed-since';
+const UNTOLD = { became: 'turned-down', code: 'cannot-tell' }         ;
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' }         ;
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
 function becameOf(act     , came       , after          )                                 {
@@ -7043,7 +7047,6 @@ function watchComputers({ engineRoom, clock }                                   
     const [whole, seen] = [standing, present(standing)];
     const steady = steadied(looks, seen, passed);
     [looks, standing] = [steady.looks, steady.standing];
-    for (const order of orders.values()) if (order.act.do === 'rent-set' && isHalf(whole, order.act)) order.half = true;
     gone = whole.groups.map(({ name }) => name).filter((name) => !seen.groups.some((one) => one.name === name));
     /** What was asked of one group says nothing while everything is paused. */
     for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (whole.pause?.on === true && isAboutOne(order.act) && order.code !== REFUSED_IN_PAUSE.code) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
@@ -7061,16 +7064,17 @@ function watchComputers({ engineRoom, clock }                                   
     if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
     const whyNot = whyNotNow(standing, act);
     const steps = stepsOf(standing, act);
-    if (whyNot !== null || steps === null) { change(order, { isOut: false, became: 'turned-down', code: whyNot ?? CHANGED }); return; }
+    if (whyNot !== null || steps === null) { change(order, { isOut: false, became: 'turned-down', code: whyNot ?? (order.wasSent ? CHANGED_SINCE : CHANGED) }); return; }
     let came        = 'done';
     for (const step of steps) {
+      order.wasSent = true;
       came = await engineRoom.act(step);
       if (came !== 'done') break;
-      if (step.do === 'rent-limit' && act.size !== undefined) order.half = true;
     }
-    const after = came === 'could not ask' ? came : await reads();
-    /** What was read in between may have set `half` on the order that is kept. */
-    change(order, { isOut: false, ...order.half && { half: true }, ...becameOf(act, came, after) });
+    const isLost = came === 'could not ask';
+    const after = isLost && !isNeverAgain(order) ? 'could not ask' : await reads();
+    /** What holds as wanted has taken the order away by now. */
+    change(order, { isOut: false, ...isLost && isNeverAgain(order) && after !== 'could not ask' ? UNTOLD : becameOf(act, came, after) });
   }
   async function send(first       )                {
     const about = aboutOf(first.act);
@@ -7100,7 +7104,10 @@ function watchComputers({ engineRoom, clock }                                   
     asked = clock.passed();
     const came = await reads();
     if (came === 'could not ask' || came.kind !== 'standing') return;
-    for (const order of [...orders.values()]) if (isWorthOneMore(order)) await send(order);
+    for (const order of [...orders.values()]) {
+      if (isNeverAgain(order) && order.became === 'nobody-knows') change(order, UNTOLD);
+      else if (isWorthOneMore(order)) await send(order);
+    }
   }
   /** Everybody who looks at the same time waits for the same answer. While an act is under way they see what was said before it. */
   async function look()                {
@@ -7174,7 +7181,7 @@ partsOfThisVersion['src/computers/views/computers.ts'] = await (async () => {
 /** How the computers stand, for whoever runs the page. Nobody else hears that there are any. */
 function computersFor(who      , { said, code, standing, isSilent, orders }         , at        , zone        ) {
   if (!who.runsThePage) return null;
-  return { at, zone, said, code, standing, silent: isSilent, orders: orders.map(({ act, became, code: why, half }) => ({ do: act.do, group: 'group' in act ? act.group : null, ...'project' in act && { project: act.project }, ...act.do === 'avoid-end' && { computer: act.computer }, ...act.do === 'rent-set' && { size: act.size ?? null, money: act.money ?? null, saw: act.saw }, ...'until' in act && { until: act.until, ...act.day !== undefined && { day: act.day } }, became, code: why, ...half && { half } })) };
+  return { at, zone, said, code, standing, silent: isSilent, orders: orders.map(({ act, became, code: why }) => ({ do: act.do, group: 'group' in act ? act.group : null, ...'project' in act && { project: act.project }, ...act.do === 'avoid-end' && { computer: act.computer }, ...act.do === 'rent-set' && { size: act.size ?? null, money: act.money ?? null, saw: act.saw }, ...'until' in act && { until: act.until, ...act.day !== undefined && { day: act.day } }, became, code: why })) };
 }
 return { computersFor };
 })();
