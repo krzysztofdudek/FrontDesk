@@ -1,5 +1,5 @@
 import { present } from '../../src/computers/domain/present.ts';
-import { alreadySet, notOffered, notSent, settledOf, stoodIn, type Change, type Settled } from '../../src/computers/domain/settings.ts';
+import { changedSince, isOtherwise, notOffered, notSent, settledOf, stoodIn, type Change, type Settled } from '../../src/computers/domain/settings.ts';
 import { aboutOf, PROGRAM_HOLDS, type Act } from '../../src/computers/domain/standing.ts';
 import { readList, readSet } from '../../src/computers/forms/settings.ts';
 import { fits } from '../../src/shared/both/settings.js';
@@ -60,8 +60,9 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     const isTakable = changes.every((change) => { const one = found(change); return one !== undefined && fits(one, change.value); });
     if (what === 'try') return { ...read(), tried: isTakable ? changes.map((change) => { const came = setBy(room, change, true); const tried = came && readSet(JSON.stringify(came)); return tried?.kind === 'tried' ? { id: change.id, kind: change.kind, name: change.name, value: change.value, ...tried.tried } : null; }) : [] };
     if (!isTakable) return { ...read(), report: notOffered(changes), read: true };
-    const taken = changes.find((change) => change.was === null && found(change)?.value !== null);
-    if (taken) return { ...read(), report: alreadySet(changes, taken), read: true };
+    const listed = read();
+    const other = changes.find((change) => { const one = listed.list?.settings.find((each) => each.id === change.id && each.of.kind === change.kind && each.of.name === change.name); return one !== undefined && isOtherwise(one, change); });
+    if (other) return { ...listed, report: changedSince(changes, other), read: true };
     const report: Settled[] = [];
     for (const change of changes) {
       if (report.some(({ became }) => became !== 'set')) { report.push(notSent(change)); continue; }

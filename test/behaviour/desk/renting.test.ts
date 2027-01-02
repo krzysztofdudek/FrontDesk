@@ -20,7 +20,9 @@ async function desk() {
   /** This page is gone, so that its device asks nothing by itself. */
   hanna.close();
   let told: { report?: { id: string; became: string; code: string | null; stands?: unknown }[]; tried?: unknown[]; list?: { settings: Setting[] } } | undefined;
-  const asks = async (what: object = {}) => { await at.pass(6000); told = (await hanna.asks('computers', what))!.said.settings as typeof told; return told; };
+  /** A page hands over the end that it showed, here the one that stands, unless a test says which. */
+  const seen = (change: Change) => { const one = room.settings!.find(({ id }) => id === change.id); return one?.spends ? { until: one.until, then: one.then, ...change } : change; };
+  const asks = async (what: { do?: string; changes?: Change[] } = {}) => { await at.pass(6000); told = (await hanna.asks('computers', what.changes ? { ...what, changes: what.changes.map(seen) } : what))!.said.settings as typeof told; return told; };
   await asks();
   const sent = () => room.heard.flatMap((one) => (typeof one === 'object' && 'set' in one ? [`${one.tries ? 'try ' : ''}${one.set.id}=${one.set.value}`] : []));
   const became = () => told?.report?.map(({ id, became, code }) => [id, became, code]);
@@ -86,4 +88,13 @@ test('where the person saw nothing set, the desk reads the list first and refuse
   await at.asks({ do: 'set', changes: [of('rent.day', 6, null)] });
   assert.deepEqual([at.sent(), at.became()], [[], [['rent.day', 'refused', 'changed-meanwhile']]]);
   assert.ok(at.room.heard.slice(before).includes('settings'));
+});
+test('an end of what spends that the person did not see stops the whole order', async () => {
+  const at = await desk();
+  const day = at.room.settings!.find((one) => one.id === 'rent.day')!;
+  for (const change of [{ until: '2027-01-08T17:00:00.000Z' }, { then: 5 }]) {
+    Object.assign(day, { until: null, then: null }, change);
+    await at.asks({ do: 'set', changes: [of('rent.most', 1, 2), { ...of('rent.day', 6, 8), until: null, then: null } as Change] });
+    assert.deepEqual([at.sent(), at.became()], [[], [['rent.most', 'not-sent', null], ['rent.day', 'refused', 'changed-meanwhile']]], JSON.stringify(change));
+  }
 });

@@ -98,7 +98,7 @@ test('what the person has typed is not lost by a new list, and what stands now i
   assert.ok(textOf(page, field));
   says(page, '6', 'It stands at $9 now.');
   page.press('Save');
-  assert.deepEqual(sent(page), [[{ id: 'rent.day', kind: 'rented', name: null, value: 6, was: 8 }]]);
+  assert.deepEqual(sent(page), [[{ id: 'rent.day', kind: 'rented', name: null, value: 6, was: 8, until: null, then: null }]]);
 });
 test('"Areas" and each "Settings" close the form that was open before', () => {
   const page = reach('computers-rent-form');
@@ -118,7 +118,7 @@ test('"Try again" holds against what the page shows at that touch', () => {
   delete page.machines!.room.refusesSet['rent.day'];
   page.press('Try again');
   page.after(800);
-  assert.deepEqual(sent(page).at(-1), [{ id: 'rent.day', kind: 'rented', name: null, value: 6, was: 9 }]);
+  assert.deepEqual(sent(page).at(-1), [{ id: 'rent.day', kind: 'rented', name: null, value: 6, was: 9, until: null, then: null }]);
 });
 test('a money order that met silence ends with that nobody can tell', () => {
   const page = reach('computers-rent-form');
@@ -221,6 +221,7 @@ test('what is lost is not named under "Not set"', () => {
   type(page, 'rent.day', '6');
   type(page, 'rent.month', '30');
   page.press('Save');
+  page.press('Yes, up to $30 a month');
   says(page, 'Set: Computers at most. Not set: Money for a month. No answer came. Money for a day stands at $6 now.');
 });
 test('what is typed while an order is on its way stays, and after "changed since" the new value stands beside it', () => {
@@ -253,4 +254,28 @@ test('a value with parts of a cent that nobody typed is not sent', () => {
 test('"Try again" stands only where a second try can help', () => {
   for (const name of ['not-steering', 'card-says-no', 'no-effect', 'unknown-setting', 'too-old', 'refused']) saysNot(reach(`computers-rent-${name}`), 'Try again');
   for (const name of ['not-kept', 'new-code', 'may-hold']) says(reach(`computers-rent-${name}`), 'Try again');
+});
+test('where an end holds a lower value asks too, for saving drops every end under it', () => {
+  const page = reach('computers-rent-form');
+  type(page, 'rent.month', '50');
+  page.press('Save');
+  assert.deepEqual(sent(page), []);
+  says(page, 'Renting may then cost up to $50 a month.', 'Saving it ends “until Friday, 18:00”: the new value stays.');
+  page.press('Yes, up to $50 a month');
+  assert.deepEqual(sent(page)[0]!.map((one) => [one['id'], one['value'], one['then']]), [['rent.month', 50, 40]]);
+});
+test('a list in which a setting no longer spends takes the question away', () => {
+  const page = reach('computers-rent-ask-day');
+  holds(page, 'rent.day').spends = false;
+  page.event({ what: 'woke' });
+  assert.ok(!page.buttons().some((one) => one.act === 'setting-yes'));
+  says(page, 'Save');
+});
+test('what stands now is said anew when a later list says another value', () => {
+  const page = reach('computers-rent-lost');
+  says(page, 'No answer came. Computers at most stands at 3 now.');
+  holds(page, 'rent.most').value = 1;
+  page.event({ what: 'woke' });
+  says(page, 'No answer came. Computers at most stands at 1 now.');
+  saysNot(page, 'No answer came. Computers at most stands at 3 now.');
 });

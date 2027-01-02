@@ -1,5 +1,5 @@
 import { fits } from '../../shared/both/settings.js';
-import { isSame, alreadySet, notOffered, notRead, notSent, settledOf, stoodIn, type Change, type Setting, type Settings, type Settled, type SettingsSeen, type Value } from '../domain/settings.ts';
+import { isSame, changedSince, isOtherwise, notOffered, notRead, notSent, settledOf, stoodIn, type Change, type Setting, type Settings, type Settled, type SettingsSeen, type Value } from '../domain/settings.ts';
 import type { Came, Listed } from '../forms/settings.ts';
 import type { EngineRoom } from '../ports/engine-room.ts';
 
@@ -28,13 +28,13 @@ export function settingsOf(engineRoom: EngineRoom) {
   const isTakable = (changes: readonly Change[]) => changes.length > 0 && changes.every((change) => { const one = found(change); return one !== null && fits(one, change.value); });
 
   async function sends(changes: readonly Change[]): Promise<SettingsSeen> {
-    /** A change of what was not set names no value that was seen, so Engine Room cannot hold it against anything. It is looked at here. */
-    const isBlind = changes.some(({ was }) => was === null);
+    /** Engine Room holds a change against the value that was seen and not against its end, and against nothing where nothing was set. Both are looked at here. */
+    const isBlind = changes.some((change) => change.was === null || change.until !== undefined || found(change)?.spends === true);
     const came = list === null || isBlind ? await reads() : null;
     if (isBlind && came?.comes !== 'here') return { ...came!, report: notRead(changes), read: false };
     if (!isTakable(changes)) return { ...await reads(), report: notOffered(changes), read: true };
-    const taken = changes.filter((change) => change.was === null && found(change)?.value !== null);
-    if (taken.length) return { ...came!, report: alreadySet(changes, taken[0]!), read: true };
+    const other = changes.find((change) => isOtherwise(found(change)!, change));
+    if (other) return { ...await reads(), report: changedSince(changes, other), read: true };
     const report: Settled[] = [];
     let isOver = false;
     for (const change of changes) {

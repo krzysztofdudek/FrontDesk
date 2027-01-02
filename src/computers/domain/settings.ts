@@ -14,7 +14,7 @@ export type Settings = { settings: Setting[]; /** So many more are not for this 
 export type Tried = { ends_at: string | null; costs_at_most: number | null; until: string | null; currency: string | null; then: Value | null };
 
 /** One change that is asked for: what shall hold, and what the person saw. */
-export type Change = { id: string; kind: string; name: string | null; value: Value; was: Value | null };
+export type Change = { id: string; kind: string; name: string | null; value: Value; was: Value | null; /** The end that the person saw, of what spends. */ until?: string | null; then?: Value | null };
 
 export const isSame = (one: Setting, { id, kind, name }: { id: string; kind: string; name: string | null }) => one.id === id && one.of.kind === kind && one.of.name === name;
 /** After these nobody knows what holds. */
@@ -34,8 +34,9 @@ const noneSent = (changes: readonly Change[], code: string, whose: Change = chan
 /** It no longer fits what is offered. */
 export const notOffered = (changes: readonly Change[]) => noneSent(changes, 'not-offered');
 export const notRead = (changes: readonly Change[]) => noneSent(changes, 'not-read');
-/** Something stands where the person saw nothing. */
-export const alreadySet = (changes: readonly Change[], whose: Change) => noneSent(changes, 'changed-meanwhile', whose);
+/** Whether the list says something else than the person saw, where Engine Room itself cannot tell: nothing was set, or an end of what spends. */
+export const isOtherwise = (one: Setting, { was, until = null, then = null }: Change) => one.spends ? one.value !== was || one.until !== until || one.then !== then : was === null && one.value !== null;
+export const changedSince = (changes: readonly Change[], whose: Change) => noneSent(changes, 'changed-meanwhile', whose);
 /** Of those that nobody knows of, what the list says now. */
 export const stoodIn = (report: readonly Settled[], { settings }: Settings): Settled[] => report.map((one) => { const holds = one.became === 'lost' ? settings.find((each) => isSame(each, one)) : undefined; return holds ? { ...one, stands: holds.value } : one; });
 

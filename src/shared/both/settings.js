@@ -25,12 +25,16 @@ export function fits(setting, value) {
   return Number.isFinite(value) && value >= (setting.min ?? 0) && value <= (setting.max ?? Infinity) && Math.abs(scaled - Math.round(scaled)) < 1e-6;
 }
 
-/** Whether this may let more be spent: above what holds, or above what would hold after the end that saving drops. A switch that goes on and any choice may too. */
-export function isRaise({ spends, kind, value: holds, then = null }, value) {
+/**
+ * Whether this may let more be spent: above what holds, and a switch that goes on or any choice. Where an end holds, every value may, for saving drops
+ * it together with the ends that Engine Room keeps under it and does not list.
+ */
+export function isRaise({ spends, kind, value: holds, until = null }, value) {
   if (spends !== true) return false;
+  if (until !== null) return true;
   if (kind === 'choice') return value !== holds;
   if (typeof value === 'boolean') return value && holds !== true;
-  return typeof value === 'number' && (typeof holds !== 'number' || value > holds || (typeof then === 'number' && value > then));
+  return typeof value === 'number' && (typeof holds !== 'number' || value > holds);
 }
 
 export const keyOf = ({ id, of }) => JSON.stringify([of.kind, of.name, id]);

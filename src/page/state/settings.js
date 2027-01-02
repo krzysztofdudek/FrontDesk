@@ -58,13 +58,13 @@ const sawOf = (form, one) => { const key = keyOf(one); return Object.hasOwn(form
 export function changesOf(state) {
   const all = everyOf(state.settings).filter(isChangeable).map((one) => ({ one, ...heldOf(state, one) }));
   const wrong = all.filter(({ wrong: why }) => why !== null);
-  const changes = all.filter(({ value, wrong: why, one }) => why === null && value !== null && value !== one.value).map(({ one, value }) => ({ id: one.id, kind: one.of.kind, name: one.of.name, value, was: sawOf(state.settings, one) }));
+  const changes = all.filter(({ value, wrong: why, one }) => why === null && value !== null && value !== one.value).map(({ one, value }) => ({ id: one.id, kind: one.of.kind, name: one.of.name, value, was: sawOf(state.settings, one), ...one.spends && { until: one.until, then: one.then } }));
   return { wrong, changes };
 }
 const raisesOf = (form, changes) => changes.filter((change) => { const one = found(form, change); return one !== null && isRaise(one, change.value); });
 export const found = (form, { id, kind, name }) => form.list?.settings.find((one) => one.id === id && one.of.kind === kind && one.of.name === name) ?? null;
 
-const ASKED_OF = ['value', 'then', 'used', 'can'];
+const ASKED_OF = ['value', 'until', 'then', 'used', 'can', 'spends'];
 /** What of the question a new list changes, so that it no longer stands as it was asked. */
 const movedIn = (form, list) => (form.asking?.changes ?? []).filter((change) => { const [was, is] = [found(form, change), found({ list }, change)]; return was !== null && (is === null || ASKED_OF.some((name) => was[name] !== is[name])); }).map((change) => keyOf({ id: change.id, of: { kind: change.kind, name: change.name } }));
 /** A list takes the place of the one before, and what the person has typed or picked stays. */
@@ -167,8 +167,9 @@ function reported(state, report) {
   }
   return { ...next, settings: { ...next.settings, saw, picked, moved } };
 }
-/** Where nobody knew of a change and no list came, the list that came since says what stands. */
-const stoodBy = (order, list) => ({ ...order, report: { read: true, all: order.report.all.map((one) => { const holds = found({ list }, one); return one.became === 'lost' && holds ? { ...one, stands: holds.value } : one; }) } });
+/** A list that came since says anew what stands where nobody knows of a change, and says nothing of one that it no longer holds. */
+const stoodBy = (order, list) => ({ ...order, report: { read: true, all: order.report.all.map((one) => { if (one.became !== 'lost') return one; const { stands, ...lost } = one, holds = found({ list }, one); return holds ? { ...lost, stands: holds.value } : lost; }) } });
+const renewed = (state, list) => ({ ...state, settingsOrders: state.settingsOrders.map((one) => one.report ? stoodBy(one, list) : one) });
 const withOrder = (state, was, is) => ({ ...state, settingsOrders: state.settingsOrders.map((order) => order === was ? is : order) });
 const isSame = (changes, others) => JSON.stringify(changes) === JSON.stringify(others);
 const taken = (state, said) => {
@@ -189,14 +190,15 @@ export function answered(state, said, of) {
   const order = of.do === 'set' ? state.settingsOrders.find((one) => one.report === null && isSame(one.changes, of.changes)) ?? null : null;
   let next = state;
   if (state.settings) next = isReadable ? taken(state, said) : { ...state, settings: { ...state.settings, comes: 'failed', code: null } };
+  const isListed = isReadable && said.comes === 'here' && Boolean(said.list);
+  if (isListed) next = renewed(next, said.list);
   if (of.do === 'set') {
     if (!order) return next;
     const report = isReadable ? { all: said.report ?? [], read: said.read === true } : { all: of.changes.map((one) => ({ ...one, became: 'lost', code: null })), read: false };
     next = withOrder(next, order, { ...order, report });
     return isFormOf(next.settings, order) ? reported(next, report.all) : next;
   }
-  if (!isReadable || said.comes !== 'here' || !said.list) return next;
-  return { ...next, settingsOrders: next.settingsOrders.map((one) => one.report && !one.report.read ? stoodBy(one, said.list) : one) };
+  return next;
 }
 function focusOn(state, id) {
   const one = everyOf(state.settings).find((each) => each.id === id);

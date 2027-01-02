@@ -7148,12 +7148,16 @@ function fits(setting, value) {
   const scaled = value * 10 ** placesOf(setting);
   return Number.isFinite(value) && value >= (setting.min ?? 0) && value <= (setting.max ?? Infinity) && Math.abs(scaled - Math.round(scaled)) < 1e-6;
 }
-/** Whether this may let more be spent: above what holds, or above what would hold after the end that saving drops. A switch that goes on and any choice may too. */
-function isRaise({ spends, kind, value: holds, then = null }, value) {
+/**
+ * Whether this may let more be spent: above what holds, and a switch that goes on or any choice. Where an end holds, every value may, for saving drops
+ * it together with the ends that Engine Room keeps under it and does not list.
+ */
+function isRaise({ spends, kind, value: holds, until = null }, value) {
   if (spends !== true) return false;
+  if (until !== null) return true;
   if (kind === 'choice') return value !== holds;
   if (typeof value === 'boolean') return value && holds !== true;
-  return typeof value === 'number' && (typeof holds !== 'number' || value > holds || (typeof then === 'number' && value > then));
+  return typeof value === 'number' && (typeof holds !== 'number' || value > holds);
 }
 const keyOf = ({ id, of }) => JSON.stringify([of.kind, of.name, id]);
 return { placesOf, isChangeable, fits, isRaise, keyOf };
@@ -7178,16 +7182,17 @@ const noneSent = (changes                   , code        , whose         = chan
 /** It no longer fits what is offered. */
 const notOffered = (changes                   ) => noneSent(changes, 'not-offered');
 const notRead = (changes                   ) => noneSent(changes, 'not-read');
-/** Something stands where the person saw nothing. */
-const alreadySet = (changes                   , whose        ) => noneSent(changes, 'changed-meanwhile', whose);
+/** Whether the list says something else than the person saw, where Engine Room itself cannot tell: nothing was set, or an end of what spends. */
+const isOtherwise = (one         , { was, until = null, then = null }        ) => one.spends ? one.value !== was || one.until !== until || one.then !== then : was === null && one.value !== null;
+const changedSince = (changes                   , whose        ) => noneSent(changes, 'changed-meanwhile', whose);
 /** Of those that nobody knows of, what the list says now. */
 const stoodIn = (report                    , { settings }          )            => report.map((one) => { const holds = one.became === 'lost' ? settings.find((each) => isSame(each, one)) : undefined; return holds ? { ...one, stands: holds.value } : one; });
 /** The list as it was read last, how the last question went, and what became of the changes, or what would follow of them. */
-return { isSame, settledOf, notSent, notOffered, notRead, alreadySet, stoodIn };
+return { isSame, settledOf, notSent, notOffered, notRead, isOtherwise, changedSince, stoodIn };
 })();
 partsOfThisVersion['src/computers/acts/settings.ts'] = await (async () => {
 const { fits: fits } = partsOfThisVersion['src/shared/both/settings.js'];
-const { isSame: isSame, alreadySet: alreadySet, notOffered: notOffered, notRead: notRead, notSent: notSent, settledOf: settledOf, stoodIn: stoodIn } = partsOfThisVersion['src/computers/domain/settings.ts'];
+const { isSame: isSame, changedSince: changedSince, isOtherwise: isOtherwise, notOffered: notOffered, notRead: notRead, notSent: notSent, settledOf: settledOf, stoodIn: stoodIn } = partsOfThisVersion['src/computers/domain/settings.ts'];
 const named = ({ id, kind, name, value }        )                                                                  => ({ id, kind, name, value });
 /**
  * Reads and changes the settings. One order is under way at a time. It sends each change once and never a second time, whatever became of it,
@@ -7209,13 +7214,13 @@ function settingsOf(engineRoom            ) {
   /** Every change of an order is held against the list before any of them goes out. */
   const isTakable = (changes                   ) => changes.length > 0 && changes.every((change) => { const one = found(change); return one !== null && fits(one, change.value); });
   async function sends(changes                   )                        {
-    /** A change of what was not set names no value that was seen, so Engine Room cannot hold it against anything. It is looked at here. */
-    const isBlind = changes.some(({ was }) => was === null);
+    /** Engine Room holds a change against the value that was seen and not against its end, and against nothing where nothing was set. Both are looked at here. */
+    const isBlind = changes.some((change) => change.was === null || change.until !== undefined || found(change)?.spends === true);
     const came = list === null || isBlind ? await reads() : null;
     if (isBlind && came?.comes !== 'here') return { ...came , report: notRead(changes), read: false };
     if (!isTakable(changes)) return { ...await reads(), report: notOffered(changes), read: true };
-    const taken = changes.filter((change) => change.was === null && found(change)?.value !== null);
-    if (taken.length) return { ...came , report: alreadySet(changes, taken[0] ), read: true };
+    const other = changes.find((change) => isOtherwise(found(change) , change));
+    if (other) return { ...await reads(), report: changedSince(changes, other), read: true };
     const report            = [];
     let isOver = false;
     for (const change of changes) {
@@ -8415,8 +8420,10 @@ function desk(ports       , whole        , { name, areas: apart, computers, righ
   const changesIn = (said         )           => {
     if (!Array.isArray(said) || said.length > CHANGES_MOST) return [];
     const all = said.map((one)                => {
-      const { id, kind, name, value, was } = (one ?? {})                           ;
-      return isText(id) && isText(kind) && (name === null || isText(name)) && isValue(value) && (was === null || isValue(was)) ? { id: `${id}`, kind: `${kind}`, name: name === null ? null : `${name}`, value: value                   , was: was                  } : null;
+      const { id, kind, name, value, was, until, then } = (one ?? {})                           ;
+      const isEnd = (until === undefined || until === null || isText(until)) && (then === undefined || then === null || isValue(then));
+      const end = until === undefined ? {} : { until: until                   , then: then                   };
+      return isText(id) && isText(kind) && (name === null || isText(name)) && isValue(value) && (was === null || isValue(was)) && isEnd ? { id: `${id}`, kind: `${kind}`, name: name === null ? null : `${name}`, value: value                   , was: was                 , ...end } : null;
     });
     return all.every((one) => one !== null) ? all             : [];
   };

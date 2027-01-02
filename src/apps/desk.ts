@@ -454,8 +454,10 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
   const changesIn = (said: unknown): Change[] => {
     if (!Array.isArray(said) || said.length > CHANGES_MOST) return [];
     const all = said.map((one): Change | null => {
-      const { id, kind, name, value, was } = (one ?? {}) as Record<string, unknown>;
-      return isText(id) && isText(kind) && (name === null || isText(name)) && isValue(value) && (was === null || isValue(was)) ? { id: `${id}`, kind: `${kind}`, name: name === null ? null : `${name}`, value: value as Change['value'], was: was as Change['was'] } : null;
+      const { id, kind, name, value, was, until, then } = (one ?? {}) as Record<string, unknown>;
+      const isEnd = (until === undefined || until === null || isText(until)) && (then === undefined || then === null || isValue(then));
+      const end = until === undefined ? {} : { until: until as Change['until'], then: then as Change['then'] };
+      return isText(id) && isText(kind) && (name === null || isText(name)) && isValue(value) && (was === null || isValue(was)) && isEnd ? { id: `${id}`, kind: `${kind}`, name: name === null ? null : `${name}`, value: value as Change['value'], was: was as Change['was'], ...end } : null;
     });
     return all.every((one) => one !== null) ? all as Change[] : [];
   };

@@ -43,7 +43,7 @@ test('a lower number and a lower sum go without a second question, each with wha
   page.press('One fewer');
   page.write(day, '6');
   page.press('Save');
-  assert.deepEqual(sent(page), [[{ id: 'rent.most', kind: 'rented', name: null, value: 1, was: 2 }, { id: 'rent.day', kind: 'rented', name: null, value: 6, was: 8 }]]);
+  assert.deepEqual(sent(page), [[{ id: 'rent.most', kind: 'rented', name: null, value: 1, was: 2 }, { id: 'rent.day', kind: 'rented', name: null, value: 6, was: 8, until: null, then: null }]]);
   assert.deepEqual(sent(page, true), []);
   says(page, 'At most 1 computer.', 'Set.');
 });
@@ -56,8 +56,9 @@ test('#computers-rent-ask-month: a higher month asks once more with what it may 
   const page = reach('computers-rent-ask-month');
   says(page, 'Renting may then cost up to $100 a month.', '$41.20 of it is used, and it starts anew on 22 January.', 'Yes, up to $100 a month');
   assert.deepEqual(sent(page), []);
+  const until = holds(page, 'rent.month').until;
   page.press('Yes, up to $100 a month');
-  assert.deepEqual(sent(page), [[{ id: 'rent.month', kind: 'rented', name: null, value: 100, was: 60 }]]);
+  assert.deepEqual(sent(page), [[{ id: 'rent.month', kind: 'rented', name: null, value: 100, was: 60, until, then: 40 }]]);
   const not = asks(month, '61');
   says(not, 'Renting may then cost up to $61 a month.');
   not.press('Not now');
