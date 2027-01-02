@@ -52,7 +52,7 @@ test('#computers-rent-form: Change opens the number and both sums with what hold
 });
 test('#computers-rent-wrong: what Engine Room would refuse stands at the field and nothing is sent, and a limit below what is used says so before', () => {
   const page = reach('computers-rent-wrong');
-  says(page, '1 finishes its job and then goes.', 'Write an amount such as 5 or 5.50.', 'That is less than the $41.20 already used, so none comes before 22 January.');
+  says(page, '1 finishes its job and then goes.', 'Write an amount such as 5 or 5.50.', 'That is not more than the $41.20 already used, so none comes before 22 January.');
   page.press('Save');
   assert.deepEqual(sent(page), []);
   for (const [text, line] of [['', 'Write an amount.'], ['5.505', 'Write at most two digits after the point.'], ['-5', 'Write an amount such as 5 or 5.50.'], ['1e3', 'Write an amount such as 5 or 5.50.'], ['1000000', 'Write at most $999,999.99.']] as const) {
@@ -62,7 +62,7 @@ test('#computers-rent-wrong: what Engine Room would refuse stands at the field a
     assert.deepEqual(sent(page), [], text);
   }
   page.write('limit-day', '2');
-  says(page, 'That is less than the $3.10 already used, so none comes before tomorrow.');
+  says(page, 'That is not more than the $3.10 already used, so none comes before tomorrow.');
   const idle = opened({ works: 0, runs: [], computers: 2 });
   idle.press('Change');
   idle.press('One fewer');
@@ -72,15 +72,20 @@ test('#computers-rent-wrong: what Engine Room would refuse stands at the field a
 });
 test('#computers-rent-ask-month: a higher month asks once more with what it may cost, and only the yes sends it', () => {
   const page = reach('computers-rent-ask-month');
-  says(page, 'Renting may then cost up to $100 until 22 January.', '$41.20 of it is used.', '2 computers last about 146 hours on the rest.', 'Yes, up to $100');
+  says(page, 'Renting may then cost up to $100 a month.', '$41.20 of it is used, and it starts anew on 22 January.', 'Yes, up to $100 a month');
+  /** The $8 of a day would stop them before the rest of the month does. */
+  saysNot(page, 'last about');
   assert.deepEqual(sent(page), []);
-  page.press('Yes, up to $100');
+  /** The yes comes up where "Save" stood. */
+  page.pressNow('Yes, up to $100 a month');
+  assert.deepEqual(sent(page), []);
+  page.press('Yes, up to $100 a month');
   assert.deepEqual(sent(page), [{ do: 'rent-set', money: { day: 800, month: 10_000 }, saw: { size: 2, day: 800, month: 6000 } }]);
   const not = opened({ renews_at: null, price_hour: 0 });
   not.press('Change');
   not.write('limit-month', '61');
   not.press('Save');
-  says(not, 'Renting may then cost up to $61 a month.');
+  says(not, 'Renting may then cost up to $61 a month.', '$41.20 of it is used.');
   saysNot(not, 'last about');
   not.press('Not now');
   assert.deepEqual(sent(not), []);
@@ -102,7 +107,44 @@ test('#computers-rent-ask-day: a higher day asks the same way, and the first lim
   says(first, 'Write an amount.');
   first.write('limit-month', '5');
   first.press('Save');
-  says(first, 'Renting then starts.', 'Yes, up to $5');
+  says(first, 'Renting then starts.', 'Yes, up to $2 a day and $5 a month');
+});
+test('how long the rest lasts is counted to the cent, and left out where it would not be true', () => {
+  const asks = (change: Record<string, unknown>, then: (page: Page) => void = () => {}) => {
+    const page = opened(change);
+    page.press('Change');
+    page.write('limit-month', '60.01');
+    page.write('limit-day', '200');
+    then(page);
+    page.press('Save');
+    return page;
+  };
+  /** $60.01 without $41.20 is 1881 cents, and they cost 40 an hour. */
+  says(asks({}), '2 computers last about 47 hours on the rest.', 'Yes, up to $200 a day and $60.01 a month', 'Renting may then cost up to $200 a day.', 'Renting may then cost up to $60.01 a month.');
+  saysNot(asks({}, (page) => page.press('One fewer')), 'last about');
+  saysNot(asks({ limit_day: 20, spent_today: 19 }, (page) => page.write('limit-day', '20')), 'last about');
+});
+test('a raise that stays at or under what is used says that none comes all the same', () => {
+  const page = opened({ limit_day: 2, limit_month: 60 });
+  page.press('Change');
+  page.write('limit-day', '3.10');
+  says(page, 'That is not more than the $3.10 already used, so none comes before tomorrow.');
+  page.press('Save');
+  says(page, 'Yes, up to $3.10 a day', 'That is not more than the $3.10 already used, so none comes before tomorrow.');
+});
+test('"Try again" after a raise asks the second question again, and sends nothing by itself', () => {
+  const page = opened();
+  page.press('Change');
+  page.write('limit-month', '100');
+  page.press('Save');
+  page.machines!.becomes = { became: 'lapsed' };
+  page.press('Yes, up to $100 a month');
+  page.machines!.becomes = null;
+  page.press('Try again');
+  says(page, 'Renting may then cost up to $100 a month.', 'Yes, up to $100 a month');
+  assert.equal(sent(page).length, 1);
+  page.press('Yes, up to $100 a month');
+  assert.deepEqual(sent(page)[1], sent(page)[0]);
 });
 test('#computers-rent-under-way, #computers-rent-refused, #computers-rent-half, #computers-rent-changed: what became of it stands on the card', () => {
   const going = reach('computers-rent-under-way');

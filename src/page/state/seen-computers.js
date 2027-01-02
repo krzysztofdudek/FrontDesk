@@ -196,15 +196,20 @@ function leaving({ there = null, works }, size) {
   const busy = Math.max(0, there - size - (there - works));
   return { busy, idle: there - size - busy };
 }
-/** What renting may cost after a higher limit, and for how long that pays for those that are there. */
-function askedOf({ on, today, month, there = null, priceHour = null }, { saw, day, month: ofMonth, raised }) {
+/**
+ * What renting may cost after a higher limit, and for how long what is left of the month pays for those that are there. That is said only while the
+ * number stays as it is and the money of the day does not stop them sooner.
+ */
+function askedOf({ on, today, month, there = null, priceHour = null }, { saw, size, day, month: ofMonth, raised }) {
   const [spentDay, spentMonth] = [centsOf(today), centsOf(month)];
-  const rest = (limit, spent) => spent === null ? Infinity : limit - spent;
-  const left = raised.month ? rest(ofMonth.value, spentMonth) : Math.min(rest(day.value, spentDay), rest(ofMonth.value, spentMonth));
-  const isKnown = priceHour > 0 && there > 0 && left > 0 && Number.isFinite(left);
+  const rest = (limit, spent) => limit === null || spent === null ? Infinity : limit - spent;
+  const [ofTheDay, left] = [rest(day.value, spentDay), rest(ofMonth.value, spentMonth)];
+  const hour = Math.round((priceHour ?? 0) * 100);
+  const isKnown = size === saw.size && hour > 0 && there > 0 && left > 0 && Number.isFinite(left) && ofTheDay >= left;
   return {
     day: raised.day ? { to: day.value, used: spentDay } : null, month: raised.month ? { to: ofMonth.value, used: spentMonth } : null,
-    lasts: isKnown ? { n: there, hours: Math.floor(left / 100 / priceHour) } : null, starts: on === false && saw.day === null && saw.month === null,
+    below: [['day', day.value, spentDay], ['month', ofMonth.value, spentMonth]].flatMap(([name, limit, spent]) => limit !== null && spent !== null && limit <= spent ? [{ name, spent }] : []),
+    lasts: isKnown ? { n: there, hours: Math.floor(left / hour) } : null, starts: on === false && saw.day === null && saw.month === null,
   };
 }
 function formSeen(state, rented) {
@@ -212,7 +217,7 @@ function formSeen(state, rented) {
   const { tried, asking } = state.setting;
   const field = (name, one, spent) => ({
     name, id: FIELDS[name], text: draftOf(state, FIELDS[name]), wrong: one.wrong !== null && (tried || one.wrong !== 'empty') ? one.wrong : null,
-    below: one.value !== null && one.isNew && spent !== null && one.value < spent ? spent : null,
+    below: one.value !== null && one.isNew && spent !== null && one.value <= spent ? spent : null,
   });
   return {
     size: change.size === null ? null : { value: change.size, ...NUMBER_BOUNDS, leaves: leaving(rented, change.size) },

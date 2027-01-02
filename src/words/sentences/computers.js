@@ -175,10 +175,10 @@ export const renting = {
   number: 'Computers at most', fewer: 'One fewer', more: 'One more', day: 'Money for a day', month: 'Money for a month',
   busy: { one: '1 finishes its job and then goes.', many: '{n} finish their jobs and then go.' }, idle: { one: '1 goes at once.', many: '{n} go at once.' },
   empty: 'Write an amount.', form: 'Write an amount such as 5 or 5.50.', places: 'Write at most two digits after the point.', low: 'Write an amount such as 5 or 5.50.', high: 'Write at most {max}.',
-  belowDay: 'That is less than the {spent} already used, so none comes before tomorrow.', belowMonth: 'That is less than the {spent} already used, so none comes until the month starts anew.', belowMonthUntil: 'That is less than the {spent} already used, so none comes before {day}.',
-  upToMonth: 'Renting may then cost up to {limit} a month.', upToUntil: 'Renting may then cost up to {limit} until {day}.', upToDay: 'Renting may then cost up to {limit} a day.', used: '{used} of it is used.', usedToday: '{used} of it is used today.',
+  belowDay: 'That is not more than the {spent} already used, so none comes before tomorrow.', belowMonth: 'That is not more than the {spent} already used, so none comes until the month starts anew.', belowMonthUntil: 'That is not more than the {spent} already used, so none comes before {day}.',
+  upToMonth: 'Renting may then cost up to {limit} a month.', upToDay: 'Renting may then cost up to {limit} a day.', used: '{used} of it is used.', usedAnew: '{used} of it is used, and it starts anew on {day}.', usedToday: '{used} of it is used today.',
   lasts: { one: '1 computer lasts about {hours} hours on the rest.', many: '{n} computers last about {hours} hours on the rest.' }, lastsAbout: { one: '1 computer lasts about an hour on the rest.', many: '{n} computers last about an hour on the rest.' }, lastsLess: { one: '1 computer lasts less than an hour on the rest.', many: '{n} computers last less than an hour on the rest.' },
-  starts: 'Renting then starts.', yes: 'Yes, up to {limit}', yesDay: 'Yes, up to {limit} a day', half: 'The limit of money is saved, the number of computers is not.',
+  starts: 'Renting then starts.', yesMonth: 'Yes, up to {limit} a month', yesDay: 'Yes, up to {limit} a day', yesBoth: 'Yes, up to {day} a day and {month} a month', half: 'The limit of money is saved, the number of computers is not.',
 };
 /** Why a job does not go to a rented computer. */
 export const notRented = {

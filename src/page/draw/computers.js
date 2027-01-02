@@ -313,17 +313,17 @@ function belowOf(name, cents, money, renews, now) {
   if (name === 'day') return say(renting.belowDay, { spent });
   return renews === null ? say(renting.belowMonth, { spent }) : say(renting.belowMonthUntil, { spent, day: dateOf(renews, now) });
 }
-function askedOf({ day, month, lasts, starts, leaves }, money, renews, off, now) {
+function askedOf({ day, month, below, lasts, starts, leaves }, money, renews, off, now) {
   const sum = (cents) => money(cents / 100);
-  const used = (one, sentence) => one.used === null ? null : say(sentence, { used: sum(one.used) });
+  const usedOfMonth = () => renews === null ? say(renting.used, { used: sum(month.used) }) : say(renting.usedAnew, { used: sum(month.used), day: dateOf(renews, now) });
   const lines = [
-    month ? renews === null ? say(renting.upToMonth, { limit: sum(month.to) }) : say(renting.upToUntil, { limit: sum(month.to), day: dateOf(renews, now) }) : null,
-    month ? used(month, renting.used) : null,
-    day ? say(renting.upToDay, { limit: sum(day.to) }) : null, day ? used(day, renting.usedToday) : null,
+    day ? say(renting.upToDay, { limit: sum(day.to) }) : null, day && day.used !== null ? say(renting.usedToday, { used: sum(day.used) }) : null,
+    month ? say(renting.upToMonth, { limit: sum(month.to) }) : null, month && month.used !== null ? usedOfMonth() : null,
+    ...below.map(({ name, spent }) => belowOf(name, spent, money, renews, now)),
     lasts ? say(lasts.hours < 1 ? renting.lastsLess : lasts.hours === 1 ? renting.lastsAbout : renting.lasts, { n: lasts.n, hours: lasts.hours }) : null,
     starts ? [renting.starts] : null, ...leavesOf(leaves),
   ].filter(Boolean);
-  const yes = month ? say(renting.yes, { limit: sum(month.to) }) : say(renting.yesDay, { limit: sum(day.to) });
+  const yes = day && month ? say(renting.yesBoth, { day: sum(day.to), month: sum(month.to) }) : month ? say(renting.yesMonth, { limit: sum(month.to) }) : say(renting.yesDay, { limit: sum(day.to) });
   return askOf({ lines, yes: { act: 'setting-yes', says: yes }, no: { act: 'setting-not-now', says: [question.notNow] }, off });
 }
 function formOf({ size, fields, bounds, asking, renews, off }, currency, now) {

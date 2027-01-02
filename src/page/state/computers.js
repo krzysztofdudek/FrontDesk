@@ -2,6 +2,7 @@ import { own } from '../../shared/both/own.js';
 import { has, isMoment, isText, listOf, may } from './shape.js';
 import { draftOf, fill, focus, put, toast, want } from './step.js';
 import { readValue, stepped, writtenOf } from './setting.js';
+import { isTooSoon } from './opening.js';
 import { isSecondTime, momentAt, wallOf, weekdayOf } from '../../shared/both/hours.js';
 import { hoursOf } from './waits.js';
 
@@ -151,14 +152,26 @@ function save(state, isSure) {
   if (isWrong) return { ...state, setting: { ...state.setting, tried: true, asking: false } };
   if (send === null) return closed(state);
   /** A higher limit of money asks once more. */
-  return (raised.day || raised.month) && !(isSure && state.setting.asking) ? { ...state, setting: { ...state.setting, asking: true } } : sendSet(state, send);
+  return (raised.day || raised.month) && !(isSure && state.setting.asking) ? { ...state, setting: { ...state.setting, asking: true, askedAt: state.setting.asking ? state.setting.askedAt : state.at } } : sendSet(state, send);
+}
+/** The yes comes up where "Save" stood, so a second tap that was meant for that one agrees to nothing. */
+const yes = (state) => state.setting?.asking && isTooSoon({ at: state.at, shownAt: state.setting.askedAt, pickedAt: -Infinity }) ? state : save(state, true);
+/** A raise that was asked for once is asked about again, beside what holds now, and nothing goes before the yes. */
+function tryAgain(state, send) {
+  const { size, money, saw } = send;
+  const open = openSetting(state, '');
+  const holds = open.setting?.saw;
+  const isRaise = money && holds && ['day', 'month'].some((name) => holds[name] === null || money[name] > holds[name]);
+  if (!isRaise) return sendSet(state, send);
+  const filled = fill(fill(open, FIELDS.day, writtenOf(money.day, MONEY_BOUNDS.step)), FIELDS.month, writtenOf(money.month, MONEY_BOUNDS.step));
+  return { ...filled, setting: { ...filled.setting, size: size !== undefined && size !== saw.size ? size : holds.size, asking: true, askedAt: state.at } };
 }
 const stepSize = (state, by) => state.setting?.size === null || !state.setting ? state : { ...state, setting: { ...state.setting, size: stepped(state.setting.size, by, NUMBER_BOUNDS) } };
 
 export const acts = {
   'setting-open': openSetting, 'setting-less': (state) => stepSize(state, -1), 'setting-more': (state) => stepSize(state, 1), 'setting-not-now': closed,
-  'setting-save': (state) => save(state, false), 'setting-yes': (state) => save(state, true),
-  'setting-again': (state, value) => sendSet(state, JSON.parse(value)),
+  'setting-save': (state) => save(state, false), 'setting-yes': yes,
+  'setting-again': (state, value) => tryAgain(state, JSON.parse(value)),
   'first-ask': (state, row) => ({ ...state, asksFirst: row }), 'first-until': chosenFirst, 'first-not-now': (state) => ({ ...state, asksFirst: null }),
   first: (state, project) => { const until = state.computers?.orders.find((one) => one.do === 'first' && one.project === project)?.until; return until ? steerFirst(state, 'first', project, { until }) : state; },
   'first-end': (state, project) => steerFirst(state, 'first-end', project), 'avoid-end': endAvoid,
