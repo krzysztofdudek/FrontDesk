@@ -106,3 +106,7 @@ test('"Areas" and each "Settings" close the form that was open before', () => {
   saysNot(page, 'Money for a day');
   says(page, 'Share of cores while you work there');
 });
+test('#computers-rent-set, #computers-rent-too-old: what is set is said, and an Engine Room that is too old says why it cannot', () => {
+  says(reach('computers-rent-set'), 'Set.', 'At most 3 computers.', 'Set on the page, 10:42.');
+  says(reach('computers-rent-too-old'), 'Engine Room on the computer that keeps the queue is older than 0.18.0, so nothing can be set from this page.');
+});

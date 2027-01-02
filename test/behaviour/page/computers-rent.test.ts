@@ -47,7 +47,7 @@ test('a lower number and a lower sum go without a second question, each with wha
   assert.deepEqual(sent(page, true), []);
   says(page, 'At most 1 computer.', 'Set.');
 });
-test('a wrong sum is said beside its field, and nothing goes', () => {
+test('#computers-rent-wrong: a wrong sum is said beside its field, and nothing goes', () => {
   const page = reach('computers-rent-wrong');
   says(page, 'Write an amount such as 5 or 5.50.', 'That is not more than the $41.20 already used, so none comes before 22 January.');
   assert.deepEqual(sent(page), []);
@@ -113,14 +113,14 @@ test('#computers-rent-half, #computers-rent-changed, #computers-rent-under-way: 
   says(reach('computers-rent-half'), 'Set: Computers at most. Not set: Money for a day. Engine Room could not keep it: its disk may be full.');
   says(reach('computers-rent-changed'), 'Somebody changed it since you looked. What holds now stands here.');
 });
-for (const [state, words] of [
+test('#computers-rent-refused, #computers-rent-not-steering, #computers-rent-card-says-no, #computers-rent-no-effect, #computers-rent-unknown-setting, #computers-rent-not-kept, #computers-rent-new-code: each refusal has its words', () => {
+  for (const [state, words] of [
   ['computers-rent-refused', 'Engine Room takes no such value here.'], ['computers-rent-not-steering', 'Engine Room refused it: this page may look and may not change anything.'],
   ['computers-rent-card-says-no', 'The card of the area does not allow it.'], ['computers-rent-no-effect', 'A change would have no effect now.'], ['computers-rent-unknown-setting', 'Engine Room has no such setting any more.'],
   ['computers-rent-not-kept', 'Engine Room could not keep it: its disk may be full.'], ['computers-rent-new-code', 'Engine Room refused it: “a-new-reason”.'],
-] as const) test(`#${state}: the refusal has its words`, () => {
-  says(reach(state), words);
+] as const) says(reach(state), words);
 });
-test('after an answer that leaves it open nothing is sent again, and the page says what stands there', () => {
+test('#computers-rent-lost, #computers-rent-may-hold, #computers-rent-connection-ended: after an answer that leaves it open nothing is sent again, and the page says what stands there', () => {
   for (const [state, words] of [['computers-rent-lost', 'No answer came. Computers at most stands at 3 now.'], ['computers-rent-may-hold', 'Engine Room could not keep it for sure, and it may hold all the same. Computers at most stands at 2 now.'], ['computers-rent-connection-ended', 'Engine Room has ended the connection. Computers at most stands at 2 now.']] as const) {
     const page = reach(state);
     says(page, words);
