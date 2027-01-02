@@ -15,8 +15,9 @@ const SETTING = has({
   used: NUMBER, spends: YES, daily: YES, can: YES, why_not: may(isText), why_says: may(isText), set: may(has({ by: may(isText), on: may(isText), since: isMoment, from: may(isText) })), until: may(isMoment), then: may(isValue),
 });
 const TRIED = may(has({ id: isText, kind: isText, name: may(isText), value: isValue, ends_at: may(isMoment), costs_at_most: NUMBER, until: may(isMoment), currency: may(isText) }));
+const SUMS = may(has({ ends_at: may(isMoment), costs_at_most: NUMBER, until: may(isMoment), currency: may(isText) }));
 const REPORT = listOf(has({ id: isText, kind: isText, name: may(isText), value: isValue, became: isText, code: may(isText), stands: may(isValue) }));
-const SAID = has({ comes: isText, code: may(isText), list: may(has({ settings: listOf(SETTING), unseen: Number.isInteger })), report: may(REPORT), read: may(YES), tried: may(listOf(TRIED)) });
+const SAID = has({ comes: isText, code: may(isText), list: may(has({ settings: listOf(SETTING), unseen: Number.isInteger, unseenBy: may(has({ rented: Number.isInteger, computer: Number.isInteger, area: Number.isInteger })) })), report: may(REPORT), read: may(YES), tried: may(listOf(TRIED)), together: SUMS });
 
 /** These have their place on the page already: the switch, "Pause" and "Resume". */
 const ELSEWHERE = { rented: 'rent.on', computer: 'in_queue' };
@@ -140,10 +141,10 @@ function save(state, isSure) {
   if (!changes.length) return closed(state);
   const raises = raisesOf(form, changes);
   if (!raises.length) return sends(state, changes);
-  /** What several changes would cost together nobody is asked, for each is tried alone. */
-  const isOne = changes.length === 1;
-  const next = { ...answerGone(state), settings: { ...changed(form), asking: { askedAt: state.at, since: state.at, changes, tried: isOne ? null : [] } } };
-  return isOne ? want(next, { want: 'computers', what: { do: 'try', changes: raises } }) : next;
+  /** Several are tried as one change, with those that raise nothing, where Engine Room can: a queue that can, and one name for all. */
+  const sent = changes.length === 1 ? raises : form.list.unseenBy && changes.every(({ name }) => name === changes[0].name) ? changes : [];
+  const next = { ...answerGone(state), settings: { ...changed(form), asking: { askedAt: state.at, since: state.at, changes, sent, tried: sent.length ? null : [] } } };
+  return sent.length ? want(next, { want: 'computers', what: { do: 'try', changes: sent } }) : next;
 }
 /** How long the yes rests while nobody has said what it may cost. */
 const ASKING_MS = 5000;
@@ -183,9 +184,9 @@ export function answered(state, said, of) {
   const isReadable = Boolean(said) && SAID(said);
   if (of.do === 'try') {
     const asking = state.settings?.asking;
-    if (!asking || !isSame(of.changes, raisesOf(state.settings, asking.changes))) return state;
+    if (!asking || !isSame(of.changes, asking.sent)) return state;
     /** What comes moves the button that says yes, so the half second begins anew. */
-    return { ...state, settings: { ...state.settings, asking: { ...asking, tried: isReadable ? said.tried ?? [] : [], askedAt: state.at } } };
+    return { ...state, settings: { ...state.settings, asking: { ...asking, tried: isReadable ? said.tried ?? [] : [], together: isReadable ? said.together ?? null : null, askedAt: state.at } } };
   }
   const order = of.do === 'set' ? state.settingsOrders.find((one) => one.report === null && isSame(one.changes, of.changes)) ?? null : null;
   let next = state;

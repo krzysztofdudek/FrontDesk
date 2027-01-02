@@ -33,7 +33,7 @@ const inParts = (one: Said) => { const its = shares(one['shares']); return its ?
 const jobs = all((one): Job => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), on: text(one['on']), since: moment(one['since']), usual: number(one['usual_seconds']), ...'expected_seconds' in one && { expected: number(one['expected_seconds']) }, state: text(one['state']) }));
 const reasons = all((one): Reason => ({ on: text(one['on']), why: text(one['why']), program: text(one['program']), needs: number(one['needs_cores']), free: number(one['free_cores']), ...'until' in one && { until: moment(one['until']) }, ...'because' in one && { because: text(one['because']) } }));
 const held = all((one): Held => ({ by: text(one['by']), why: text(one['why']), until: moment(one['until']), on: Array.isArray(one['on']) ? one['on'].flatMap((name) => text(name) ?? []) : null }));
-const waiting = all((one): Waiting => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), neverRented: text(one['never_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']) }));
+const waiting = all((one): Waiting => ({ ...inParts(one), project: text(one['project']), title: text(one['title']), since: moment(one['since']), system: text(one['system']), why: text(one['why']), on: text(one['on']), ahead: number(one['ahead']), notRented: text(one['not_rented']), neverRented: text(one['never_rented']), startsAbout: moment(one['starts_about']), reasons: reasons(one['reasons']), ...one['set_aside'] === true && { aside: true } }));
 const mends = all((one) => ({ id: text(one['id']) ?? '', why: text(one['why']), atLeast: number(one['at_least']) }));
 const unusual = all((one): Unusual => ({ what: text(one['what']), computer: text(one['computer']), since: moment(one['since']), ends: text(one['ends']), why: text(one['why']) }));
 /** Each of these came later, and an Engine Room that does not say it yet says none of it. */
@@ -84,10 +84,17 @@ function wordsByHand(one: Said) {
     ...Array.isArray(one['avoids']) && { avoids: avoids(one['avoids']), avoidsHidden: count(one['avoids_hidden']) ?? 0 },
   };
 }
+/** Said only while it is so, and with neither hour it says nothing. */
+function inItself(one: unknown) {
+  if (!anObject(one)) return {};
+  const said = one as Said;
+  const [nothingBegins, listIncomplete] = [moment(said['nothing_begins']), moment(said['list_incomplete'])];
+  return nothingBegins === null && listIncomplete === null ? {} : { inItself: { nothingBegins, listIncomplete } };
+}
 const standing = (one: Said): Standing => ({
   at: moment(one['at']) as string, maySteer: one['may_steer'] === true, groups: groups(one['groups']), waiting: waiting(one['waiting']), unseenWaiting: one['waiting_hidden'] as number,
   rented: one['rented'] === null ? null : rented(one['rented'] as Said), unusual: unusual(one['unusual']),
-  whole: whole(one['state']), still: Array.isArray(one['standing']) ? stands(one['standing']).filter((still) => still.count > 0) : null, unseenStill: count(one['standing_hidden']) ?? one['waiting_hidden'] as number, today: today(one['today']), pause: pause(one['pause']), ...wordsByHand(one),
+  whole: whole(one['state']), still: Array.isArray(one['standing']) ? stands(one['standing']).filter((still) => still.count > 0) : null, unseenStill: count(one['standing_hidden']) ?? one['waiting_hidden'] as number, today: today(one['today']), pause: pause(one['pause']), ...wordsByHand(one), ...inItself(one['in_itself']),
 });
 
 /** What Engine Room wrote, or null for something that is no answer of it. Fields that this version does not know stay behind here. */

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.29 (2027-01-02)
+
+### Before you upgrade
+- The sums of several raises, a job set aside and a fault of Engine Room in itself need Engine Room 0.20.0. With 0.19.0 the page works as in 0.1.28, except that the count of hidden settings stands in "Areas" alone.
+- The way back from 0.1.29 leads only to 0.1.28.
+
+### For the agent that updates
+- **Why:** the page says what Engine Room 0.20.0 newly tells.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.28 and no older version.
+- **Only when:** always. The new things need Engine Room 0.20.0.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- A job that Engine Room has set aside for a fault of its own says so, in its row and in a group of its own.
+- When no job begins, or something may be missing, because of a fault in Engine Room, the page says so, with "Copy for an agent".
+
+### Changed
+- Several raises saved at once ask what they may cost together, and until when the money lasts.
+- Engine Room now refuses a change of money whose end was set after the page showed it.
+- The count of settings that the page may not show stands only in the form that hides some.
+
 ## 0.1.28 (2027-01-02)
 
 ### Before you upgrade

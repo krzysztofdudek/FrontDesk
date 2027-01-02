@@ -1,5 +1,5 @@
 import { anObject, isOf, isText, listOf, type Fits } from '../../shared/domain/fits.ts';
-import type { Setting, Settings, Tried, Value } from '../domain/settings.ts';
+import type { Setting, Settings, Tried, Unseen, Value } from '../domain/settings.ts';
 
 export const FORM = 1;
 
@@ -46,6 +46,14 @@ function settingOf(one: unknown): Setting | null {
 
 const parsed = (text: string): Said | null => { try { const said: unknown = JSON.parse(text); return anObject(said) ? said as Said : null; } catch { return null; } };
 
+const KINDS = ['rented', 'computer', 'area'] as const;
+/** One that cannot be read counts where its kind can be read, and else with the areas. */
+function unseenByOf(one: unknown, unread: readonly Said[]): Unseen | null {
+  if (!anObject(one) || !KINDS.every((kind) => Number.isSafeInteger((one as Said)[kind]) && ((one as Said)[kind] as number) >= 0)) return null;
+  const of = (entry: Said) => { const kind = anObject(entry['of']) ? (entry['of'] as Said)['kind'] : null; return KINDS.find((each) => each === kind) ?? 'area'; };
+  return Object.fromEntries(KINDS.map((kind) => [kind, ((one as Said)[kind] as number) + unread.filter((entry) => of(entry) === kind).length])) as Unseen;
+}
+
 export type Listed = { kind: 'listed'; list: Settings } | { kind: 'refused'; code: string };
 /** Null where this version cannot read it. */
 export function readList(text: string): Listed | null {
@@ -55,8 +63,10 @@ export function readList(text: string): Listed | null {
   if (!listOf(anObject)(said['settings'])) return null;
   const all = (said['settings'] as unknown[]).map(settingOf);
   const read = all.filter((one) => one !== null);
+  const unread = (said['settings'] as Said[]).filter((_, n) => all[n] === null);
   /** What cannot be read is counted with what may not be shown, so that nothing is left out without a word. */
-  return { kind: 'listed', list: { settings: read, unseen: (isNumber(said['hidden']) ? said['hidden'] : 0) + all.length - read.length } };
+  const unseenBy = unseenByOf(said['hidden_of'], unread);
+  return { kind: 'listed', list: { settings: read, unseen: (isNumber(said['hidden']) ? said['hidden'] : 0) + unread.length, ...unseenBy && { unseenBy } } };
 }
 
 export type Came = { kind: 'set'; setting: Setting } | { kind: 'refused'; code: string; setting: Setting | null } | { kind: 'tried'; tried: Tried };

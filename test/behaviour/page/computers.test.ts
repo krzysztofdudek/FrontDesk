@@ -689,3 +689,25 @@ test('a state from the desk of the version before, which says nothing of the cor
   assert.ok(!page.says('This page does not understand'));
   assert.deepEqual(bars(page), []);
 });
+
+test('#computers-set-aside: a job that Engine Room has set aside says so, in a group of its own, and nobody is asked to wait for it', () => {
+  const words = 'Engine Room cannot work this one out, for it has a fault. All others go on.';
+  const page = reach('computers-set-aside');
+  assert.ok(page.lines().some((line) => line.includes(words)), page.lines().join('\n'));
+  assert.equal(page.lines().filter((line) => line.includes(words)).length, 1);
+  assert.equal(page.buttons().filter((one) => one.act === 'first-ask').length, 2);
+  page.press('Show the 3 jobs one by one');
+  assert.equal(page.lines().filter((line) => line.includes(words)).length, 2);
+});
+test('#computers-no-job-begins: the first line says since when no job begins, once, with what to give to an agent', () => {
+  const page = reach('computers-no-job-begins');
+  assert.ok(page.lines().includes('No job begins since 10:40: Engine Room has a fault in itself.'), page.lines().join('\n'));
+  assert.ok(!page.says('Something') && !page.says('It needs you'));
+  assert.ok(page.buttons().some((one) => one.act === 'copy-for-agent' && one.value?.includes('no job begins')));
+});
+test('#computers-list-incomplete: a fault that only keeps something out of the list is a note, with what to give to an agent', () => {
+  const page = reach('computers-list-incomplete');
+  assert.ok(page.lines().some((line) => line.includes('Engine Room has a fault in itself, and something may be missing here.')));
+  assert.ok(page.buttons().some((one) => one.act === 'copy-for-agent' && one.value?.includes('something is missing')));
+  assert.ok(!reach('computers').says('fault in itself'));
+});

@@ -1,4 +1,4 @@
-import type { Change, Setting, Tried } from '../../src/computers/domain/settings.ts';
+import type { Change, Setting, Tried, Unseen } from '../../src/computers/domain/settings.ts';
 import { isModeAct, type Act, type ModeAct, type Sent } from '../../src/computers/domain/standing.ts';
 
 type Run = { shares?: Record<string, unknown>; on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
@@ -11,7 +11,7 @@ export type Written = {
   waiting: Record<string, unknown>[]; waiting_hidden: number;
   rented: null | ({ on: boolean; runs: Run[]; hidden: { jobs: number } } & Record<string, unknown>);
   unusual: Record<string, unknown>[];
-  standing?: Record<string, unknown>[]; standing_hidden?: number; first?: WordSaid | null; avoids?: (WordSaid & { on: string; why: string })[]; avoids_hidden?: number; state?: Record<string, unknown>; today?: Record<string, unknown>; pause?: Record<string, unknown>;
+  standing?: Record<string, unknown>[]; standing_hidden?: number; in_itself?: { nothing_begins: string | null; list_incomplete: string | null }; first?: WordSaid | null; avoids?: (WordSaid & { on: string; why: string })[]; avoids_hidden?: number; state?: Record<string, unknown>; today?: Record<string, unknown>; pause?: Record<string, unknown>;
 };
 /** One Engine Room and the day it has. */
 export type InventedRoom = {
@@ -30,6 +30,8 @@ export type InventedRoom = {
   settings: Setting[] | null;
   /** So many more are not for this reader. */
   settingsHidden: number;
+  /** The same for each kind. Null: a version before 0.20.0, which does not say it and takes neither an end beside what was seen nor several at once. */
+  settingsHiddenOf: Unseen | null;
   /** The list does not come, although it answers everything else. */
   noList: boolean;
   /** By the id of a setting, what becomes of a change of it: a code of a refusal, or an answer that is lost after it was done. */
@@ -41,14 +43,14 @@ export type InventedRoom = {
   /** Its clock is so far ahead of the one of the desk. */
   ahead: number;
   /** Each question and each act, in the order in which they came. */
-  heard: ('ask' | 'settings' | { set: Change; tries: boolean } | Sent)[];
+  heard: ('ask' | 'settings' | { set: Change; tries: boolean } | { tryAll: readonly Change[] } | Sent)[];
   /** The next one that comes is held until somebody lets it go. */
   hold(): { reached: Promise<void>; go(): void };
   held: { reached(): void; go: Promise<void> } | null;
 };
 export function makeRoom(written: Written): InventedRoom {
   const room: InventedRoom = {
-    written: structuredClone(written), silent: false, deaf: false, loses: 0, idle: false, refuses: null, refusesActs: null, settings: null, settingsHidden: 0, noList: false, refusesSet: {}, tried: {}, newer: false, ahead: 0, heard: [], held: null,
+    written: structuredClone(written), silent: false, deaf: false, loses: 0, idle: false, refuses: null, refusesActs: null, settings: null, settingsHidden: 0, settingsHiddenOf: { rented: 0, computer: 0, area: 0 }, noList: false, refusesSet: {}, tried: {}, newer: false, ahead: 0, heard: [], held: null,
     hold() { const [reached, gate] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]; room.held = { reached: reached.resolve, go: gate.promise }; return { reached: reached.promise, go: gate.resolve }; },
   };
   return room;

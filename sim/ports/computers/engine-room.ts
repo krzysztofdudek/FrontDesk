@@ -3,7 +3,7 @@ import { readStatus } from '../../../src/computers/forms/status.ts';
 import type { Answered, EngineRoom } from '../../../src/computers/ports/engine-room.ts';
 import type { Change } from '../../../src/computers/domain/settings.ts';
 import { readList, readSet } from '../../../src/computers/forms/settings.ts';
-import { listedBy, setBy } from '../../things/engine-settings.ts';
+import { listedBy, setBy, triedAllBy } from '../../things/engine-settings.ts';
 import { happens, type InventedRoom } from '../../things/engine-room.ts';
 
 /** `now` is the hour of the computer on which it runs. Without it the hour stays that of the example. */
@@ -38,5 +38,10 @@ export function invented(room: InventedRoom, now: (() => string) | null = null):
     const said = setBy(room, change, tries);
     return said === null ? 'could not ask' as const : readSet(JSON.stringify(said)) ?? 'could not ask' as const;
   }
-  return { ask, act, settings, set };
+  async function tryAll(changes: readonly Change[]) {
+    if (!await comes({ tryAll: changes }) || room.deaf) return 'could not ask' as const;
+    const said = triedAllBy(room, changes);
+    return said === null ? 'could not ask' as const : readSet(JSON.stringify(said)) ?? 'could not ask' as const;
+  }
+  return { ask, act, settings, set, tryAll };
 }

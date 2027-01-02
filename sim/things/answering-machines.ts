@@ -4,7 +4,7 @@ import { aboutOf, PROGRAM_HOLDS, type Act } from '../../src/computers/domain/sta
 import { readList, readSet } from '../../src/computers/forms/settings.ts';
 import { fits } from '../../src/shared/both/settings.js';
 import { readStatus } from '../../src/computers/forms/status.ts';
-import { listedBy, setBy } from './engine-settings.ts';
+import { listedBy, setBy, triedAllBy } from './engine-settings.ts';
 import { happens, makeRoom, type InventedRoom, type Written } from './engine-room.ts';
 
 type Asked = { do?: string; group?: string; until?: string; day?: string; computer?: string; project?: string; changes?: Change[] };
@@ -58,6 +58,12 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     if (what === 'settings') return read();
     const found = (change: Change) => room.settings?.find((one) => one.id === change.id && one.of.kind === change.kind && one.of.name === change.name);
     const isTakable = changes.every((change) => { const one = found(change); return one !== undefined && fits(one, change.value); });
+    const oneTried = (came: object | null) => { const told = came && readSet(JSON.stringify(came)); return told?.kind === 'tried' ? told.tried : null; };
+    if (what === 'try' && isTakable && changes.length > 1) {
+      const listed = read();
+      const can = listed.list?.unseenBy !== undefined && changes.every(({ name }) => name === changes[0]!.name);
+      return { ...listed, tried: [], together: can ? oneTried(triedAllBy(room, changes)) : null };
+    }
     if (what === 'try') return { ...read(), tried: isTakable ? changes.map((change) => { const came = setBy(room, change, true); const tried = came && readSet(JSON.stringify(came)); return tried?.kind === 'tried' ? { id: change.id, kind: change.kind, name: change.name, value: change.value, ...tried.tried } : null; }) : [] };
     if (!isTakable) return { ...read(), report: notOffered(changes), read: true };
     const listed = read();

@@ -36,7 +36,8 @@ function askSeen(state, renews) {
   const tried = (change) => asking.tried?.find((one) => one !== null && one.id === change.id && one.name === change.name) ?? null;
   const all = asking.changes.flatMap((change) => { const one = found(form, change); return one ? [{ one, to: change.value, isRaise: isRaise(one, change.value) }] : []; });
   const isOne = asking.changes.length === 1;
-  return { raises: all.filter((each) => each.isRaise).map(({ one, to }) => ({ one, to, tried: isOne ? tried({ id: one.id, name: one.of.name }) : null })), others: all.filter((each) => !each.isRaise), ends: all.flatMap(({ one }) => one.until ?? []), isWaiting: isAsking(form, state.at), renews };
+  const together = asking.together ?? null;
+  return { raises: all.filter((each) => each.isRaise).map(({ one, to }) => ({ one, to, tried: isOne ? tried({ id: one.id, name: one.of.name }) : null })), together, others: all.filter((each) => !each.isRaise), ends: all.flatMap(({ one }) => one.until ?? []), isWaiting: isAsking(form, state.at), renews };
 }
 /** Who says what became of an order: the name of each, as the form shows it. */
 const reportSeen = (list, order) => order?.report ? { all: order.report.all.map((change, n) => ({ ...change, one: (list ? found({ list }, change) : null) ?? order.about[n] ?? null })), read: order.report.read } : null;
@@ -47,6 +48,9 @@ export function outcomeSeen(state, group, names = []) {
   if (!order || (form && form.group === group && (group !== 'computer' || names.some((name) => form.names.includes(name))))) return null;
   return { value: JSON.stringify([group, names]), sending: order.report === null, report: reportSeen(null, order) };
 }
+const KIND_OF = { rented: 'rented', computer: 'computer', areas: 'area' };
+/** A queue that does not say of what kind the hidden ones are has only their count, which stands with the areas. */
+const unseenOf = ({ group, list }) => list?.unseenBy ? list.unseenBy[KIND_OF[group]] : group === 'areas' ? list?.unseen ?? 0 : 0;
 /** Null where no form of this group is open. */
 export function formSeen(state, { group, names = [], rented, renews }) {
   const form = state.settings;
@@ -58,7 +62,7 @@ export function formSeen(state, { group, names = [], rented, renews }) {
   const order = orderOf(state, form.group, form.names);
   const report = reportSeen(form.list, order);
   return {
-    group, comes: form.comes, code: form.code, list: form.list !== null, first: rows(first), more: rows(more), isMore: form.more, unseen: form.list?.unseen ?? 0,
+    group, comes: form.comes, code: form.code, list: form.list !== null, first: rows(first), more: rows(more), isMore: form.more, unseen: unseenOf(form),
     asking: form.asking && form.list ? askSeen(state, renews) : null, sending: order !== null && order.report === null, report, changes: changes.length + wrong.length,
   };
 }

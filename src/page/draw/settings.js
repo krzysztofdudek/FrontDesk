@@ -80,17 +80,21 @@ function rowsOf(rows, now, off, isNamed) {
 
 const isOfDayOrMonth = ({ one }) => one.id === 'rent.day' || one.id === 'rent.month';
 const isAmount = ({ to }) => typeof to === 'number';
+function sumsOf(tried, currency, now) {
+  const most = !tried || tried.costs_at_most === null ? null : say(ask.most, { value: moneyIn(tried.currency ?? currency)(tried.costs_at_most) });
+  return [most, tried?.ends_at ? say(ask.lasts, { time: atOf(tried.ends_at, now) }) : null].filter(Boolean);
+}
 function questionBefore(asked, now, off) {
-  const { raises, others, ends, isWaiting, renews } = asked;
+  const { raises, others, ends, isWaiting, renews, together } = asked;
   const lines = raises.flatMap(({ one, to, tried }) => {
     const money = moneyIn(one.currency), spent = one.used;
     const isKnown = isOfDayOrMonth({ one });
     const upTo = !isKnown ? say(isAmount({ to }) ? ask.upTo : ask.to, { name: nameOf(one), value: valueText(one, to) }) : say(one.id === 'rent.day' ? renting.upToDay : renting.upToMonth, { limit: money(to) });
     const used = !isKnown || spent === null ? null : one.id === 'rent.day' ? say(renting.usedToday, { used: money(spent) }) : renews === null ? say(renting.used, { used: money(spent) }) : say(renting.usedAnew, { used: money(spent), day: dateOf(renews, now) });
-    const most = !tried || tried.costs_at_most === null ? null : say(ask.most, { value: moneyIn(tried.currency ?? one.currency)(tried.costs_at_most) });
-    const lasts = tried?.ends_at ? say(ask.lasts, { time: atOf(tried.ends_at, now) }) : null;
-    return [upTo, used, isKnown && spent !== null && to <= spent ? belowLine(one, spent, renews, now) : null, most, lasts].filter(Boolean);
+    return [upTo, used, isKnown && spent !== null && to <= spent ? belowLine(one, spent, renews, now) : null, ...sumsOf(tried, one.currency, now)].filter(Boolean);
   });
+  /** Of several at once the sums hold for all together, so they stand once. */
+  lines.push(...sumsOf(together, raises[0]?.one.currency, now));
   const also = others.map(({ one, to }) => `${nameOf(one)}, ${valueText(one, to)}`).join('; ');
   const sum = (id) => { const raise = raises.find(({ one }) => one.id === id); return raise ? moneyIn(raise.one.currency)(raise.to) : null; };
   const known = raises.every(isOfDayOrMonth);

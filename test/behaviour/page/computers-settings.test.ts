@@ -59,6 +59,9 @@ test('#computers-settings-odd: a setting that the page never heard of is drawn b
 });
 test('#computers-settings-hidden: what Engine Room hides is a count', () => {
   says(reach('computers-settings-hidden'), 'And 2 more that this page may not show.');
+  const page = reach('computers-settings-hidden');
+  page.press('Areas');
+  saysNot(page, 'may not show');
 });
 test('#computers-settings-on-the-way, #computers-settings-not-come, #computers-settings-old-queue: the form says how the list is coming', () => {
   says(reach('computers-settings-on-the-way'), 'Asking for the settings…');
@@ -145,11 +148,33 @@ test('#computers-rent-ends: a sum above what would hold after the end that savin
   assert.deepEqual(sent(page), []);
   says(reach('computers-rent-ends'), 'Yes, up to $50 a month');
 });
-test('#computers-rent-ask-two: two raises at once show the limits alone, and neither is tried', () => {
+const tried = (page: Page) => page.machines!.asked.filter((one) => one.do === 'try').map((one) => (one as unknown as { changes: Record<string, unknown>[] }).changes);
+test('#computers-rent-ask-two: two raises at once are tried as one change with the rest of the order, and the sums stand once', () => {
   const page = reach('computers-rent-ask-two');
-  says(page, 'Renting may then cost up to $12 a day.', 'Renting may then cost up to $100 a month.', 'Yes, up to $12 a day and $100 a month', 'Also saved with it: Computers at most, 3.');
-  saysNot(page, 'at most $', 'the money lasts until 16:30. Yes', 'Asking what it may cost');
-  assert.equal(page.machines!.asked.filter((one) => one.do === 'try').length, 0);
+  says(page, 'Renting may then cost up to $12 a day.', 'Renting may then cost up to $100 a month.', 'This month it may then cost at most $88.40.', 'Then, at this rate, the money lasts until 16:30.', 'Yes, up to $12 a day and $100 a month', 'Also saved with it: Computers at most, 3.');
+  assert.equal(page.lines().filter((line) => line.startsWith('This month it may')).length, 1);
+  assert.deepEqual(tried(page).map((changes) => changes.map(({ id }) => id)), [['rent.most', 'rent.day', 'rent.month']]);
+});
+test('two raises against a queue that cannot try them at once are not tried, and no sum stands there', () => {
+  const page = reach('computers-rent-form');
+  page.machines!.room.settingsHiddenOf = null;
+  page.press('Close');
+  page.press('Change');
+  page.write(fieldOf('rent.day'), '12');
+  page.write(fieldOf('rent.month'), '100');
+  page.press('Save');
+  says(page, 'Yes, up to $12 a day and $100 a month');
+  saysNot(page, 'at most $', 'Asking what it may cost');
+  assert.deepEqual(tried(page), []);
+});
+test('without a count for each kind the hidden ones stand with the areas alone', () => {
+  const page = reach('computers-settings-hidden');
+  page.machines!.room.settingsHiddenOf = null;
+  page.press('Close');
+  page.press('Change');
+  saysNot(page, 'may not show');
+  page.press('Areas');
+  says(page, 'And 2 more that this page may not show.');
 });
 test('#computers-rent-ask-asking: the yes rests while the sums are asked for, and five seconds at the most', () => {
   const page = reach('computers-rent-ask-asking');

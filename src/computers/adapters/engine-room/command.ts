@@ -14,7 +14,13 @@ export type Command = { program: string; given: readonly string[] };
 const hourOf = (moment: string, zone: string) => { const { hour, minute } = wallOf(moment, zone); return `${hour}:${String(minute).padStart(2, '0')}`; };
 /** A value as the command reads it: `on`, `off`, or digits with at most six after the point. */
 const wordOf = (value: Value) => typeof value === 'boolean' ? (value ? 'on' : 'off') : typeof value === 'number' ? value.toFixed(6).replace(/\.?0+$/, '') : value;
-const setWords = ({ id, name, value, was }: Change, tries: boolean) => ['set', id, wordOf(value), ...name === null ? [] : ['--of', name], ...was === null ? [] : ['--was', wordOf(was)], ...!tries ? [] : ['--try'], '--from', 'page', '--json'];
+/** `--was` stands once for each of several or not at all, and so does `--was-until`, which goes only beside it. No end is typed where a change brings none. */
+function setWords(changes: readonly Change[], tries: boolean) {
+  const blind = changes.some(({ was }) => was === null), endless = blind || changes.some(({ until }) => until === undefined);
+  const name = changes[0]!.name;
+  return ['set', ...changes.flatMap(({ id, value }) => [id, wordOf(value)]), ...name === null ? [] : ['--of', name],
+    ...changes.flatMap(({ was, until }) => [...blind ? [] : ['--was', wordOf(was!)], ...endless ? [] : ['--was-until', until ?? 'never']]), ...!tries ? [] : ['--try'], '--from', 'page', '--json'];
+}
 const wordsOf = (act: Sent) => { switch (act.do) {
   case 'full': case 'shared': return [act.do, act.group, '--until', act.day ?? hourOf(act.until, act.zone!)];
   case 'full-end': return ['full', act.group, '--end'];
@@ -59,14 +65,14 @@ export function engineRoomBy({ program, given }: Command, limits: Limits, starts
       return told === null || (code !== 0 && told.kind !== 'refused') ? 'could not ask' : told;
     } catch { return 'could not ask'; }
   }
-  async function set(change: Change, tries: boolean): Promise<Came | 'could not ask'> {
+  async function types(changes: readonly Change[], tries: boolean): Promise<Came | 'could not ask'> {
     /** What reads as an option never gets there. */
-    if (isOption(change.id) || [change.value, change.was].some((one) => typeof one === 'string' && isOption(one))) return 'could not ask';
+    if (changes.some((change) => [change.id, change.value, change.was, change.until].some((one) => typeof one === 'string' && isOption(one)))) return 'could not ask';
     try {
-      const { code, said } = await starts(program, [...given, ...setWords(change, tries)], limits);
+      const { code, said } = await starts(program, [...given, ...setWords(changes, tries)], limits);
       const told = readSet(textOf(said));
       return told === null || (code !== 0) !== (told.kind === 'refused') ? 'could not ask' : told;
     } catch { return 'could not ask'; }
   }
-  return { ask, act, settings, set };
+  return { ask, act, settings, set: (change, tries) => types([change], tries), tryAll: (changes) => types(changes, true) };
 }

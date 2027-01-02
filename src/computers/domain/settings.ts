@@ -8,7 +8,8 @@ export type Setting = {
   set: { by: string | null; on: string | null; since: string; from: string | null } | null;
   until: string | null; then: Value | null;
 };
-export type Settings = { settings: Setting[]; /** So many more are not for this reader. */ unseen: number };
+export type Unseen = { rented: number; computer: number; area: number };
+export type Settings = { settings: Setting[]; /** So many more are not for this reader. */ unseen: number; /** The same for each kind. A queue before 0.20.0 does not say it, and takes no end beside what was seen. */ unseenBy?: Unseen };
 
 /** What would follow, of which any part may not be known. */
 export type Tried = { ends_at: string | null; costs_at_most: number | null; until: string | null; currency: string | null; then: Value | null };
@@ -41,4 +42,4 @@ export const changedSince = (changes: readonly Change[], whose: Change) => noneS
 export const stoodIn = (report: readonly Settled[], { settings }: Settings): Settled[] => report.map((one) => { const holds = one.became === 'lost' ? settings.find((each) => isSame(each, one)) : undefined; return holds ? { ...one, stands: holds.value } : one; });
 
 /** The list as it was read last, how the last question went, and what became of the changes, or what would follow of them. */
-export type SettingsSeen = { comes: 'here' | 'failed'; code: string | null; list: Settings | null; report?: Settled[]; /** Whether the list was read after the changes. */ read?: boolean; tried?: ({ id: string; kind: string; name: string | null; value: Value } & Tried | null)[] };
+export type SettingsSeen = { comes: 'here' | 'failed'; code: string | null; list: Settings | null; report?: Settled[]; /** Whether the list was read after the changes. */ read?: boolean; tried?: ({ id: string; kind: string; name: string | null; value: Value } & Tried | null)[]; /** What would follow of several at once. */ together?: Tried | null };

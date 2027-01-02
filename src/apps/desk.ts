@@ -94,7 +94,7 @@ function heldApart({ calls, copies = null, engineRoom = null, failed, room = () 
   const orNobodyKnows = <Asks extends unknown[], Says>(does: (...asks: Asks) => Promise<Says>) => (...asks: Asks): Promise<Says | 'could not ask'> => (async () => does(...asks))().catch(nobodyKnows);
   return {
     calls: calls && { ...calls, push: { send: orNobodyKnows((device, call) => calls.push.send(device, call)) } satisfies Push }, copies, room, noTalk, taken, pageIs, called,
-    engineRoom: engineRoom && { ask: orNobodyKnows(() => engineRoom.ask()), act: orNobodyKnows((act: Sent) => engineRoom.act(act)), settings: orNobodyKnows(() => engineRoom.settings()), set: orNobodyKnows((change: Change, tries: boolean) => engineRoom.set(change, tries)) } satisfies EngineRoom,
+    engineRoom: engineRoom && { ask: orNobodyKnows(() => engineRoom.ask()), act: orNobodyKnows((act: Sent) => engineRoom.act(act)), settings: orNobodyKnows(() => engineRoom.settings()), set: orNobodyKnows((change: Change, tries: boolean) => engineRoom.set(change, tries)), tryAll: orNobodyKnows((changes: readonly Change[]) => engineRoom.tryAll(changes)) } satisfies EngineRoom,
   };
 }
 

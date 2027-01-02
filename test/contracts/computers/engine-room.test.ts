@@ -304,3 +304,39 @@ test('simulated engine-room: direction marks go out of the words of Engine Room,
   assert.ok(came?.kind === 'listed');
   assert.deepEqual([came.list.settings[0]!.label, came.list.settings[0]!.unit!.length], ['abc', 60]);
 });
+
+/** The same for what 0.20.0 newly takes and says. */
+const DAY_HELD = { ...DAY, until: '2027-04-16T22:00:00.000Z' } as const;
+const MONTH_HELD = { id: 'rent.month', kind: 'rented', name: null, value: 100, was: 60, until: null } as const;
+const ONE_ORDER = 'set rent.day 8 rent.month 100 --was 6 --was-until 2027-04-16T22:00:00.000Z --was 60 --was-until never --try --from page --json';
+for (const [side, make] of [
+  ['simulated', async (): Promise<EngineRoom> => {
+    const room = makeRoom(await written());
+    room.settings = (await listOf()).map((one) => one.id === 'rent.day' ? { ...one, until: DAY_HELD.until } : one);
+    room.tried = { costs_at_most: 20, ends_at: null };
+    return invented(room);
+  }],
+  ['real', async (): Promise<EngineRoom> => engineRoomBy(ENGINE, LIMITS, playing({ [`--quiet ${ONE_ORDER}`]: { text: await answer('Tried, several at once') }, '--quiet settings --json': { text: await answer('All settings, of 0.20.0') } }))],
+] as const) {
+  test(`${side} engine-room: several changes are tried as one, each with what was seen and its end, and the list counts the hidden for each kind`, async () => {
+    const room = await make();
+    const list = await room.settings();
+    assert.ok(list !== 'could not ask' && list.kind === 'listed' && list.list.unseenBy !== undefined);
+    const came = await room.tryAll([DAY_HELD, MONTH_HELD]);
+    assert.ok(came !== 'could not ask' && came.kind === 'tried', JSON.stringify(came));
+    assert.equal(came.tried.costs_at_most, 20);
+  });
+}
+test('simulated engine-room: the end that was seen is not typed to a change that brings none, nor beside nothing that was seen', async () => {
+  const heard: string[] = [];
+  const room = engineRoomBy(ENGINE, LIMITS, async (_, given) => { heard.push(given.join(' ')); throw new Error('silent'); });
+  await room.set(DAY_HELD, false);
+  await room.set({ ...DAY_HELD, was: null }, false);
+  await room.set({ ...MONTH_HELD }, false);
+  assert.deepEqual(heard, ['set rent.day 8 --was 6 --was-until 2027-04-16T22:00:00.000Z --from page --json', 'set rent.day 8 --from page --json', 'set rent.month 100 --was 60 --was-until never --from page --json'].map((words) => `--quiet ${words}`));
+});
+test('simulated engine-room: a job that is set aside and a fault of Engine Room in itself are read', async () => {
+  const standing = standingIn(await saying({ text: await saved('A job set aside and a fault in itself') }));
+  assert.deepEqual(standing.waiting.map(({ aside }) => aside === true), [true, false]);
+  assert.deepEqual(standing.inItself, { nothingBegins: '2027-04-14T09:40:00.000Z', listIncomplete: null });
+});

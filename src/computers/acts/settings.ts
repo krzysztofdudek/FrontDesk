@@ -26,6 +26,10 @@ export function settingsOf(engineRoom: EngineRoom) {
   const put = (setting: Setting) => { if (list) list = { ...list, settings: list.settings.map((one) => isSame(one, { id: setting.id, kind: setting.of.kind, name: setting.of.name }) ? setting : one) }; };
   /** Every change of an order is held against the list before any of them goes out. */
   const isTakable = (changes: readonly Change[]) => changes.length > 0 && changes.every((change) => { const one = found(change); return one !== null && fits(one, change.value); });
+  /** A queue that does not say of what kind the hidden ones are is from before 0.20.0, and refuses an end beside what was seen. */
+  const typed = ({ until, ...change }: Change): Change => list?.unseenBy && until !== undefined ? { ...change, until } : change;
+  /** Where one of several brings an end, each needs one: that of the list for those that spend nothing. */
+  const alike = (changes: readonly Change[]) => changes.map((change) => typed(changes.some(({ until }) => until !== undefined) && change.until === undefined ? { ...change, until: found(change)!.until } : change));
 
   async function sends(changes: readonly Change[]): Promise<SettingsSeen> {
     /** Engine Room holds a change against the value that was seen and not against its end, and against nothing where nothing was set. Both are looked at here. */
@@ -39,7 +43,7 @@ export function settingsOf(engineRoom: EngineRoom) {
     let isOver = false;
     for (const change of changes) {
       if (isOver) { report.push(notSent(change)); continue; }
-      const came: Came | 'could not ask' = await engineRoom.set(change, false);
+      const came: Came | 'could not ask' = await engineRoom.set(typed(change), false);
       if (came !== 'could not ask' && came.kind === 'set') { put(came.setting); report.push(settledOf(change, 'set')); continue; }
       isOver = true;
       if (came !== 'could not ask' && came.kind === 'refused' && came.setting) put(came.setting);
@@ -52,8 +56,13 @@ export function settingsOf(engineRoom: EngineRoom) {
   async function tries(changes: readonly Change[]): Promise<SettingsSeen> {
     const tried: NonNullable<SettingsSeen['tried']> = [];
     if (list === null) await reads();
+    if (isTakable(changes) && changes.length > 1) {
+      /** Several count as one change, which only a newer queue takes, and only for one name. */
+      const came = list?.unseenBy && changes.every(({ name }) => name === changes[0]!.name) ? await engineRoom.tryAll(alike(changes)) : 'could not ask';
+      return { comes: 'here', code: null, list, tried, together: came !== 'could not ask' && came.kind === 'tried' ? came.tried : null };
+    }
     if (isTakable(changes)) for (const change of changes) {
-      const came = await engineRoom.set(change, true);
+      const came = await engineRoom.set(typed(change), true);
       tried.push(came !== 'could not ask' && came.kind === 'tried' ? { ...named(change), ...came.tried } : null);
     }
     return { comes: 'here', code: null, list, tried };

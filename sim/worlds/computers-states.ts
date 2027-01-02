@@ -80,6 +80,16 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
     written.waiting = [job('Garden planner', 'pictures for the phone', 'nobody-takes-work', 0, { since: clock('9:32'), reasons: [['Cellar', 'memory'], ['Studio', 'out'], ['Attic', 'out'], ['Porch', 'silent']].map(([on, why]) => ({ on, why, program: null })) }), { ...written.waiting[0], ahead: 1 }];
     written.waiting_hidden = 0;
   }),
+  'computers-set-aside': room((written) => {
+    written.waiting[1] = job('Till reports', 'all tests', null as unknown as string, 1, { since: clock('9:58'), set_aside: true });
+    written.standing = written.waiting.map((one) => ({ project: one['project'], count: 1, why: one['why'] && 'no-free-mac', since: one['since'], ends_by: 'by-itself', on: null, needs_cores: null, free_cores: null, ceiling: null }));
+    Object.assign(written, { standing_hidden: 1, first: null });
+  }),
+  'computers-no-job-begins': room((written) => {
+    written.in_itself = { nothing_begins: clock('10:40'), list_incomplete: null };
+    written.state = { is: 'broken', why: null, since: clock('10:40'), likely_done_at: null, ends_by: 'person', waiting_since: clock('9:41') };
+  }),
+  'computers-list-incomplete': room((written) => { written.in_itself = { nothing_begins: null, list_incomplete: clock('10:40') }; }),
   'computers-memory': room((written) => { written.waiting[2]!.why = 'no-free-memory'; }),
   'computers-rent-limits': listed(),
   'computers-rent-form': setting(),
@@ -93,7 +103,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-half': setting((page) => { machinesOf(page).room.refusesSet['rent.day'] = 'not-kept'; page.press('One fewer'); page.write(fieldOf('rent.day'), '6'); page.press('Save'); }),
   'computers-rent-changed': setting((page) => { machinesOf(page).room.settings![3]!.value = 80; ask(fieldOf('rent.month'), '50')(page); page.press('Yes, up to $50 a month'); }),
   'computers-rent-ends': setting(ask(fieldOf('rent.month'), '50')),
-  'computers-rent-ask-two': setting((page) => { page.write(fieldOf('rent.day'), '12'); page.press('One more'); ask(fieldOf('rent.month'), '100')(page); }),
+  'computers-rent-ask-two': setting((page) => { machinesOf(page).room.tried = { costs_at_most: 88.4, ends_at: clock('16:30') }; page.write(fieldOf('rent.day'), '12'); page.press('One more'); ask(fieldOf('rent.month'), '100')(page); }),
   'computers-rent-ask-asking': setting((page) => { machinesOf(page).slow = true; ask(fieldOf('rent.day'), '12')(page); }),
   'computers-rent-question-gone': setting((page) => { ask(fieldOf('rent.day'), '12')(page); machinesOf(page).room.settings!.find((one) => one.id === 'rent.day')!.value = 20; page.event({ what: 'woke' }); page.speaks(); }),
   'computers-rent-closed-on-its-way': setting((page) => { machinesOf(page).slow = true; page.press('One fewer'); page.press('Save'); page.press('Close'); }),
@@ -110,7 +120,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-new-code': sayingNo('a-new-reason'),
   'computers-rent-lost': sayingNo('lost'),
   'computers-settings-odd': setting(() => {}, (list) => [...list, ...odd()]),
-  'computers-settings-hidden': setting((page) => { machinesOf(page).room.settingsHidden = 2; page.press('Close'); page.press('Change'); }),
+  'computers-settings-hidden': setting((page) => { machinesOf(page).room.settingsHidden = 2; machinesOf(page).room.settingsHiddenOf = { rented: 2, computer: 0, area: 0 }; page.press('Close'); page.press('Change'); }),
   'computers-settings-on-the-way': setting((page) => { machinesOf(page).slow = true; page.press('Close'); page.press('Change'); }),
   'computers-settings-not-come': (around) => { const page = listed()(around); machinesOf(page).room.noList = true; page.press('Change'); return page; },
   'computers-settings-old-queue': (around) => { const page = listed(() => null)(around); page.press('Change'); return page; },

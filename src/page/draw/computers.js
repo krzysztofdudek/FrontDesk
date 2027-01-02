@@ -1,5 +1,5 @@
 import { common } from '../../words/sentences/common.js';
-import { acts, avoid, away, because, brief, cause, computers, cores, everything, first as firstWords, jobs, limits, mode, noMore, notRented, parts as partWords, refusals, rented, renting, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
+import { acts, avoid, away, because, brief, cause, computers, cores, everything, first as firstWords, itself, jobs, limits, mode, noMore, notRented, parts as partWords, refusals, rented, renting, room, shared, stands, still, today, unusual, whole, why } from '../../words/sentences/computers.js';
 import { own } from '../../shared/both/own.js';
 import { block, button, b, div, el, icon, label, note, p, press, shape, span } from './parts.js';
 import { inLine, plain, say } from './say.js';
@@ -161,14 +161,18 @@ const WHOLE = {
 function pausedMore({ until, ended, running, isToldByEnd }, now) {
   return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : isToldByEnd ? null : [whole.untilYou]];
 }
+const forAgentOf = (what, time) => copies(plain(itself.forAgent, { what, time }));
 function wholePanel(one, at, now) {
-  const { is, old, waits, doneAbout, paused, act, order } = one;
-  const [sign, title, more_] = is === null ? [null, null, []] : old ? ['way', say(whole.then[is], { time: atOf(at, now) }), []] : WHOLE[is](one, now);
+  const { is, old, waits, doneAbout, paused, act, order, nothingBegins } = one;
+  /** It says by itself what is broken and who has to hear of it, so nothing else stands beside it about that. */
+  const stuck = old ? null : nothingBegins;
+  const [sign, title, more_] = is === null ? [null, null, []] : old ? ['way', say(whole.then[is], { time: atOf(at, now) }), []] : stuck ? ['bad', say(itself.nothingBegins, { time: atOf(stuck, now) }), []] : WHOLE[is](one, now);
   const lines = is === null || old ? [] : [...more_, paused && is !== 'paused' ? pausedLine(paused, now) : null, ...paused ? pausedMore(paused, now) : [], waitsOf(waits, now), doneAbout === null ? null : say(whole.done, { time: atOf(doneAbout, now) })];
   const says = act?.do === 'pause-all' ? spaced([[whole.does], act.stops > 0 ? say(whole.stops, { n: act.stops }) : null]) : null;
   const isResume = act?.do === 'resume-all';
   return div('panel cg overall', [
     title ? div('says', [shape(sign), div('gr', [b(title), lines.some(Boolean) ? p('small', spaced(lines)) : null])]) : null,
+    stuck ? div('does', [forAgentOf(itself.whatBegins, stuck)]) : null,
     act ? div('does', [button(act.do, act.since, [isResume ? whole.resumeAll : whole.pauseAll], isResume ? 'go' : 'sm', { off: act.off }), says ? p('small', says) : null]) : null,
     order ? orderNote(order) : null,
   ], { key: 'whole' });
@@ -196,7 +200,8 @@ function notRentedOf({ neverRented: never = null, notRented: code }) {
 }
 function waitingRow(one, key, now) {
   const { since, ahead, causes, room: missing, startsAbout } = one;
-  const small = spaced([since === null ? null : say(jobs.since, { time: atOf(since, now) }), ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
+  const began = since === null ? null : say(jobs.since, { time: atOf(since, now) });
+  const small = spaced(one.aside ? [began, [jobs.aside]] : [began, ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
   return div('row', [div('gr', [
     b(titleOf(one)), small.length ? el('small', '', small) : null,
     causes ? el('small', '', spaced([...causes.first.map((one) => causeOf(one, now)), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
@@ -225,6 +230,7 @@ const STILL = {
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
 function stillWhy(one, only, now) {
+  if (one.why === ASIDE) return [jobs.aside];
   /** What ends a pause stands above, and so does that everything is paused. */
   if (one.why === 'paused') return null;
   if (one.keptOff) return keptOffLine(one.keptOff, now);
@@ -241,6 +247,8 @@ function stillWhy(one, only, now) {
   return on === null ? say(still.several, { cause: known }) : say(cause.one, { computer: on, cause: known });
 }
 const CHANGES = { person: still.person };
+/** No code of Engine Room, which does not say it of a group: the page sets those jobs apart itself. */
+const ASIDE = 'set-aside';
 /** A sentence that says by itself what a person would be told to change, and one that stands above already. */
 const SAID_ALL = ['paused', 'money-used-up'];
 function firstOf({ row, off, choices, project, instead }) {
@@ -340,7 +348,7 @@ const INSTEAD = {
   ended: () => note('', 'way', [computers.ended], [button('computers-seen', null, [computers.allRight], 'sm')]),
   refused: ({ code }) => note('am', 'dunno', say(computers.refuses, { code })), newer: () => note('am', 'dunno', [computers.newer], [copies(computers.newerForAgent)]),
 };
-export function computersRoom({ instead, at, maySteer, silent, old, whole: all, unusual: odd, cards, quiet, unseen, only, areas, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, keptAway, avoidsHidden }, now) {
+export function computersRoom({ instead, at, maySteer, silent, old, whole: all, incomplete, unusual: odd, cards, quiet, unseen, only, areas, lost, waiting, unseenWaiting, still: standing, rent, today: day, first, keptAway, avoidsHidden }, now) {
   if (instead) return INSTEAD[instead.is](instead);
   const parts = [
     standing ? stillBlock({ first, still: standing, waiting, unseenWaiting, silent: silent || old, only, maySteer }, now) : null,
@@ -351,6 +359,7 @@ export function computersRoom({ instead, at, maySteer, silent, old, whole: all, 
   return [
     silent ? note('am', 'dunno', say(computers.silent, { time: atOf(at, now) })) : old ? note('', 'way', say(computers.askingAnew, { time: atOf(at, now) })) : null,
     all ? wholePanel(all, at, now) : null,
+    incomplete ? note('am', 'wait', [itself.incomplete], [forAgentOf(itself.whatIncomplete, incomplete)]) : null,
     rent?.isMonth ? note('am', 'wait', rent.isMonth.renews === null ? [rented.month] : say(rented.monthUntil, { day: dateOf(rent.isMonth.renews, now) })) : null, odd.map((one) => unusualNote(one, now)),
     lost.map((one) => orderNote(one, one.group === null ? null : say(acts.about, { group: one.group }))),
     all ? div('beside', parts, { key: 'beside' }) : parts,

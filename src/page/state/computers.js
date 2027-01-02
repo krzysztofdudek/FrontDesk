@@ -17,6 +17,7 @@ const LATER = {
   still: may(listOf(has({ project: TEXT, count: isCount, why: TEXT, since: AT, ends: TEXT, on: TEXT, needs: NUMBER, free: NUMBER, ceiling: NUMBER }))),
   today: may(has({ since: AT, jobs: isCount, byProject: listOf(has({ project: TEXT, jobs: isCount })), unseen: isCount, usual: NUMBER })),
   pause: may(has({ on: IS, by: TEXT, since: AT, until: AT, running: NUMBER, stops: isCount })),
+  inItself: may(has({ nothingBegins: AT, listIncomplete: AT })),
   first: SAW, avoids: may(listOf(has({ ...WORD, on: isText, why: TEXT }))), avoidsHidden: may(isCount),
 };
 const USAGE = may(has({ cores: NUMBER, used: NUMBER, byJobs: NUMBER, ceiling: NUMBER }));
@@ -25,7 +26,7 @@ const STANDING = has({
   ...LATER,
   at: isMoment, unseenWaiting: isCount,
   groups: listOf(has({ name: TEXT, held: may(listOf(has({ by: TEXT, why: TEXT, until: AT, on: may(listOf(isText)) }))), limits: listOf(isText), ownJobs: IS, machines: listOf(has({ name: TEXT, state: TEXT, since: AT, noCores: may(has({ until: AT })) })), runs: RUNS, unseen: has({ jobs: isCount, machines: isCount }), usage: USAGE, mode: MODE })),
-  waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, neverRented: may(isText), startsAbout: AT, reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER, until: AT, because: TEXT })), shares: may(has({ of: isCount, done: isCount, red: isCount, waits: isCount, running: listOf(may(isText)) })) })),
+  waiting: listOf(has({ project: TEXT, title: TEXT, since: AT, system: TEXT, why: TEXT, on: TEXT, ahead: NUMBER, notRented: TEXT, neverRented: may(isText), startsAbout: AT, aside: may(IS), reasons: listOf(has({ on: TEXT, why: TEXT, program: TEXT, needs: NUMBER, free: NUMBER, until: AT, because: TEXT })), shares: may(has({ of: isCount, done: isCount, red: isCount, waits: isCount, running: listOf(may(isText)) })) })),
   rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, renewsAt: AT, wanted: may(Number.isFinite), mends: may(listOf(has({ id: isText, why: may(isText), atLeast: may(Number.isFinite) }))), whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), there: NUMBER, priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
 });

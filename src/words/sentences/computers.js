@@ -130,6 +130,7 @@ export const today = {
 };
 export const jobs = {
   named: '{project}: {title}', on: '{computer}, ', ofAbout: '{minutes} of about {of} min', minutes: '{minutes} min', longer: '{minutes} min, longer than usual', oldest: '{n} jobs, the oldest {minutes} min', count: '{n} jobs', starts: 'starting', certain: 'It can run only on {computer}.', justOne: 'It can run only on one computer.',
+  aside: 'Engine Room cannot work this one out, for it has a fault. All others go on.',
   waits: 'Waits for a computer', nothingWaits: 'Nothing waits.', nothingWaited: 'Nothing waited then.', since: 'Since {time}.', memory: 'It waits for free memory.', memoryOn: 'It waits for free memory on {computer}.', ahead: '{n} ahead of it.', startsAbout: 'Probably starts about {time}.',
 };
 export const why = {
@@ -188,6 +189,12 @@ export const noMore = {
   'service-pauses': 'None comes for now: the last starts failed, and the next try comes by itself.',
   'starts-of-the-day': 'No more are rented today: the number of starts for one day is used up.', 'money-set-aside': 'No more are rented now: the rest of the money is set aside for work that is already running.',
   'money-of-the-day': 'No more are rented today: the money for one day is used up.',
+};
+/** Engine Room has a fault in itself. */
+export const itself = {
+  nothingBegins: 'No job begins since {time}: Engine Room has a fault in itself.', incomplete: 'Engine Room has a fault in itself, and something may be missing here.',
+  forAgent: 'Engine Room has a fault in itself: {what} since {time}. On the computer that keeps the queue, “lease check” says where it is.',
+  whatBegins: 'no job begins', whatIncomplete: 'something is missing in “lease status”',
 };
 export const unusual = {
   silent: '{computer} has been silent since {time}.', silentNow: '{computer} is silent.', passes: 'That usually passes by itself.', person: 'It needs a person.',
