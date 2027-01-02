@@ -305,7 +305,7 @@ function haltOf({ halt, change }) {
 function holdsOf({ wanted, change }) {
   const line = wanted === null ? null : el('small', '', say(renting.most, { n: wanted }));
   const act = change && !change.isMending ? changeButton(change) : null;
-  return line || act ? div('holds', [line, act]) : null;
+  return line || act ? div('sums', [line, act]) : null;
 }
 const leavesOf = (leaves) => !leaves ? [] : [leaves.busy ? say(renting.busy, { n: leaves.busy }) : null, leaves.idle ? say(renting.idle, { n: leaves.idle }) : null].filter(Boolean);
 function belowOf(name, cents, money, renews, now) {

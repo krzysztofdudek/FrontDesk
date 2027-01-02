@@ -224,7 +224,7 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .jobs { margin-top: 10px; border-top: 1px solid var(--border); li { padding: 8px 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; + li { border-top: 1px solid var(--border); } } small { display: block; color: var(--gray); font-size: 13px; } .am { color: var(--amber); } &.bare { margin: 0; padding: 4px 14px; } }
 /* The switch is drawn a little inside what can be touched, and ends where the buttons of the cards end. */
 .row.high { align-items: flex-start; .switch { margin-right: -2px; } }
-.halt, .holds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block: 4px; small { margin-top: 0; } }
+.halt, .sums { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block: 4px; small { margin-top: 0; } }
 .halt > small { color: var(--bone); }
 .form > * + * { margin-top: 12px; }
 .setting .name { display: block; margin-bottom: 4px; font-size: 13px; color: var(--gray); }
