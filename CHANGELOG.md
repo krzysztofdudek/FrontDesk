@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.27 (2027-01-02)
+
+### Before you upgrade
+- The way back from 0.1.27 leads only to 0.1.26. There the page "Computers" cannot change how many rented computers there may be or what they may cost, and does not say under the switch why none comes.
+
+### For the agent that updates
+- **Why:** the limits of renting can now be set on the phone, and the page says at the switch why no computer comes.
+- **Do:** update the command and the service together, in any order of the computers. To go back, install 0.1.26 and no older version.
+- **Only when:** always. Changing the number of computers needs an Engine Room that says `wanted`. Changing the money needs an Engine Room that already holds a working key of the renting service, as it does once somebody has typed `lease rent limit` at a terminal.
+- **Restarts:** the service on each computer.
+- **Check:** `front-desk status` ends with 0.
+
+### Added
+- "Change" on the card of rented computers sets how many there may be, and the money for a day and for a month. A higher limit of money asks once more and says what renting may then cost.
+- The card says how many rented computers there may be.
+- With renting on and no way for a computer to come, the reason stands under the switch, with "Change" where a setting mends it.
+
+### Changed
+- When Engine Room names no day on which the money starts anew, the card says "$41.20 of $60 a month used."
+
+### Fixed
+- A project that waited for several reasons had "I am waiting for this" on each of its groups. Now only the first has it.
+
 ## 0.1.26 (2027-01-01)
 
 ### Before you upgrade
