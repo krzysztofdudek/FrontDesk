@@ -174,9 +174,10 @@ const MENDED_IN = { 'money-of-the-month': FIELDS.month, 'money-of-the-day': FIEL
 const OF_NONE = ['over-the-limit', 'unknown-money', 'service-pauses'];
 /** Every reason that this page has words for. Another one counts as none, and is no reason to promise a computer. */
 const NAMED = [...OF_NONE, 'starts-of-the-day', 'money-set-aside', 'money-of-the-day', 'money-of-the-month'];
+const mayGo = ({ neverRented, notRented }) => neverRented === null && notRented === null;
 /**
- * Why nothing comes while renting is on. Without a reason a job that waits does so for one that none is named for, and with no job one comes
- * with work. While everything is paused nothing is expected to come.
+ * Why nothing comes while renting is on. Without a reason a job that could go there waits for one that none is named for, and with no job at
+ * all one comes with work. While everything is paused nothing is expected to come.
  */
 function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped, { waiting, unseenWaiting, pause = null, whole = null }) {
   if (on !== true || isStopped) return null;
@@ -185,10 +186,13 @@ function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, w
   const isNone = (there ?? works) === 0;
   /** As many as may be here is nothing wrong, and the number says it. Only where that number is not said and none is here does it mean none. */
   if (whyNotMore === 'most-at-once') return isNone && wanted === null ? { is: 'noneWanted', mend: null } : null;
+  const isAllPaused = pause?.on === true || whole?.is === 'paused' || Boolean(whole?.paused);
+  /** That the next try comes by itself is a word of a computer that comes. */
+  if (isAllPaused && whyNotMore === 'service-pauses') return null;
   if (NAMED.includes(whyNotMore)) return !isNone && OF_NONE.includes(whyNotMore) ? null : { is: 'code', code: whyNotMore, mend: own(MENDED_IN, whyNotMore) ?? null };
-  if (!isNone || pause?.on === true || whole?.is === 'paused') return null;
-  if (waiting.length + unseenWaiting > 0) return { is: 'unnamed', mend: null };
-  return whyNotMore === null ? { is: 'next', mend: null } : null;
+  if (!isNone || isAllPaused) return null;
+  if (waiting.some(mayGo)) return { is: 'unnamed', mend: null };
+  return whyNotMore === null && waiting.length + unseenWaiting === 0 ? { is: 'next', mend: null } : null;
 }
 /** What a smaller number does to those that are there: those with no job and those not up yet go at once. */
 function leaving({ there = null, works }, size) {

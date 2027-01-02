@@ -134,6 +134,66 @@ test('a second tap on "Save" agrees to nothing, for the yes comes up where it st
   page.press('Yes, up to $100 a month');
   assert.equal(sent(page).length, 1);
 });
+test('the half second of the yes begins when the question is drawn, and a clock that went back does not hold it', () => {
+  const asked = () => {
+    const page = opened();
+    page.press('Change');
+    page.write('limit-month', '100');
+    page.press('Save');
+    return page;
+  };
+  /** The keyboard of a phone takes that long to go, and the question is drawn after it. */
+  const page = asked();
+  page.after(450);
+  page.event({ what: 'drawn', waited: 450 });
+  page.after(60);
+  page.pressNow('Yes, up to $100 a month');
+  assert.deepEqual(sent(page), []);
+  page.after(540);
+  page.pressNow('Yes, up to $100 a month');
+  assert.equal(sent(page).length, 1);
+  const back = asked();
+  back.after(-3_600_000);
+  back.after(600);
+  back.pressNow('Yes, up to $100 a month');
+  assert.equal(sent(back).length, 1);
+});
+test('"Try again" holds what it writes over against what the page shows now', () => {
+  const page = opened({ computers: 2 });
+  page.press('Change');
+  page.press('One more');
+  page.write('limit-month', '100');
+  page.press('Save');
+  page.machines!.becomes = { became: 'lapsed' };
+  page.press('Yes, up to $100 a month');
+  page.machines!.becomes = null;
+  Object.assign(page.machines!.written.rented as object, { limit_month: 100 });
+  page.watches();
+  Object.assign(page.machines!.written.rented as object, { limit_month: 60 });
+  page.press('Try again');
+  assert.deepEqual((sent(page)[1] as { saw?: unknown }).saw, { size: 2, day: 800, month: 10000 });
+  assert.equal((page.machines!.written.rented as Record<string, unknown>)['limit_month'], 60);
+});
+test('only a job that could go to a rented computer is said to have none for no reason', () => {
+  const shown = (waits: Record<string, unknown>, hidden = 0) => room((written) => {
+    Object.assign(written.rented as object, { computers: 0, works: 0, runs: [], ends_at: null });
+    const [one] = written.waiting as unknown as Record<string, unknown>[];
+    Object.assign(written, { waiting: [{ ...one, never_rented: null, not_rented: null, ...waits }], waiting_hidden: hidden });
+  })({ who: 'hanna', device: 'phone' });
+  says(shown({}), 'None came yet, and Engine Room names no reason.');
+  for (const waits of [{ not_rented: 'needs-a-card' }, { never_rented: 'needs-a-card' }]) saysNot(shown(waits), 'None came', 'One comes when');
+  saysNot(room((written) => { Object.assign(written.rented as object, { computers: 0, works: 0, runs: [], ends_at: null }); Object.assign(written, { waiting: [], waiting_hidden: 1 }); })({ who: 'hanna', device: 'phone' }), 'None came', 'One comes when');
+});
+test('during a pause of everything nothing speaks of a computer that comes, also where the rest is broken and for whoever may only look', () => {
+  for (const why_not_more of [null, 'service-pauses']) {
+    const page = room((written) => {
+      Object.assign(written.rented as object, { computers: 0, works: 0, runs: [], ends_at: null, why_not_more });
+      Object.assign(written, { waiting: [], waiting_hidden: 0, may_steer: false, state: { ...written.state, is: 'broken', paused: { until: null } } });
+      delete written.pause;
+    })({ who: 'hanna', device: 'phone' });
+    saysNot(page, 'One comes when', 'None came', 'None comes for now');
+  }
+});
 test('how long the rest lasts is counted to the cent, and left out where it would not be true', () => {
   const asks = (change: Record<string, unknown>, then: (page: Page) => void = () => {}) => {
     const page = opened(change);
@@ -246,7 +306,7 @@ test('nothing is promised while something waits, also without a name here, or ev
   const none = { computers: 0, works: 0, runs: [], ends_at: null };
   const shown = (change: (written: Written) => void) => room((written) => { Object.assign(written.rented as object, none); Object.assign(written, { waiting: [], waiting_hidden: 0 }); change(written); })({ who: 'hanna', device: 'phone' });
   says(shown(() => {}), 'One comes when a job waits that may run there.');
-  says(shown((written) => { written.waiting_hidden = 1; }), 'None came yet, and Engine Room names no reason.');
+  saysNot(shown((written) => { written.waiting_hidden = 1; }), 'One comes when', 'None came');
   saysNot(shown((written) => { written.pause = { on: true, reaches: { computers: 4, hidden: 0 } }; }), 'One comes when', 'None came');
 });
 test('a reason without words here counts as none, and promises no computer', () => {

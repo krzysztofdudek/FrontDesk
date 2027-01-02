@@ -158,13 +158,15 @@ function save(state, isSure) {
 const yes = (state) => state.setting?.asking && isTooSoon({ at: state.at, shownAt: state.setting.askedAt, pickedAt: -Infinity }) ? state : save(state, true);
 /** A raise that was asked for once is asked about again, beside what holds now, and nothing goes before the yes. */
 function tryAgain(state, send) {
-  const { size, money, saw } = send;
+  const { size, money } = send;
   const open = openSetting(state, '');
   const holds = open.setting?.saw;
+  /** What is written over is what stands on the page now, and not what stood there at the first try. */
+  const saw = holds ?? send.saw;
   const isRaise = money && holds && ['day', 'month'].some((name) => holds[name] === null || money[name] > holds[name]);
-  if (!isRaise) return sendSet(state, send);
+  if (!isRaise) return sendSet(state, { ...send, saw });
   const filled = fill(fill(open, FIELDS.day, writtenOf(money.day, MONEY_BOUNDS.step)), FIELDS.month, writtenOf(money.month, MONEY_BOUNDS.step));
-  return { ...filled, setting: { ...filled.setting, size: size !== undefined && size !== saw.size ? size : holds.size, asking: true, askedAt: state.at } };
+  return { ...filled, setting: { ...filled.setting, size: size ?? holds.size, asking: true, askedAt: state.at } };
 }
 const stepSize = (state, by) => state.setting?.size === null || !state.setting ? state : { ...state, setting: { ...state.setting, size: stepped(state.setting.size, by, NUMBER_BOUNDS) } };
 

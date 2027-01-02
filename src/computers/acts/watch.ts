@@ -1,7 +1,7 @@
 import { isSecondTime, wallOf, weekdayOf } from '../../shared/both/hours.js';
 import { between, DAY, earliest, HOUR, MINUTE, SECOND } from '../../shared/domain/moment.ts';
 import type { Clock } from '../../shared/ports/clock.ts';
-import { endOf, isNeverAgain, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
+import { endOf, isNeverAgain, isOpen, isWorthOneMore, UNTOLD, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
 import { aboutOf, isAboutOne, isSameWord, stepsOf, isWordAct, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type SetAct, type Standing } from '../domain/standing.ts';
 import { steadied, type Looks } from '../domain/steady.ts';
@@ -25,7 +25,6 @@ const isSayable = ({ until, day }: { until: string; day?: string }, now: string,
 const CHANGED = 'changed-meanwhile';
 /** The same once a command of this order has gone out, and it can no longer be said that nothing did. */
 const CHANGED_SINCE = 'changed-since';
-const UNTOLD = { became: 'turned-down', code: 'cannot-tell' } as const;
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' } as const;
 
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */

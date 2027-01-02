@@ -61,6 +61,15 @@ test('money is never sent a second time by itself: a lost answer is looked into,
   for (let n = 0; n < 12; n += 1) await deaf.later();
   assert.equal(deaf.acts().length, 1);
 });
+test('money that went out and then met a minute of silence ends as nobody can tell, and not as nothing more to happen', async () => {
+  const at = await desk();
+  /** Silent from the first act on. */
+  Object.defineProperty(at.room, 'silent', { get: () => at.acts().length > 0, configurable: true });
+  await at.order(BOTH);
+  assert.deepEqual(at.said(), [['nobody-knows', null]]);
+  for (let n = 0; n < 12; n += 1) await at.later();
+  assert.deepEqual([at.acts().length, at.said()], [1, [['turned-down', 'cannot-tell']]]);
+});
 test('a new number alone is sent once more, and what somebody changed after that is not said to have been left unsent', async () => {
   const fewer = { do: 'rent-set', size: 1, saw: SAW };
   const deaf = await desk();

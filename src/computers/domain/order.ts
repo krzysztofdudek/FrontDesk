@@ -9,6 +9,8 @@ export type Order = { act: Act; from: number; sent: number; isOut: boolean; beca
 const isOfMoney = ({ act }: Order) => act.do === 'rent-set' && act.money !== undefined;
 /** Money that may already be set is looked at, and never set a second time without a person. */
 export const isNeverAgain = (order: Order) => order.wasSent === true && isOfMoney(order);
+/** How such an order ends while nobody can tell, for something did go out. */
+export const UNTOLD = { became: 'turned-down', code: 'cannot-tell' } as const;
 
 /** The last thing that Engine Room said. `standing` comes with the hour for which it held, and stays when nobody answers any more. */
 export type Watched = { said: 'nothing' | 'standing' | 'refused' | 'newer'; code: string | null; standing: Standing | null; isSilent: boolean; orders: readonly Order[] };
@@ -22,7 +24,8 @@ export const isOpen = (order: Order, passed: number) => OPEN.includes(order.beca
 export function endOf(order: Order, passed: number): Order | null {
   if (order.isOut) return order;
   if (passed - order.from >= SAID_FOR_MS) return null;
-  return !OPEN.includes(order.became) || isOpen(order, passed) ? order : { ...order, became: 'lapsed' };
+  if (!OPEN.includes(order.became) || isOpen(order, passed)) return order;
+  return isNeverAgain(order) ? { ...order, ...UNTOLD } : { ...order, became: 'lapsed' };
 }
 /** An answer that was lost is worth one more try, once it is read that nothing came of the first. */
 export const isWorthOneMore = (order: Order) => order.became === 'nobody-knows' && order.sent === 1 && !isNeverAgain(order);

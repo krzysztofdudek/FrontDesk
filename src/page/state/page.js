@@ -234,7 +234,8 @@ const EVENTS = {
   /** What came while the glass stood still is seen only now, so each half second in which no touch counts begins now. */
   drawn: (state, { waited }) => {
     const seenAt = (moment) => (moment >= state.at - waited - DRAWS_MS ? state.at : moment);
-    return { ...state, shownAt: seenAt(state.shownAt), pickedAt: seenAt(state.pickedAt), endAt: seenAt(state.endAt) };
+    const setting = state.setting?.asking ? { ...state.setting, askedAt: seenAt(state.setting.askedAt) } : state.setting;
+    return { ...state, setting, shownAt: seenAt(state.shownAt), pickedAt: seenAt(state.pickedAt), endAt: seenAt(state.endAt) };
   },
   part: (state, { file, part, parts, there }) => {
     if (!own(state.fetched, file)) return state;
@@ -254,6 +255,7 @@ function wentBack(state, by) {
   const back = (moment) => moment === null ? null : moment - by;
   return {
     ...state, ahead: state.ahead - by, heard: back(state.heard), shownAt: back(state.shownAt), pickedAt: back(state.pickedAt), endAt: back(state.endAt),
+    setting: state.setting?.asking ? { ...state.setting, askedAt: back(state.setting.askedAt) } : state.setting,
     toast: state.toast && { ...state.toast, until: back(state.toast.until) }, computers: state.computers && { ...state.computers, heard: back(state.computers.heard) },
   };
 }
