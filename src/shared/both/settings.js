@@ -25,7 +25,12 @@ export function fits(setting, value) {
   return Number.isFinite(value) && value >= (setting.min ?? 0) && value <= (setting.max ?? Infinity) && Math.abs(scaled - Math.round(scaled)) < 1e-6;
 }
 
-/** More of it raises the most that can be spent. */
-export const isRaise = ({ spends, value: holds }, value) => spends === true && typeof value === 'number' && (typeof holds !== 'number' || value > holds);
+/** Whether this may let more be spent: above what holds, or above what would hold after the end that saving drops. A switch that goes on and any choice may too. */
+export function isRaise({ spends, kind, value: holds, then = null }, value) {
+  if (spends !== true) return false;
+  if (kind === 'choice') return value !== holds;
+  if (typeof value === 'boolean') return value && holds !== true;
+  return typeof value === 'number' && (typeof holds !== 'number' || value > holds || (typeof then === 'number' && value > then));
+}
 
 export const keyOf = ({ id, of }) => JSON.stringify([of.kind, of.name, id]);

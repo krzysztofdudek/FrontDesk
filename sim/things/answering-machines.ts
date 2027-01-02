@@ -1,5 +1,5 @@
 import { present } from '../../src/computers/domain/present.ts';
-import { notOffered, notSent, settledOf, stoodIn, type Change, type Settled } from '../../src/computers/domain/settings.ts';
+import { alreadySet, notOffered, notSent, settledOf, stoodIn, type Change, type Settled } from '../../src/computers/domain/settings.ts';
 import { aboutOf, PROGRAM_HOLDS, type Act } from '../../src/computers/domain/standing.ts';
 import { readList, readSet } from '../../src/computers/forms/settings.ts';
 import { fits } from '../../src/shared/both/settings.js';
@@ -24,7 +24,7 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     becomes: null as { became: string; code?: string } | null,
     /** The Engine Room behind the settings, with what stands on the cards. */
     room: null as unknown as InventedRoom,
-    /** An order about the settings gets no answer yet: the page hears nothing until it is let go. */
+    /** Nothing about the settings is answered yet: the page hears nothing until it is let go. */
     slow: false,
     /** Everything that the page asked for. */
     asked: [] as Asked[],
@@ -32,7 +32,7 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     take(what: Asked) {
       machines.asked.push(what);
       if (what.do === 'seen') return null;
-      if (machines.slow && (what.do === 'settings' || what.do === 'set')) return 'no answer' as const;
+      if (machines.slow && (what.do === 'settings' || what.do === 'set' || what.do === 'try')) return 'no answer' as const;
       const settled = what.do === 'settings' || what.do === 'set' || what.do === 'try' ? settles(what.do, what.changes ?? []) : null;
       if (what.do && !settled) {
         const group = what.group ?? null;
@@ -60,6 +60,8 @@ export function makeMachines(written: Written, now: () => string, zone: string) 
     const isTakable = changes.every((change) => { const one = found(change); return one !== undefined && fits(one, change.value); });
     if (what === 'try') return { ...read(), tried: isTakable ? changes.map((change) => { const came = setBy(room, change, true); const tried = came && readSet(JSON.stringify(came)); return tried?.kind === 'tried' ? { id: change.id, kind: change.kind, name: change.name, value: change.value, ...tried.tried } : null; }) : [] };
     if (!isTakable) return { ...read(), report: notOffered(changes), read: true };
+    const taken = changes.find((change) => change.was === null && found(change)?.value !== null);
+    if (taken) return { ...read(), report: alreadySet(changes, taken), read: true };
     const report: Settled[] = [];
     for (const change of changes) {
       if (report.some(({ became }) => became !== 'set')) { report.push(notSent(change)); continue; }

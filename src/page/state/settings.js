@@ -47,6 +47,8 @@ export function heldOf(state, one) {
   if (!isChangeable(one)) return { value: one.value, wrong: null };
   if (!isField(one)) return { value: Object.hasOwn(form.picked, key) ? form.picked[key] : one.value, wrong: null };
   const text = draftOf(state, fieldOf(key));
+  /** What nobody typed is not a change, also where the field shows it with fewer digits. */
+  if (text === written(one, sawOf(form, one))) return { value: one.value, wrong: null };
   if (text.trim() === '') return { value: one.value, wrong: one.value === null ? null : 'empty' };
   const { value, wrong = null } = readValue(text, boundsOf(one));
   return { value: wrong === null ? value / 10 ** placesOf(one) : null, wrong };
@@ -62,24 +64,37 @@ export function changesOf(state) {
 const raisesOf = (form, changes) => changes.filter((change) => { const one = found(form, change); return one !== null && isRaise(one, change.value); });
 export const found = (form, { id, kind, name }) => form.list?.settings.find((one) => one.id === id && one.of.kind === kind && one.of.name === name) ?? null;
 
+const ASKED_OF = ['value', 'then', 'used', 'can'];
+/** What of the question a new list changes, so that it no longer stands as it was asked. */
+const movedIn = (form, list) => (form.asking?.changes ?? []).filter((change) => { const [was, is] = [found(form, change), found({ list }, change)]; return was !== null && (is === null || ASKED_OF.some((name) => was[name] !== is[name])); }).map((change) => keyOf({ id: change.id, of: { kind: change.kind, name: change.name } }));
 /** A list takes the place of the one before, and what the person has typed or picked stays. */
 function take(state, form, list) {
-  let next = { ...state, settings: { ...form, list } };
+  const moved = movedIn(form, list);
+  let next = { ...state, settings: { ...form, list, ...moved.length && { asking: null, moved } } };
   const saw = { ...form.saw }, picked = { ...form.picked };
   for (const one of list.settings.filter(isChangeable)) {
     const key = keyOf(one);
     if (isField(one)) {
       const isTouched = Object.hasOwn(saw, key) && draftOf(next, fieldOf(key)) !== written(one, saw[key]);
       if (!isTouched || draftOf(next, fieldOf(key)) === written(one, one.value)) { saw[key] = one.value; next = fill(next, fieldOf(key), written(one, one.value)); }
+      else if (moved.includes(key)) saw[key] = one.value;
     } else if (!Object.hasOwn(picked, key) || picked[key] === one.value) { delete picked[key]; delete saw[key]; }
+    else if (moved.includes(key)) saw[key] = one.value;
   }
-  return { ...next, settings: { ...next.settings, saw, picked } };
+  const more = next.settings.more || moved.some((key) => groupOf(next.settings).more.some((one) => keyOf(one) === key));
+  return { ...next, settings: { ...next.settings, saw, picked, more } };
 }
+/** An order belongs to its group, whose form or card says what became of it. */
+export const isOrderOf = (order, group, names = []) => order.group === group && (group !== 'computer' || order.names.some((name) => names.includes(name)));
+export const orderOf = (state, group, names) => state.settingsOrders.find((order) => isOrderOf(order, group, names)) ?? null;
+const isFormOf = (form, order) => form !== null && isOrderOf(order, form.group, form.names);
 const without = (drafts) => Object.fromEntries(Object.entries(drafts).filter(([field]) => !isSettingField(field)));
-export const closed = (state) => ({ ...state, settings: null, drafts: without(state.drafts) });
+/** What became of an order was seen in the form that closes. One that is on its way stays, and closing stops nothing. */
+export const closed = (state) => ({ ...state, settings: null, drafts: without(state.drafts), settingsOrders: state.settingsOrders.filter((order) => order.report === null || !isFormOf(state.settings, order)) });
+const seenOrder = (state, value) => { const [group, names] = JSON.parse(value); return { ...state, settingsOrders: state.settingsOrders.filter((order) => order.report === null || !isOrderOf(order, group, names)) }; };
 
 const asksList = (state) => want(state, { want: 'computers', what: { do: 'settings' } });
-const opened = (state, group, names = []) => ({ ...closed(state), settings: { group, names, more: false, list: null, comes: 'on-way', code: null, picked: {}, saw: {}, asking: null, tried: false, sending: null, report: null, focus: null } });
+const opened = (state, group, names = []) => ({ ...closed(state), settings: { group, names, more: false, list: null, comes: 'on-way', code: null, picked: {}, saw: {}, asking: null, moved: [], tried: false, focus: null } });
 /** `value`: `rented`, `areas`, or the names of the computers of a card. The field of the first one that would mend something gets the keyboard once it is there. */
 function open(state, value) {
   const names = value === 'rented' || value === 'areas' ? null : JSON.parse(value);
@@ -89,13 +104,15 @@ function open(state, value) {
 const retry = (state) => state.settings ? asksList({ ...state, settings: { ...state.settings, comes: 'on-way' } }) : state;
 
 const at = (state, key) => everyOf(state.settings).find((one) => keyOf(one) === key) ?? null;
-/** Anything new that is typed or picked takes the last answer and the question away. */
-const changed = (form) => ({ ...form, asking: null, report: null });
+/** Anything new that is typed or picked takes the question away, and the last answer of this group. */
+const changed = (form) => ({ ...form, asking: null, moved: [] });
+const answerGone = (state) => ({ ...state, settingsOrders: state.settingsOrders.filter((order) => order.report === null || !isFormOf(state.settings, order)) });
 function pick(state, one, value) {
   const key = keyOf(one), form = state.settings;
   const saw = Object.hasOwn(form.saw, key) ? form.saw : { ...form.saw, [key]: one.value };
-  if (isField(one)) return { ...fill(state, fieldOf(key), written(one, value)), settings: { ...changed(form), saw } };
-  return { ...state, settings: { ...changed(form), saw, picked: { ...form.picked, [key]: value } } };
+  const next = answerGone(state);
+  if (isField(one)) return { ...fill(next, fieldOf(key), written(one, value)), settings: { ...changed(form), saw } };
+  return { ...next, settings: { ...changed(form), saw, picked: { ...form.picked, [key]: value } } };
 }
 const chosen = (state, value) => { const [key, to] = JSON.parse(value); const one = state.settings && at(state, key); return one && fits(one, to) ? pick(state, one, to) : state; };
 function step(state, key, by) {
@@ -104,55 +121,82 @@ function step(state, key, by) {
   const value = heldOf(state, one).value;
   return pick(state, one, stepped(value, by * (one.step ?? 1), { min: one.min ?? 0, max: one.max, step: 1 }));
 }
-export const typed = (state, field) => state.settings && isSettingField(field) ? { ...state, settings: changed(state.settings) } : state;
+export const typed = (state, field) => state.settings && isSettingField(field) ? answerGone({ ...state, settings: changed(state.settings) }) : state;
 
-const sends = (state, changes) => want({ ...state, settings: { ...state.settings, asking: null, report: null, sending: changes } }, { want: 'computers', what: { do: 'set', changes } });
+function sends(state, changes) {
+  const form = state.settings;
+  const order = { group: form.group, names: form.names, changes, about: changes.map((change) => found(form, change)), report: null };
+  const others = state.settingsOrders.filter((one) => !isFormOf(form, one));
+  return want({ ...state, settings: changed(form), settingsOrders: [...others, order] }, { want: 'computers', what: { do: 'set', changes } });
+}
+export const isSending = (state) => state.settings !== null && orderOf(state, state.settings.group, state.settings.names)?.report === null;
 /** `isSure`: the person has said yes to the question that stands there. */
 function save(state, isSure) {
   const form = state.settings;
-  if (!form?.list || form.sending) return state;
+  if (!form?.list || isSending(state)) return state;
   if (isSure) return form.asking ? sends(state, form.asking.changes) : state;
   const { wrong, changes } = changesOf(state);
-  if (wrong.length) return { ...state, settings: { ...changed(form), tried: true, more: form.more || wrong.some(({ one }) => groupOf(form).more.includes(one)) } };
+  if (wrong.length) return { ...answerGone(state), settings: { ...changed(form), tried: true, more: form.more || wrong.some(({ one }) => groupOf(form).more.includes(one)) } };
   if (!changes.length) return closed(state);
   const raises = raisesOf(form, changes);
   if (!raises.length) return sends(state, changes);
-  return want({ ...state, settings: { ...form, report: null, asking: { askedAt: state.at, changes, tried: null } } }, { want: 'computers', what: { do: 'try', changes: raises } });
+  /** What several changes would cost together nobody is asked, for each is tried alone. */
+  const isOne = changes.length === 1;
+  const next = { ...answerGone(state), settings: { ...changed(form), asking: { askedAt: state.at, since: state.at, changes, tried: isOne ? null : [] } } };
+  return isOne ? want(next, { want: 'computers', what: { do: 'try', changes: raises } }) : next;
 }
+/** How long the yes rests while nobody has said what it may cost. */
+const ASKING_MS = 5000;
+export const isAsking = ({ asking }, at) => asking.tried === null && at - asking.since < ASKING_MS;
 /** The yes comes up where "Save" stood, so a second tap that was meant for that one agrees to nothing. */
-const yes = (state) => state.settings?.asking && isTooSoon({ at: state.at, shownAt: state.settings.asking.askedAt, pickedAt: -Infinity }) ? state : save(state, true);
-/** After an answer to what was sent: what is set is no longer typed, and what somebody else changed stands as it holds now. The rest stays, beside what holds. */
+const yes = (state) => state.settings?.asking && (isAsking(state.settings, state.at) || isTooSoon({ at: state.at, shownAt: state.settings.asking.askedAt, pickedAt: -Infinity })) ? state : save(state, true);
+/** The yes has moved on the glass, so no touch that was meant for what stood there counts. */
+export const moved = (state) => state.settings?.asking ? { ...state, settings: { ...state.settings, asking: { ...state.settings.asking, askedAt: state.at } } } : state;
+/** After an answer to what was sent: what is set as it was asked is no longer held, and what somebody else changed is shown beside what was typed. */
 function reported(state, report) {
   let next = state;
-  const saw = { ...state.settings.saw }, picked = { ...state.settings.picked };
+  const saw = { ...state.settings.saw }, picked = { ...state.settings.picked }, moved = [...state.settings.moved];
   for (const one of report) {
     const setting = found(next.settings, one);
     if (!setting) continue;
     const key = keyOf(setting);
-    if (one.became === 'set' || one.code === 'changed-meanwhile') {
-      delete picked[key];
-      saw[key] = setting.value;
-      if (isField(setting)) next = fill(next, fieldOf(key), written(setting, setting.value));
-    } else saw[key] = setting.value;
+    if (one.code === 'changed-meanwhile') moved.push(key);
+    else if (one.became === 'set' && picked[key] === one.value) delete picked[key];
+    if (one.became === 'set' && isField(setting) && draftOf(next, fieldOf(key)) === written(setting, one.value)) next = fill(next, fieldOf(key), written(setting, setting.value));
+    saw[key] = setting.value;
   }
-  return { ...next, settings: { ...next.settings, saw, picked } };
+  return { ...next, settings: { ...next.settings, saw, picked, moved } };
 }
+/** Where nobody knew of a change and no list came, the list that came since says what stands. */
+const stoodBy = (order, list) => ({ ...order, report: { read: true, all: order.report.all.map((one) => { const holds = found({ list }, one); return one.became === 'lost' && holds ? { ...one, stands: holds.value } : one; }) } });
+const withOrder = (state, was, is) => ({ ...state, settingsOrders: state.settingsOrders.map((order) => order === was ? is : order) });
+const isSame = (changes, others) => JSON.stringify(changes) === JSON.stringify(others);
+const taken = (state, said) => {
+  const form = state.settings;
+  const next = { ...state, settings: { ...form, comes: said.comes, code: said.code ?? null } };
+  const listed = said.list ? take(next, next.settings, said.list) : next;
+  return listed.settings.focus && listed.settings.list ? focusOn(listed, listed.settings.focus) : listed;
+};
 /** What the desk says of the settings, as the answer to `of`. */
 export function answered(state, said, of) {
-  const form = state.settings;
-  if (!form) return state;
-  if (!said || !SAID(said)) return { ...state, settings: { ...form, comes: 'failed', code: null, sending: null } };
+  const isReadable = Boolean(said) && SAID(said);
   if (of.do === 'try') {
-    if (!form.asking) return state;
-    /** The numbers move the button that says yes, so the half second begins anew. */
-    return { ...state, settings: { ...form, asking: { ...form.asking, tried: said.tried ?? [], askedAt: said.tried?.some(Boolean) ? state.at : form.asking.askedAt } } };
+    const asking = state.settings?.asking;
+    if (!asking || !isSame(of.changes, raisesOf(state.settings, asking.changes))) return state;
+    /** What comes moves the button that says yes, so the half second begins anew. */
+    return { ...state, settings: { ...state.settings, asking: { ...asking, tried: isReadable ? said.tried ?? [] : [], askedAt: state.at } } };
   }
-  const next = said.list ? take(state, { ...form, comes: said.comes, code: said.code ?? null }, said.list) : { ...state, settings: { ...form, comes: said.comes, code: said.code ?? null } };
-  const focused = next.settings.focus && next.settings.list ? focusOn(next, next.settings.focus) : next;
-  if (of.do === 'set') return reported({ ...focused, settings: { ...focused.settings, sending: null, report: { all: said.report ?? [], read: said.read === true } } }, said.report ?? []);
-  /** Nobody said what became of an order that was cut, so the list that came since says what stands. */
-  if (form.report?.cut) return reported({ ...focused, settings: { ...focused.settings, report: { all: form.report.all.map((one) => { const holds = found(focused.settings, one); return said.comes === 'here' && holds ? { ...one, stands: holds.value } : one; }), read: said.comes === 'here' } } }, form.report.all);
-  return focused;
+  const order = of.do === 'set' ? state.settingsOrders.find((one) => one.report === null && isSame(one.changes, of.changes)) ?? null : null;
+  let next = state;
+  if (state.settings) next = isReadable ? taken(state, said) : { ...state, settings: { ...state.settings, comes: 'failed', code: null } };
+  if (of.do === 'set') {
+    if (!order) return next;
+    const report = isReadable ? { all: said.report ?? [], read: said.read === true } : { all: of.changes.map((one) => ({ ...one, became: 'lost', code: null })), read: false };
+    next = withOrder(next, order, { ...order, report });
+    return isFormOf(next.settings, order) ? reported(next, report.all) : next;
+  }
+  if (!isReadable || said.comes !== 'here' || !said.list) return next;
+  return { ...next, settingsOrders: next.settingsOrders.map((one) => one.report && !one.report.read ? stoodBy(one, said.list) : one) };
 }
 function focusOn(state, id) {
   const one = everyOf(state.settings).find((each) => each.id === id);
@@ -161,14 +205,17 @@ function focusOn(state, id) {
 }
 /** The way to the desk was lost. What was sent is not sent again; the list is asked for, and then the page says what stands there. */
 export function cut(state, of) {
-  const form = state.settings;
-  if (!form) return state;
-  if (of.do === 'set') return asksList({ ...state, settings: { ...form, sending: null, comes: 'on-way', report: { all: of.changes.map((one) => ({ ...one, became: 'lost', code: null })), read: false, cut: true } } });
   if (of.do === 'try') return state;
-  return { ...state, settings: { ...form, comes: 'failed', code: null, report: form.report?.cut ? { ...form.report, cut: false } : form.report } };
+  if (of.do === 'set') {
+    const order = state.settingsOrders.find((one) => one.report === null && isSame(one.changes, of.changes));
+    if (!order) return state;
+    const next = withOrder(state, order, { ...order, report: { all: of.changes.map((one) => ({ ...one, became: 'lost', code: null })), read: false } });
+    return isFormOf(next.settings, order) ? asksList({ ...next, settings: { ...next.settings, comes: 'on-way' } }) : next;
+  }
+  return state.settings ? { ...state, settings: { ...state.settings, comes: 'failed', code: null } } : state;
 }
 /** After an order about the computers, and when the page comes back into sight, an open form asks anew. */
-export const anew = (state) => state.settings && !state.settings.sending ? asksList({ ...state, settings: { ...state.settings, comes: 'on-way' } }) : state;
+export const anew = (state) => state.settings && !isSending(state) ? asksList({ ...state, settings: { ...state.settings, comes: 'on-way' } }) : state;
 export const drawnSince = (state, seenAt) => state.settings?.asking ? { ...state, settings: { ...state.settings, asking: { ...state.settings.asking, askedAt: seenAt(state.settings.asking.askedAt) } } } : state;
 
 /** "Try again" writes over what the page shows at this touch, and nothing that it has not shown. */
@@ -182,6 +229,6 @@ function again(state) {
 export const acts = {
   'settings-open': open, 'settings-again': retry, 'settings-more': (state) => state.settings ? { ...state, settings: { ...state.settings, more: !state.settings.more } } : state,
   'setting-less': (state, key) => step(state, key, -1), 'setting-more': (state, key) => step(state, key, 1), 'setting-pick': chosen,
-  'setting-not-now': closed, 'setting-save': (state) => save(state, false), 'setting-again': again, 'setting-yes': yes,
+  'setting-not-now': closed, 'setting-save': (state) => save(state, false), 'setting-again': again, 'setting-yes': yes, 'setting-seen': seenOrder,
 };
 export const droppedFields = without;

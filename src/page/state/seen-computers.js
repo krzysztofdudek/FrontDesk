@@ -1,6 +1,6 @@
 import { own } from '../../shared/both/own.js';
 import { aboutOf, daysOf, firstTimesOf, rowOfFirst, timesOf } from './computers.js';
-import { formSeen, isOffered } from './seen-settings.js';
+import { formSeen, isOffered, outcomeSeen } from './seen-settings.js';
 import { deskHour, isAlive } from './step.js';
 
 const MINUTE = 60_000;
@@ -95,7 +95,7 @@ function settingsOfCard(state, standing, now, names) {
   if (standing.maySteer !== true || !isOffered(standing.rented) || !names.length) return null;
   const value = JSON.stringify(names);
   const form = formSeen(state, { group: 'computer', names, renews: null });
-  return { value, form, off: rests(state) };
+  return { value, form, outcome: outcomeSeen(state, 'computer', names), off: rests(state) };
 }
 function cardSeen(state, standing, now, { name, held: heldBy, limits, ownJobs, machines, runs, unseen, usage = null, mode = null }) {
   const isAllPaused = standing.pause?.on === true;
@@ -213,7 +213,7 @@ function rentSeen(state, { rented, at, maySteer, unusual, ...queue }, now) {
   return {
     on, stopped: stopped && { since: stopped.since }, works, there, currency, halt: halt && { ...halt, renews }, wanted: halt?.is === 'noneWanted' ? null : wanted,
     spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency, renews: isOn && isMonth ? null : renews, everyMonth: renews === null }, isMonth: isOn && isMonth ? { renews } : null,
-    change: offered && !form ? { isMending: halt !== null && (rented.mends?.length ?? 0) > 0, off: rests(state) } : null, form: form && { ...form, off: rests(state) }, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    change: offered && !form ? { isMending: halt !== null && (rented.mends?.length ?? 0) > 0, off: rests(state) } : null, form: form && { ...form, off: rests(state) }, outcome: offered ? outcomeSeen(state, 'rented') : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }
@@ -327,7 +327,7 @@ export function computersSeen(state) {
   const keptAway = keptSeen(state, standing, now, (on) => machines.every((one) => one.name !== on), { isNamed: true, runs: [] });
   return {
     instead: null, at, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one, n) => groupSeen(state, first, waiting, one, now, still.findIndex(({ full }) => full === one.full) === n)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
-    only, areas: standing.maySteer === true && isOffered(standing.rented) ? { form: formSeen(state, { group: 'areas', renews: null }), off: rests(state) } : null,
+    only, areas: standing.maySteer === true && isOffered(standing.rented) ? { form: formSeen(state, { group: 'areas', renews: null }), outcome: outcomeSeen(state, 'areas'), off: rests(state) } : null,
     cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since, settings }) => ({ names, is, since, settings })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
     lost: orders.filter((one) => !isOnThePage(one, { groups, cards, keptAway, still, first, whole, rent })).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group ?? one.project ?? null, off: true })),

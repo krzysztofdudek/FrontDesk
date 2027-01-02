@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Page } from '../../../sim/page.ts';
-import { fieldOf } from '../../../sim/worlds/computers-states.ts';
+import { answers, fieldOf } from '../../../sim/worlds/computers-states.ts';
 import { reach } from '../../../sim/worlds/hanna-states.ts';
 
 const says = (page: Page, ...lines: string[]) => { for (const line of lines) assert.ok(page.lines().includes(line), `${line}\n--\n${page.lines().join('\n')}`); };
@@ -73,7 +73,7 @@ test('#computers-rent-mends: the reason leads to the settings that it names, in 
   const page = reach('computers-rent-mends');
   const lines = page.lines();
   assert.ok(lines.indexOf('Money for a month') < lines.indexOf('Computers at most') && lines.indexOf('Computers at most') < lines.indexOf('Money for a day'));
-  says(page, 'It takes at least $65.50.', 'It takes at least 3.');
+  says(page, 'For one to come it takes at least $65.50.', 'For one to come it takes at least 3.');
   assert.deepEqual(page.wanted.filter((one) => one.want === 'focus').at(-1), { want: 'focus', field: fieldOf('rent.month') });
   page.press('Save');
   assert.deepEqual(sent(page), []);
@@ -125,6 +125,132 @@ test('a money order that met silence ends with that nobody can tell', () => {
   page.write(fieldOf('rent.day'), '6');
   Object.assign(page.machines!.room, { deaf: true, noList: true });
   page.press('Save');
-  says(page, 'No answer came. Cannot tell whether it was set. What holds now stands above.');
+  says(page, 'Cannot tell whether it was set.');
+  assert.equal(page.lines().filter((line) => line === 'Try again').length, 1);
+  Object.assign(page.machines!.room, { deaf: false, noList: false });
+  page.press('Try again');
+  says(page, 'No answer came. Money for a day stands at $8 now.');
   assert.equal(sent(page).length, 1);
+});
+const type = (page: Page, id: string, text: string) => page.write(fieldOf(id), text);
+const yesOff = (page: Page) => page.buttons().find((one) => one.act === 'setting-yes')!.off === true;
+const holds = (page: Page, id: string) => page.machines!.room.settings!.find((one) => one.id === id)!;
+test('#computers-rent-ends: a sum above what would hold after the end that saving drops asks first, and says that the end goes', () => {
+  const page = reach('computers-rent-form');
+  saysNot(page, 'Saving it ends');
+  type(page, 'rent.month', '50');
+  says(page, 'Saving it ends “until Friday, 18:00”: the new value stays.');
+  page.press('Save');
+  says(page, 'Renting may then cost up to $50 a month.', 'Saving it ends “until Friday, 18:00”: the new value stays.', 'Yes, up to $50 a month');
+  assert.deepEqual(sent(page), []);
+  says(reach('computers-rent-ends'), 'Yes, up to $50 a month');
+});
+test('#computers-rent-ask-two: two raises at once show the limits alone, and neither is tried', () => {
+  const page = reach('computers-rent-ask-two');
+  says(page, 'Renting may then cost up to $12 a day.', 'Renting may then cost up to $100 a month.', 'Yes, up to $12 a day and $100 a month', 'Also saved with it: Computers at most, 3.');
+  saysNot(page, 'at most $', 'the money lasts until 16:30. Yes', 'Asking what it may cost');
+  assert.equal(page.machines!.asked.filter((one) => one.do === 'try').length, 0);
+});
+test('#computers-rent-ask-asking: the yes rests while the sums are asked for, and five seconds at the most', () => {
+  const page = reach('computers-rent-ask-asking');
+  says(page, 'Asking what it may cost…');
+  assert.ok(yesOff(page));
+  page.after(4000);
+  assert.ok(yesOff(page));
+  page.after(1000);
+  saysNot(page, 'Asking what it may cost');
+  page.press('Yes, up to $12 a day');
+  assert.equal(sent(page).length, 1);
+});
+test('a yes that moved on the glass waits half a second anew', () => {
+  const page = reach('computers-rent-ask-day');
+  page.event({ what: 'moved' });
+  page.pressNow('Yes, up to $12.50 a day');
+  assert.deepEqual(sent(page), []);
+  page.after(600);
+  page.pressNow('Yes, up to $12.50 a day');
+  assert.equal(sent(page).length, 1);
+});
+test('#computers-rent-question-gone: a new list that changes what is asked about takes the question away and says what stands', () => {
+  const page = reach('computers-rent-question-gone');
+  says(page, 'It stands at $20 now.', 'Save');
+  assert.ok(!page.buttons().some((one) => one.act === 'setting-yes'));
+  for (const change of [{ used: 5 }, { then: 30 }, { can: false }]) {
+    const other = reach('computers-rent-ask-month');
+    Object.assign(holds(other, 'rent.month'), change);
+    other.event({ what: 'woke' });
+    assert.ok(!other.buttons().some((one) => one.act === 'setting-yes'), JSON.stringify(change));
+  }
+});
+test('#computers-rent-closed-on-its-way: "Close" stops nothing, and the card says that the order goes', () => {
+  const page = reach('computers-rent-closed-on-its-way');
+  says(page, 'Telling Engine Room…', 'Change');
+  saysNot(page, 'Not now');
+  says(reach('computers-rent-under-way'), 'Close');
+});
+test('#computers-rent-result-on-card: what became of an order stands on the card of its group until it is seen, and in no other form', () => {
+  const words = 'Not set: Computers at most.';
+  const page = reach('computers-rent-result-on-card');
+  assert.ok(page.says('Engine Room could not keep it'));
+  opens(page, 'Studio');
+  says(page, 'Share of cores while you work there');
+  assert.equal(page.lines().filter((line) => line.includes('Engine Room could not keep it')).length, 1, words);
+  page.press('All right');
+  saysNot(page, 'could not keep it');
+  const form = reach('computers-rent-result-on-card');
+  form.press('Change');
+  assert.ok(form.says('could not keep it'));
+  form.press('Close');
+  saysNot(form, 'could not keep it');
+});
+test('a result that comes while the form of another group is open stays with its own', () => {
+  const page = reach('computers-rent-form');
+  page.machines!.slow = true;
+  page.press('One fewer');
+  page.press('Save');
+  opens(page, 'Studio');
+  answers(page);
+  assert.equal(page.lines().filter((line) => line === 'Set.').length, 1);
+  const lines = page.lines();
+  assert.ok(lines.indexOf('Set.') > lines.indexOf('Rented computers'));
+});
+test('what is lost is not named under "Not set"', () => {
+  const page = reach('computers-rent-form');
+  page.machines!.room.refusesSet['rent.day'] = 'lost';
+  page.press('One fewer');
+  type(page, 'rent.day', '6');
+  type(page, 'rent.month', '30');
+  page.press('Save');
+  says(page, 'Set: Computers at most. Not set: Money for a month. No answer came. Money for a day stands at $6 now.');
+});
+test('what is typed while an order is on its way stays, and after "changed since" the new value stands beside it', () => {
+  const page = reach('computers-rent-form');
+  page.machines!.slow = true;
+  type(page, 'rent.day', '6');
+  page.press('Save');
+  type(page, 'rent.day', '4');
+  holds(page, 'rent.day').value = 9;
+  answers(page);
+  says(page, 'It stands at $9 now.', 'Somebody changed it since you looked. What holds now stands here.');
+});
+test('a switch and a choice that spend ask too', () => {
+  const page = reach('computers-rent-more');
+  holds(page, 'rent.stays').spends = true;
+  page.event({ what: 'woke' });
+  page.after(800);
+  page.pressNow(page.buttons().find((one) => one.act === 'setting-pick' && one.value?.includes('rent.stays'))!);
+  page.press('Save');
+  says(page, 'Keep an empty rented computer: On.', 'Yes, save it');
+});
+test('a value with parts of a cent that nobody typed is not sent', () => {
+  const page = reach('computers-rent-limits');
+  holds(page, 'rent.day').value = 8.005;
+  page.press('Change');
+  page.press('One fewer');
+  page.press('Save');
+  assert.deepEqual(sent(page)[0]!.map((one) => one['id']), ['rent.most']);
+});
+test('"Try again" stands only where a second try can help', () => {
+  for (const name of ['not-steering', 'card-says-no', 'no-effect', 'unknown-setting', 'too-old', 'refused']) saysNot(reach(`computers-rent-${name}`), 'Try again');
+  for (const name of ['not-kept', 'new-code', 'may-hold']) says(reach(`computers-rent-${name}`), 'Try again');
 });

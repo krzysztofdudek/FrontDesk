@@ -5,7 +5,7 @@ import { block, button, b, div, el, icon, label, note, p, press, shape, span } f
 import { inLine, plain, say } from './say.js';
 import { question } from '../../words/sentences/question.js';
 import { form as settingWords } from '../../words/sentences/settings.js';
-import { formOf, moneyIn, opens } from './settings.js';
+import { formOf, moneyIn, opens, outcomeOf } from './settings.js';
 import { atOf, byDayOf, dateOf, isMidnight, weekdayName } from './when.js';
 
 /** The name of a card is its place. What may not be seen has no name, and stands there several times. */
@@ -135,12 +135,13 @@ function card(one, n, now) {
 const QUIET = { silent: [away.silent, away.silentNow], asleep: [away.asleep, away.asleepNow] };
 const quietLine = ({ names, is, since, settings }, now) => {
   const line = p('small', say(QUIET[is][since === null ? 1 : 0], { n: names.length, computers: inLine(names.map(nameOf)), time: since === null ? '' : atOf(since, now) }));
-  return settings ? div('quiet-computer', [line, settingsUnder(settings, now)]) : line;
+  /** The button stands at the end of the line, and what is longer than a button stands under it. */
+  return settings ? div(settings.form || settings.outcome ? 'quiet-computer' : 'quiet-computer short', [line, settingsUnder(settings, now)]) : line;
 };
 /** The small button of a computer, and the form of its settings once it was touched. */
-const settingsUnder = (one, now) => !one ? null : one.form ? formOf(one.form, now, one.off) : opens(one.value, settingWords.open, one.off, 'sm quiet');
+const settingsUnder = (one, now) => !one ? null : one.form ? formOf(one.form, now, one.off) : [outcomeOf(one.outcome), opens(one.value, settingWords.open, one.off, 'sm quiet')];
 const areasBlock = (areas, now) => !areas ? null : areas.form ? block(settingWords.areas, [div('cg', [formOf(areas.form, now, areas.off)])], 'areas', { key: 'areas' })
-  : div('areas', [opens('areas', settingWords.areas, areas.off, 'sm quiet')], { key: 'areas' });
+  : div('areas', [outcomeOf(areas.outcome), opens('areas', settingWords.areas, areas.off, 'sm quiet')], { key: 'areas' });
 
 const wayOfPause = (by) => [own(whole.pausedBySince, by) ?? whole.pausedSince, own(whole.pausedBy, by) ?? whole.paused];
 const pausedLine = ({ by, since }, now) => { const [then, bare] = wayOfPause(by); return since === null ? [bare] : say(then, { time: atOf(since, now) }); };
@@ -315,7 +316,7 @@ function rentBlock(one, now) {
       div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), haltOf(one), change?.isMending ? changeLine(change) : null, work ? el('small', '', work) : null, mostOf(one), spent ? spentOf(spent, now) : null, price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null, change && !change.isMending ? changeLine(change) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
-    form ? div('cg', [formOf(form, now, form.off)]) : null, order ? div('cg', [orderNote(order)]) : null, list,
+    form ? div('cg', [formOf(form, now, form.off)]) : null, one.outcome ? div('cg', [outcomeOf(one.outcome)]) : null, order ? div('cg', [orderNote(order)]) : null, list,
   ], '', { key: 'rent' });
 }
 

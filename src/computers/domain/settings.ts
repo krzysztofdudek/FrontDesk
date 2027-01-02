@@ -29,8 +29,13 @@ export function settledOf(change: Change, how: 'set' | { refused: string | null 
   return { ...named(change), became: how.refused === null || isUnsure(how.refused) ? 'lost' : 'refused', code: how.refused };
 }
 export const notSent = (change: Change): Settled => ({ ...named(change), became: 'not-sent', code: null });
-/** Nothing of the order went out, for it no longer fits what is offered. */
-export const notOffered = (changes: readonly Change[]): Settled[] => changes.map((change, n) => n === 0 ? settledOf(change, { refused: 'not-offered' }) : notSent(change));
+/** Nothing of the order went out, and the first says why. */
+const noneSent = (changes: readonly Change[], code: string, whose: Change = changes[0]!): Settled[] => changes.map((change) => change === whose ? settledOf(change, { refused: code }) : notSent(change));
+/** It no longer fits what is offered. */
+export const notOffered = (changes: readonly Change[]) => noneSent(changes, 'not-offered');
+export const notRead = (changes: readonly Change[]) => noneSent(changes, 'not-read');
+/** Something stands where the person saw nothing. */
+export const alreadySet = (changes: readonly Change[], whose: Change) => noneSent(changes, 'changed-meanwhile', whose);
 /** Of those that nobody knows of, what the list says now. */
 export const stoodIn = (report: readonly Settled[], { settings }: Settings): Settled[] => report.map((one) => { const holds = one.became === 'lost' ? settings.find((each) => isSame(each, one)) : undefined; return holds ? { ...one, stands: holds.value } : one; });
 

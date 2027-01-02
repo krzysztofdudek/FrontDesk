@@ -26,4 +26,4 @@ export function choiceOf({ key, label, choices, off, lines = [] }) {
 }
 /** One that is only read. */
 export const readOf = ({ key, label, value, lines = [] }) => div('setting read', [name(label), el('b', '', [value]), small(lines)], { key: `setting ${key}` });
-export const askOf = ({ lines, yes, no, off }) => div('setting asks', [small(lines), div('acts', [button(yes.act, null, yes.says, 'go', { off }), button(no.act, null, no.says, 'quiet')])], { key: 'setting asks' });
+export const askOf = ({ lines, yes, no, off, rests = false }) => div('setting asks', [small(lines), div('acts', [button(yes.act, null, yes.says, 'go', { off: off || rests }), button(no.act, null, no.says, 'quiet')])], { key: 'setting asks' });

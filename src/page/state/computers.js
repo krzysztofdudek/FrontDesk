@@ -124,7 +124,7 @@ export const acts = {
   'computers-seen': (state) => want(gone(state), { want: 'computers', what: { do: 'seen' } }),
 };
 /** Nothing here knows how the computers stand, so nothing of the page speaks of them. */
-export const gone = (state) => ({ ...settings.closed(state), computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
+export const gone = (state) => ({ ...settings.closed(state), settingsOrders: [], computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, place: state.place === 'computers' ? 'more' : state.place, given: state.given && { ...state.given, computers: false } });
 const OF_SETTINGS = ['settings', 'set', 'try'];
 const ended = (state, { do: what, group = null, computer, project }) => what === undefined || OF_SETTINGS.includes(what) ? state : { ...state, steering: put(state.steering, aboutOf(what, group, { computer, project })) };
 export const events = {

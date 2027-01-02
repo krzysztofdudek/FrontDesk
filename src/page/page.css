@@ -241,7 +241,13 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .form .group > * + * { margin-top: 12px; }
 .chip.on { border-color: var(--gold); color: var(--bone); }
 .form .reset { text-align: left; }
-:is(.form, .machine, .quiet-computer, .areas) > .quiet, .form .group > .quiet { margin-left: -11px; align-self: flex-start; }
+/* A quiet button is high enough for a finger, and its words stand as near to their neighbours as any row does. */
+:is(.form, .machine, .quiet-computer) > .quiet, .form .group > .quiet { margin-block: -10px; align-self: flex-start; }
+:is(.form, .form .group) > .quiet { margin-left: -11px; }
+.machine > .quiet, .areas > .quiet { margin-left: -13px; }
+.machine > * + .quiet { margin-top: -2px; }
+.form > .acts > .quiet:first-child { margin-left: -11px; }
+.quiet-computer.short { display: flex; align-items: center; gap: 2px; > .small { margin: 0; } > .quiet { flex: none; align-self: center; } }
 .machine > .btn + .btn, .machine > .form, .quiet-computer > .form { margin-top: 10px; }
 /* What the jobs take is full, other work is striped and what is free is empty, so the three can be told apart without a colour. */
 :is(.bar, .parts) i { border: 1px solid var(--gold-dim); border-radius: 3px; background: none; &.ours { background: var(--gold-dim); } &.other { border-color: var(--gray); background: repeating-linear-gradient(135deg, var(--gray) 0 2px, transparent 2px 5px); } &.all { border-color: var(--gray); background: var(--gray); } &.free { border-color: var(--gray2); } }

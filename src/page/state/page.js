@@ -27,7 +27,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
   /** Of what was on its way when the page closed nobody knows whether it arrived. */
   sending: sending.map((one) => one.state === 'sending' ? { ...one, state: 'unknown' } : one),
-  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, settings: null, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
+  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, settings: null, settingsOrders: [], oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
@@ -46,7 +46,7 @@ const ACTS = {
   list: (state) => ({ ...state, list: true }),
   unlist: (state) => ({ ...state, list: false }),
   step: (state, by) => step(state, Number(by)),
-  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...state, place, asksMode: null, asksDays: false, asksFirst: null, settings: null, drafts: put(settings.droppedFields(state.drafts), 'find'), open: state.device === 'phone' ? null : state.open }) : state,
+  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...settings.closed(state), place, asksMode: null, asksDays: false, asksFirst: null, drafts: put(settings.droppedFields(state.drafts), 'find'), open: state.device === 'phone' ? null : state.open }) : state,
   sheet: (state) => ({ ...state, sheet: !state.sheet }),
   fold: (state, name) => { const { id } = state.open; const was = own(state.folds, id) ?? {}; return { ...state, folds: { ...state.folds, [id]: { ...was, [name]: own(was, name) !== true } } }; },
   'read-on': (state, what) => want(state, { want: 'read-on', what }),
@@ -237,6 +237,8 @@ const EVENTS = {
     const seenAt = (moment) => (moment >= state.at - waited - DRAWS_MS ? state.at : moment);
     return { ...settings.drawnSince(state, seenAt), shownAt: seenAt(state.shownAt), pickedAt: seenAt(state.pickedAt), endAt: seenAt(state.endAt) };
   },
+  /** A button that says yes to money stands at another place than a moment ago. */
+  moved: (state) => settings.moved(state),
   part: (state, { file, part, parts, there }) => {
     if (!own(state.fetched, file)) return state;
     if (there !== true) return { ...state, fetched: { ...state.fetched, [file]: { is: 'lost', part } } };

@@ -121,7 +121,7 @@ test('#computers-rent-refused, #computers-rent-not-steering, #computers-rent-car
 ] as const) says(reach(state), words);
 });
 test('#computers-rent-lost, #computers-rent-may-hold, #computers-rent-connection-ended: after an answer that leaves it open nothing is sent again, and the page says what stands there', () => {
-  for (const [state, words] of [['computers-rent-lost', 'No answer came. Computers at most stands at 3 now.'], ['computers-rent-may-hold', 'Engine Room could not keep it for sure, and it may hold all the same. Computers at most stands at 2 now.'], ['computers-rent-connection-ended', 'Engine Room has ended the connection. Computers at most stands at 2 now.']] as const) {
+  for (const [state, words] of [['computers-rent-lost', 'No answer came. Computers at most stands at 3 now.'], ['computers-rent-may-hold', 'It is not sure that Engine Room kept it. Computers at most stands at 2 now.'], ['computers-rent-connection-ended', 'Engine Room has ended the connection. Computers at most stands at 2 now.']] as const) {
     const page = reach(state);
     says(page, words);
     assert.equal(sent(page).length, 1, state);

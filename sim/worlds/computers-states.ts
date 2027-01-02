@@ -35,6 +35,13 @@ const listed = (change: (list: Setting[]) => Setting[] | null = (list) => list, 
 const setting = (then: (page: Page) => void = () => {}, change?: (list: Setting[]) => Setting[], card: Record<string, unknown> = {}) => (around: Around): Page => { const page = listed(change, card)(around); page.press('Change'); then(page); return page; };
 const ask = (field: string, text: string) => (page: Page) => { page.write(field, text); page.press('Save'); page.after(800); };
 export const fieldOf = (id: string, name: string | null = null, kind = name === null ? 'rented' : 'computer') => `set ${JSON.stringify([kind, name, id])}`;
+/** The answer to the order that went out last comes now. */
+export const answers = (page: Page) => {
+  const machines = machinesOf(page);
+  const of = machines.asked.findLast((one) => one.do === 'set')!;
+  machines.slow = false;
+  page.event({ what: 'computers', of, given: machines.take(of) });
+};
 const sayingNo = (code: string, then: (page: Page) => void = (page) => { page.press('One more'); page.press('Save'); }) => setting((page) => { machinesOf(page).room.refusesSet['rent.most'] = code; then(page); });
 const toComputer = (name: string, then: (page: Page) => void = () => {}) => (around: Around): Page => { const page = listed()(around); page.pressNow(page.buttons().find((one) => one.act === 'settings-open' && one.value?.includes(name))!); then(page); return page; };
 const rent = (change: Record<string, unknown>) => (written: Written) => { Object.assign(written.rented as object, change); };
@@ -84,7 +91,13 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-under-way': setting((page) => { machinesOf(page).slow = true; page.press('One fewer'); page.press('Save'); }),
   'computers-rent-set': setting((page) => { page.press('One more'); page.press('Save'); }),
   'computers-rent-half': setting((page) => { machinesOf(page).room.refusesSet['rent.day'] = 'not-kept'; page.press('One fewer'); page.write(fieldOf('rent.day'), '6'); page.press('Save'); }),
-  'computers-rent-changed': setting((page) => { machinesOf(page).room.settings![3]!.value = 80; page.write(fieldOf('rent.month'), '50'); page.press('Save'); }),
+  'computers-rent-changed': setting((page) => { machinesOf(page).room.settings![3]!.value = 80; ask(fieldOf('rent.month'), '50')(page); page.press('Yes, up to $50 a month'); }),
+  'computers-rent-ends': setting(ask(fieldOf('rent.month'), '50')),
+  'computers-rent-ask-two': setting((page) => { page.write(fieldOf('rent.day'), '12'); page.press('One more'); ask(fieldOf('rent.month'), '100')(page); }),
+  'computers-rent-ask-asking': setting((page) => { machinesOf(page).slow = true; ask(fieldOf('rent.day'), '12')(page); }),
+  'computers-rent-question-gone': setting((page) => { ask(fieldOf('rent.day'), '12')(page); machinesOf(page).room.settings!.find((one) => one.id === 'rent.day')!.value = 20; page.event({ what: 'woke' }); page.speaks(); }),
+  'computers-rent-closed-on-its-way': setting((page) => { machinesOf(page).slow = true; page.press('One fewer'); page.press('Save'); page.press('Close'); }),
+  'computers-rent-result-on-card': setting((page) => { machinesOf(page).room.refusesSet['rent.most'] = 'not-kept'; machinesOf(page).slow = true; page.press('One fewer'); page.press('Save'); page.press('Close'); answers(page); }),
   'computers-rent-refused': sayingNo('out-of-bounds'),
   'computers-rent-not-steering': sayingNo('may-not-steer'),
   'computers-rent-card-says-no': sayingNo('card-says-no'),

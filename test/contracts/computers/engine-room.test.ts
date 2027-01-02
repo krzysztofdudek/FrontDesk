@@ -298,3 +298,9 @@ test('simulated engine-room: the status of 0.18.0 says what would mend why nothi
   assert.ok(came?.kind === 'listed');
   assert.deepEqual([came.list.settings.length, came.list.unseen, came.list.settings[0]!.label.length, came.list.settings[0]!.label.startsWith('a <b>x')], [1, 2, 60, true]);
 });
+test('direction marks go out of the words of Engine Room, and a unit is cut as a label is', async () => {
+  const [first] = await listOf();
+  const came = readList(JSON.stringify({ form: 1, hidden: 0, settings: [{ ...first, label: 'a\u202Eb\u2066c', unit: 'u'.repeat(200) }] }));
+  assert.ok(came?.kind === 'listed');
+  assert.deepEqual([came.list.settings[0]!.label, came.list.settings[0]!.unit!.length], ['abc', 60]);
+});

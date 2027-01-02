@@ -13,7 +13,8 @@ const valueOf = (one: unknown): Value | null => (typeof one === 'boolean' || isN
 const [LABEL, SAYS, LONGEST_NAME] = [60, 220, 200];
 function line(one: unknown, most: number): string | null {
   if (typeof one !== 'string') return null;
-  const flat = one.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim();
+  /** A mark that turns the direction of writing would let words from outside reorder what stands beside them. */
+  const flat = one.replace(/\p{Bidi_Control}/gu, '').replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim();
   if (flat === '') return null;
   const signs = [...flat];
   return signs.length > most ? `${signs.slice(0, most - 1).join('').trimEnd()}…` : flat;
@@ -33,8 +34,8 @@ function settingOf(one: unknown): Setting | null {
   const since = set && moment(set['since']);
   return {
     id: said['id'] as string, of: { kind: of['kind'] as string, name: of['name'] as string | null }, label: line(said['label'], LABEL) ?? line(said['id'], LABEL)!, says: line(said['says'], SAYS),
-    value: valueOf(said['value']), default: valueOf(said['default']), kind: said['kind'] as string, ...numbers,
-    ...typeof said['unit'] === 'string' && { unit: said['unit'] }, ...typeof said['currency'] === 'string' && { currency: said['currency'] },
+    value: valueOf(said['value']), default: valueOf(said['default']), kind: line(said['kind'], LABEL) ?? '', ...numbers,
+    ...typeof said['unit'] === 'string' && { unit: line(said['unit'], LABEL) ?? '' }, ...typeof said['currency'] === 'string' && { currency: line(said['currency'], LABEL) ?? '' },
     ...isNumber(said['decimals']) && Number.isInteger(said['decimals']) && said['decimals'] >= 0 && said['decimals'] <= 6 && { decimals: said['decimals'] }, ...choices && { choices },
     used: isNumber(said['used']) ? said['used'] : null, spends: said['spends'] === true, daily: said['daily'] === true, can: said['can'] === true,
     why_not: line(said['why_not'], LABEL), why_says: line(said['why_says'], SAYS),
@@ -67,5 +68,5 @@ export function readSet(text: string): Came | null {
   if (setting) return { kind: 'set', setting };
   if (!('ends_at' in said) && !('costs_at_most' in said)) return null;
   const costs = said['costs_at_most'];
-  return { kind: 'tried', tried: { ends_at: moment(said['ends_at']), costs_at_most: isNumber(costs) && costs >= 0 ? costs : null, until: moment(said['until']), currency: typeof said['currency'] === 'string' ? said['currency'] : null, then: valueOf(said['then']) } };
+  return { kind: 'tried', tried: { ends_at: moment(said['ends_at']), costs_at_most: isNumber(costs) && costs >= 0 ? costs : null, until: moment(said['until']), currency: line(said['currency'], LABEL), then: valueOf(said['then']) } };
 }

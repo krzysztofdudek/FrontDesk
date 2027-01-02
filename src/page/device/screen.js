@@ -276,9 +276,13 @@ export function openScreen(tell, needs, rules) {
       return;
     }
     if (document.title !== title) document.title = title;
+    const yesAt = () => root.querySelector('[data-act="setting-yes"]')?.getBoundingClientRect().top ?? null;
+    const stood = yesAt();
     const settles = steady();
     fill(root, [drawn], writing);
     settles();
+    const stands = yesAt();
+    if (stood !== null && stands !== null && Math.abs(stands - stood) > 1) queueMicrotask(() => tell({ what: 'moved' }));
     newest.drawn();
     tables();
     for (const one of root.querySelectorAll('[data-from]')) if (one.dataset.from && !one.hasAttribute('src') && !asked.has(one)) { asked.add(one); needs(one.dataset.from, one.localName); }

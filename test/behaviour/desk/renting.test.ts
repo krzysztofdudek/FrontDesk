@@ -80,3 +80,10 @@ test('whoever may not steer is refused by Engine Room, and the page hears it', a
   await at.asks({ do: 'set', changes: [MONTH] });
   assert.deepEqual([at.became(), at.holds('rent.month')], [[['rent.month', 'refused', 'may-not-steer']], 60]);
 });
+test('where the person saw nothing set, the desk reads the list first and refuses what stands there now', async () => {
+  const at = await desk();
+  const before = at.room.heard.length;
+  await at.asks({ do: 'set', changes: [of('rent.day', 6, null)] });
+  assert.deepEqual([at.sent(), at.became()], [[], [['rent.day', 'refused', 'changed-meanwhile']]]);
+  assert.ok(at.room.heard.slice(before).includes('settings'));
+});
