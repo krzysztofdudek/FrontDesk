@@ -6,6 +6,8 @@ const SAYS = /^lease: ([^\n]+?)\. Nothing (?:changed|ran)\n?$/;
 /** Its queue is silent or cannot be reached. That is no refusal, and is worth one more try. */
 const SILENT = / does not answer$/;
 const CODES: readonly (readonly [RegExp, string])[] = [
+  /** The rest of that sentence names the service, and may change with it. */
+  [/^renting needs the key of an account\b/, 'needs-key'],
   [/^nobody here knows a computer of that name$/, 'unknown-group'],
   [/ decides only about itself\b/, 'may-not-steer'],
   [/ only on the computer that keeps the queue$/, 'may-not-steer'],

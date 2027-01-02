@@ -98,6 +98,7 @@ export const acts = {
 /** Why Engine Room refused something. */
 export const refusals = {
   'changed-meanwhile': 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.',
+  'needs-key': 'Nothing was set. Renting needs the key of an account first, and a person gives it at a terminal.',
   'program-holds': 'Not resumed: a program still holds it, and “Resume” would end that too. Press it again when the program is done.',
   'not-offered': 'Nothing has changed. Engine Room no longer offers this.', 'may-not-steer': 'Engine Room refused it: this page may look and may not change anything.', 'unknown-group': 'Engine Room refused it: it does not know this computer any more.', 'connection-ended': 'Engine Room refused it: it has ended the connection.' };
 
@@ -170,14 +171,14 @@ export const rented = {
 /** What a person sets of renting, and why nothing comes of it. */
 export const renting = {
   change: 'Change', save: 'Save', most: { one: 'At most 1 computer.', many: 'At most {n} computers.' },
-  noneWanted: 'None comes: at most 0 computers may be here.', noLimit: 'None comes: no limit of money is set yet.', noneMonth: 'None comes: the money for the month is used up.', next: 'One comes when a job waits that may run there.',
+  noneWanted: 'None comes: at most 0 computers may be here.', noLimit: 'None comes: no limit of money is set yet.', noneMonth: 'None comes: the money for the month is used up.', next: 'One comes when a job waits that may run there.', unnamed: 'None came yet, and Engine Room names no reason.',
   number: 'Computers at most', fewer: 'One fewer', more: 'One more', day: 'Money for a day', month: 'Money for a month',
   busy: { one: '1 finishes its job and then goes.', many: '{n} finish their jobs and then go.' }, idle: { one: '1 goes at once.', many: '{n} go at once.' },
   empty: 'Write an amount.', form: 'Write an amount such as 5 or 5.50.', places: 'Write at most two digits after the point.', low: 'Write an amount such as 5 or 5.50.', high: 'Write at most {max}.',
   belowDay: 'That is less than the {spent} already used, so none comes before tomorrow.', belowMonth: 'That is less than the {spent} already used, so none comes until the month starts anew.', belowMonthUntil: 'That is less than the {spent} already used, so none comes before {day}.',
   upToMonth: 'Renting may then cost up to {limit} a month.', upToUntil: 'Renting may then cost up to {limit} until {day}.', upToDay: 'Renting may then cost up to {limit} a day.', used: '{used} of it is used.', usedToday: '{used} of it is used today.',
   lasts: { one: '1 computer lasts about {hours} hours on the rest.', many: '{n} computers last about {hours} hours on the rest.' }, lastsAbout: { one: '1 computer lasts about an hour on the rest.', many: '{n} computers last about an hour on the rest.' }, lastsLess: { one: '1 computer lasts less than an hour on the rest.', many: '{n} computers last less than an hour on the rest.' },
-  starts: 'Renting then starts.', yes: 'Yes, up to {limit}', yesDay: 'Yes, up to {limit} a day', half: 'The limit is set, the number is not.',
+  starts: 'Renting then starts.', yes: 'Yes, up to {limit}', yesDay: 'Yes, up to {limit} a day', half: 'The limit of money is saved, the number of computers is not.',
 };
 /** Why a job does not go to a rented computer. */
 export const notRented = {
@@ -191,6 +192,8 @@ export const notRented = {
 };
 /** Why no more computers are rented. */
 export const noMore = {
+  'over-the-limit': 'None comes: the waiting job may cost more than the limit leaves.', 'unknown-money': 'None comes: nobody can say now what is already spent.',
+  'service-pauses': 'None comes for now: the last starts failed, and the next try comes by itself.',
   'starts-of-the-day': 'No more are rented today: the number of starts for one day is used up.', 'money-set-aside': 'No more are rented now: the rest of the money is set aside for work that is already running.',
   'money-of-the-day': 'No more are rented today: the money for one day is used up.', 'most-at-once': 'No more are rented now: as many are here as may be at once.',
 };

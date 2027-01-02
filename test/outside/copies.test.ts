@@ -24,7 +24,9 @@ test('the shipped service of another computer fetches the whole desk over the ne
   void starts('service', [], { on: 'studio' });
   await written('studio/.oma/front-desk/data/computer/copies.json', '"told": true');
   const [name, ...others] = (await readdir(root)).filter((one) => !['files', 'whose.txt'].includes(one));
-  assert.deepEqual([others, /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z$/.test(name ?? '')], [[], true], name);
+  /** The desk is told of a try that failed too, and why it did stands only here. */
+  const noted = await home.text('studio/.oma/front-desk/data/computer/copies.json');
+  assert.deepEqual([others, /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z$/.test(name ?? '')], [[], true], `${name}\n${noted}`);
   assert.deepEqual((await readdir(`${root}/${name}`)).toSorted(), ['answers.jsonl', 'copy.json', 'desk.json', 'people.jsonl', 'questions.jsonl', 'talk.jsonl']);
   for (const part of ['desk.json', 'people.jsonl']) assert.equal(await home.text(`studio/copies/front-desk/${name}/${part}`), await home.text(`desk/${part}`), part);
   if (process.platform !== 'win32') assert.deepEqual([(await stat(`${root}/${name}`)).mode & 0o777, (await stat(`${root}/${name}/copy.json`)).mode & 0o777], [0o700, 0o600]);

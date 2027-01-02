@@ -85,6 +85,14 @@ test('#computers-rent-ask-month: a higher month asks once more with what it may 
   not.press('Not now');
   assert.deepEqual(sent(not), []);
 });
+test('#computers-rent-ask-day: a rise of the day alone asks once more too, and nothing goes before the yes', () => {
+  const page = reach('computers-rent-ask-day');
+  says(page, 'Renting may then cost up to $12.50 a day.');
+  saysNot(page, 'until 22 January.');
+  assert.deepEqual(sent(page), []);
+  page.press('Yes, up to $12.50 a day');
+  assert.deepEqual(sent(page).length, 1);
+});
 test('#computers-rent-ask-day: a higher day asks the same way, and the first limit of all says that renting starts', () => {
   says(reach('computers-rent-ask-day'), 'Renting may then cost up to $12.50 a day.', '$3.10 of it is used today.', 'Yes, up to $12.50 a day');
   const first = opened({ on: false, limit_day: null, limit_month: null, computers: 0, works: 0, runs: [], spent_today: 0, spent_month: 0 });
@@ -100,8 +108,8 @@ test('#computers-rent-under-way, #computers-rent-refused, #computers-rent-half, 
   const going = reach('computers-rent-under-way');
   says(going, 'Telling Engine Room…');
   assert.equal(going.button('Change').off, true);
-  says(reach('computers-rent-refused'), 'Engine Room did not set it: “renting needs the key of an account at boat.dev, and only a person at a terminal can give it. Type this there”.');
-  says(reach('computers-rent-half'), 'The limit is set, the number is not. Engine Room did not set it: “the order could not be kept”.');
+  says(reach('computers-rent-refused'), 'Nothing was set. Renting needs the key of an account first, and a person gives it at a terminal.');
+  says(reach('computers-rent-half'), 'The limit of money is saved, the number of computers is not. Engine Room did not set it: “the order could not be kept”.');
   says(reach('computers-rent-changed'), 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.', '$41.20 of $80 used. It starts anew on 22 January.');
   const lapsed = opened();
   lapsed.press('Change');
@@ -134,6 +142,32 @@ test('#computers-rent-starts, #computers-rent-none-yet: a reason that nothing me
   says(reach('computers-rent-none-yet'), 'One comes when a job waits that may run there.');
   saysNot(opened(), 'One comes when');
   saysNot(opened({ on: false, computers: 0, works: 0, runs: [] }), 'One comes when', 'None comes');
+});
+test('#computers-rent-unnamed: while a job waits that could go there and none comes, no computer is promised', () => {
+  /** Among what waits in this world is a job that nothing keeps from a rented computer. */
+  const page = reach('computers-rent-unnamed');
+  says(page, 'None came yet, and Engine Room names no reason.');
+  saysNot(page, 'One comes when');
+});
+test('#computers-rent-over-limit, #computers-rent-unknown-money, #computers-rent-pauses: each new reason has its words, and only the limit is mended here', () => {
+  for (const [state, words, isMended] of [
+    ['computers-rent-over-limit', 'None comes: the waiting job may cost more than the limit leaves.', true],
+    ['computers-rent-unknown-money', 'None comes: nobody can say now what is already spent.', false],
+    ['computers-rent-pauses', 'None comes for now: the last starts failed, and the next try comes by itself.', false],
+  ] as const) {
+    const lines = reach(state).lines();
+    assert.ok(lines.includes(words), state);
+    assert.equal(lines[lines.indexOf(words) + 1] === 'Change', isMended, state);
+  }
+  for (const why_not_more of ['over-the-limit', 'unknown-money', 'service-pauses']) saysNot(opened({ why_not_more }), 'None comes');
+});
+test('a reason without words here counts as none, and promises no computer', () => {
+  const unnamed = { computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'a-reason-of-later' };
+  const page = opened(unnamed);
+  says(page, 'None came yet, and Engine Room names no reason.');
+  saysNot(page, 'a-reason-of-later', 'One comes when');
+  const idle = room((written) => { Object.assign(written.rented as object, unnamed); Object.assign(written, { waiting: [], waiting_hidden: 0 }); })({ who: 'hanna', device: 'phone' });
+  saysNot(idle, 'None came', 'One comes when', 'a-reason-of-later');
 });
 test('a pause that a person set on a whole group and without an end reads as paused, with the way to resume', () => {
   const page = room((written) => { written.groups[0]!.held = [{ by: 'person', why: null, until: null }]; })({ who: 'hanna', device: 'phone' });

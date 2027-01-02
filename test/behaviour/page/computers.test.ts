@@ -153,7 +153,8 @@ test('#computers-rent-off, #computers-rent-stopped, #computers-money: what is re
   assert.ok(steers(unsaid).every(({ act }) => act !== 'rent'));
   for (const on of [true, false]) saysNot(rented({ on, works: null }), 'work now', 'works now', 'computers work', 'finishing', 'Nothing is being spent.');
   saysNot(rented({ spent_month: null, ends_at: clock('10:41') }), 'used', 'At this rate');
-  says(rented({ why_not_more: 'of-a-new-kind' }), 'This page has no words for “of-a-new-kind”.');
+  /** A reason of renting without words counts as none, so that no code stands under the switch. */
+  saysNot(rented({ why_not_more: 'of-a-new-kind' }), 'of-a-new-kind', 'No more', 'None comes');
 });
 test('#computers-money-renews: a used-up month names the day on which renting goes on, once, and no end that comes soon', () => {
   const page = reach('computers-money-renews');
@@ -309,7 +310,7 @@ test('a code is looked up among the codes alone, whatever else has a sentence he
   const words = ['work', 'ends', 'nothing', 'month', 'certain', 'justOne', 'title', 'renting', 'landings', 'single', 'toString', 'constructor'];
   for (const code of words) {
     const page = opened((written) => { Object.assign(written.groups[0]!, { limits: [code] }); written.waiting = [job('A', 'b', code, 0, { not_rented: code })]; Object.assign(written.rented!, { why_not_more: code }); });
-    assert.equal(page.lines().join(' ').split(`This page has no words for “${code}”.`).length, 5, code);
+    assert.equal(page.lines().join(' ').split(`This page has no words for “${code}”.`).length, 4, code);
   }
 });
 test('a state of a job that nobody here knows stands there as it came', () => {

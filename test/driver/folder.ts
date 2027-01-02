@@ -17,10 +17,13 @@ export const typedIn = async (document: string) => (await blocksIn(document, '')
 
 /** Linux keeps this folder in memory. On a disk a line that has to be there before the answer waits for everything that others write to the same disk: once for 20 seconds. */
 const IN_MEMORY = '/dev/shm';
+/** In a container the usual temporary folder may lie in memory too, and this one lies on the disk. Whoever has named a folder of their own keeps it. */
+const ON_DISK = '/var/tmp';
+const roomy = () => process.env['TMPDIR'] === undefined && existsSync(ON_DISK) ? ON_DISK : tmpdir();
 
 /** A folder of its own for one test, gone after it. `isRoomy`: on the disk, for the memory of a container is so small that the desk calls it full. */
 export async function folderFor(t: TestContext, { isRoomy = false } = {}) {
-  const folder = await mkdtemp(join(existsSync(IN_MEMORY) && !isRoomy ? IN_MEMORY : tmpdir(), 'front-desk-'));
+  const folder = await mkdtemp(join(isRoomy ? roomy() : existsSync(IN_MEMORY) ? IN_MEMORY : tmpdir(), 'front-desk-'));
   t.after(() => rm(folder, { recursive: true, force: true }));
   return {
     path: (name: string) => join(folder, name),

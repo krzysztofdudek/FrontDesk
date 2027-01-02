@@ -76,6 +76,11 @@ test('simulated engine-room: the command tells a refusal and a newer form apart'
   assert.deepEqual(await saying({ text: '{ "form": 2, "computers": [] }' }), { kind: 'newer' });
   assert.deepEqual(await saying({ text: await saved('Refused, may-not-steer'), code: 1 }), { kind: 'refused', code: 'may-not-steer' });
 });
+test('simulated engine-room: a refusal for want of the key of the renting service is known, whatever that service is called', async () => {
+  const aside = 'lease: renting needs the key of an account at ferry.example, and only a person at a terminal can give it. Type this there. Nothing changed\n';
+  const room = engineRoomBy(ENGINE, LIMITS, playing({ '--quiet rent limit 6.00 60.00': { text: '', aside, code: 1 } }));
+  assert.deepEqual(await room.act({ do: 'rent-limit', day: 600, month: 6000 }), { refused: 'needs-key' });
+});
 test('simulated engine-room: the command gets each act as words of its own, after what the settings put before them', async () => {
   const heard: (readonly string[])[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
