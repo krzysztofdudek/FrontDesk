@@ -6805,6 +6805,8 @@ const { MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
 const isOfMoney = ({ act }       ) => act.do === 'rent-set' && act.money !== undefined;
 /** Money that may already be set is looked at, and never set a second time without a person. */
 const isNeverAgain = (order       ) => order.wasSent === true && isOfMoney(order);
+/** How such an order ends while nobody can tell, for something did go out. */
+const UNTOLD = { became: 'turned-down', code: 'cannot-tell' }         ;
 /** The last thing that Engine Room said. `standing` comes with the hour for which it held, and stays when nobody answers any more. */
 /** So long the desk goes on about an order, and so long it says how it ended. */
 const [GOES_ON_MS, SAID_FOR_MS] = [MINUTE, 11 * MINUTE];
@@ -6814,11 +6816,12 @@ const isOpen = (order       , passed        ) => OPEN.includes(order.became) && 
 function endOf(order       , passed        )               {
   if (order.isOut) return order;
   if (passed - order.from >= SAID_FOR_MS) return null;
-  return !OPEN.includes(order.became) || isOpen(order, passed) ? order : { ...order, became: 'lapsed' };
+  if (!OPEN.includes(order.became) || isOpen(order, passed)) return order;
+  return isNeverAgain(order) ? { ...order, ...UNTOLD } : { ...order, became: 'lapsed' };
 }
 /** An answer that was lost is worth one more try, once it is read that nothing came of the first. */
 const isWorthOneMore = (order       ) => order.became === 'nobody-knows' && order.sent === 1 && !isNeverAgain(order);
-return { isNeverAgain, isOpen, endOf, isWorthOneMore };
+return { isNeverAgain, UNTOLD, isOpen, endOf, isWorthOneMore };
 })();
 partsOfThisVersion['src/computers/domain/standing.ts'] = await (async () => {
 const { between: between, MINUTE: MINUTE } = partsOfThisVersion['src/shared/domain/moment.ts'];
@@ -6993,7 +6996,7 @@ return { steadied };
 partsOfThisVersion['src/computers/acts/watch.ts'] = await (async () => {
 const { isSecondTime: isSecondTime, wallOf: wallOf, weekdayOf: weekdayOf } = partsOfThisVersion['src/shared/both/hours.js'];
 const { between: between, DAY: DAY, earliest: earliest, HOUR: HOUR, MINUTE: MINUTE, SECOND: SECOND } = partsOfThisVersion['src/shared/domain/moment.ts'];
-const { endOf: endOf, isNeverAgain: isNeverAgain, isOpen: isOpen, isWorthOneMore: isWorthOneMore } = partsOfThisVersion['src/computers/domain/order.ts'];
+const { endOf: endOf, isNeverAgain: isNeverAgain, isOpen: isOpen, isWorthOneMore: isWorthOneMore, UNTOLD: UNTOLD } = partsOfThisVersion['src/computers/domain/order.ts'];
 const { present: present } = partsOfThisVersion['src/computers/domain/present.ts'];
 const { aboutOf: aboutOf, isAboutOne: isAboutOne, isSameWord: isSameWord, stepsOf: stepsOf, isWordAct: isWordAct, isShown: isShown, PROGRAM_HOLDS: PROGRAM_HOLDS, whyNotNow: whyNotNow } = partsOfThisVersion['src/computers/domain/standing.ts'];
 const { steadied: steadied } = partsOfThisVersion['src/computers/domain/steady.ts'];
@@ -7014,7 +7017,6 @@ const isSayable = ({ until, day }                                 , now        ,
 const CHANGED = 'changed-meanwhile';
 /** The same once a command of this order has gone out, and it can no longer be said that nothing did. */
 const CHANGED_SINCE = 'changed-since';
-const UNTOLD = { became: 'turned-down', code: 'cannot-tell' }         ;
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' }         ;
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
 function becameOf(act     , came       , after          )                                 {
