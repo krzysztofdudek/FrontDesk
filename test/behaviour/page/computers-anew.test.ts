@@ -409,6 +409,11 @@ test('#computers-first-button, #computers-first-choice, #computers-first-choice-
   nameless.press('I am waiting for this');
   says(nameless, 'Jobs of harbour then go first, in place of a project without a name here.');
 });
+test('a project that waits for several reasons has “I am waiting for this” on its first group alone', () => {
+  const again = words(null, (written) => { written.standing = [written.standing![0]!, { ...written.standing![0]!, why: 'hot', count: 2 }]; });
+  const page = answered(ANSWERS.slow, again)(HANNA);
+  assert.equal(page.buttons().filter(({ act }) => act === 'first-ask').length, 1);
+});
 test('"For two hours" is sent with the whole name of the project, and the card then says until when, with no button on that group', () => {
   const page = answered(ANSWERS.slow, words())(HANNA);
   page.press('I am waiting for this');

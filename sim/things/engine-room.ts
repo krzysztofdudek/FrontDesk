@@ -1,4 +1,4 @@
-import { isModeAct, type Act, type ModeAct } from '../../src/computers/domain/standing.ts';
+import { isModeAct, type Act, type ModeAct, type Sent } from '../../src/computers/domain/standing.ts';
 
 type Run = { shares?: Record<string, unknown>; on: string; project: string | null; title: string | null; since: string | null; usual_seconds: number | null; expected_seconds?: number | null; state: string };
 export type ModeSaid = { is: 'full' | 'shared'; by: string; since: string | null; until: string | null; cores: { full: number; shared: number } };
@@ -25,26 +25,30 @@ export type InventedRoom = {
   idle: boolean;
   /** It refuses everything with this code, or only what somebody wants to change. */
   refuses: string | null; refusesActs: string | null;
+  /** It refuses only a new number of rented computers, with this code. */
+  refusesSize: string | null;
   /** It writes a form of which nobody has heard here. */
   newer: boolean;
   /** Its clock is so far ahead of the one of the desk. */
   ahead: number;
   /** Each question and each act, in the order in which they came. */
-  heard: ('ask' | Act)[];
+  heard: ('ask' | Sent)[];
   /** The next one that comes is held until somebody lets it go. */
   hold(): { reached: Promise<void>; go(): void };
   held: { reached(): void; go: Promise<void> } | null;
 };
 export function makeRoom(written: Written): InventedRoom {
   const room: InventedRoom = {
-    written: structuredClone(written), silent: false, deaf: false, loses: 0, idle: false, refuses: null, refusesActs: null, newer: false, ahead: 0, heard: [], held: null,
+    written: structuredClone(written), silent: false, deaf: false, loses: 0, idle: false, refuses: null, refusesActs: null, refusesSize: null, newer: false, ahead: 0, heard: [], held: null,
     hold() { const [reached, gate] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]; room.held = { reached: reached.resolve, go: gate.promise }; return { reached: reached.promise, go: gate.resolve }; },
   };
   return room;
 }
 
 /** What Engine Room does when somebody asks this of it. Says no to a group that it does not have. */
-export function happens(written: Written, act: Act): boolean {
+export function happens(written: Written, act: Sent | Act): boolean {
+  if (act.do === 'rent-set') return false;
+  if (act.do === 'rent-size' || act.do === 'rent-limit') return sets(written, act);
   if (act.do === 'pause-all' || act.do === 'resume-all') return pausesAll(written, act.do === 'pause-all');
   if (act.do === 'first' || act.do === 'first-end') {
     if (written.first === undefined) return false;
@@ -58,6 +62,15 @@ export function happens(written: Written, act: Act): boolean {
   if (isModeAct(act)) return setsMode(written, group, act);
   /** It lets a group in for everybody, whoever held it. */
   group.held = act.do === 'pause' ? [{ by: 'person', why: null, until: null }, ...(group.held ?? []).filter(({ by }) => by !== 'person')] : [];
+  return true;
+}
+
+/** The number and the money of renting. The first limit of all switches it on. */
+function sets(written: Written, act: Extract<Sent, { do: 'rent-size' | 'rent-limit' }>): boolean {
+  const { rented } = written;
+  if (!rented) return false;
+  if (act.do === 'rent-size') rented['wanted'] = act.size;
+  else Object.assign(rented, { limit_day: act.day / 100, limit_month: act.month / 100, on: rented.on || (rented['limit_day'] === null && rented['limit_month'] === null) });
   return true;
 }
 

@@ -57,6 +57,11 @@ export const cores = {
 };
 /** What became of a pause or a resume of all computers. */
 export const everything = {
+  'rent-set': {
+    'under-way': 'Telling Engine Room…', 'nobody-knows': 'Cannot tell whether it was set. The page asks again for a minute.',
+    lapsed: 'Engine Room did not answer within a minute, so the request to set it has ended. Nothing more will happen from it.',
+    taken: 'Engine Room says that it is set, though what stands above does not show it.', refused: 'Engine Room did not set it: “{code}”.',
+  },
   'pause-all': {
     'under-way': 'Asking all computers to pause…', 'nobody-knows': 'Cannot tell whether all computers paused. The page asks again for a minute.',
     lapsed: 'The computers did not answer within a minute, so the request to pause all of them has ended. Nothing more will happen from it.',
@@ -92,6 +97,7 @@ export const acts = {
 };
 /** Why Engine Room refused something. */
 export const refusals = {
+  'changed-meanwhile': 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.',
   'program-holds': 'Not resumed: a program still holds it, and “Resume” would end that too. Press it again when the program is done.',
   'not-offered': 'Nothing has changed. Engine Room no longer offers this.', 'may-not-steer': 'Engine Room refused it: this page may look and may not change anything.', 'unknown-group': 'Engine Room refused it: it does not know this computer any more.', 'connection-ended': 'Engine Room refused it: it has ended the connection.' };
 
@@ -157,9 +163,21 @@ export const cause = {
 export const rented = {
   title: 'Rented computers', on: 'Rents when nothing here is free', off: 'Rents nothing', control: 'Rent computers',
   work: { one: '1 rented computer works now.', many: '{n} rented computers work now.' }, here: { one: '1 rented computer is here, {working}.', many: '{n} rented computers are here, {working}.' }, working: { none: 'none works now', one: '1 works now', many: '{n} work now' }, stopped: 'Nothing can be rented since {time}.', stoppedNow: 'Nothing can be rented.', none: 'None works now.', ends: { one: '1 is finishing its work, then it goes back.', many: '{n} are finishing their work, then they go back.' }, nothing: 'Nothing is being spent.',
-  todayOf: 'Today {today} of {day}.', today: 'Today {today}.', used: { of: { now: '{month} of {limit} used.', anew: '{month} of {limit} used. It starts anew on {day}.' }, alone: { now: '{month} used.', anew: '{month} used. It starts anew on {day}.' } }, price: { one: 'It costs {price} an hour.', many: 'Together they cost {price} an hour.' }, priceOfAll: 'The rented ones cost {price} an hour.', since: { on: 'On since {time}.', off: 'Off since {time}.' }, sinceBy: { on: { person: 'On since {time}, switched by hand.', program: 'On since {time}, switched by a program.' }, off: { person: 'Off since {time}, switched by hand.', program: 'Off since {time}, switched by a program.' } },
+  todayOf: 'Today {today} of {day}.', today: 'Today {today}.', used: { of: { now: '{month} of {limit} used.', monthly: '{month} of {limit} a month used.', anew: '{month} of {limit} used. It starts anew on {day}.' }, alone: { now: '{month} used.', anew: '{month} used. It starts anew on {day}.' } }, price: { one: 'It costs {price} an hour.', many: 'Together they cost {price} an hour.' }, priceOfAll: 'The rented ones cost {price} an hour.', since: { on: 'On since {time}.', off: 'Off since {time}.' }, sinceBy: { on: { person: 'On since {time}, switched by hand.', program: 'On since {time}, switched by a program.' }, off: { person: 'Off since {time}, switched by hand.', program: 'Off since {time}, switched by a program.' } },
   lasts: 'At this rate the money lasts until {time}.',
   unsaid: 'Engine Room does not say whether computers are rented.', month: 'The money for renting is used up.', monthUntil: 'The money for renting is used up. Renting goes on from {day}.',
+};
+/** What a person sets of renting, and why nothing comes of it. */
+export const renting = {
+  change: 'Change', save: 'Save', most: { one: 'At most 1 computer.', many: 'At most {n} computers.' },
+  noneWanted: 'None comes: at most 0 computers may be here.', noLimit: 'None comes: no limit of money is set yet.', noneMonth: 'None comes: the money for the month is used up.', next: 'One comes when a job waits that may run there.',
+  number: 'Computers at most', fewer: 'One fewer', more: 'One more', day: 'Money for a day', month: 'Money for a month',
+  busy: { one: '1 finishes its job and then goes.', many: '{n} finish their jobs and then go.' }, idle: { one: '1 goes at once.', many: '{n} go at once.' },
+  empty: 'Write an amount.', form: 'Write an amount such as 5 or 5.50.', places: 'Write at most two digits after the point.', low: 'Write an amount such as 5 or 5.50.', high: 'Write at most {max}.',
+  belowDay: 'That is less than the {spent} already used, so none comes before tomorrow.', belowMonth: 'That is less than the {spent} already used, so none comes until the month starts anew.', belowMonthUntil: 'That is less than the {spent} already used, so none comes before {day}.',
+  upToMonth: 'Renting may then cost up to {limit} a month.', upToUntil: 'Renting may then cost up to {limit} until {day}.', upToDay: 'Renting may then cost up to {limit} a day.', used: '{used} of it is used.', usedToday: '{used} of it is used today.',
+  lasts: { one: '1 computer lasts about {hours} hours on the rest.', many: '{n} computers last about {hours} hours on the rest.' }, lastsAbout: { one: '1 computer lasts about an hour on the rest.', many: '{n} computers last about an hour on the rest.' }, lastsLess: { one: '1 computer lasts less than an hour on the rest.', many: '{n} computers last less than an hour on the rest.' },
+  starts: 'Renting then starts.', yes: 'Yes, up to {limit}', yesDay: 'Yes, up to {limit} a day', half: 'The limit is set, the number is not.',
 };
 /** Why a job does not go to a rented computer. */
 export const notRented = {

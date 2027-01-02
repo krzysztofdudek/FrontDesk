@@ -3,7 +3,7 @@ import { between, DAY, earliest, HOUR, MINUTE, SECOND } from '../../shared/domai
 import type { Clock } from '../../shared/ports/clock.ts';
 import { endOf, isOpen, isWorthOneMore, type Order, type Watched } from '../domain/order.ts';
 import { present } from '../domain/present.ts';
-import { aboutOf, isAboutOne, isSameWord, isWordAct, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type Standing } from '../domain/standing.ts';
+import { aboutOf, isAboutOne, isHalf, isSameWord, stepsOf, isWordAct, isShown, PROGRAM_HOLDS, whyNotNow, type Act, type SetAct, type Standing } from '../domain/standing.ts';
 import { steadied, type Looks } from '../domain/steady.ts';
 import type { Acted, Answered, EngineRoom } from '../ports/engine-room.ts';
 
@@ -22,6 +22,7 @@ const isSayable = ({ until, day }: { until: string; day?: string }, now: string,
   const { hour, minute } = wallOf(until, zone);
   return ahead > 0 && ahead <= 7 * DAY && hour === 0 && minute === 0 && weekdayOf(until, zone) === day;
 };
+const CHANGED = 'changed-meanwhile';
 const REFUSED_IN_PAUSE = { became: 'turned-down', code: 'not-offered' } as const;
 
 /** What an order became that the computers do not show after it. Two pauses that look the same are told as one, so whether it was done is said by the answer to the act and not by what holds them. */
@@ -57,6 +58,7 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     const [whole, seen] = [standing, present(standing)];
     const steady = steadied(looks, seen, passed);
     [looks, standing] = [steady.looks, steady.standing];
+    for (const order of orders.values()) if (order.act.do === 'rent-set' && isHalf(whole, order.act)) order.half = true;
     gone = whole.groups.map(({ name }) => name).filter((name) => !seen.groups.some((one) => one.name === name));
     /** What was asked of one group says nothing while everything is paused. */
     for (const [about, order] of orders) if (isShown(whole, order.act) || isGone(order.act) || (whole.pause?.on === true && isAboutOne(order.act) && order.code !== REFUSED_IN_PAUSE.code) || (order.code === PROGRAM_HOLDS && whyNotNow(whole, order.act) !== PROGRAM_HOLDS)) orders.delete(about);
@@ -67,12 +69,31 @@ export function watchComputers({ engineRoom, clock }: { engineRoom: EngineRoom; 
     take(came, at, passed);
     return came;
   }
+  /** Looks first, each time: a sum that somebody else changed is never written over, and after a lost answer only what does not hold yet goes out. */
+  async function sendSet(order: Order, act: SetAct): Promise<void> {
+    const before = await reads();
+    if (orders.get(aboutOf(act)) !== order) return;
+    if (before === 'could not ask' || standing === null) { change(order, { isOut: false, became: 'nobody-knows' }); return; }
+    const whyNot = whyNotNow(standing, act);
+    const steps = stepsOf(standing, act);
+    if (whyNot !== null || steps === null) { change(order, { isOut: false, became: 'turned-down', code: whyNot ?? CHANGED }); return; }
+    let came: Acted = 'done';
+    for (const step of steps) {
+      came = await engineRoom.act(step);
+      if (came !== 'done') break;
+      if (step.do === 'rent-limit' && act.size !== undefined) order.half = true;
+    }
+    const after = came === 'could not ask' ? came : await reads();
+    /** What was read in between may have set `half` on the order that is kept. */
+    change(order, { isOut: false, ...order.half && { half: true }, ...becameOf(act, came, after) });
+  }
   async function send(first: Order): Promise<void> {
     const about = aboutOf(first.act);
     /** It may have waited long behind another one, and nobody may want it any more. */
     if (orders.get(about) !== first || !isOpen(first, clock.passed())) return;
     const order: Order = { ...first, sent: first.sent + 1, isOut: true, became: 'under-way' };
     orders.set(about, order);
+    if (order.act.do === 'rent-set') { await sendSet(order, order.act); return; }
     /** Everything may have been paused while it waited. */
     if (isAboutOne(order.act) && standing?.pause?.on === true) { change(order, { isOut: false, ...REFUSED_IN_PAUSE }); return; }
     /** A program may have taken it since somebody looked, and somebody may have paused everything: a pause that holds is not said again, and "Resume all" ends no pause that nobody here saw. */

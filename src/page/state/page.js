@@ -26,7 +26,7 @@ export const begin = ({ device, zone, at, address = null, drafts = {}, sending =
   files: {}, tooMuch: {}, about: {}, ticks: {}, folds: {}, fits: {}, below: {}, read: {}, fetched: {}, hidden: {}, ahead: 0, stopping,
   /** Of what was on its way when the page closed nobody knows whether it arrived. */
   sending: sending.map((one) => one.state === 'sending' ? { ...one, state: 'unknown' } : one),
-  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
+  computers: null, steering: {}, asksMode: null, asksDays: false, asksFirst: null, setting: null, oneByOne: false, viewer: null, toast: null, notice: null, called: null, linked: null, missing: null, woke: false, shownAt: -Infinity, topAt: null, pickedAt: -Infinity, endAt: -Infinity,
 });
 
 const back = (state) => ({ ...state, place: 'home', open: state.device === 'phone' ? null : state.open });
@@ -45,7 +45,7 @@ const ACTS = {
   list: (state) => ({ ...state, list: true }),
   unlist: (state) => ({ ...state, list: false }),
   step: (state, by) => step(state, Number(by)),
-  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...state, place, asksMode: null, asksDays: false, asksFirst: null, drafts: put(state.drafts, 'find'), open: state.device === 'phone' ? null : state.open }) : state,
+  go: (state, place) => PLACES.includes(place) && computers.isThere(state, place) ? computers.asks({ ...state, place, asksMode: null, asksDays: false, asksFirst: null, setting: null, drafts: ['find', ...Object.values(computers.FIELDS)].reduce((drafts, field) => put(drafts, field), state.drafts), open: state.device === 'phone' ? null : state.open }) : state,
   sheet: (state) => ({ ...state, sheet: !state.sheet }),
   fold: (state, name) => { const { id } = state.open; const was = own(state.folds, id) ?? {}; return { ...state, folds: { ...state.folds, [id]: { ...was, [name]: own(was, name) !== true } } }; },
   'read-on': (state, what) => want(state, { want: 'read-on', what }),
@@ -102,6 +102,7 @@ function pressedKey(state, event) {
     if (key === 'Escape') return want(state, { want: 'blur' });
     if (key !== 'Enter' || shift) return state;
     if (field === 'find' || field === 'find-sent') return want(state, { want: 'blur' });
+    if (Object.values(computers.FIELDS).includes(field)) return press(state, { act: 'setting-save', value: null });
     return press(state, { act: 'send', value: field });
   }
   if (state.viewer) return key === 'Escape' ? { ...state, viewer: null } : state;

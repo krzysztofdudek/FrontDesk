@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Page } from '../../../sim/page.ts';
+import type { Written } from '../../../sim/things/engine-room.ts';
+import { room } from '../../../sim/worlds/computers-states.ts';
+import { reach } from '../../../sim/worlds/hanna-states.ts';
+import { clock } from '../../../sim/worlds/hanna-asks.ts';
+
+const says = (page: Page, ...lines: string[]) => { for (const line of lines) assert.ok(page.lines().includes(line), `${line}\n--\n${page.lines().join('\n')}`); };
+const saysNot = (page: Page, ...words: string[]) => { for (const one of words) assert.ok(!page.says(one), one); };
+const opened = (change: Record<string, unknown> = {}) => room((written: Written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2, price_hour: 0.4, renews_at: clock('0:00', 30), ...change }); })({ who: 'hanna', device: 'phone' });
+const sent = (page: Page) => page.machines!.asked.filter((one) => one.do === 'rent-set');
+const fieldsOf = (page: Page) => ['limit-day', 'limit-month'].map((field) => JSON.stringify(page.drawn()).includes(`"field":"${field}"`));
+const textOf = (page: Page, field: string) => JSON.stringify(page.drawn()).match(new RegExp(`"field":"${field}","text":"([^"]*)"`))?.[1];
+
+test('#computers-rent-limits: the card says how many there may be, each limit once, and offers to change them', () => {
+  const page = reach('computers-rent-limits');
+  says(page, 'At most 2 computers.', 'Today $3.10 of $8.', '$41.20 of $60 used. It starts anew on 22 January.', 'Change');
+  for (const amount of ['$8', '$60']) assert.equal(page.lines().filter((line) => line.includes(`${amount}.`) || line.includes(`${amount} `)).length, 1, amount);
+  says(opened({ renews_at: null }), '$41.20 of $60 a month used.');
+  says(opened({ wanted: 1 }), 'At most 1 computer.');
+  saysNot(opened({ wanted: null }), 'At most');
+  assert.ok(!opened({}).says('Save'));
+  const reader = room((written) => { written.may_steer = false; })({ who: 'hanna', device: 'phone' });
+  saysNot(reader, 'Change');
+});
+test('#computers-rent-form: Change opens the number and both sums with what holds now, and Not now closes it with nothing sent', () => {
+  const page = reach('computers-rent-form');
+  says(page, 'Computers at most', 'Save', 'Not now');
+  assert.deepEqual([fieldsOf(page), textOf(page, 'limit-day'), textOf(page, 'limit-month')], [[true, true], '8', '60']);
+  page.press('One more');
+  page.press('Not now');
+  saysNot(page, 'Computers at most');
+  assert.deepEqual(sent(page), []);
+  page.press('Change');
+  says(page, '2');
+  page.press('Save');
+  assert.deepEqual([sent(page), page.says('Computers at most')], [[], false]);
+  /** A lower number or a lower limit asks nothing more, and a comma is a decimal sign. */
+  page.press('Change');
+  page.press('One fewer');
+  page.write('limit-day', '7,5');
+  page.press('Save');
+  assert.deepEqual(sent(page), [{ do: 'rent-set', size: 1, money: { day: 750, month: 6000 }, saw: { size: 2, day: 800, month: 6000 } }]);
+  says(page, 'At most 1 computer.', 'Today $3.10 of $7.50.');
+  const old = opened({ wanted: null });
+  old.press('Change');
+  saysNot(old, 'Computers at most');
+  old.write('limit-day', '7');
+  old.key('Enter', { field: 'limit-day' });
+  assert.deepEqual(sent(old), [{ do: 'rent-set', money: { day: 700, month: 6000 }, saw: { size: null, day: 800, month: 6000 } }]);
+});
+test('#computers-rent-wrong: what Engine Room would refuse stands at the field and nothing is sent, and a limit below what is used says so before', () => {
+  const page = reach('computers-rent-wrong');
+  says(page, '1 finishes its job and then goes.', 'Write an amount such as 5 or 5.50.', 'That is less than the $41.20 already used, so none comes before 22 January.');
+  page.press('Save');
+  assert.deepEqual(sent(page), []);
+  for (const [text, line] of [['', 'Write an amount.'], ['5.505', 'Write at most two digits after the point.'], ['-5', 'Write an amount such as 5 or 5.50.'], ['1e3', 'Write an amount such as 5 or 5.50.'], ['1000000', 'Write at most $999,999.99.']] as const) {
+    page.write('limit-day', text);
+    page.press('Save');
+    says(page, line);
+    assert.deepEqual(sent(page), [], text);
+  }
+  page.write('limit-day', '2');
+  says(page, 'That is less than the $3.10 already used, so none comes before tomorrow.');
+  const idle = opened({ works: 0, runs: [], computers: 2 });
+  idle.press('Change');
+  idle.press('One fewer');
+  idle.press('One fewer');
+  says(idle, '2 go at once.', '0');
+  assert.equal(idle.button('One fewer').off, true);
+});
+test('#computers-rent-ask-month: a higher month asks once more with what it may cost, and only the yes sends it', () => {
+  const page = reach('computers-rent-ask-month');
+  says(page, 'Renting may then cost up to $100 until 22 January.', '$41.20 of it is used.', '2 computers last about 146 hours on the rest.', 'Yes, up to $100');
+  assert.deepEqual(sent(page), []);
+  page.press('Yes, up to $100');
+  assert.deepEqual(sent(page), [{ do: 'rent-set', money: { day: 800, month: 10_000 }, saw: { size: 2, day: 800, month: 6000 } }]);
+  const not = opened({ renews_at: null, price_hour: 0 });
+  not.press('Change');
+  not.write('limit-month', '61');
+  not.press('Save');
+  says(not, 'Renting may then cost up to $61 a month.');
+  saysNot(not, 'last about');
+  not.press('Not now');
+  assert.deepEqual(sent(not), []);
+});
+test('#computers-rent-ask-day: a higher day asks the same way, and the first limit of all says that renting starts', () => {
+  says(reach('computers-rent-ask-day'), 'Renting may then cost up to $12.50 a day.', '$3.10 of it is used today.', 'Yes, up to $12.50 a day');
+  const first = opened({ on: false, limit_day: null, limit_month: null, computers: 0, works: 0, runs: [], spent_today: 0, spent_month: 0 });
+  first.press('Change');
+  first.write('limit-day', '2');
+  first.press('Save');
+  says(first, 'Write an amount.');
+  first.write('limit-month', '5');
+  first.press('Save');
+  says(first, 'Renting then starts.', 'Yes, up to $5');
+});
+test('#computers-rent-under-way, #computers-rent-refused, #computers-rent-half, #computers-rent-changed: what became of it stands on the card', () => {
+  const going = reach('computers-rent-under-way');
+  says(going, 'Telling Engine Room…');
+  assert.equal(going.button('Change').off, true);
+  says(reach('computers-rent-refused'), 'Engine Room did not set it: “renting needs the key of an account at boat.dev, and only a person at a terminal can give it. Type this there”.');
+  says(reach('computers-rent-half'), 'The limit is set, the number is not. Engine Room did not set it: “the order could not be kept”.');
+  says(reach('computers-rent-changed'), 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.', '$41.20 of $80 used. It starts anew on 22 January.');
+  const lapsed = opened();
+  lapsed.press('Change');
+  lapsed.press('One fewer');
+  lapsed.machines!.becomes = { became: 'lapsed' };
+  lapsed.press('Save');
+  lapsed.machines!.becomes = null;
+  lapsed.press('Try again');
+  assert.deepEqual(sent(lapsed)[1], sent(lapsed)[0]);
+  says(lapsed, 'At most 1 computer.');
+});
+test('#computers-rent-none-wanted, #computers-rent-no-limit, #computers-rent-set-aside, #computers-rent-most: why nothing comes stands under the switch, with the way to mend it', () => {
+  for (const [name, line] of [['computers-rent-none-wanted', 'None comes: at most 0 computers may be here.'], ['computers-rent-no-limit', 'None comes: no limit of money is set yet.'], ['computers-rent-set-aside', 'No more are rented now: the rest of the money is set aside for work that is already running.'], ['computers-rent-most', 'No more are rented now: as many are here as may be at once.']] as const) {
+    const page = reach(name);
+    const lines = page.lines();
+    assert.deepEqual(lines.slice(lines.indexOf('Rents when nothing here is free') + 1, lines.indexOf('Rents when nothing here is free') + 3), [line, 'Change'], name);
+    assert.equal(page.lines().filter((one) => one === 'Change').length, 1, name);
+  }
+  saysNot(reach('computers-rent-none-wanted'), 'At most 0');
+  for (const [name, field] of [['computers-money', 'limit-month'], ['computers-rent-stopped', 'limit-day'], ['computers-rent-no-limit', 'limit-day']] as const) {
+    const page = reach(name);
+    page.press('Change');
+    assert.deepEqual(page.wanted.filter((one) => one.want === 'focus').at(-1), { want: 'focus', field }, name);
+  }
+});
+test('#computers-rent-starts, #computers-rent-none-yet: a reason that nothing mends has no button, and while nothing is in the way one comes with work', () => {
+  const starts = reach('computers-rent-starts');
+  const lines = starts.lines();
+  assert.notEqual(lines[lines.indexOf('No more are rented today: the number of starts for one day is used up.') + 1], 'Change');
+  says(reach('computers-rent-none-yet'), 'One comes when a job waits that may run there.');
+  saysNot(opened(), 'One comes when');
+  saysNot(opened({ on: false, computers: 0, works: 0, runs: [] }), 'One comes when', 'None comes');
+});
+test('a pause that a person set on a whole group and without an end reads as paused, with the way to resume', () => {
+  const page = room((written) => { written.groups[0]!.held = [{ by: 'person', why: null, until: null }]; })({ who: 'hanna', device: 'phone' });
+  says(page, 'Paused. What is running will finish. Nothing new starts.', 'Resume');
+});
+test('#computers-rent-older: with an Engine Room that says no number only the money can be changed', () => {
+  const page = reach('computers-rent-older');
+  says(page, 'Money for a day', 'Money for a month', 'Save');
+  saysNot(page, 'Computers at most', 'At most');
+});

@@ -224,6 +224,16 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .jobs { margin-top: 10px; border-top: 1px solid var(--border); li { padding: 8px 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; + li { border-top: 1px solid var(--border); } } small { display: block; color: var(--gray); font-size: 13px; } .am { color: var(--amber); } &.bare { margin: 0; padding: 4px 14px; } }
 /* The switch is drawn a little inside what can be touched, and ends where the buttons of the cards end. */
 .row.high { align-items: flex-start; .switch { margin-right: -2px; } }
+.halt, .holds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block: 4px; small { margin-top: 0; } }
+.halt > small { color: var(--bone); }
+.form > * + * { margin-top: 12px; }
+.setting .name { display: block; margin-bottom: 4px; font-size: 13px; color: var(--gray); }
+.setting > .small { margin-top: 4px; }
+.stepper { display: flex; align-items: center; gap: 12px; .chip { justify-content: center; min-width: 44px; font-size: 20px; } b { min-width: 3ch; text-align: center; font-size: 18px; } }
+.written { display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--lit); border-radius: 12px; input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; outline: 0; background: none; font-size: 17px; } &:focus-within { border-color: var(--gold); } .sign { color: var(--gray); } }
+.setting.wrong .written { border-color: var(--amber); }
+.setting .why { color: var(--amber); }
+.setting.asks > * + * { margin-top: 6px; }
 /* What the jobs take is full, other work is striped and what is free is empty, so the three can be told apart without a colour. */
 :is(.bar, .parts) i { border: 1px solid var(--gold-dim); border-radius: 3px; background: none; &.ours { background: var(--gold-dim); } &.other { border-color: var(--gray); background: repeating-linear-gradient(135deg, var(--gray) 0 2px, transparent 2px 5px); } &.all { border-color: var(--gray); background: var(--gray); } &.free { border-color: var(--gray2); } }
 .bar { display: flex; gap: 2px; i { flex: var(--n) 1 0; min-width: 4px; height: 12px; } }

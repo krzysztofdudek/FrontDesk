@@ -6,7 +6,7 @@ import { notTaken, takenSaid, waitingSaid } from '../answers/views/maya.ts';
 import { filled, isDevice, isZone, openCalls, type Calls, type Outcome, type Push, type Sentences } from '../calls/offers.ts';
 import { reasonsFor } from '../calls/views/reasons.ts';
 import { switchFor } from '../calls/views/switch.ts';
-import { awaited, countsOn, heardFrom, silentSince, watchComputers, worksSince, type Act, type EngineRoom, type Word } from '../computers/offers.ts';
+import { awaited, countsOn, heardFrom, silentSince, watchComputers, worksSince, type Act, type EngineRoom, type Sent, type Word } from '../computers/offers.ts';
 import { computersFor } from '../computers/views/computers.ts';
 import { askerOf, computerSeer, COPIED, copiedBy, deskSeer, deviceOf, opens, afterPeople, hasRight, isComputer, isEnded, isOwn, isOfArea, maySee, NO_PEOPLE, read, readAt, readCopied, readPeople, RIGHTS, stranger, tellDesk, whichComputer, whoAsks, writePeople, type Asked, type Call as PageCall, type People, type Person, type Right, type Seer } from '../people/offers.ts';
 import { opensFor } from '../people/views/opens.ts';
@@ -94,7 +94,7 @@ function heldApart({ calls, copies = null, engineRoom = null, failed, room = () 
   const orNobodyKnows = <Asks extends unknown[], Says>(does: (...asks: Asks) => Promise<Says>) => (...asks: Asks): Promise<Says | 'could not ask'> => (async () => does(...asks))().catch(nobodyKnows);
   return {
     calls: calls && { ...calls, push: { send: orNobodyKnows((device, call) => calls.push.send(device, call)) } satisfies Push }, copies, room, noTalk, taken, pageIs, called,
-    engineRoom: engineRoom && { ask: orNobodyKnows(() => engineRoom.ask()), act: orNobodyKnows((act: Act) => engineRoom.act(act)) } satisfies EngineRoom,
+    engineRoom: engineRoom && { ask: orNobodyKnows(() => engineRoom.ask()), act: orNobodyKnows((act: Sent) => engineRoom.act(act)) } satisfies EngineRoom,
   };
 }
 
@@ -447,13 +447,21 @@ export function desk(ports: Ports, whole: Behind, { name, areas: apart, computer
     const { since, until } = (saw ?? {}) as Record<string, unknown>;
     return isText(computer) && isText(project) && (since === null || isText(since)) && isText(until) ? { do: 'avoid-end', computer: `${computer}`, project: `${project}`, saw: { since: since === null ? null : `${since}`, until: `${until}` } } : null;
   };
+  const isCents = (some: unknown): some is number => Number.isInteger(some) && (some as number) >= 0 && (some as number) < 100_000_000;
+  const setFor = ({ size, money, saw }: Handed): Act | null => {
+    const { size: was, day, month } = (saw ?? {}) as Record<string, unknown>;
+    const isShown = [was, day, month].every((one) => one === null || (Number.isInteger(one) && (one as number) >= 0));
+    const sums = money == null ? null : money as Record<string, unknown>;
+    if (!isShown || (size != null && !(isCents(size) && size <= 100)) || (sums && !(isCents(sums['day']) && isCents(sums['month']))) || (size == null && !sums)) return null;
+    return { do: 'rent-set', ...size != null && { size: size as number }, ...sums && { money: { day: sums['day'] as number, month: sums['month'] as number } }, saw: { size: was as number | null, day: day as number | null, month: month as number | null } };
+  };
   const ASKS_OF_THEM: Record<string, (said: Handed) => Act | null> = {
     full: ({ group, until, day, saw }) => modeFor('full', group, until, day, saw), shared: ({ group, until, day, saw }) => modeFor('shared', group, until, day, saw),
     'full-end': ({ group, saw }) => endFor('full-end', group, saw), 'shared-end': ({ group, saw }) => endFor('shared-end', group, saw),
     first: firstFor, 'first-end': firstFor, 'avoid-end': avoidEndFor,
     pause: ({ group }) => isText(group) ? { do: 'pause', group: `${group}` } : null, resume: ({ group }) => isText(group) ? { do: 'resume', group: `${group}` } : null,
     'pause-all': () => ({ do: 'pause-all' }), 'resume-all': ({ since }) => ({ do: 'resume-all', since: isText(since) ? `${since}` : null }),
-    'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }),
+    'rent-on': () => ({ do: 'rent-on' }), 'rent-off': () => ({ do: 'rent-off' }), 'rent-set': setFor,
   };
 
   /** Whether this file lies beside a question that this person may see. */

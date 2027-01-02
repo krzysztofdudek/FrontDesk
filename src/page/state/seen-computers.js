@@ -1,6 +1,6 @@
 import { own } from '../../shared/both/own.js';
-import { aboutOf, daysOf, firstTimesOf, rowOfFirst, timesOf } from './computers.js';
-import { deskHour, isAlive } from './step.js';
+import { aboutOf, centsOf, changeOf, daysOf, FIELDS, firstTimesOf, MONEY_BOUNDS, NUMBER_BOUNDS, rowOfFirst, timesOf } from './computers.js';
+import { deskHour, draftOf, isAlive } from './step.js';
 
 const MINUTE = 60_000;
 const ENDED = 'connection-ended';
@@ -168,15 +168,70 @@ function roomSeen({ why, reasons }) {
   return least ? { on: least.on, needs: least.needs, free: least.free } : null;
 }
 const MONTH_USED_UP = 'money-of-the-month';
+/** Where each reason that keeps every computer away is mended: a field of the form, the form as a whole (''), or nowhere (null). */
+const MENDED_IN = { 'money-of-the-month': FIELDS.month, 'money-of-the-day': FIELDS.day, 'money-set-aside': '', 'most-at-once': '' };
+/** Why nothing comes while renting is on, or that one comes when there is work for it. */
+function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped) {
+  if (on !== true || isStopped) return null;
+  if (wanted === 0) return { is: 'noneWanted', mend: '' };
+  if (ofDay === null && ofMonth === null) return { is: 'noLimit', mend: FIELDS.day };
+  if (whyNotMore !== null) return { is: 'code', code: whyNotMore, mend: own(MENDED_IN, whyNotMore) ?? null };
+  return (there ?? works) === 0 ? { is: 'next', mend: null } : null;
+}
+/** What a smaller number does to those that are there: those with no job and those not up yet go at once. */
+function leaving({ there = null, works }, size) {
+  if (size === null || there === null || works === null || size >= there) return null;
+  const busy = Math.max(0, there - size - (there - works));
+  return { busy, idle: there - size - busy };
+}
+/** What renting may cost after a higher limit, and for how long that pays for those that are there. */
+function askedOf({ on, today, month, there = null, priceHour = null }, { saw, day, month: ofMonth, raised }) {
+  const [spentDay, spentMonth] = [centsOf(today), centsOf(month)];
+  const rest = (limit, spent) => spent === null ? Infinity : limit - spent;
+  const left = raised.month ? rest(ofMonth.value, spentMonth) : Math.min(rest(day.value, spentDay), rest(ofMonth.value, spentMonth));
+  const isKnown = priceHour > 0 && there > 0 && left > 0 && Number.isFinite(left);
+  return {
+    day: raised.day ? { to: day.value, used: spentDay } : null, month: raised.month ? { to: ofMonth.value, used: spentMonth } : null,
+    lasts: isKnown ? { n: there, hours: Math.floor(left / 100 / priceHour) } : null, starts: on === false && saw.day === null && saw.month === null,
+  };
+}
+function formSeen(state, rented) {
+  const change = changeOf(state);
+  const { tried, asking } = state.setting;
+  const field = (name, one, spent) => ({
+    name, id: FIELDS[name], text: draftOf(state, FIELDS[name]), wrong: one.wrong !== null && (tried || one.wrong !== 'empty') ? one.wrong : null,
+    below: one.value !== null && one.isNew && spent !== null && one.value < spent ? spent : null,
+  });
+  return {
+    size: change.size === null ? null : { value: change.size, ...NUMBER_BOUNDS, leaves: leaving(rented, change.size) },
+    fields: [field('day', change.day, centsOf(rented.today)), field('month', change.month, centsOf(rented.month))], bounds: MONEY_BOUNDS,
+    asking: asking && !change.isWrong && (change.raised.day || change.raised.month) ? { ...askedOf(rented, change), leaves: leaving(rented, change.size) } : null,
+  };
+}
+/** What became of what was set, with what it takes to ask for it once more. */
+function setSeen(state, off) {
+  const order = orderSeen(state, 'limits');
+  const said = state.computers.orders.find((one) => one.do === 'rent-set');
+  if (!order) return null;
+  const again = said?.saw && JSON.stringify({ ...said.size !== null && { size: said.size }, ...said.money && { money: said.money }, saw: said.saw });
+  return { ...order, half: said?.half === true && order.is !== 'under-way', group: again ?? null, off };
+}
 function rentSeen(state, { rented, at, maySteer, unusual }, now) {
   if (rented === null) return null;
-  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, renewsAt = null, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null } = rented;
+  const { on, works, today, ofDay, month, ofMonth, currency, endsAt, renewsAt = null, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null, wanted = null } = rented;
   const [isOn, order] = [on === true, orderSeen(state, 'renting')];
   const stopped = unusual.find(({ what }) => what === 'renting-stopped') ?? null;
   const isMonth = whyNotMore === MONTH_USED_UP;
   const renews = renewsAt !== null && Date.parse(renewsAt) > now ? renewsAt : null;
+  const halt = haltOf(rented, stopped !== null);
+  const set = orderSeen(state, 'limits');
+  const off = rests(state) || set?.is === 'under-way';
+  const isOpen = maySteer === true && state.setting !== null;
   return {
-    on, stopped: stopped && { since: stopped.since }, works, there, spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency, renews: isOn && isMonth ? null : renews }, isMonth: isOn && isMonth ? { renews } : null, noMore: isOn && !isMonth ? whyNotMore : null, price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    on, stopped: stopped && { since: stopped.since }, works, there, currency, halt: halt && { ...halt, renews }, wanted: halt?.is === 'noneWanted' ? null : wanted,
+    spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency, renews: isOn && isMonth ? null : renews, everyMonth: renews === null }, isMonth: isOn && isMonth ? { renews } : null,
+    change: maySteer === true && !isOpen ? { at: halt?.mend ?? '', isMending: halt !== null && halt.mend !== null, off } : null, form: isOpen ? { ...formSeen(state, rented), renews, off } : null,
+    set: setSeen(state, rests(state) || maySteer !== true), price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }
@@ -241,9 +296,9 @@ function keptOffOf(waiting, { full, on }, now) {
   return alike.size === 1 ? { on: all[0].on, until: all[0].until, because: all[0].because } : null;
 }
 /** Each group of a named project can be said to be waited for, unless its project goes first already. */
-function groupSeen(state, first, waiting, one, now) {
+function groupSeen(state, first, waiting, one, now, isFirstOfProject) {
   const { project, full, why, on } = one;
-  const row = full !== null && first?.offers && first.holds?.full !== full && !isOption(full) ? rowOfFirst(full, why, on) : null;
+  const row = isFirstOfProject && full !== null && first?.offers && first.holds?.full !== full && !isOption(full) ? rowOfFirst(full, why, on) : null;
   const other = first?.holds && first.holds.full !== full ? first.holds : null;
   const asked = row !== null && state.asksFirst === row;
   return {
@@ -289,7 +344,7 @@ export function computersSeen(state) {
   /** A word on a computer that no card stands for can still be seen and ended. */
   const keptAway = keptSeen(state, standing, now, (on) => machines.every((one) => one.name !== on), { isNamed: true, runs: [] });
   return {
-    instead: null, at, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one) => groupSeen(state, first, waiting, one, now)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
+    instead: null, at, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one, n) => groupSeen(state, first, waiting, one, now, still.findIndex(({ full }) => full === one.full) === n)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
     only, cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since }) => ({ names, is, since })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
     lost: orders.filter((one) => !isOnThePage(one, { groups, cards, keptAway, still, first, whole, rent })).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group ?? one.project ?? null, off: true })),

@@ -80,10 +80,10 @@ test('simulated engine-room: the command gets each act as words of its own, afte
   const heard: (readonly string[])[] = [];
   const room = engineRoomBy(ENGINE, LIMITS, async (program, given) => { heard.push([program, ...given]); throw new Error('silent'); });
   await room.ask();
-  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all', since: null }, { do: 'rent-on' }, { do: 'rent-off' }] as const) await room.act(act);
+  for (const act of [PAUSE, { do: 'resume', group: 'Gable' }, { do: 'pause-all' }, { do: 'resume-all', since: null }, { do: 'rent-on' }, { do: 'rent-off' }, { do: 'rent-size', size: 0 }, { do: 'rent-limit', day: 5, month: 99_999_999 }, { do: 'rent-limit', day: 1250, month: 500 }] as const) await room.act(act);
   /** A name that the command would read as an option never gets there. */
   for (const what of ['pause', 'resume'] as const) assert.equal(await room.act({ do: what, group: '--all' }), 'could not ask');
-  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off']].map((words) => ['engine-room', '--quiet', ...words]));
+  assert.deepEqual(heard, [['status', '--json'], ['out', NAME], ['in', 'Gable'], ['pause'], ['go', 'on'], ['rent', 'on'], ['rent', 'off'], ['rent', 'size', '0'], ['rent', 'limit', '0.05', '999999.99'], ['rent', 'limit', '12.50', '5.00']].map((words) => ['engine-room', '--quiet', ...words]));
 });
 test('simulated engine-room: whether an act was done is said by the way the real command ends, and why it was not by its own words', async () => {
   for (const { code, out = '', err = '', reads, typed: words } of await typed()) {

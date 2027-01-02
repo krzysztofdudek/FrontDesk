@@ -19,7 +19,7 @@ export type Group = { name: string | null; held: readonly Held[] | null; limits:
 /** By whom and since when renting was switched as it is now. */
 export type Switched = { on: boolean; by: string | null; since: string | null };
 /** `renewsAt`: when the renting service begins to count its month anew. */
-export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; renewsAt: string | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number }; /** How many rented computers are there, busy or not. Null where Engine Room does not say it. */ there: number | null; priceHour: number | null; switched: Switched | null };
+export type Rented = { on: boolean | null; works: number | null; today: number | null; ofDay: number | null; month: number | null; ofMonth: number | null; currency: string | null; endsAt: string | null; renewsAt: string | null; /** So many at once are wanted. Null where Engine Room does not say it, and then no number can be set. */ wanted: number | null; whyNotMore: string | null; runs: readonly Job[]; unseen: { jobs: number }; /** How many rented computers are there, busy or not. Null where Engine Room does not say it. */ there: number | null; priceHour: number | null; switched: Switched | null };
 export type Unusual = { what: string | null; computer: string | null; since: string | null; ends: string | null; why: string | null };
 /** What a person has said of a project for a while. `project` is null for one that may not be named here. */
 export type Word = { project: string | null; since: string | null; until: string };
@@ -43,7 +43,31 @@ export type Saw = { is: string; since: string | null; until: string | null };
 export type ModeAct = { do: 'full' | 'shared'; group: string; /** When it ends, a moment less than a day ahead. */ until: string; /** The English name of the day at whose beginning it ends, where a day and no hour was chosen. */ day?: string; /** The zone of the computer on which it is typed, set as it goes out. */ zone?: string; saw: Saw } | { do: 'full-end' | 'shared-end'; group: string; saw: Saw };
 export type FirstAct = ({ do: 'first'; until: string; zone?: string; day?: undefined } | { do: 'first-end' }) & { project: string; saw: Word | null };
 export type AvoidEnd = { do: 'avoid-end'; computer: string; project: string; saw: { since: string | null; until: string } };
-export type Act = FirstAct | AvoidEnd | { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' };
+export type Act = FirstAct | AvoidEnd | { do: 'pause' | 'resume'; group: string } | ModeAct | { do: 'pause-all' } | /** `since`: the pause that the person saw, and no other one is ended. */ { do: 'resume-all'; since: string | null } | { do: 'rent-on' | 'rent-off' } | SetAct;
+/** What a person sets of renting: the number, the money, or both. Money is in whole cents. `saw` is what the card showed of each. */
+export type SetAct = { do: 'rent-set'; size?: number; money?: { day: number; month: number }; saw: { size: number | null; day: number | null; month: number | null } };
+/** One command of Engine Room for a part of it. `rent limit` takes both sums. */
+export type RentStep = { do: 'rent-size'; size: number } | { do: 'rent-limit'; day: number; month: number };
+/** What a program of Engine Room is asked to do. */
+export type Sent = Exclude<Act, SetAct> | RentStep;
+const cents = (money: number | null | undefined): number | null => (money == null ? null : Math.round(money * 100));
+/** Each part that is to be set, with what the card showed, what is wanted and what holds now. */
+function partsOf({ rented }: Standing, { size, money, saw }: SetAct) {
+  const [day, month] = [cents(rented?.ofDay), cents(rented?.ofMonth)];
+  return [
+    ...money ? [{ saw: saw.day, want: money.day, holds: day, of: 'money' as const }, { saw: saw.month, want: money.month, holds: month, of: 'money' as const }] : [],
+    ...size === undefined ? [] : [{ saw: saw.size, want: size, holds: rented?.wanted ?? null, of: 'size' as const }],
+  ];
+}
+/** The commands that are still owed, the money first. Null when a part holds neither what the card showed nor what is wanted, for then somebody else changed it. */
+export function stepsOf(standing: Standing, act: SetAct): RentStep[] | null {
+  const parts = partsOf(standing, act);
+  if (parts.some(({ saw, want, holds }) => holds !== saw && holds !== want)) return null;
+  const owes = (of: string) => parts.some((one) => one.of === of && one.holds !== one.want);
+  return [...owes('money') ? [{ do: 'rent-limit' as const, ...act.money! }] : [], ...owes('size') ? [{ do: 'rent-size' as const, size: act.size! }] : []];
+}
+/** The money went through and the number is still to go. */
+export const isHalf = (standing: Standing, act: SetAct) => act.money !== undefined && act.size !== undefined && partsOf(standing, act).every(({ of, want, holds }) => (of === 'money') === (holds === want));
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const isModeAct = (act: Act): act is ModeAct => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
 const isFirstAct = (act: Act): act is FirstAct => act.do === 'first' || act.do === 'first-end';
@@ -51,7 +75,7 @@ const isFirstAct = (act: Act): act is FirstAct => act.do === 'first' || act.do =
 export const isWordAct = (act: Act): act is ModeAct | FirstAct | AvoidEnd => isModeAct(act) || isFirstAct(act) || act.do === 'avoid-end';
 /** About one group or one project, and so nothing that is done during a pause of everything. */
 export const isAboutOne = (act: Act) => 'group' in act || 'project' in act;
-export const aboutOf = (act: Act) => (isFirstAct(act) ? 'first' : act.do === 'avoid-end' ? `avoid ${act.computer} ${act.project}` : 'group' in act ? `${isModeAct(act) ? 'mode' : 'group'} ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : 'renting');
+export const aboutOf = (act: Act) => (isFirstAct(act) ? 'first' : act.do === 'avoid-end' ? `avoid ${act.computer} ${act.project}` : 'group' in act ? `${isModeAct(act) ? 'mode' : 'group'} ${act.group}` : act.do === 'pause-all' || act.do === 'resume-all' ? 'everything' : act.do === 'rent-set' ? 'limits' : 'renting');
 
 const PERSON = 'person';
 const NOBODY_SAID = 'seen';
@@ -86,6 +110,7 @@ export function isShown(standing: Standing, act: Act): boolean {
   if (act.do === 'first') return standing.first?.project === act.project && isEnd(standing.first.until, act.until);
   if (act.do === 'first-end') return standing.first !== undefined && standing.first?.project !== act.project;
   if (act.do === 'avoid-end') return standing.avoids !== undefined && avoidOf(standing, act) === undefined;
+  if (act.do === 'rent-set') return partsOf(standing, act).every(({ want, holds }) => holds === want);
   if (!('group' in act)) return (standing.rented === null ? false : standing.rented.on) === (act.do === 'rent-on');
   const mine = named(standing, act.group);
   if (isModeAct(act)) return mine.length > 0 && mine.every(({ mode }) => mode != null && ('until' in act ? mode.is === act.do && mode.by !== NOBODY_SAID && isEnd(mode.until, act.until) : mode.by === NOBODY_SAID));
@@ -109,6 +134,7 @@ export function whyNotNow(standing: Standing, act: Act): 'may-not-steer' | 'unkn
     if (act.do === 'first') return standing.first === undefined ? 'not-offered' : null;
     return (act.do === 'first-end' ? standing.first?.project === act.project : avoidOf(standing, act) !== undefined) ? null : 'not-offered';
   }
+  if (act.do === 'rent-set') return standing.rented === null || (act.size !== undefined && standing.rented.wanted === null) ? 'not-offered' : null;
   if (!('group' in act)) return typeof standing.rented?.on === 'boolean' ? null : 'not-offered';
   const mine = named(standing, act.group);
   if (mine.length === 0) return 'unknown-group';

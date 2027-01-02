@@ -4,7 +4,7 @@ import type { Act, Standing } from './standing.ts';
 /** What became of something that a person asked of the computers. Once the computers show it, it is gone from here. `taken`: Engine Room says that it did it, and the computers do not show it. `still-held`: it let them in, and something holds them all the same. */
 export type Became = 'under-way' | 'nobody-knows' | 'lapsed' | 'taken' | 'still-held' | 'turned-down';
 /** `from` and `sent` count by the time that runs whatever the clock on the wall was set to. `isOut` while Engine Room has it and has not answered. `code` is why it was turned down. */
-export type Order = { act: Act; from: number; sent: number; isOut: boolean; became: Became; code: string | null };
+export type Order = { act: Act; from: number; sent: number; isOut: boolean; became: Became; code: string | null; /** The money of what was set went through, and the number did not yet. */ half?: boolean };
 
 /** The last thing that Engine Room said. `standing` comes with the hour for which it held, and stays when nobody answers any more. */
 export type Watched = { said: 'nothing' | 'standing' | 'refused' | 'newer'; code: string | null; standing: Standing | null; isSilent: boolean; orders: readonly Order[] };

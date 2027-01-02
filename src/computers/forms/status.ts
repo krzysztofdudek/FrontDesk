@@ -64,7 +64,7 @@ const groups = all((one) => {
 const switched = (one: unknown) => { const said = one as Said; return anObject(one) && typeof said['on'] === 'boolean' ? { on: said['on'], by: text(said['by']), since: moment(said['since']) } : null; };
 const rented = (one: Said): Rented => ({
   on: typeof one['on'] === 'boolean' ? one['on'] : null, works: number(one['works']), today: number(one['spent_today']), ofDay: number(one['limit_day']), month: number(one['spent_month']), ofMonth: number(one['limit_month']),
-  currency: text(one['currency']), endsAt: moment(one['ends_at']), renewsAt: moment(one['renews_at']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
+  currency: text(one['currency']), endsAt: moment(one['ends_at']), renewsAt: moment(one['renews_at']), wanted: count(one['wanted']), whyNotMore: text(one['why_not_more']), runs: jobs(one['runs']), unseen: { jobs: (one['hidden'] as { jobs: number }).jobs },
   there: count(one['computers']), priceHour: number(one['price_hour']), switched: switched(one['switched']),
 });
 /** A word always has its end. */
