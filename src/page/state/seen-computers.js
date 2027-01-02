@@ -225,13 +225,22 @@ function formSeen(state, rented) {
     asking: asking && !change.isWrong && (change.raised.day || change.raised.month) ? { ...askedOf(rented, change), leaves: leaving(rented, change.size) } : null,
   };
 }
+/** The codes that say nothing of whether the number was refused. */
+const OF_NO_NUMBER = ['changed-meanwhile', 'changed-since', 'cannot-tell'];
+/** The money that this set holds now, and the number was refused. */
+function isHalfSet({ size, money, saw }, { ofDay, ofMonth, wanted = null }) {
+  if (size === null || size === undefined || !money || size === wanted) return false;
+  const [day, month] = [centsOf(ofDay), centsOf(ofMonth)];
+  return money.day === day && money.month === month && (money.day !== saw.day || money.month !== saw.month);
+}
 /** What became of what was set, with what it takes to ask for it once more. */
-function setSeen(state, off) {
+function setSeen(state, rented, off) {
   const order = orderSeen(state, 'limits');
   const said = state.computers.orders.find((one) => one.do === 'rent-set');
   if (!order) return null;
   const again = said?.saw && JSON.stringify({ ...said.size !== null && { size: said.size }, ...said.money && { money: said.money }, saw: said.saw });
-  return { ...order, half: said?.half === true && order.is !== 'under-way', group: again ?? null, off };
+  const half = order.is === 'turned-down' && !OF_NO_NUMBER.includes(order.code) && said !== undefined && isHalfSet(said, rented);
+  return { ...order, half, group: again ?? null, off };
 }
 function rentSeen(state, { rented, at, maySteer, unusual, waiting, unseenWaiting }, now) {
   if (rented === null) return null;
@@ -248,7 +257,7 @@ function rentSeen(state, { rented, at, maySteer, unusual, waiting, unseenWaiting
     on, stopped: stopped && { since: stopped.since }, works, there, currency, halt: halt && { ...halt, renews }, wanted: halt?.is === 'noneWanted' ? null : wanted,
     spent: [today, month].includes(null) ? null : { today, ofDay, month, ofMonth, currency, renews: isOn && isMonth ? null : renews, everyMonth: renews === null }, isMonth: isOn && isMonth ? { renews } : null,
     change: maySteer === true && !isOpen ? { at: halt?.mend ?? '', isMending: halt !== null && halt.mend !== null, off } : null, form: isOpen ? { ...formSeen(state, rented), renews, off } : null,
-    set: setSeen(state, rests(state) || maySteer !== true), price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
+    set: setSeen(state, rented, rests(state) || maySteer !== true), price: priceHour !== null && priceHour > 0 ? { hour: priceHour, currency } : null, switched: switched && switched.on === on ? switched : null, lasts: isOn && endsAt !== null && Date.parse(endsAt) > now ? endsAt : null,
     control: maySteer === true && typeof on === 'boolean' ? { to: isOn ? 'off' : 'on', off: rests(state) || order?.is === 'under-way' } : null, order: order && { ...order, group: null, off: rests(state) || maySteer !== true }, ...jobsSeen(runs, at, unseen.jobs),
   };
 }

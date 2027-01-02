@@ -66,8 +66,6 @@ export function stepsOf(standing: Standing, act: SetAct): RentStep[] | null {
   const owes = (of: string) => parts.some((one) => one.of === of && one.holds !== one.want);
   return [...owes('money') ? [{ do: 'rent-limit' as const, ...act.money! }] : [], ...owes('size') ? [{ do: 'rent-size' as const, size: act.size! }] : []];
 }
-/** The money went through and the number is still to go. */
-export const isHalf = (standing: Standing, act: SetAct) => act.money !== undefined && act.size !== undefined && partsOf(standing, act).every(({ of, want, holds }) => (of === 'money') === (holds === want));
 /** Two acts about the same thing: the later one takes the place of the earlier. */
 export const isModeAct = (act: Act): act is ModeAct => 'group' in act && act.do !== 'pause' && act.do !== 'resume';
 const isFirstAct = (act: Act): act is FirstAct => act.do === 'first' || act.do === 'first-end';

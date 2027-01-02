@@ -30,7 +30,7 @@ const STANDING = has({
   rented: may(has({ on: IS, works: NUMBER, today: NUMBER, ofDay: NUMBER, month: NUMBER, ofMonth: NUMBER, currency: TEXT, endsAt: AT, renewsAt: AT, wanted: may(Number.isFinite), whyNotMore: TEXT, runs: RUNS, unseen: has({ jobs: isCount }), there: NUMBER, priceHour: NUMBER, switched: may(has({ on: IS, by: TEXT, since: AT })) })),
   unusual: listOf(has({ what: TEXT, computer: TEXT, since: AT, ends: TEXT, why: TEXT })),
 });
-const SAID = has({ zone: may(isText), said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, project: may(isText), computer: may(isText), until: may(isMoment), day: may(isText), became: isText, code: TEXT, size: may(Number.isInteger), money: may(has({ day: isCount, month: isCount })), saw: may(has({ size: may(isCount), day: may(isCount), month: may(isCount) })), half: IS })) });
+const SAID = has({ zone: may(isText), said: isText, code: TEXT, standing: may(STANDING), orders: listOf(has({ do: isText, group: TEXT, project: may(isText), computer: may(isText), until: may(isMoment), day: may(isText), became: isText, code: TEXT, size: may(Number.isInteger), money: may(has({ day: isCount, month: isCount })), saw: may(has({ size: may(isCount), day: may(isCount), month: may(isCount) })) })) });
 
 const MINUTE = 60_000;
 const MODES = ['full', 'shared', 'full-end', 'shared-end'];

@@ -98,6 +98,7 @@ export const acts = {
 /** Why Engine Room refused something. */
 export const refusals = {
   'changed-meanwhile': 'Somebody changed it since you looked, so nothing was sent. What holds now stands above.',
+  'changed-since': 'Somebody changed it since. What holds now stands above.', 'cannot-tell': 'Cannot tell whether it was set. What holds now stands above.',
   'needs-key': 'Nothing was set. Renting needs the key of an account first, and a person gives it at a terminal.',
   'program-holds': 'Not resumed: a program still holds it, and “Resume” would end that too. Press it again when the program is done.',
   'not-offered': 'Nothing has changed. Engine Room no longer offers this.', 'may-not-steer': 'Engine Room refused it: this page may look and may not change anything.', 'unknown-group': 'Engine Room refused it: it does not know this computer any more.', 'connection-ended': 'Engine Room refused it: it has ended the connection.' };

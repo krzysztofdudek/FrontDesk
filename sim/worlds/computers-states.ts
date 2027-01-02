@@ -69,7 +69,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-ask-day': setting((page) => { page.write('limit-day', '12,50'); page.press('Save'); page.after(800); }),
   'computers-rent-under-way': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'under-way' }; page.press('One fewer'); page.press('Save'); return page; },
   'computers-rent-refused': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'turned-down', code: 'needs-key' }; page.write('limit-day', '6'); page.press('Save'); return page; },
-  'computers-rent-half': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'turned-down', code: 'the order could not be kept', half: true }; page.press('One fewer'); page.write('limit-day', '6'); page.press('Save'); return page; },
+  'computers-rent-half': (around) => { const page = setting()(around); machinesOf(page).becomes = { became: 'turned-down', code: 'the order could not be kept' }; Object.assign(machinesOf(page).written.rented as object, { limit_day: 6 }); page.press('One fewer'); page.write('limit-day', '6'); page.press('Save'); return page; },
   'computers-rent-changed': (around) => { const page = setting()(around); Object.assign(machinesOf(page).written.rented as object, { limit_month: 80 }); page.write('limit-day', '6'); page.press('Save'); return page; },
   'computers-rent-none-wanted': room(settable({ wanted: 0, computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'most-at-once' })),
   'computers-rent-no-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, limit_day: null, limit_month: null })),

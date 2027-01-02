@@ -14,12 +14,12 @@ async function desk(change: Record<string, unknown> = {}) {
   const [room, hanna] = [at.own.engineRoom as InventedRoom, await at.browser('Hanna Wilk')];
   /** This page is gone, so that its device asks nothing by itself. */
   hanna.close();
-  let orders: { became: string; code: string | null; half?: boolean }[] = [];
+  let orders: { became: string; code: string | null }[] = [];
   const asks = async (what: object = {}) => { orders = (await hanna.asks('computers', what))!.said.orders; };
   await asks();
   const acts = () => room.heard.filter((one) => one !== 'ask');
   const order = async (act: object) => { await at.pass(6000); await asks(act); };
-  const said = () => orders.map(({ became, code, half }) => [became, code, half === true]);
+  const said = () => orders.map(({ became, code }) => [became, code]);
   /** The next round of a page that is open. */
   const later = async () => { await at.pass(6000); await asks(); };
   return { room, order, acts, said, later, rented: () => room.written.rented! };
@@ -38,40 +38,50 @@ test('a sum that somebody else changed since the card showed it is not written o
     const at = await desk();
     Object.assign(at.rented(), change);
     await at.order(BOTH);
-    assert.deepEqual([at.acts(), at.said()], [[], [['turned-down', 'changed-meanwhile', false]]], JSON.stringify(change));
+    assert.deepEqual([at.acts(), at.said()], [[], [['turned-down', 'changed-meanwhile']]], JSON.stringify(change));
   }
 });
-test('a lost answer is looked into before anything is sent again, and only what does not hold yet goes out', async () => {
+test('money is never sent a second time by itself: a lost answer is looked into, and what does not hold ends there', async () => {
   const raise = { do: 'rent-set', size: 3, money: { day: 800, month: 9000 }, saw: SAW };
-  const done = await desk();
+  /** Done, and only the answer was lost. */
+  const done = await desk({ wanted: 3 });
   done.room.loses = 1;
-  await done.order(raise);
-  assert.deepEqual([done.said(), done.acts().length], [[['nobody-knows', null, false]], 1]);
-  await done.later();
-  assert.deepEqual(done.acts(), [{ do: 'rent-limit', day: 800, month: 9000 }, { do: 'rent-size', size: 3 }]);
-  assert.deepEqual(done.said(), []);
-  const changed = await desk();
-  changed.room.deaf = true;
-  await changed.order(raise);
-  Object.assign(changed.rented(), { limit_month: 70 });
-  changed.room.deaf = false;
-  await changed.later();
-  assert.deepEqual([changed.acts().length, changed.said()], [1, [['turned-down', 'changed-meanwhile', false]]]);
-  /** Once more and no more often. */
+  await done.order({ ...raise, size: undefined, saw: { ...SAW, size: 3 } });
+  assert.deepEqual([done.acts().length, done.said()], [1, []]);
+  /** The money is done and the number was never sent. */
+  const part = await desk();
+  part.room.loses = 1;
+  await part.order(raise);
+  for (let n = 0; n < 12; n += 1) await part.later();
+  assert.deepEqual([part.acts(), part.said()], [[{ do: 'rent-limit', day: 800, month: 9000 }], [['turned-down', 'cannot-tell']]]);
   const deaf = await desk();
   deaf.room.deaf = true;
   await deaf.order(raise);
-  for (let n = 0; n < 4; n += 1) await deaf.later();
-  assert.equal(deaf.acts().length, 2);
-  await deaf.later();
-  for (let n = 0; n < 8; n += 1) await deaf.later();
-  assert.deepEqual(deaf.said(), [['lapsed', null, false]]);
+  assert.deepEqual(deaf.said(), [['turned-down', 'cannot-tell']]);
+  for (let n = 0; n < 12; n += 1) await deaf.later();
+  assert.equal(deaf.acts().length, 1);
 });
-test('when the money went through and the number did not, that is kept beside what became of it', async () => {
+test('a new number alone is sent once more, and what somebody changed after that is not said to have been left unsent', async () => {
+  const fewer = { do: 'rent-set', size: 1, saw: SAW };
+  const deaf = await desk();
+  deaf.room.deaf = true;
+  await deaf.order(fewer);
+  await deaf.later();
+  for (let n = 0; n < 12; n += 1) await deaf.later();
+  assert.equal(deaf.acts().length, 2);
+  const changed = await desk();
+  changed.room.deaf = true;
+  await changed.order(fewer);
+  changed.rented()['wanted'] = 5;
+  changed.room.deaf = false;
+  await changed.later();
+  assert.deepEqual([changed.acts().length, changed.said()], [1, [['turned-down', 'changed-since']]]);
+});
+test('when the money went through and the number was refused, the money holds and the refusal is kept', async () => {
   const at = await desk();
   at.room.refusesSize = 'the order could not be kept';
   await at.order(BOTH);
-  assert.deepEqual([at.rented()['limit_day'], at.rented()['wanted'], at.said()], [6, 2, [['turned-down', 'the order could not be kept', true]]]);
+  assert.deepEqual([at.rented()['limit_day'], at.rented()['wanted'], at.said()], [6, 2, [['turned-down', 'the order could not be kept']]]);
 });
 test('nothing is sent for whoever may not steer, and no number to an Engine Room that says none', async () => {
   for (const [change, steers, code] of [[{}, false, 'may-not-steer'], [{ wanted: undefined }, true, 'not-offered']] as const) {
@@ -79,6 +89,6 @@ test('nothing is sent for whoever may not steer, and no number to an Engine Room
     at.room.written.may_steer = steers;
     await at.later();
     await at.order(BOTH);
-    assert.deepEqual([at.acts(), at.said()], [[], [['turned-down', code, false]]], code);
+    assert.deepEqual([at.acts(), at.said()], [[], [['turned-down', code]]], code);
   }
 });

@@ -106,6 +106,24 @@ test('#computers-rent-ask-day: a higher day asks the same way, and the first lim
   first.press('Save');
   says(first, 'Renting then starts.', 'Yes, up to $2 a day and $5 a month');
 });
+test('that the money is saved is said only with a refusal of the number, and by what holds now', () => {
+  const half = reach('computers-rent-half');
+  says(half, 'The limit of money is saved, the number of computers is not. Engine Room did not set it: “the order could not be kept”.');
+  Object.assign(half.machines!.written.rented as object, { limit_day: 9 });
+  half.watches();
+  saysNot(half, 'is saved');
+  for (const code of ['cannot-tell', 'changed-since']) {
+    const page = opened();
+    page.press('Change');
+    page.press('One fewer');
+    page.write('limit-day', '6');
+    Object.assign(page.machines!.written.rented as object, { limit_day: 6 });
+    page.machines!.becomes = { became: 'turned-down', code };
+    page.press('Save');
+    saysNot(page, 'is saved');
+    says(page, code === 'cannot-tell' ? 'Cannot tell whether it was set. What holds now stands above.' : 'Somebody changed it since. What holds now stands above.');
+  }
+});
 test('a second tap on "Save" agrees to nothing, for the yes comes up where it stood', () => {
   const page = opened();
   page.press('Change');
