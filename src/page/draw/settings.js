@@ -60,7 +60,7 @@ function row(view, now, off) {
     one.says === null ? null : [one.says], why, setLine(one, now), untilLine(one, now), atLeast === null ? null : say(words.atLeast, { value: valueText(one, atLeast) }),
     stands === undefined ? null : say(words.stands, { value: valueText(one, stands) }), below === null ? null : belowLine(one, below, renews, now), ...leavesLines(leaves),
   ].filter(Boolean);
-  const backs = back === null ? null : press('setting-pick', JSON.stringify([key, back]), 'btn quiet back', say(words.back, { value: valueText(one, back) }), { off });
+  const backs = back === null ? null : press('setting-pick', JSON.stringify([key, back]), 'btn quiet reset', say(words.back, { value: valueText(one, back) }), { off });
   const control = () => {
     if (!changeable) return readOf({ key, label, value: valueText(one, value), lines });
     if (field) return amountOf({ key, label, sign: one.unit === 'money' ? signOf(one.currency) : '', after: afterOf(one.unit), field: field.id, text: field.text, wrong: wrongLine(wrong, one), lines });
