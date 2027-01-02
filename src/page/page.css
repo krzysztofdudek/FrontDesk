@@ -247,7 +247,8 @@ button.row:hover, a.row:hover { background: var(--gold-wash); }
 .note .acts > .quiet:first-child { margin-left: -11px; }
 .machine > .quiet, .areas > .quiet { margin-left: -13px; }
 .machine > * + .quiet { margin-top: -2px; }
-.form > .acts > .quiet:first-child { margin-left: -11px; }
+/* The wider gap is taken back by the quiet button, so that one that wraps still begins at the edge of the text. */
+.form .acts { column-gap: 19px; > .quiet { margin-left: -11px; } }
 .quiet-computer.short { display: flex; align-items: center; gap: 2px; > .small { margin: 0; } > .quiet { flex: none; align-self: center; } }
 .machine > .btn + .btn, .machine > .form, .quiet-computer > .form { margin-top: 10px; }
 /* What the jobs take is full, other work is striped and what is free is empty, so the three can be told apart without a colour. */
