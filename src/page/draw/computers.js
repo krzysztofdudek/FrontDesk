@@ -298,15 +298,10 @@ const priceOf = ({ there, price }) => { const hour = moneyIn(price.currency)(pri
 const signOf = (currency) => /^[A-Z]{3}$/.test(currency ?? '') ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find(({ type }) => type === 'currency')?.value ?? '' : '';
 const changeButton = ({ at, off }) => button('setting-open', at, [renting.change], 'sm', { off });
 const haltSays = ({ is, code }) => is === 'code' ? code === 'money-of-the-month' ? [renting.noneMonth] : [wordsOf(noMore, code)].flat() : [renting[is]];
-function haltOf({ halt, change }) {
-  if (!halt) return null;
-  return div('halt', [el('small', '', haltSays(halt)), change?.isMending ? changeButton(change) : null]);
-}
-function holdsOf({ wanted, change }) {
-  const line = wanted === null ? null : el('small', '', say(renting.most, { n: wanted }));
-  const act = change && !change.isMending ? changeButton(change) : null;
-  return line || act ? div('sums', [line, act]) : null;
-}
+/** "Change" has a line of its own: under the reason where a setting mends it, else under the last line of what holds. */
+const changeLine = (change) => div('change', [changeButton(change)]);
+const haltOf = ({ halt }) => halt ? el('small', 'halt', haltSays(halt)) : null;
+const mostOf = ({ wanted }) => wanted === null ? null : el('small', '', say(renting.most, { n: wanted }));
 const leavesOf = (leaves) => !leaves ? [] : [leaves.busy ? say(renting.busy, { n: leaves.busy }) : null, leaves.idle ? say(renting.idle, { n: leaves.idle }) : null].filter(Boolean);
 function belowOf(name, cents, money, renews, now) {
   const spent = money(cents / 100);
@@ -337,12 +332,12 @@ function formOf({ size, fields, bounds, asking, renews, off }, currency, now) {
   ], { key: 'setting' });
 }
 function rentBlock(one, now) {
-  const { on, stopped, works, spent, form, set, currency, price, switched, lasts, control, order, runs, unseen } = one;
+  const { on, stopped, works, change, spent, form, set, currency, price, switched, lasts, control, order, runs, unseen } = one;
   const work = workOf(one);
   const list = jobList({ runs, unseen }, false, 'jobs bare');
   return block(rented.title, [
     div('row high', [
-      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), haltOf(one), work ? el('small', '', work) : null, holdsOf(one), spent ? spentOf(spent, now) : null, price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null]),
+      div('gr', [b(on === null ? [rented.unsaid] : !on ? [rented.off] : !stopped ? [rented.on] : stopped.since === null ? [rented.stoppedNow] : say(rented.stopped, { time: atOf(stopped.since, now) })), haltOf(one), change?.isMending ? changeLine(change) : null, work ? el('small', '', work) : null, mostOf(one), spent ? spentOf(spent, now) : null, price ? el('small', '', priceOf(one)) : null, lasts ? el('small', '', say(rented.lasts, { time: atOf(lasts, now) })) : null, switched?.since ? el('small', '', switchedOf(switched, now)) : null, change && !change.isMending ? changeLine(change) : null]),
       control ? el('button', 'switch', [], { act: 'rent', value: control.to, role: 'switch', checked: on, label: rented.control, off: control.off }) : null,
     ]),
     form ? div('cg', [formOf(form, currency, now)]) : null, order ? div('cg', [orderNote(order)]) : null, set ? div('cg', [orderNote(set)]) : null, list,

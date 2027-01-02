@@ -22,7 +22,7 @@ export const room = (change: (written: Written) => void = () => {}, before: (pag
   return toComputers(page);
 };
 /** Renting of an Engine Room that says how many it may have, with two of them there. */
-const settable = (change: Record<string, unknown> = {}) => (written: Written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2, price_hour: 0.4, renews_at: clock('0:00', 30), ...change }); };
+const settable = (change: Record<string, unknown> = {}) => (written: Written) => { Object.assign(written.rented as object, { wanted: 2, computers: 2, price_hour: 0.4, renews_at: clock('0:00', 30), ...change.computers === 0 && { price_hour: 0 }, ...change }); };
 const setting = (then: (page: Page) => void = () => {}) => (around: Around): Page => { const page = room(settable())(around); page.press('Change'); then(page); return page; };
 const machinesOf = (page: Page) => { if (!page.machines) throw new Error('this page has no computers'); return page.machines; };
 const rent = (change: Record<string, unknown>) => (written: Written) => { Object.assign(written.rented as object, change); };
@@ -78,7 +78,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   'computers-rent-over-limit': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'over-the-limit' })),
   'computers-rent-unknown-money': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'unknown-money' })),
   'computers-rent-pauses': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'service-pauses' })),
-  'computers-rent-set-aside': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'money-set-aside' })),
+  'computers-rent-set-aside': room(settable({ why_not_more: 'money-set-aside' })),
   'computers-rent-most': room(settable({ why_not_more: 'most-at-once' })),
   'computers-rent-starts': room(settable({ computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'starts-of-the-day' })),
   /** An Engine Room that says no number of rented computers has none to change. */

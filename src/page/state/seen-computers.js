@@ -169,26 +169,26 @@ function roomSeen({ why, reasons }) {
 }
 const MONTH_USED_UP = 'money-of-the-month';
 /** Where each reason that keeps every computer away is mended: a field of the form, the form as a whole (''), or nowhere (null). */
-const MENDED_IN = { 'money-of-the-month': FIELDS.month, 'money-of-the-day': FIELDS.day, 'money-set-aside': '', 'most-at-once': '', 'over-the-limit': '' };
+const MENDED_IN = { 'money-of-the-month': FIELDS.month, 'money-of-the-day': FIELDS.day, 'money-set-aside': '', 'over-the-limit': '' };
 /** The reasons that say why none comes, and so are said only while none is there. */
 const OF_NONE = ['over-the-limit', 'unknown-money', 'service-pauses'];
 /** Every reason that this page has words for. Another one counts as none, and is no reason to promise a computer. */
-const NAMED = [...OF_NONE, 'starts-of-the-day', 'money-set-aside', 'money-of-the-day', 'money-of-the-month', 'most-at-once'];
-/** A job that Engine Room keeps from no rented computer, or only until its code is there. */
-const mayGo = ({ neverRented, notRented }) => neverRented === null && [null, 'code-on-its-way'].includes(notRented);
+const NAMED = [...OF_NONE, 'starts-of-the-day', 'money-set-aside', 'money-of-the-day', 'money-of-the-month'];
 /**
- * Why nothing comes while renting is on. Without a reason a job that could go there waits for one that none is named for, and with no such job
- * one comes with work. The second is not said while something waits that has no name here, for nobody can tell where that could go.
+ * Why nothing comes while renting is on. Without a reason a job that waits does so for one that none is named for, and with no job one comes
+ * with work. While everything is paused nothing is expected to come.
  */
-function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped, { waiting, unseenWaiting }) {
+function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped, { waiting, unseenWaiting, pause = null, whole = null }) {
   if (on !== true || isStopped) return null;
   if (wanted === 0) return { is: 'noneWanted', mend: '' };
   if (ofDay === null && ofMonth === null) return { is: 'noLimit', mend: FIELDS.day };
   const isNone = (there ?? works) === 0;
+  /** As many as may be here is nothing wrong, and the number says it. Only where that number is not said and none is here does it mean none. */
+  if (whyNotMore === 'most-at-once') return isNone && wanted === null ? { is: 'noneWanted', mend: null } : null;
   if (NAMED.includes(whyNotMore)) return !isNone && OF_NONE.includes(whyNotMore) ? null : { is: 'code', code: whyNotMore, mend: own(MENDED_IN, whyNotMore) ?? null };
-  if (!isNone) return null;
-  if (waiting.some(mayGo)) return { is: 'unnamed', mend: null };
-  return whyNotMore === null && unseenWaiting === 0 ? { is: 'next', mend: null } : null;
+  if (!isNone || pause?.on === true || whole?.is === 'paused') return null;
+  if (waiting.length + unseenWaiting > 0) return { is: 'unnamed', mend: null };
+  return whyNotMore === null ? { is: 'next', mend: null } : null;
 }
 /** What a smaller number does to those that are there: those with no job and those not up yet go at once. */
 function leaving({ there = null, works }, size) {
@@ -242,14 +242,14 @@ function setSeen(state, rented, off) {
   const half = order.is === 'turned-down' && !OF_NO_NUMBER.includes(order.code) && said !== undefined && isHalfSet(said, rented);
   return { ...order, half, group: again ?? null, off };
 }
-function rentSeen(state, { rented, at, maySteer, unusual, waiting, unseenWaiting }, now) {
+function rentSeen(state, { rented, at, maySteer, unusual, ...queue }, now) {
   if (rented === null) return null;
   const { on, works, today, ofDay, month, ofMonth, currency, endsAt, renewsAt = null, whyNotMore, runs, unseen, there = null, priceHour = null, switched = null, wanted = null } = rented;
   const [isOn, order] = [on === true, orderSeen(state, 'renting')];
   const stopped = unusual.find(({ what }) => what === 'renting-stopped') ?? null;
   const isMonth = whyNotMore === MONTH_USED_UP;
   const renews = renewsAt !== null && Date.parse(renewsAt) > now ? renewsAt : null;
-  const halt = haltOf(rented, stopped !== null, { waiting, unseenWaiting });
+  const halt = haltOf(rented, stopped !== null, queue);
   const set = orderSeen(state, 'limits');
   const off = rests(state) || set?.is === 'under-way';
   const isOpen = maySteer === true && state.setting !== null;

@@ -188,8 +188,8 @@ test('#computers-rent-under-way, #computers-rent-refused, #computers-rent-half, 
   assert.deepEqual(sent(lapsed)[1], sent(lapsed)[0]);
   says(lapsed, 'At most 1 computer.');
 });
-test('#computers-rent-none-wanted, #computers-rent-no-limit, #computers-rent-set-aside, #computers-rent-most: why nothing comes stands under the switch, with the way to mend it', () => {
-  for (const [name, line] of [['computers-rent-none-wanted', 'None comes: at most 0 computers may be here.'], ['computers-rent-no-limit', 'None comes: no limit of money is set yet.'], ['computers-rent-set-aside', 'No more are rented now: the rest of the money is set aside for work that is already running.'], ['computers-rent-most', 'No more are rented now: as many are here as may be at once.']] as const) {
+test('#computers-rent-none-wanted, #computers-rent-no-limit, #computers-rent-set-aside: why nothing comes stands under the switch, with the way to mend it', () => {
+  for (const [name, line] of [['computers-rent-none-wanted', 'None comes: at most 0 computers may be here.'], ['computers-rent-no-limit', 'None comes: no limit of money is set yet.'], ['computers-rent-set-aside', 'No more are rented now: the rest of the money is set aside for work that is already running.']] as const) {
     const page = reach(name);
     const lines = page.lines();
     assert.deepEqual(lines.slice(lines.indexOf('Rents when nothing here is free') + 1, lines.indexOf('Rents when nothing here is free') + 3), [line, 'Change'], name);
@@ -227,6 +227,27 @@ test('#computers-rent-over-limit, #computers-rent-unknown-money, #computers-rent
     assert.equal(lines[lines.indexOf(words) + 1] === 'Change', isMended, state);
   }
   for (const why_not_more of ['over-the-limit', 'unknown-money', 'service-pauses']) saysNot(opened({ why_not_more }), 'None comes');
+});
+test('#computers-rent-most: as many as may be here is nothing wrong, and only at most none stands under the switch', () => {
+  const page = reach('computers-rent-most');
+  says(page, 'At most 2 computers.');
+  saysNot(page, 'None comes', 'No more are rented', 'None came', 'One comes when');
+  /** An Engine Room that says no number says this of none only when the most is none. */
+  const old = opened({ wanted: null, computers: 0, works: 0, runs: [], why_not_more: 'most-at-once' });
+  const lines = old.lines();
+  assert.notEqual(lines[lines.indexOf('None comes: at most 0 computers may be here.') + 1], 'Change');
+  says(old, 'None comes: at most 0 computers may be here.');
+});
+test('#computers-rent-limits: "Change" stands on a line of its own under the last line of what holds', () => {
+  const lines = reach('computers-rent-limits').lines();
+  assert.equal(lines[lines.indexOf('At this rate the money lasts until 16:30.') + 1], 'Change');
+});
+test('nothing is promised while something waits, also without a name here, or everything is paused', () => {
+  const none = { computers: 0, works: 0, runs: [], ends_at: null };
+  const shown = (change: (written: Written) => void) => room((written) => { Object.assign(written.rented as object, none); Object.assign(written, { waiting: [], waiting_hidden: 0 }); change(written); })({ who: 'hanna', device: 'phone' });
+  says(shown(() => {}), 'One comes when a job waits that may run there.');
+  says(shown((written) => { written.waiting_hidden = 1; }), 'None came yet, and Engine Room names no reason.');
+  saysNot(shown((written) => { written.pause = { on: true, reaches: { computers: 4, hidden: 0 } }; }), 'One comes when', 'None came');
 });
 test('a reason without words here counts as none, and promises no computer', () => {
   const unnamed = { computers: 0, works: 0, runs: [], ends_at: null, why_not_more: 'a-reason-of-later' };

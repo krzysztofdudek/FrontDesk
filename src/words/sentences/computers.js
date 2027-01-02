@@ -196,7 +196,7 @@ export const noMore = {
   'over-the-limit': 'None comes: the waiting job may cost more than the limit leaves.', 'unknown-money': 'None comes: nobody can say now what is already spent.',
   'service-pauses': 'None comes for now: the last starts failed, and the next try comes by itself.',
   'starts-of-the-day': 'No more are rented today: the number of starts for one day is used up.', 'money-set-aside': 'No more are rented now: the rest of the money is set aside for work that is already running.',
-  'money-of-the-day': 'No more are rented today: the money for one day is used up.', 'most-at-once': 'No more are rented now: as many are here as may be at once.',
+  'money-of-the-day': 'No more are rented today: the money for one day is used up.',
 };
 export const unusual = {
   silent: '{computer} has been silent since {time}.', silentNow: '{computer} is silent.', passes: 'That usually passes by itself.', person: 'It needs a person.',
