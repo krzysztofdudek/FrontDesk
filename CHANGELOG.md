@@ -18,7 +18,7 @@
 - When no job begins, or something may be missing, because of a fault in Engine Room, the page says so, with "Copy for an agent".
 
 ### Changed
-- Several raises saved at once ask what they may cost together, and until when the money lasts.
+- Several higher limits saved at once ask what they may cost together, and until when the money lasts.
 - Engine Room now refuses a change of money whose end was set after the page showed it.
 - The count of settings that the page may not show stands only in the form that hides some.
 

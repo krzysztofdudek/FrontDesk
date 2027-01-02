@@ -158,21 +158,21 @@ const WHOLE = {
   broken: (one, now) => ['bad', one.since === null ? [whole.broken] : say(whole.brokenSince, { time: atOf(one.since, now) }), [one.isUntold ? [whole.brokenOther] : null, endsOf(one)]],
   paused: (one, now) => ['bars', pausedLine({ by: one.paused?.by ?? null, since: one.since }, now), []],
 };
-function pausedMore({ until, ended, running, isToldByEnd }, now) {
-  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : isToldByEnd ? null : [whole.untilYou]];
+function pausedMore({ until, ended, running, isToldByEnd }, now, isStuck) {
+  return [running === null ? null : running === 0 ? [whole.noneRuns] : say(whole.runs, { n: running }), until !== null ? say(whole.until, { time: atOf(until, now) }) : ended !== null ? say(whole.ended, { time: atOf(ended, now) }) : isToldByEnd || isStuck ? null : [whole.untilYou]];
 }
 const forAgentOf = (what, time) => copies(plain(itself.forAgent, { what, time }));
-function wholePanel(one, at, now) {
+function wholePanel(one, at, now, incomplete) {
   const { is, old, waits, doneAbout, paused, act, order, nothingBegins } = one;
   /** It says by itself what is broken and who has to hear of it, so nothing else stands beside it about that. */
   const stuck = old ? null : nothingBegins;
   const [sign, title, more_] = is === null ? [null, null, []] : old ? ['way', say(whole.then[is], { time: atOf(at, now) }), []] : stuck ? ['bad', say(itself.nothingBegins, { time: atOf(stuck, now) }), []] : WHOLE[is](one, now);
-  const lines = is === null || old ? [] : [...more_, paused && is !== 'paused' ? pausedLine(paused, now) : null, ...paused ? pausedMore(paused, now) : [], waitsOf(waits, now), doneAbout === null ? null : say(whole.done, { time: atOf(doneAbout, now) })];
+  const lines = is === null || old ? [] : [...more_, paused && is !== 'paused' ? pausedLine(paused, now) : null, ...paused ? pausedMore(paused, now, Boolean(stuck)) : [], waitsOf(waits, now), doneAbout === null ? null : say(whole.done, { time: atOf(doneAbout, now) })];
   const says = act?.do === 'pause-all' ? spaced([[whole.does], act.stops > 0 ? say(whole.stops, { n: act.stops }) : null]) : null;
   const isResume = act?.do === 'resume-all';
   return div('panel cg overall', [
     title ? div('says', [shape(sign), div('gr', [b(title), lines.some(Boolean) ? p('small', spaced(lines)) : null])]) : null,
-    stuck ? div('does', [forAgentOf(itself.whatBegins, stuck)]) : null,
+    stuck ? div('does', [incomplete ? forAgentOf(plain(itself.whatBoth, { begins: stuck }), incomplete) : forAgentOf(itself.whatBegins, stuck)]) : null,
     act ? div('does', [button(act.do, act.since, [isResume ? whole.resumeAll : whole.pauseAll], isResume ? 'go' : 'sm', { off: act.off }), says ? p('small', says) : null]) : null,
     order ? orderNote(order) : null,
   ], { key: 'whole' });
@@ -198,10 +198,12 @@ function notRentedOf({ neverRented: never = null, notRented: code }) {
   if (never !== null) return own(notRented, never) ? [notRented[never]] : null;
   return code === null ? null : [wordsOf(notRented, code)].flat();
 }
+/** What is said of jobs that Engine Room has set aside for a fault of its own. */
+const asideOf = (n, othersGoOn) => spaced([[n === 1 ? jobs.aside.one : jobs.aside.other], othersGoOn ? [jobs.othersGoOn] : null]);
 function waitingRow(one, key, now) {
   const { since, ahead, causes, room: missing, startsAbout } = one;
   const began = since === null ? null : say(jobs.since, { time: atOf(since, now) });
-  const small = spaced(one.aside ? [began, [jobs.aside]] : [began, ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
+  const small = spaced(one.aside ? [began, asideOf(1, one.othersGoOn)] : [began, ahead > 0 ? say(jobs.ahead, { n: ahead }) : null, whyOf(one), missing && roomOf(missing), notRentedOf(one)]);
   return div('row', [div('gr', [
     b(titleOf(one)), small.length ? el('small', '', small) : null,
     causes ? el('small', '', spaced([...causes.first.map((one) => causeOf(one, now)), causes.more ? say(cause.more, { n: causes.more }) : null])) : null,
@@ -230,7 +232,7 @@ const STILL = {
 /** Without a word for which program or which system it is, for these did not come. */
 const NAMELESS = { lacks: cause.lacksSome, system: cause.system };
 function stillWhy(one, only, now) {
-  if (one.why === ASIDE) return [jobs.aside];
+  if (one.why === ASIDE) return asideOf(one.count, one.othersGoOn);
   /** What ends a pause stands above, and so does that everything is paused. */
   if (one.why === 'paused') return null;
   if (one.keptOff) return keptOffLine(one.keptOff, now);
@@ -358,8 +360,8 @@ export function computersRoom({ instead, at, maySteer, silent, old, whole: all, 
   ];
   return [
     silent ? note('am', 'dunno', say(computers.silent, { time: atOf(at, now) })) : old ? note('', 'way', say(computers.askingAnew, { time: atOf(at, now) })) : null,
-    all ? wholePanel(all, at, now) : null,
-    incomplete ? note('am', 'wait', [itself.incomplete], [forAgentOf(itself.whatIncomplete, incomplete)]) : null,
+    all ? wholePanel(all, at, now, incomplete) : null,
+    incomplete ? all?.nothingBegins ? note('am', 'wait', [itself.missingToo], []) : note('am', 'wait', [itself.incomplete], [forAgentOf(itself.whatIncomplete, incomplete)]) : null,
     rent?.isMonth ? note('am', 'wait', rent.isMonth.renews === null ? [rented.month] : say(rented.monthUntil, { day: dateOf(rent.isMonth.renews, now) })) : null, odd.map((one) => unusualNote(one, now)),
     lost.map((one) => orderNote(one, one.group === null ? null : say(acts.about, { group: one.group }))),
     all ? div('beside', parts, { key: 'beside' }) : parts,

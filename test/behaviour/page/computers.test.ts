@@ -691,7 +691,7 @@ test('a state from the desk of the version before, which says nothing of the cor
 });
 
 test('#computers-set-aside: a job that Engine Room has set aside says so, in a group of its own, and nobody is asked to wait for it', () => {
-  const words = 'Engine Room cannot work this one out, for it has a fault. All others go on.';
+  const words = 'Engine Room has a fault and cannot place this job. All others go on.';
   const page = reach('computers-set-aside');
   assert.ok(page.lines().some((line) => line.includes(words)), page.lines().join('\n'));
   assert.equal(page.lines().filter((line) => line.includes(words)).length, 1);
@@ -710,4 +710,57 @@ test('#computers-list-incomplete: a fault that only keeps something out of the l
   assert.ok(page.lines().some((line) => line.includes('Engine Room has a fault in itself, and something may be missing here.')));
   assert.ok(page.buttons().some((one) => one.act === 'copy-for-agent' && one.value?.includes('something is missing')));
   assert.ok(!reach('computers').says('fault in itself'));
+});
+const aside = (more: (written: Written) => void = () => {}) => toComputers(room((written) => {
+  for (const n of [1, 2]) written.waiting[n] = job('Till reports', 'all tests', null as unknown as string, n, { since: clock('9:58'), set_aside: true });
+  written.standing = [{ project: 'Till reports', count: 2, why: null, since: clock('9:58'), ends_by: null, on: null }, { project: 'Carrier rates', count: 1, why: 'no-free-mac', since: clock('9:41'), ends_by: null, on: null }] as never;
+  written.first = null;
+  more(written);
+})(HANNA));
+const stuck = (written: Written) => { written.in_itself = { nothing_begins: clock('10:40'), list_incomplete: null }; };
+const pausedWhole = (written: Written) => { written.pause = { on: true, by: 'person', since: clock('10:00'), until: null, running: 1, reaches: { computers: 3, hidden: 0 } } as never; };
+test('a job set aside is said of one or of several, and that all others go on only while something can go on', () => {
+  const one = 'Engine Room has a fault and cannot place this job.';
+  const several = 'Engine Room has a fault and cannot place these jobs.';
+  const page = aside();
+  assert.ok(page.says(`${several} All others go on.`), page.lines().join('\n'));
+  page.press('Show the 3 jobs one by one');
+  assert.ok(page.says(`${one} All others go on.`));
+  for (const halted of [stuck, pausedWhole]) {
+    const still = aside(halted);
+    assert.ok(still.says(several) && !still.says('All others go on.'), still.lines().join('\n'));
+  }
+});
+test('while no job begins, nothing of a computer that comes stands under the switch, as in a pause of everything', () => {
+  const coming = { 'service-pauses': 'the next try comes by itself', 'names no reason': 'Engine Room names no reason', next: 'One comes when a job waits' };
+  for (const [is, words] of Object.entries(coming)) {
+    const under = (more: (written: Written) => void) => opened((written) => {
+      Object.assign(written.rented!, { on: true, why_not_more: is === 'service-pauses' ? is : null, works: 0, there: 0 });
+      if (is === 'next') Object.assign(written, { waiting: [], waiting_hidden: 0 });
+      more(written);
+    });
+    assert.ok(under(() => {}).says(words), under(() => {}).lines().join('\n'));
+    assert.ok(!under(stuck).says(words), is);
+  }
+});
+test('with both faults at once the note only adds what may be missing, and one text for an agent says both', () => {
+  const page = opened((written) => { written.in_itself = { nothing_begins: clock('10:40'), list_incomplete: clock('10:38') }; });
+  assert.ok(page.lines().some((line) => line.includes('Something may be missing here too.')), page.lines().join('\n'));
+  assert.ok(!page.says('and something may be missing here'));
+  const copies = page.buttons().filter((one) => one.act === 'copy-for-agent' && one.value?.includes('fault in itself'));
+  assert.equal(copies.length, 1);
+  assert.match(copies[0]!.value!, /no job begins since 2026-\S+, and something is missing in “lease status” since 2026-\S+\./);
+});
+test('while no job begins, nobody is asked to wait for one', () => {
+  assert.equal(aside(stuck).buttons().filter((one) => one.act === 'first-ask').length, 0);
+  assert.ok(aside().buttons().some((one) => one.act === 'first-ask'));
+});
+test('in a pause of everything beside the fault, nothing is said to wait for the person alone', () => {
+  assert.ok(aside(pausedWhole).says('Nothing new starts until you resume it.'));
+  assert.ok(!aside((written) => { pausedWhole(written); stuck(written); }).says('until you resume it'));
+});
+test('while no job begins, no job is said to start about an hour', () => {
+  const coming = (more: (written: Written) => void = () => {}) => toComputers(open(HANNA, () => {}, { zone: 'UTC', written: ((written) => { more(written); return written; })(computers()) }));
+  assert.ok(coming().says('Probably starts about'));
+  assert.ok(!coming(stuck).says('Probably starts about'));
 });

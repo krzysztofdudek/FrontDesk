@@ -29,7 +29,7 @@ export const refusals = {
   'changed-meanwhile': 'Somebody changed it since you looked. What holds now stands here.',
   'out-of-bounds': 'Engine Room takes no such value here.', 'may-not-steer': 'Engine Room refused it: this page may look and may not change anything.', 'card-says-no': 'The card of the area does not allow it.',
   'no-effect-now': 'A change would have no effect now.', 'unknown-setting': 'Engine Room has no such setting any more.', 'not-kept': 'Engine Room could not keep it: its disk may be full.',
-  'may-still-hold': 'It is not sure that Engine Room kept it.', 'too-old': 'Engine Room on the computer that keeps the queue is older than 0.18.0, so nothing can be set from this page.',
+  'may-still-hold': 'It is not sure that Engine Room kept it.', 'too-old': 'Engine Room is too old somewhere between this page and the queue, so nothing can be set from here. All of its parts need the same version.',
   'connection-ended': 'Engine Room has ended the connection.', 'not-read': 'Nothing was sent: the settings did not come.', 'not-offered': 'Nothing was sent: what you asked for no longer fits what Engine Room offers.',
   other: 'Engine Room refused it: “{code}”.',
 };

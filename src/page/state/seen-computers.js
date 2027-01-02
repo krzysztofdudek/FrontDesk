@@ -181,23 +181,26 @@ const OF_NONE = ['over-the-limit', 'unknown-money', 'service-pauses'];
 /** Every reason that this page has words for. Another one counts as none, and is no reason to promise a computer. */
 const NAMED = [...OF_NONE, 'starts-of-the-day', 'money-set-aside', 'money-of-the-day', 'money-of-the-month'];
 /** What Engine Room has set aside for a fault of its own, no computer and no renting can mend. */
+/** Nothing new starts here: everything is paused, or Engine Room says that no job begins. */
+const isAllStill = ({ pause = null, whole = null, inItself = null }) => pause?.on === true || whole?.is === 'paused' || Boolean(whole?.paused) || Boolean(inItself?.nothingBegins);
 const mayGo = ({ neverRented, notRented, aside }) => aside !== true && neverRented === null && notRented === null;
 /**
  * Why nothing comes while renting is on. Without a reason a job that could go there waits for one that none is named for, and with no job at
- * all one comes with work. While everything is paused nothing is expected to come.
+ * all one comes with work. While nothing new starts here nothing is expected to come.
  */
-function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped, { waiting, unseenWaiting, pause = null, whole = null }) {
+function haltOf({ on, wanted = null, ofDay, ofMonth, whyNotMore, there = null, works }, isStopped, queue) {
+  const { waiting, unseenWaiting } = queue;
   if (on !== true || isStopped) return null;
   if (wanted === 0) return { is: 'noneWanted' };
   if (ofDay === null && ofMonth === null) return { is: 'noLimit' };
   const isNone = (there ?? works) === 0;
   /** As many as may be here is nothing wrong, and the number says it. Only where that number is not said and none is here does it mean none. */
   if (whyNotMore === 'most-at-once') return isNone && wanted === null ? { is: 'noneWanted' } : null;
-  const isAllPaused = pause?.on === true || whole?.is === 'paused' || Boolean(whole?.paused);
+  const isStill = isAllStill(queue);
   /** That the next try comes by itself is a word of a computer that comes. */
-  if (isAllPaused && whyNotMore === 'service-pauses') return null;
+  if (isStill && whyNotMore === 'service-pauses') return null;
   if (NAMED.includes(whyNotMore)) return !isNone && OF_NONE.includes(whyNotMore) ? null : { is: 'code', code: whyNotMore };
-  if (!isNone || isAllPaused) return null;
+  if (!isNone || isStill) return null;
   if (waiting.some(mayGo)) return { is: 'unnamed' };
   return whyNotMore === null && waiting.length + unseenWaiting === 0 ? { is: 'next' } : null;
 }
@@ -261,14 +264,16 @@ function wholeSeen(state, { whole = null, pause = null, waiting, unseenWaiting, 
 }
 const FOR_A_DAY = (moment, at) => Date.parse(moment) - at < DAY;
 /** The project that goes first, and the road to say it of another one. Null where Engine Room knows of no such thing. */
-function firstSeen(state, { first, maySteer, pause, whole }, now) {
+function firstSeen(state, { first, maySteer, pause, whole, inItself = null }, now) {
   if (first === undefined) return null;
   const holds = first !== null && later(first.until, now) !== null ? first : null;
   const offers = maySteer === true && pause?.on !== true && !whole?.paused;
+  /** While no job begins there is nothing to wait for, but whoever goes first can still be told to stop. */
+  const asks = offers && !inItself?.nothingBegins;
   const order = orderSeen(state, 'first');
   const off = rests(state) || order?.is === 'under-way' || orderSeen(state, 'everything')?.is === 'under-way';
   return {
-    offers, off, holds: holds && { project: holds.project, full: holds.full, until: holds.until, end: offers && holds.full !== null && !isOption(holds.full) },
+    asks, off, holds: holds && { project: holds.project, full: holds.full, until: holds.until, end: offers && holds.full !== null && !isOption(holds.full) },
     /** "Try again" is about the project that was asked for. */
     order: order && { ...order, group: state.computers.orders.find((one) => aboutOf(one.do, one.group, one) === 'first')?.project ?? null, off: rests(state) || maySteer !== true },
   };
@@ -300,13 +305,13 @@ function apart(still, waiting) {
   return [...rest, ...aside];
 }
 /** Each group of a named project can be said to be waited for, unless its project goes first already. */
-function groupSeen(state, first, waiting, one, now, isFirstOfProject) {
+function groupSeen(state, first, waiting, one, now, isFirstOfProject, othersGoOn) {
   const { project, full, why, on } = one;
-  const row = why !== ASIDE && isFirstOfProject && full !== null && first?.offers && first.holds?.full !== full && !isOption(full) ? rowOfFirst(full, why, on) : null;
+  const row = why !== ASIDE && isFirstOfProject && full !== null && first?.asks && first.holds?.full !== full && !isOption(full) ? rowOfFirst(full, why, on) : null;
   const other = first?.holds && first.holds.full !== full ? first.holds : null;
   const asked = row !== null && state.asksFirst === row;
   return {
-    ...one, keptOff: why === 'kept-off' ? keptOffOf(waiting, one, now) : null,
+    ...one, othersGoOn, keptOff: why === 'kept-off' ? keptOffOf(waiting, one, now) : null,
     first: row === null ? null : { row, off: first.off, choices: asked ? Object.entries(firstTimesOf(state)).filter(([, moment]) => FOR_A_DAY(moment, state.at)).map(([chip]) => chip) : null, project, instead: other && { project: other.project } },
   };
 }
@@ -342,19 +347,19 @@ export function computersSeen(state) {
   const still = counted && apart(counted, waiting);
   const now = deskHour(state);
   const [cards, named] = [groups.filter(isSeen).map((one) => cardSeen(state, standing, now, one)), waiting.filter(hasName)];
-  const first = firstSeen(state, standing, now);
+  const [first, othersGoOn] = [firstSeen(state, standing, now), !isAllStill(standing)];
   const [rent, whole] = [rentSeen(state, standing, now), wholeSeen(state, standing, now)];
   const machines = groups.flatMap((one) => one.machines);
   const only = machines.length === 1 && sum(groups, (one) => one.unseen.machines) === 0 ? machines[0].name : null;
   /** A word on a computer that no card stands for can still be seen and ended. */
   const keptAway = keptSeen(state, standing, now, (on) => machines.every((one) => one.name !== on), { isNamed: true, runs: [] });
   return {
-    instead: null, at, incomplete: silent !== true && !isOld(state) ? inItself?.listIncomplete ?? null : null, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one, n) => groupSeen(state, first, waiting, one, now, still.findIndex(({ full, why }) => full === one.full && why !== ASIDE) === n)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
+    instead: null, at, incomplete: silent !== true && !isOld(state) ? inItself?.listIncomplete ?? null : null, maySteer: standing.maySteer === true, silent: silent === true, old: silent !== true && isOld(state), unusual: unusual.filter((one) => !isOnItsCard(one, groups)), whole, today: todaySeen(standing.today), first, keptAway, avoidsHidden: standing.avoidsHidden ?? 0, still: still && { groups: still.map((one, n) => groupSeen(state, first, waiting, one, now, still.findIndex(({ full, why }) => full === one.full && why !== ASIDE) === n, othersGoOn)), unseen: unseenStill ?? 0, isOpen: state.oneByOne === true },
     only, areas: standing.maySteer === true && isOffered(standing.rented) ? { form: formSeen(state, { group: 'areas', renews: null }), outcome: outcomeSeen(state, 'areas'), off: rests(state) } : null,
     cards: cards.filter((one) => !isQuiet(one)), quiet: cards.filter(isQuiet).map(({ names, is, since, settings }) => ({ names, is, since, settings })), unseen: sum(groups.filter((one) => !isSeen(one)), (one) => one.unseen.machines), rent,
     /** Something was asked for, and what it was about stands here no more. */
     lost: orders.filter((one) => !isOnThePage(one, { groups, cards, keptAway, still, first, whole, rent })).map((one) => ({ is: one.became, code: one.code, do: one.do, group: one.group ?? one.project ?? null, off: true })),
-    waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), parts: partsOfJob(one.shares, []), startsAbout: one.startsAbout !== null && Date.parse(one.startsAbout) > now ? one.startsAbout : null })), unseenWaiting: unseenWaiting + waiting.length - named.length,
+    waiting: named.map((one) => ({ ...one, causes: causesOf(one), room: roomSeen(one), parts: partsOfJob(one.shares, []), othersGoOn, startsAbout: inItself?.nothingBegins ? null : later(one.startsAbout, now) })), unseenWaiting: unseenWaiting + waiting.length - named.length,
   };
 }
 /** What stands under Computers in the room behind More, or null when there are none. */

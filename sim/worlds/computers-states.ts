@@ -87,6 +87,7 @@ export const COMPUTERS: Record<string, { who: Who[]; reach: (around: Around) => 
   }),
   'computers-no-job-begins': room((written) => {
     written.in_itself = { nothing_begins: clock('10:40'), list_incomplete: null };
+    written.waiting = written.waiting.map(({ starts_about: _, ...job }) => job as typeof written.waiting[number]);
     written.state = { is: 'broken', why: null, since: clock('10:40'), likely_done_at: null, ends_by: 'person', waiting_since: clock('9:41') };
   }),
   'computers-list-incomplete': room((written) => { written.in_itself = { nothing_begins: null, list_incomplete: clock('10:40') }; }),

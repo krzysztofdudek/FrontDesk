@@ -130,7 +130,7 @@ export const today = {
 };
 export const jobs = {
   named: '{project}: {title}', on: '{computer}, ', ofAbout: '{minutes} of about {of} min', minutes: '{minutes} min', longer: '{minutes} min, longer than usual', oldest: '{n} jobs, the oldest {minutes} min', count: '{n} jobs', starts: 'starting', certain: 'It can run only on {computer}.', justOne: 'It can run only on one computer.',
-  aside: 'Engine Room cannot work this one out, for it has a fault. All others go on.',
+  aside: { one: 'Engine Room has a fault and cannot place this job.', other: 'Engine Room has a fault and cannot place these jobs.' }, othersGoOn: 'All others go on.',
   waits: 'Waits for a computer', nothingWaits: 'Nothing waits.', nothingWaited: 'Nothing waited then.', since: 'Since {time}.', memory: 'It waits for free memory.', memoryOn: 'It waits for free memory on {computer}.', ahead: '{n} ahead of it.', startsAbout: 'Probably starts about {time}.',
 };
 export const why = {
@@ -192,9 +192,9 @@ export const noMore = {
 };
 /** Engine Room has a fault in itself. */
 export const itself = {
-  nothingBegins: 'No job begins since {time}: Engine Room has a fault in itself.', incomplete: 'Engine Room has a fault in itself, and something may be missing here.',
+  nothingBegins: 'No job begins since {time}: Engine Room has a fault in itself.', incomplete: 'Engine Room has a fault in itself, and something may be missing here.', missingToo: 'Something may be missing here too.',
   forAgent: 'Engine Room has a fault in itself: {what} since {time}. On the computer that keeps the queue, “lease check” says where it is.',
-  whatBegins: 'no job begins', whatIncomplete: 'something is missing in “lease status”',
+  whatBegins: 'no job begins', whatIncomplete: 'something is missing in “lease status”', whatBoth: 'no job begins since {begins}, and something is missing in “lease status”',
 };
 export const unusual = {
   silent: '{computer} has been silent since {time}.', silentNow: '{computer} is silent.', passes: 'That usually passes by itself.', person: 'It needs a person.',

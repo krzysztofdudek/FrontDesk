@@ -70,7 +70,7 @@ test('#computers-settings-on-the-way, #computers-settings-not-come, #computers-s
   page.machines!.room.noList = false;
   page.press('Try again');
   says(page, 'Money for a day');
-  says(reach('computers-settings-old-queue'), 'Engine Room on the computer that keeps the queue is older than 0.18.0, so nothing can be set from this page.');
+  says(reach('computers-settings-old-queue'), 'Engine Room is too old somewhere between this page and the queue, so nothing can be set from here. All of its parts need the same version.');
 });
 test('#computers-rent-mends: the reason leads to the settings that it names, in their order, each with what it takes, and nothing is filled in', () => {
   const page = reach('computers-rent-mends');
@@ -111,7 +111,7 @@ test('"Areas" and each "Settings" close the form that was open before', () => {
 });
 test('#computers-rent-set, #computers-rent-too-old: what is set is said, and an Engine Room that is too old says why it cannot', () => {
   says(reach('computers-rent-set'), 'Set.', 'At most 3 computers.', 'Set on the page, 10:42.');
-  says(reach('computers-rent-too-old'), 'Engine Room on the computer that keeps the queue is older than 0.18.0, so nothing can be set from this page.');
+  says(reach('computers-rent-too-old'), 'Engine Room is too old somewhere between this page and the queue, so nothing can be set from here. All of its parts need the same version.');
 });
 test('"Try again" holds against what the page shows at that touch', () => {
   const page = reach('computers-rent-half');
